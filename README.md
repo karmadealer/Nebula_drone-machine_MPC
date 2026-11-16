@@ -2,12 +2,13 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: Phase 4 (mood, MAIN page, presets) — version 1.4.0.** A stereo drone engine with a
+**Status: Phase 5 (movement: mod matrix, Gravity, Flyby) — version 1.5.0.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze, a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
 scales, slow Harmonic Drift and Equal / Just / Cosmic tuning, two mixable moods (Dream and
-Memory), a performance MAIN page and 15 factory programs in five families.
+Memory), a performance MAIN page, a modulation matrix (4 LFOs, 8 slots), three slow "Gravity"
+planets, a Doppler "Flyby" and 18 factory programs in six families.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -21,6 +22,8 @@ Detune and Spread) + Sub sine one octave under Osc 1 → stereo resonant low-pas
 Noise layer: band-pass noise that follows the playing notes.
 Bus: Low Cut → Air shelf → Tape Drive → Ensemble → Stereo Delay → Shimmer Reverb (+ Freeze)
 → DC blocker → Master → limiter → soft clip.
+Movement (MOVE pages) modulates the voices (pitch, detune, cutoff, resonance, osc balance), a
+pan / width / level stage on the synth bus, the reverb send, delay feedback and shimmer.
 
 ## Hold system
 HOLD (switch) keeps notes sounding; RELEASE (switch) ends the held drone **every time it is
@@ -124,9 +127,35 @@ Four macros sit on top of the parameters (they move several of them at once and 
 - Dream and Memory high together = a distant, dreamy memory (wide but dark).
 At their defaults the macros change nothing: Phase 1–3 programs sound exactly as before.
 
+## Movement (MOVE / LFO / MOD pages, function key 6)
+- **LFO 1–4**: Sine, Triangle, Saw, Square, S&H (new random value each cycle) or Smooth (random
+  walk joined by smooth curves); 0.002–5 Hz (slow rates show as a period: "40 s", "8.3 min").
+  Saw, Square and S&H edges are softened (~50 ms) so they never click.
+- **Matrix, 8 slots** (MOD 1-4, MOD 5-8): Source (LFO 1–4, Grav 1–3), Dest, Depth ±100 %.
+  Depth 100 % means: Pitch ±200 ct · Detune ×2^±1.5 · Cutoff ±3 oct · Reso ±50 % · Layer
+  (equal-power Osc1 ↔ Osc2, + = Osc2) · Pan ±100 % · Width 0–200 % · Rev Send (gain into the
+  reverb ×0–×2: the reverb turns it into a swell; nothing happens at Rev Mix 0) · Dly Fdbk ±50 %
+  (still capped at 95 %) · Shimmer ±60 %. Slots on the same destination add up. Destinations
+  glide ~10 ms (cutoff ~30 ms), so even all 8 slots at full depth do not click.
+- **Gravity** (amount) and **Grav Period** (5 s–5 min): three slow planets with period ratios
+  1 : 1.88 : 11.86 (Earth, Mars, Jupiter) on slightly elliptical orbits. Gravity > 0 lets
+  planet 1 move cutoff and detune, planet 2 pan and width, planet 3 (slowest) reverb send and
+  shimmer. Grav 1–3 are also matrix sources (they always run).
+- **Flyby**: FLYBY (every press) or a MIDI note flies the drone past you like a comet: Doppler
+  pitch up while approaching and down while leaving, a pan sweep, a level swell and a swell
+  into the reverb. Fly Speed = pass length 30 s … 3 s (faster = stronger Doppler, up to ~2 st);
+  Fly Dist = closest distance (near: strong, loud, wide; far: subtle and reverberant); Fly Dir
+  L>R / R>L / Altern / Random; Fly Source Button / Note / Both and Fly Note (default C1 = MIDI
+  36): that note triggers a pass and is not played. A new trigger during a pass starts a new
+  one while the old one glides out. Nebula cannot send MIDI, so a "comet" can only be
+  triggered by incoming notes (pads, sequence) or the button.
+- LFO and Gravity phases are part of CAPTURE / RECALL (exact) and are saved with the project.
+  LFOs run free (not locked to Orbit or tempo). With every Phase 5 parameter at its default the
+  sound is bit-identical to 1.4.0; projects saved before 1.5.0 load with movement off.
+
 ## Pages and Q-Links
-Five function keys; press a key again for its second/third page (sub-tabs). The sixth key is
-kept for MOVE (Phase 5). Every page is laid out in columns of four, one Q-Link column each.
+Six function keys; press a key again for its next page (sub-tabs). Every page is laid out in
+columns of four, one Q-Link column each.
 
 | Key | Pages | Contents |
 |---|---|---|
@@ -135,6 +164,7 @@ kept for MOVE (Phase 5). Every page is laid out in columns of four, one Q-Link c
 | 3 | HARMONY | chords, scale, drift, tuning |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space |
 | 5 | EVOLVE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE |
+| 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (shape, rate); one column per slot (Src, Dest, Depth) |
 
 The 16 Q-Links (PERFORM page, and the plugin's Program Mode Q-Links), columns top to bottom:
 Drift, Wow, Evo Speed, Evo Depth · Osc1 Morph, Unison, Cutoff, Resonance · Shimmer, Bloom,
@@ -185,13 +215,18 @@ The skin is `skins/` (generated by `make_skins.py` from `ui.json`; see Build).
 | 71–72 | Tuning / Planet | Equal/Just/Cosmic, 12 planetary tones | Equal, Earth Yr |
 | 73–74 | Drone / Space | 0–100 % (50 % = as programmed) | 50 %, 50 % |
 | 75–76 | Dream / Memory | 0–100 % | 0 %, 0 % |
+| 77–84 | LFO1–4 Shape / Rate (pairs) | Sine/Triangle/Saw/Square/S&H/Smooth, 0.002–5 Hz | Sine 0.1 Hz, Triangle 0.03 Hz, Smooth 0.008 Hz, Sine 0.25 Hz |
+| 85–108 | Mod1–8 Src / Dest / Depth (triples) | Off, LFO 1–4, Grav 1–3 · Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer · ±100 % | Off, Off, 0 % |
+| 109–110 | Gravity / Grav Period | 0–100 %, 5–300 s | 0 %, 40 s |
+| 111 | FLYBY | press | - |
+| 112–116 | Fly Speed / Fly Dist / Fly Dir / Fly Source / Fly Note | 0–100 %, 0–100 %, L>R/R>L/Altern/Random, Button/Note/Both, MIDI 0–127 | 40 %, 40 %, L>R, Button, C1 (36) |
 
 Delay sync follows the MPC tempo (120 BPM when the host reports none).
 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 5);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 6);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -202,6 +237,7 @@ older ones load with the newer features neutral.
 | 10–12 | MEL Lost Signal, MEL Faded Postcard, MEL Old Observatory | Melancholy: A minor, worn tape, E Dorian m7, Saturn-tuned D Phrygian min9 |
 | 13–15 | ABY Solar Wind, ABY Dark Matter, ABY Abyssal Tide | Abyss: dark sub + noise, inharmonic (tritone +23 ct, Quartal, Mars), deep resonant tides |
 | 16–18 | FRZ Frozen Moon, FRZ Ice Cathedral, FRZ Still Aurora | Frozen: very slow evolution, huge bright reverb, Stability 95–100 % |
+| 19–21 | MOV Gravity Well, MOV Comet Trail, MOV Tidal Pulse | Movement: Gravity on a dark 5th+Oct drone; shimmering pad for Flyby passes (alternating) with LFO width/shimmer; D Dorian m7 with filter pulse, S&H layer steps and a little pitch walk |
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
 attack on the sustained engine (the amp envelope has no decay stage), not a true pluck.
@@ -223,10 +259,13 @@ Not yet measured on hardware. Phase 4 measurements (desktop, same run, this mach
 than the figures above): Init 4.4 %, the heaviest factory program 6.7 % (MEL Faded Postcard);
 Dream + Memory at 100 % with a min9 chord 1.7× Init. The mood macros themselves cost nothing
 measurable; the Memory dust layer is a few multiplies per sample while notes sound.
+Phase 5: the mod matrix, Gravity and Flyby run every 32 samples and cost almost nothing (all 8
+slots + Gravity + Flyby measure ~1.0× Init in the same run; the heaviest program with the full
+matrix 1.4× Init).
 
 ## Not implemented yet
-Modulation matrix, Gravity, Flyby and the MOVE page (Phase 5). MIDI output is not possible on
-the MPC (the host discards plugin MIDI). No preset-name display or level meter on the MAIN page
+LFO tempo sync / Orbit lock. MIDI output is not possible on the MPC (the host discards plugin
+MIDI), so Flyby cannot send notes; it can only be triggered by incoming ones. No preset-name display or level meter on the MAIN page
 (no such widget in the MPC skin format).
 
 ## Build

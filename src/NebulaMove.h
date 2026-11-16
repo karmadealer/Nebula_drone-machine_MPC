@@ -1,0 +1,125 @@
+// NebulaMove.h - Phase 5 "Movement": pure functions for the mod matrix LFOs, Gravity and Flyby.
+// Original code by KD for Nebula. SPDX-License-Identifier: MIT
+//
+// Everything here is a pure function of a phase counter (cycles, double) so that the state to
+// save / capture / recall is just a handful of numbers, and the output never depends on the
+// host block size (Nebula advances the counters on its absolute 32-sample grid).
+#pragma once
+
+#include "dsp/math.h"
+#include "NebulaEvolve.h"
+
+#include <cmath>
+#include <cstdint>
+
+namespace nebula
+{
+
+struct Move
+{
+    static constexpr int kLfos = 4;
+    static constexpr int kSlots = 8;
+    // Matrix sources: 0 Off, 1-4 LFO 1-4, 5-7 Gravity 1-3.
+    static constexpr int kSources = 8;
+    // Destinations (index 0 = Off).
+    enum Dest { kOff = 0, kPitch, kDetune, kCutoff, kReso, kLayer, kPan, kWidth, kRevSend, kDlyFb, kShimmer, kNumDest };
+    enum Shape { kSine = 0, kTri, kSaw, kSquare, kSH, kSmooth };
+    // Gravity: Earth : Mars : Jupiter orbital periods.
+    static constexpr double kRatio2 = 1.88, kRatio3 = 11.86;
+    static constexpr uint32_t kLfoSeed = 0x4D4F5645u;   // "MOVE"
+
+    static float smooth01(float x)
+    {
+        x = mpc::dsp::clamp(x, 0.0f, 1.0f);
+        return x * x * (3.0f - 2.0f * x);
+    }
+    static float rnd(int lfo, int64_t k) { return EvoLanes::hashRnd(kLfoSeed, 16 + lfo, k); }
+
+    // LFO value in [-1, 1] for counter cyc (cycles). edge = width of the soft edges of Saw,
+    // Square and S&H in cycles (~20 ms at the current rate), so even the stepped shapes at full
+    // depth never click.
+    static float lfo(int lfoIdx, int shape, double cyc, float edge)
+    {
+        const double fl = std::floor(cyc);
+        const int64_t k = (int64_t)fl;
+        const float f = (float)(cyc - fl);
+        const float e = mpc::dsp::clamp(edge, 1.0e-5f, 0.25f);
+        switch (shape)
+        {
+            case kSine: return mpc::dsp::fastSin01(f);
+            case kTri:
+            {
+                float p = f + 0.25f; if (p >= 1.0f) p -= 1.0f;
+                return 1.0f - 4.0f * std::fabs(p - 0.5f);   // 0 at f = 0, rising
+            }
+            case kSaw:   // rising ramp; the wrap is a short smooth fall
+                if (f > 1.0f - e) return 1.0f - 2.0f * smooth01((f - (1.0f - e)) / e);
+                return -1.0f + 2.0f * f / (1.0f - e);
+            case kSquare:
+            {
+                // +1 for the first half, -1 for the second, smooth edges centred on 0 and 0.5.
+                const float h = 0.5f * e;
+                if (f < h) return smooth01(0.5f + f / e) * 2.0f - 1.0f;
+                if (f > 1.0f - h) return smooth01((f - (1.0f - h)) / e) * 2.0f - 1.0f;
+                if (f > 0.5f - h && f < 0.5f + h) return 1.0f - 2.0f * smooth01((f - (0.5f - h)) / e);
+                return f < 0.5f ? 1.0f : -1.0f;
+            }
+            case kSH:   // new random value each cycle, reached over the edge time
+            {
+                const float a = rnd(lfoIdx, k - 1), b = rnd(lfoIdx, k);
+                return f < e ? a + (b - a) * smooth01(f / e) : b;
+            }
+            case kSmooth:   // smooth random walk: random points joined by smooth curves
+            default:
+            {
+                const float a = rnd(lfoIdx, k), b = rnd(lfoIdx, k + 1);
+                return a + (b - a) * smooth01(f);
+            }
+        }
+    }
+
+    // Gravity: three "planets" on slightly elliptical orbits (Kepler-like: faster near
+    // perihelion). g = cycles of planet 1; the others turn 1.88x and 11.86x slower.
+    static float planet(double cyc, float phase0)
+    {
+        const double c = cyc + (double)phase0;
+        const float f = (float)(c - std::floor(c));
+        const float m = f + 0.035f * mpc::dsp::fastSin01(f);   // eccentric anomaly approximation
+        return mpc::dsp::fastSin01(m);
+    }
+    static void gravity(double g, float out[3])
+    {
+        out[0] = planet(g, 0.0f);
+        out[1] = planet(g / kRatio2, 0.31f);
+        out[2] = planet(g / kRatio3, 0.67f);
+    }
+
+    // Flyby: a "comet" passing the listener. p = progress 0..1, d = closest distance (0.12..1),
+    // beta = speed relative to sound (Doppler strength), dir = +1 L>R / -1 R>L.
+    // Outputs (all exactly 0 outside the pass, faded in and out by a sin^2 window):
+    //   cents: Doppler pitch (up while approaching, down while leaving)
+    //   pan:   -1..1 sweep, fastest at the closest point
+    //   swell: level boost near the closest point
+    //   rev:   extra reverb send, larger for a far pass ("swell into the reverb")
+    struct Fly { float cents = 0, pan = 0, swell = 0, rev = 0; };
+    static Fly flyby(float p, float d, float beta, float dir, float dist01)
+    {
+        Fly o;
+        if (p <= 0.0f || p >= 1.0f) return o;
+        const float s = std::sin(mpc::dsp::kPi * p);
+        const float w = s * s;
+        const float x = (p - 0.5f) * 3.0f;                 // position along the path
+        const float r = std::sqrt(x * x + d * d);
+        const float approach = -x / r;                     // +1 coming straight at us
+        o.cents = 1200.0f * std::log2(1.0f / (1.0f - beta * approach)) * w;
+        o.pan = dir * (x / r) * (1.0f - 0.35f * dist01) * w;
+        o.swell = (d / r) * (0.45f - 0.3f * dist01) * w;
+        // Reverb swell lags a little behind the pass and grows with distance.
+        const float q = mpc::dsp::clamp((p - 0.1f) / 0.9f, 0.0f, 1.0f);
+        const float sq = std::sin(mpc::dsp::kPi * q);
+        o.rev = (0.15f + 0.25f * dist01) * sq * sq;
+        return o;
+    }
+};
+
+} // namespace nebula

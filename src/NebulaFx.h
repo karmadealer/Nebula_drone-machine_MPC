@@ -155,25 +155,30 @@ public:
         dl_[0].prepare(n); dl_[1].prepare(n);
         hpL_.setCutoff(70.0f, sr); hpR_.setCutoff(70.0f, sr);
         timeCoef_ = onePoleCoeff(250.0f, sr);
+        fbCoef_ = onePoleCoeff(5.0f, sr);
     }
-    void reset() { dl_[0].reset(); dl_[1].reset(); lpL_.reset(); lpR_.reset(); hpL_.reset(); hpR_.reset(); }
+    void reset() { dl_[0].reset(); dl_[1].reset(); lpL_.reset(); lpR_.reset(); hpL_.reset(); hpR_.reset(); fbSnap_ = true; }
     void snapTime(float samples) { time_ = samples; }
     // Per block: delay time in samples, feedback 0..0.95, tone Hz, mix 0..1.
-    void set(float samples, float fb, float toneHz)
+    // glideFb: feedback glides ~5 ms (Phase 5 modulation); otherwise it steps as in 1.4.0.
+    void set(float samples, float fb, float toneHz, bool glideFb = false)
     {
         target_ = clamp(samples, 1.0f, (float)(2.0 * sr_));
         fb_ = clamp(fb, 0.0f, 0.95f);
+        if (fbSnap_ || !glideFb) { fbCur_ = fb_; fbSnap_ = false; }
         lpL_.setCutoff(toneHz, sr_); lpR_.setCutoff(toneHz, sr_);
     }
     void process(float& l, float& r, float mix)
     {
         time_ += timeCoef_ * (target_ - time_);
+        // Feedback glides (~5 ms) so the Phase 5 mod matrix never steps it; exact when steady.
+        if (fbCur_ != fb_) { fbCur_ += fbCoef_ * (fb_ - fbCur_); if (std::fabs(fb_ - fbCur_) < 1.0e-6f) fbCur_ = fb_; }
         const float wl = dl_[0].readLinear(time_);
         const float wr = dl_[1].readLinear(time_ * 1.013f);
         const float fl = hpL_.process(lpL_.process(0.75f * wl + 0.25f * wr));
         const float fr = hpR_.process(lpR_.process(0.75f * wr + 0.25f * wl));
-        dl_[0].write(fbLimit(l + fl * fb_, 2.0f));
-        dl_[1].write(fbLimit(r + fr * fb_, 2.0f));
+        dl_[0].write(fbLimit(l + fl * fbCur_, 2.0f));
+        dl_[1].write(fbLimit(r + fr * fbCur_, 2.0f));
         const float dry = 1.0f - 0.4f * mix;
         l = l * dry + wl * mix;
         r = r * dry + wr * mix;
@@ -185,6 +190,8 @@ private:
     OnePoleHP hpL_, hpR_;
     double sr_ = 44100.0;
     float time_ = 1000.0f, target_ = 1000.0f, fb_ = 0.0f, timeCoef_ = 0.001f;
+    float fbCur_ = 0.0f, fbCoef_ = 0.01f;
+    bool fbSnap_ = true;
 };
 
 // ---------------------------------------------------------------------------

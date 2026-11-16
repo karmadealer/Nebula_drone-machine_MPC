@@ -66,6 +66,25 @@
 //   Memory (0 = off): darker filter, tape saturation, wow/flutter + drift, reverb damping, less
 //     shimmer/air, and a faint "dust" layer (tape hiss + sparse crackle) that follows the voices.
 //   Both Dream and Memory high = a distant, dreamy memory.
+//
+// PHASE 5: Movement (shape math in NebulaMove.h; everything on the 32-sample grid).
+//   Mod matrix: 4 LFOs (Sine, Triangle, Saw, Square, S&H, Smooth random walk; 0.002-5 Hz, i.e.
+//   periods up to ~8 min) and 3 Gravity planets feed 8 slots (Source, Dest, Depth +-100 %).
+//   Destinations (at 100 %): Pitch +-200 ct, Detune x2^+-1.5, Cutoff +-3 oct, Reso +-0.5,
+//   Layer (equal-power osc1 <-> osc2, + = osc2), Pan, Width (bus M/S), Rev Send (gain into the
+//   reverb x0..x2), Dly Fdbk +-0.5 (hard max 0.95), Shimmer +-60 %. Saw/Square/S&H have ~50 ms
+//   soft edges, destinations are slewed (~10 ms; cutoff ~30 ms and rate-limited), so even all 8
+//   slots at full depth do not click. Bus pan/width/level and the reverb send ramp per sample.
+//   Gravity: three slow planets with period ratios 1 : 1.88 : 11.86 (Grav Period = planet 1);
+//   Gravity > 0 routes them to cutoff + detune (1), pan + width (2), reverb send + shimmer (3).
+//   They are also matrix sources (always running). LFO and Gravity phases are part of
+//   CAPTURE / RECALL (exact) and of the project (extra state v6).
+//   Flyby: FLYBY (every press) or a MIDI note (Fly Source, Fly Note; that note is consumed)
+//   flies the drone past like a comet: Doppler pitch up then down, pan sweep, level swell and a
+//   swell into the reverb. Fly Speed = pass length (30 s .. 3 s) and Doppler strength, Fly Dist =
+//   closest distance (near: strong and loud; far: subtle and reverberant), Fly Dir L>R / R>L /
+//   alternate / random. A new trigger during a pass starts a new one; the old one glides out.
+//   With every Phase 5 parameter at its default the output is bit-identical to Phase 4.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -80,11 +99,13 @@
 #include "NebulaFx.h"
 #include "NebulaEvolve.h"
 #include "NebulaHarmony.h"
+#include "NebulaMove.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <utility>
 
@@ -178,6 +199,27 @@ public:
         kSpace,       // macro: reverb + delay amount and size (50 % = as programmed)
         kDream,       // mood: open, wide, floating (0 = off)
         kMemory,      // mood: dark, warm, worn tape, faint hiss/crackle (0 = off)
+        // ---- Phase 5 ----
+        kLfo1Shape, kLfo1Rate,   // LFO n: shape and rate (pairs, LFO 1..4)
+        kLfo2Shape, kLfo2Rate,
+        kLfo3Shape, kLfo3Rate,
+        kLfo4Shape, kLfo4Rate,
+        kM1Src, kM1Dst, kM1Amt,  // matrix slot n: source, destination, depth (triples, slot 1..8)
+        kM2Src, kM2Dst, kM2Amt,
+        kM3Src, kM3Dst, kM3Amt,
+        kM4Src, kM4Dst, kM4Amt,
+        kM5Src, kM5Dst, kM5Amt,
+        kM6Src, kM6Dst, kM6Amt,
+        kM7Src, kM7Dst, kM7Amt,
+        kM8Src, kM8Dst, kM8Amt,
+        kGravity,     // amount of the built-in Gravity routing (0 = off)
+        kGravRate,    // period of planet 1 (the others: x1.88, x11.86)
+        kFlyBtn,      // FLYBY: every press starts a pass
+        kFlySpeed,    // pass length and Doppler strength
+        kFlyDist,     // closest distance: near = strong, far = subtle + reverb
+        kFlyDir,      // L>R / R>L / alternate / random
+        kFlySrc,      // trigger: Button / Note / Both
+        kFlyNote,     // MIDI note that triggers a pass (Fly Source Note or Both)
         kNumParams
     };
 
@@ -186,8 +228,9 @@ public:
     // Version of the extra-state block. v1: magic + version. v2: + held notes.
     // v3: + evolution state (live and captured). v4: same layout; marks that the project has
     // the Phase 3 harmony parameters (older ones load with harmony neutral). v5: same layout;
-    // marks the Phase 4 mood macros (older projects load with the macros neutral).
-    static constexpr uint32_t kSchemaVersion = 5;
+    // marks the Phase 4 mood macros (older projects load with the macros neutral). v6: + LFO and
+    // Gravity phases (live and captured); older projects load with the Phase 5 params neutral.
+    static constexpr uint32_t kSchemaVersion = 6;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -195,7 +238,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 1400;
+        i.version = 1500;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -294,6 +337,34 @@ public:
         addParam(floatParam ("space",     "Space",       0.0f, 100.0f, 50.0f, "%", 0));
         addParam(floatParam ("dream",     "Dream",       0.0f, 100.0f, 0.0f, "%", 0));
         addParam(floatParam ("memory",    "Memory",      0.0f, 100.0f, 0.0f, "%", 0));
+        // Phase 5 (all neutral at default: slots Off, Gravity 0, no pass until triggered)
+        const std::vector<std::string> shapes = {"Sine", "Triangle", "Saw", "Square", "S&H", "Smooth"};
+        const float lfoRates[Move::kLfos] = {0.1f, 0.03f, 0.008f, 0.25f};
+        const int lfoShapes[Move::kLfos] = {0, 1, 5, 0};
+        for (int i = 0; i < Move::kLfos; ++i)
+        {
+            const std::string n = std::to_string(i + 1);
+            addParam(choiceParam(("lfo" + n + "shape").c_str(), ("LFO" + n + " Shape").c_str(), shapes, lfoShapes[i]));
+            addParam(logParam(("lfo" + n + "rate").c_str(), ("LFO" + n + " Rate").c_str(), 0.002f, 5.0f, lfoRates[i], "Hz", 3));
+        }
+        const std::vector<std::string> srcs = {"Off", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Grav 1", "Grav 2", "Grav 3"};
+        const std::vector<std::string> dsts = {"Off", "Pitch", "Detune", "Cutoff", "Reso", "Layer", "Pan",
+                                               "Width", "Rev Send", "Dly Fdbk", "Shimmer"};
+        for (int i = 0; i < Move::kSlots; ++i)
+        {
+            const std::string n = std::to_string(i + 1);
+            addParam(choiceParam(("m" + n + "src").c_str(), ("Mod" + n + " Src").c_str(), srcs, 0));
+            addParam(choiceParam(("m" + n + "dst").c_str(), ("Mod" + n + " Dest").c_str(), dsts, 0));
+            addParam(floatParam(("m" + n + "amt").c_str(), ("Mod" + n + " Depth").c_str(), -100.0f, 100.0f, 0.0f, "%", 0));
+        }
+        addParam(floatParam ("gravity",   "Gravity",     0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(logParam   ("gravrate",  "Grav Period", 5.0f, 300.0f, 40.0f, "s", 0));
+        addParam(boolParam  ("flyby",     "FLYBY",       false));
+        addParam(floatParam ("flyspeed",  "Fly Speed",   0.0f, 100.0f, 40.0f, "%", 0));
+        addParam(floatParam ("flydist",   "Fly Dist",    0.0f, 100.0f, 40.0f, "%", 0));
+        addParam(choiceParam("flydir",    "Fly Dir",     {"L>R", "R>L", "Altern", "Random"}, 0));
+        addParam(choiceParam("flysrc",    "Fly Source",  {"Button", "Note", "Both"}, 0));
+        addParam(intParam   ("flynote",   "Fly Note",    0, 127, 36));
 
         if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
         WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
@@ -453,6 +524,34 @@ public:
                               {kStability, 100}, {kRevSize, 95}, {kRevDamp, 30}, {kRevMix, 60},
                               {kBloom, 85}, {kShimmer, 35}, {kEvoSpeed, 5}, {kEvoDepth, 30},
                               {kRandomness, 15}, {kMovement, 30}, {kSpace, 65}, {kDream, 20}, {kVoices, 6}});
+        // Phase 5 programs (MOV = movement). Sources: 1-4 LFO 1-4, 5-7 Grav 1-3. Dest: 1 Pitch
+        // 2 Detune 3 Cutoff 4 Reso 5 Layer 6 Pan 7 Width 8 Rev Send 9 Dly Fdbk 10 Shimmer.
+        // LFO shapes: 0 Sine 1 Triangle 2 Saw 3 Square 4 S&H 5 Smooth.
+        prog("MOV Gravity Well", {{kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                              {kOsc2Semi, 0}, {kOsc2Level, 45}, {kSubLevel, 35}, {kUnison, 4}, {kDetune, 10},
+                              {kCutoff, 1300}, {kReso, 25}, {kAttack, 5000}, {kRelease, 14000},
+                              {kDroneVox, 3}, {kVoicing, 1}, {kChordLvl, 45}, {kStability, 90},
+                              {kRevSize, 90}, {kRevMix, 55}, {kBloom, 75}, {kShimmer, 20}, {kEvoSpeed, 20},
+                              {kEvoDepth, 25}, {kGravity, 75}, {kGravRate, 25}, {kLfo3Rate, 0.02f},
+                              {kM1Src, 3}, {kM1Dst, 3}, {kM1Amt, 30}, {kM2Src, 6}, {kM2Dst, 4}, {kM2Amt, 30},
+                              {kDrone, 65}, {kVoices, 6}});
+        prog("MOV Comet Trail", {{kOsc1Wave, 0}, {kOsc1Morph, 60}, {kOsc2Wave, 1}, {kOsc2Morph, 20},
+                              {kOsc2Oct, 1}, {kOsc2Semi, 7}, {kOsc2Level, 40}, {kUnison, 5}, {kDetune, 8},
+                              {kSpread, 90}, {kCutoff, 3500}, {kAir, 60}, {kAttack, 4000}, {kRelease, 15000},
+                              {kDroneVox, 1}, {kChordLvl, 50}, {kDlyMix, 22}, {kDlyFb, 50}, {kRevSize, 95},
+                              {kRevMix, 55}, {kBloom, 85}, {kShimmer, 45}, {kFlySpeed, 35}, {kFlyDist, 25},
+                              {kFlyDir, 2}, {kLfo1Rate, 0.05f}, {kM1Src, 1}, {kM1Dst, 7}, {kM1Amt, 45},
+                              {kLfo2Shape, 5}, {kLfo2Rate, 0.02f}, {kM2Src, 2}, {kM2Dst, 10}, {kM2Amt, 40},
+                              {kSpace, 65}, {kDream, 30}, {kVoices, 6}});
+        prog("MOV Tidal Pulse", {{kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Morph, 10},
+                              {kOsc2Semi, 0}, {kOsc2Fine, -5}, {kOsc2Level, 50}, {kUnison, 4}, {kDetune, 12},
+                              {kCutoff, 1600}, {kReso, 35}, {kAttack, 3000}, {kRelease, 12000},
+                              {kDroneVox, 8}, {kVoicing, 1}, {kChordLvl, 40}, {kScale, 2}, {kStability, 85},
+                              {kDlyMix, 25}, {kDlyFb, 45}, {kRevMix, 50}, {kGravity, 40}, {kGravRate, 60},
+                              {kLfo4Rate, 0.2f}, {kM1Src, 4}, {kM1Dst, 3}, {kM1Amt, 30},
+                              {kLfo3Shape, 4}, {kLfo3Rate, 0.06f}, {kM2Src, 3}, {kM2Dst, 5}, {kM2Amt, 45},
+                              {kLfo2Shape, 5}, {kM3Src, 2}, {kM3Dst, 1}, {kM3Amt, 4},
+                              {kM4Src, 1}, {kM4Dst, 9}, {kM4Amt, 25}, {kMemory, 35}, {kVoices, 6}});
     }
 
     // ----- lifecycle ----------------------------------------------------------
@@ -477,6 +576,9 @@ public:
         fadeStep_ = (float)kChunk / (1.5f * sr_);
         tuneCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));     // ~0.3 s tuning glide
         freezeCoef_ = clamp((float)kFxTick / (0.3f * sr_), 0.0f, 1.0f);  // ~300 ms Freeze crossfade
+        modSlew_ = 1.0f - std::exp(-(float)kChunk / (0.010f * sr_));     // ~10 ms destination slew
+        modSlewCut_ = 1.0f - std::exp(-(float)kChunk / (0.030f * sr_));  // ~30 ms for the cutoff
+        flyDecay_ = std::exp(-(float)kChunk / (0.4f * sr_));            // ~0.4 s glide-out of a cut pass
         hardResetPending_ = true;
         reset();
     }
@@ -500,6 +602,12 @@ public:
             lanesInit_ = false;
             for (auto& g : glide_) g = 0.0f;
             lfoOff_ = wowOff_ = 0.0f;
+            flyOn_ = false; flyP_ = 0.0f; flyCount_ = 0; fly_ = Move::Fly();
+            for (auto& o : flyOff_) o = 0.0f;
+            modInit_ = false;
+            for (auto& o : modOff_) o = 0.0f;
+            revSend0_ = revSend1_ = 1.0f; lastFbMod_ = 0.0f;
+            modTick(false);
             evolveTick(false);
             layoutUnison();
             harmonyTick();
@@ -529,7 +637,8 @@ public:
         lastCapBtn_ = getBool(kCapture);
         lastRecBtn_ = getBool(kRecall);
         lastReEvoBtn_ = getBool(kReEvolve);
-        captureReq_ = recallReq_ = reEvolveReq_ = false;
+        lastFlyBtn_ = getBool(kFlyBtn);
+        captureReq_ = recallReq_ = reEvolveReq_ = flyReq_ = false;
 
         if (newState)
         {
@@ -554,6 +663,8 @@ public:
     //   v3: u8 1, live EvoState {u32 varSeed, u32 gen, f64 t, f32 filtPh, f32 wowPh, f32 flPh},
     //       u8 captured (0/1), [captured EvoState, u32 hash]
     //   v5: + u16 current program (so the preset name comes back with the project)
+    //   v6: + u8 1, live ModState {f64 lfo[4], f64 gravity} (cycles), captured ModState (zeros
+    //       when nothing is captured)
     void saveExtraState(std::vector<uint8_t>& out) override
     {
         const char magic[4] = {'N', 'E', 'B', 'X'};
@@ -577,9 +688,11 @@ public:
         out.push_back(1);
         for (int i = 0; i < 7; ++i) put32(out, w[i]);
         out.push_back((uint8_t)(w[7] ? 1 : 0));
-        if (w[7]) for (int i = 8; i < kPubWords; ++i) put32(out, w[i]);
+        if (w[7]) for (int i = 8; i < kPubMod; ++i) put32(out, w[i]);
         const int prog = currentProgram();
         out.push_back((uint8_t)(prog & 0xFF)); out.push_back((uint8_t)(prog >> 8));
+        out.push_back(1);
+        for (int i = kPubMod; i < kPubWords; ++i) put32(out, w[i]);
     }
 
     void loadExtraState(const uint8_t* data, size_t size) override
@@ -601,7 +714,7 @@ public:
             pos = 9 + (size_t)count * 2;
         }
         stagedCount_ = count;
-        stagedHasEvo_ = false; stagedCapValid_ = false;
+        stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false;
         if (v >= 3 && size >= pos + 1 + 28 && data[pos] == 1)
         {
             readEvo(data + pos + 1, stagedEvo_);
@@ -627,11 +740,20 @@ public:
                     setProgram(prog);
                     for (int i = 0; i < kNumParams; ++i) setNormalised(i, vals[i]);
                 }
+                pos += 2;
+            }
+            // v6: LFO and Gravity phases, live and captured.
+            if (v >= 6 && size >= pos + 1 + 2 * kModBytes && data[pos] == 1)
+            {
+                readMod(data + pos + 1, stagedMod_);
+                readMod(data + pos + 1 + kModBytes, stagedModCap_);
+                stagedHasMod_ = true;
             }
         }
         stagedLegacy_ = v < 3;
         stagedPreHarm_ = v < 4;
         stagedPreMood_ = v < 5;
+        stagedPreMove_ = v < 6;
         stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
         loadingState_.store(false, std::memory_order_release);
     }
@@ -660,6 +782,25 @@ public:
             const uint32_t g = genSnap_.load(std::memory_order_relaxed);
             if (g == 0) return false;
             out = "Gen "; out += std::to_string(g % 1000u);
+            return true;
+        }
+        if (index == kLfo1Rate || index == kLfo2Rate || index == kLfo3Rate || index == kLfo4Rate
+            || index == kGravRate)
+        {
+            // Slow rates read better as a period: "0.25 Hz", "40 s", "6.5 min".
+            const float sec = index == kGravRate ? plain : 1.0f / std::max(plain, 1.0e-4f);
+            char b[16];
+            if (index != kGravRate && plain >= 0.1f) std::snprintf(b, sizeof b, "%.2f Hz", plain);
+            else if (sec < 60.0f) std::snprintf(b, sizeof b, "%.0f s", sec);
+            else std::snprintf(b, sizeof b, "%.1f min", sec / 60.0f);
+            out = b;
+            return true;
+        }
+        if (index == kFlyNote)
+        {
+            static const char* names[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+            const int n = clamp((int)std::lround(plain), 0, 127);
+            out = names[n % 12]; out += std::to_string(n / 12 - 2);   // MPC naming: note 36 = C1
             return true;
         }
         if (index == kOsc1Oct || index == kOsc2Oct || index == kChordOct)
@@ -707,7 +848,11 @@ public:
         {
             // FX parameters (incl. evolved ones) change only on the absolute 128-sample grid.
             const uint64_t c = blockClock_ + (uint64_t)i;
-            if ((c % kFxTick) == 0) fxTick(fxRing_[(c / kFxTick) & (kRing - 1)]);
+            if ((c % kFxTick) == 0)
+            {
+                revSend0_ = revSend1_;
+                fxTick(fxRing_[(c / kFxTick) & (kRing - 1)]);   // sets revSend1_
+            }
 
             float l = L[i], r = R[i];
             // Tape saturation (asymmetric tanh + gentle top roll-off).
@@ -720,7 +865,15 @@ public:
             ens_.process(l, r, ensMix_, ensDepthCur_);
             delay_.process(l, r, dlyMix_);
             float wl, wr;
-            reverb_.process(l, r, wl, wr);
+            // Reverb send modulation (mod matrix, Gravity, Flyby): gain into the reverb, ramped
+            // sample by sample between FX ticks; the reverb itself smooths it into a swell.
+            if (revSend0_ != 1.0f || revSend1_ != 1.0f)
+            {
+                const float t = (float)((c % kFxTick) + 1) * (1.0f / kFxTick);
+                const float sg = revSend0_ + (revSend1_ - revSend0_) * t;
+                reverb_.process(l * sg, r * sg, wl, wr);
+            }
+            else reverb_.process(l, r, wl, wr);
             l = l * revDry + wl * revWet;
             r = r * revDry + wr * revWet;
 
@@ -743,7 +896,11 @@ private:
     static constexpr int kFxTick = 128;        // unison layout + FX update interval (absolute grid)
     static constexpr int kRing = 32;           // FX ticks remembered within a block (4096 samples)
     static constexpr int kLanes = 8;
-    static constexpr int kPubWords = 16;
+    static constexpr int kPubMod = 16;         // publish words 16..25 live ModState, 26..35 captured
+    static constexpr int kPubWords = 36;
+    static constexpr size_t kModBytes = 40;    // one ModState in the extra state
+    static constexpr int kModGain = Move::kNumDest;   // extra destination: Flyby level swell
+    static constexpr int kModN = Move::kNumDest + 1;
     static constexpr uint32_t kBaseSeed = EvoLanes::kBaseSeed;
     static constexpr float kVoiceGain = 0.22f;
     static constexpr int kSlots = 6;           // chord-tone slots per voice (4 sounding + 2 fading)
@@ -758,7 +915,10 @@ private:
         float filtPh = 0.0f, wowPh = 0.0f, flPh = 0.0f;   // filter LFO, wow, flutter phases
     };
     // Evolved FX values, stored per 128-sample tick so the FX loop sees them at the right sample.
-    struct FxMod { float ens = 0.5f, bloom = 0.5f, shim = 0.15f; };
+    // rev / fb: mod matrix offsets of the reverb send and delay feedback (0 = none).
+    struct FxMod { float ens = 0.5f, bloom = 0.5f, shim = 0.15f, rev = 0.0f, fb = 0.0f; };
+    // Phase 5 modulator phases (cycles): everything needed to replay the LFOs and Gravity.
+    struct ModState { double lfo[Move::kLfos] = {0, 0, 0, 0}; double grav = 0.0; };
 
     // One chord tone of a voice: a stereo pair of oscillators that crossfades in and out.
     struct Slot
@@ -863,6 +1023,25 @@ private:
 
         applyMacros(ctx ? ctx->numFrames : 0);
 
+        // Movement: LFO rates/shapes, matrix slots, Gravity, Flyby settings.
+        for (int i = 0; i < Move::kLfos; ++i)
+        {
+            const float hz = clamp(get(kLfo1Shape + 2 * i + 1), 0.002f, 5.0f);
+            modShape_[i] = clamp(getInt(kLfo1Shape + 2 * i), 0, 5);
+            modInc_[i] = (double)hz * (double)kChunk / (double)sr_;
+            modEdge_[i] = hz * 0.05f;   // ~50 ms soft edges
+        }
+        for (int s = 0; s < Move::kSlots; ++s)
+        {
+            slotSrc_[s] = clamp(getInt(kM1Src + 3 * s), 0, Move::kSources - 1);
+            slotDst_[s] = clamp(getInt(kM1Src + 3 * s + 1), 0, Move::kNumDest - 1);
+            slotAmt_[s] = clamp(get(kM1Src + 3 * s + 2) * 0.01f, -1.0f, 1.0f);
+        }
+        gravity_ = clamp(get(kGravity) * 0.01f, 0.0f, 1.0f);
+        gravInc_ = (double)kChunk / ((double)clamp(get(kGravRate), 5.0f, 300.0f) * (double)sr_);
+        flySrc_ = clamp(getInt(kFlySrc), 0, 2);
+        flyNote_ = clamp(getInt(kFlyNote), 0, 127);
+
         // Orbit: evolution clock from the song position while the transport plays.
         static const int kBars[8] = {4, 8, 12, 16, 24, 32, 48, 64};
         orbitBars_ = kBars[clamp(getInt(kOrbitLen), 0, 7)];
@@ -951,10 +1130,12 @@ private:
     void layoutUnison()
     {
         const float dep = depth_, harm = depth_ * (1.0f - stab_), mov = depth_ * movement_;
-        const float det = det_ * std::exp2(lane_[4] * harm);
+        const float det = det_ * std::exp2(lane_[4] * harm) * modDetMul_;
         const float spr = clamp(spr_ + lane_[6] * 0.5f * mov, 0.0f, 1.0f);
         const float bal = lane_[3] * 0.35f * dep;
-        const float l1 = lvl1_ * (1.0f + bal), l2 = lvl2_ * (1.0f - bal);
+        // Layer (mod matrix): equal-power crossfade osc1 <-> osc2 on top of the evolved balance.
+        const float lay = clamp(modCur_[Move::kLayer], -1.0f, 1.0f);
+        const float l1 = lvl1_ * (1.0f + bal) * std::sqrt(1.0f - lay), l2 = lvl2_ * (1.0f - bal) * std::sqrt(1.0f + lay);
         const float norm = 1.0f / std::sqrt((float)unison_);
         for (int k = 0; k < kMaxUni; ++k)
         {
@@ -970,7 +1151,9 @@ private:
         }
         fxMod_.ens = clamp(ensDepthBase_ + lane_[7] * 0.35f * mov, 0.0f, 1.0f);
         fxMod_.bloom = clamp(bloomBase_ * (1.0f + 0.5f * lane_[7] * mov), 0.0f, 1.0f);
-        fxMod_.shim = clamp(shimBase_ * (1.0f + 0.5f * lane_[6] * mov), 0.0f, 1.0f);
+        fxMod_.shim = clamp(shimBase_ * (1.0f + 0.5f * lane_[6] * mov) + modCur_[Move::kShimmer] * 0.6f, 0.0f, 1.0f);
+        fxMod_.rev = modCur_[Move::kRevSend];
+        fxMod_.fb = modCur_[Move::kDlyFb] * 0.5f;
     }
 
     // FX parameters, on the absolute 128-sample grid.
@@ -978,9 +1161,12 @@ private:
     {
         freeze_ += (freezeT_ - freeze_) * freezeCoef_;
         if (std::fabs(freezeT_ - freeze_) < 1.0e-4f) freeze_ = freezeT_;
-        delay_.set(dlyTarget_, dlyFb_, dlyTone_);
+        // Feedback glides only while the matrix modulates it (else bit-exact with 1.4.0).
+        delay_.set(dlyTarget_, dlyFb_ + m.fb, dlyTone_, m.fb != 0.0f || lastFbMod_ != 0.0f);   // clamped 0..0.95
+        lastFbMod_ = m.fb;
         reverb_.set(revSize_, revPre_, revDamp_, m.bloom, m.shim, freeze_);
         ensDepthCur_ = m.ens;
+        revSend1_ = clamp(1.0f + m.rev, 0.0f, 2.5f);
     }
 
     // ---- evolution engine (lane math in NebulaEvolve.h) ---------------------------
@@ -991,6 +1177,8 @@ private:
         if (c != lastCapBtn_) { lastCapBtn_ = c; captureReq_ = true; }
         if (r != lastRecBtn_) { lastRecBtn_ = r; recallReq_ = true; }
         if (e != lastReEvoBtn_) { lastReEvoBtn_ = e; reEvolveReq_ = true; }
+        const bool f = getBool(kFlyBtn);
+        if (f != lastFlyBtn_) { lastFlyBtn_ = f; if (flySrc_ != 1) flyReq_ = true; }
         curHash_ = soundHash();
         const int status = !capValid_ ? 0 : (curHash_ == capHash_ ? 1 : 2);
         statusSnap_.store(status, std::memory_order_relaxed);
@@ -1004,9 +1192,13 @@ private:
         for (int i = 0; i < kNumParams; ++i)
         {
             if (i == kHold || i == kReleaseBtn || i == kHoldMode || i == kEvoFreeze
-                || i == kCapture || i == kRecall || i == kReEvolve) continue;
+                || i == kCapture || i == kRecall || i == kReEvolve
+                || i == kFlyBtn || i == kFlySrc || i == kFlyNote) continue;
             // Phase 3 parameters count only when used, so captures made before them stay Exact.
-            if (i >= kDroneVox && get(i) == param(i).def) continue;
+            if (i >= kDroneVox && i < kLfo1Shape && get(i) == param(i).def) continue;
+            // Phase 5 parameters: "at default" with a tolerance, because a log parameter reset to
+            // its default (old projects) does not round-trip bit-exactly through normalised.
+            if (i >= kLfo1Shape && std::fabs(get(i) - param(i).def) <= 1.0e-4f * std::max(1.0f, std::fabs(param(i).def))) continue;
             const float v = getNormalised(i);
             uint32_t b; std::memcpy(&b, &v, 4);
             h = (h ^ b) * 16777619u;
@@ -1122,6 +1314,8 @@ private:
         w[7] = capValid_ ? 1u : 0u;
         packEvo(cap_, w + 8);
         w[15] = capHash_;
+        packMod(mod_, w + kPubMod);
+        packMod(modCap_, w + kPubMod + 10);
         const uint32_t s = pubSeq_.load(std::memory_order_relaxed);
         pubSeq_.store(s + 1, std::memory_order_relaxed);
         std::atomic_thread_fence(std::memory_order_release);
@@ -1145,6 +1339,25 @@ private:
         uint64_t t; std::memcpy(&t, &e.t, 8);
         w[0] = e.varSeed; w[1] = e.gen; w[2] = (uint32_t)t; w[3] = (uint32_t)(t >> 32);
         std::memcpy(&w[4], &e.filtPh, 4); std::memcpy(&w[5], &e.wowPh, 4); std::memcpy(&w[6], &e.flPh, 4);
+    }
+    static void packMod(const ModState& m, uint32_t* w)
+    {
+        for (int i = 0; i < 5; ++i)
+        {
+            const double d = i < Move::kLfos ? m.lfo[i] : m.grav;
+            uint64_t b; std::memcpy(&b, &d, 8);
+            w[2 * i] = (uint32_t)b; w[2 * i + 1] = (uint32_t)(b >> 32);
+        }
+    }
+    static void readMod(const uint8_t* p, ModState& m)
+    {
+        for (int i = 0; i < 5; ++i)
+        {
+            const uint64_t b = (uint64_t)get32(p + 8 * i) | ((uint64_t)get32(p + 8 * i + 4) << 32);
+            double d; std::memcpy(&d, &b, 8);
+            if (!std::isfinite(d) || d < 0.0 || d > 1.0e9) d = 0.0;
+            (i < Move::kLfos ? m.lfo[i] : m.grav) = d;
+        }
     }
     static void put32(std::vector<uint8_t>& out, uint32_t v)
     {
@@ -1194,7 +1407,128 @@ private:
         // Projects saved before Phase 4 (schema < 5): mood macros neutral.
         if (stagedPreMood_)
             for (int i = kDrone; i < kNumParams; ++i) set(i, param(i).def);
+        // Projects saved before Phase 5 (schema < 6): movement neutral, phases from zero.
+        if (stagedPreMove_)
+            for (int i = kLfo1Shape; i < kNumParams; ++i) set(i, param(i).def);
+        if (stagedHasMod_) { mod_ = stagedMod_; modCap_ = stagedModCap_; }
+        else { mod_ = ModState(); modCap_ = ModState(); }
+        lastFlyBtn_ = getBool(kFlyBtn);
         forceGlide_ = true;
+    }
+
+    // ---- movement (shape math in NebulaMove.h) --------------------------------------------
+    // Mod matrix, Gravity and Flyby on the 32-sample grid. advance = false only in reset(): the
+    // destinations are computed from the current phases and the slews snap to them.
+    // Runs before evolveTick(), which clears the CAPTURE / RECALL requests and forceGlide_.
+    void modTick(bool advance)
+    {
+        bool jump = forceGlide_;                      // state load
+        if (advance)
+        {
+            if (captureReq_) modCap_ = mod_;
+            if (recallReq_ && (capValid_ || captureReq_)) { mod_ = modCap_; jump = true; }
+            for (int i = 0; i < Move::kLfos; ++i)
+            {
+                mod_.lfo[i] += modInc_[i];
+                if (mod_.lfo[i] >= 1.0e9) mod_.lfo[i] -= 1.0e9;
+            }
+            mod_.grav += gravInc_;
+            if (mod_.grav >= 1.0e9) mod_.grav -= 1.0e9;
+            flyTick();
+        }
+
+        float src[Move::kSources];
+        src[0] = 0.0f;
+        for (int i = 0; i < Move::kLfos; ++i) src[1 + i] = Move::lfo(i, modShape_[i], mod_.lfo[i], modEdge_[i]);
+        Move::gravity(mod_.grav, src + 1 + Move::kLfos);
+        float raw[kModN] = {};
+        for (int s = 0; s < Move::kSlots; ++s)
+            if (slotSrc_[s] != 0 && slotDst_[s] != 0 && slotAmt_[s] != 0.0f)
+                raw[slotDst_[s]] += src[slotSrc_[s]] * slotAmt_[s];
+        if (gravity_ > 0.0f)
+        {
+            // Built-in Gravity routing: planet 1 -> cutoff + detune, 2 -> pan + width,
+            // 3 (slowest) -> reverb send + shimmer.
+            const float* g = src + 1 + Move::kLfos;
+            raw[Move::kCutoff] += g[0] * 0.25f * gravity_;
+            raw[Move::kDetune] += g[0] * 0.2f * gravity_;
+            raw[Move::kPan] += g[1] * 0.35f * gravity_;
+            raw[Move::kWidth] += g[1] * 0.25f * gravity_;
+            raw[Move::kRevSend] += g[2] * 0.3f * gravity_;
+            raw[Move::kShimmer] += g[2] * 0.3f * gravity_;
+        }
+        // Flyby (a cut pass glides out through flyOff_).
+        raw[Move::kPitch] += (fly_.cents + flyOff_[0]) * (1.0f / 200.0f);
+        raw[Move::kPan] += fly_.pan + flyOff_[1];
+        raw[kModGain] += fly_.swell + flyOff_[2];
+        raw[Move::kRevSend] += (fly_.rev + flyOff_[3]) * 2.0f;
+
+        // Recall / state load: glide over the phase jump (~1.5 s); then a ~10 ms slew.
+        for (int k = 1; k < kModN; ++k)
+        {
+            float o = modOff_[k] * glideDecay_;
+            if (jump && modInit_) o += modPrev_[k] - raw[k];
+            if (std::fabs(o) < 1.0e-6f) o = 0.0f;
+            modOff_[k] = o;
+            modPrev_[k] = raw[k];
+            const float t = raw[k] + o;
+            const float sl = k == Move::kCutoff ? modSlewCut_ : modSlew_;
+            float c = advance ? modCur_[k] + sl * (t - modCur_[k]) : t;
+            if (std::fabs(t - c) < 1.0e-6f) c = t;
+            modCur_[k] = c;
+        }
+        modInit_ = true;
+
+        modCents_ = clamp(modCur_[Move::kPitch] * 200.0f, -1200.0f, 1200.0f);
+        modDetMul_ = modCur_[Move::kDetune] != 0.0f ? std::exp2(clamp(modCur_[Move::kDetune] * 1.5f, -3.0f, 3.0f)) : 1.0f;
+        // Cutoff: also rate-limited (0.05 oct per 32 samples, 6 oct in ~0.1 s), because the voice
+        // filters are retuned once per 32-sample chunk and big steps there would click.
+        const float cutT = clamp(modCur_[Move::kCutoff] * 3.0f, -6.0f, 6.0f);
+        modCut_ = advance ? clamp(cutT, modCut_ - 0.05f, modCut_ + 0.05f) : cutT;
+        modReso_ = modCur_[Move::kReso] * 0.5f;
+        busPan0_ = busPan1_; busWid0_ = busWid1_; busGain0_ = busGain1_;
+        busPan1_ = clamp(modCur_[Move::kPan], -1.0f, 1.0f);
+        busWid1_ = clamp(1.0f + modCur_[Move::kWidth], 0.0f, 2.0f);
+        busGain1_ = clamp(1.0f + modCur_[kModGain], 0.1f, 2.0f);
+        if (!advance) { busPan0_ = busPan1_; busWid0_ = busWid1_; busGain0_ = busGain1_; }
+    }
+
+    // Flyby pass: progress on the 32-sample grid; settings are taken at the trigger.
+    void flyTick()
+    {
+        for (auto& o : flyOff_) { o *= flyDecay_; if (std::fabs(o) < 1.0e-6f) o = 0.0f; }
+        if (flyReq_)
+        {
+            flyReq_ = false;
+            if (flyOn_)
+            {
+                flyOff_[0] += fly_.cents; flyOff_[1] += fly_.pan;
+                flyOff_[2] += fly_.swell; flyOff_[3] += fly_.rev;
+            }
+            const float sp = clamp(get(kFlySpeed) * 0.01f, 0.0f, 1.0f);
+            const float di = clamp(get(kFlyDist) * 0.01f, 0.0f, 1.0f);
+            const float dur = 30.0f * std::pow(0.1f, sp);           // 30 s .. 3 s
+            flyInc_ = (float)kChunk / (dur * sr_);
+            flyP_ = 0.0f;
+            flyOn_ = true;
+            flyD_ = 0.12f + 0.88f * di;
+            flyDist01_ = di;
+            flyBeta_ = 0.025f + 0.1f * sp;                         // up to ~2 semitones
+            switch (clamp(getInt(kFlyDir), 0, 3))
+            {
+                case 0: flyDir_ = 1.0f; break;
+                case 1: flyDir_ = -1.0f; break;
+                case 2: flyDir_ = (flyCount_ & 1u) ? -1.0f : 1.0f; break;
+                default: flyDir_ = (EvoLanes::mix32(flyCount_ * 0x9E3779B9u + 0x464C59u) & 1u) ? -1.0f : 1.0f; break;
+            }
+            ++flyCount_;
+        }
+        if (flyOn_)
+        {
+            flyP_ += flyInc_;
+            if (flyP_ >= 1.0f) { flyOn_ = false; flyP_ = 0.0f; }
+        }
+        fly_ = flyOn_ ? Move::flyby(flyP_, flyD_, flyBeta_, flyDir_, flyDist01_) : Move::Fly();
     }
 
     // ---- harmony (tables in NebulaHarmony.h) -------------------------------------------
@@ -1313,6 +1647,7 @@ private:
 
     void noteOn(int n, int vel)
     {
+        if (flySrc_ != 0 && n == flyNote_) { flyReq_ = true; return; }   // Flyby trigger note
         if (!keyDown_[n]) { keyDown_[n] = true; ++keysDown_; }
         const bool hold = getBool(kHold);
         if (!hold) { startVoice(n, vel, false); return; }
@@ -1342,6 +1677,7 @@ private:
 
     void noteOff(int n)
     {
+        if (flySrc_ != 0 && n == flyNote_ && !keyDown_[n]) return;   // Flyby trigger note
         if (keyDown_[n]) { keyDown_[n] = false; --keysDown_; }
         for (auto& v : voices_)
         {
@@ -1487,7 +1823,7 @@ private:
             }
             v.drift[j] += driftCoef_ * (v.driftT[j] - v.drift[j]);
         }
-        const float common = wowCents_ + bendCents_ + v.tune;
+        const float common = wowCents_ + bendCents_ + v.tune + modCents_;
         const float f1 = v.baseHz * std::exp2((cents1_ + common + v.drift[0] * drift_ * 18.0f) / 1200.0f);
         const float f2 = v.baseHz * std::exp2((cents2_ + common + v.drift[1] * drift_ * 18.0f) / 1200.0f);
         const float inv = 1.0f / sr_;
@@ -1504,14 +1840,16 @@ private:
             s.oL.setInc(fs * chordDet_);
             s.oR.setInc(fs / chordDet_);
         }
-        v.fl.set(cutHz_, reso_);
-        v.fr.set(cutHz_, reso_);
+        const float reso = clamp(reso_ + modReso_, 0.0f, 0.9f);
+        v.fl.set(cutHz_, reso);
+        v.fr.set(cutHz_, reso);
     }
 
     // Control tick on the absolute 32-sample grid: evolution, smoothing, filter LFO, wow,
     // noise filter, per-voice control. Every 4th tick also the unison layout and FX values.
     void controlTick()
     {
+        modTick(true);
         evolveTick(true);
         if ((clock_ % kFxTick) == 0)
         {
@@ -1533,13 +1871,13 @@ private:
         sub_ += c * (subT_ - sub_); noise_ += c * (noiseT_ - noise_);
         cutLog_ += c * (cutLogT_ - cutLog_);
         chordLvl_ += c * (chordLvlT_ - chordLvl_);
-        chordDet_ = std::exp2(det_ * 0.3f / 1200.0f);
+        chordDet_ = std::exp2(det_ * modDetMul_ * 0.3f / 1200.0f);
         const float w = clamp(spr_, 0.0f, 1.0f);
         slotNear_ = std::sqrt(0.5f + 0.5f * w); slotFar_ = std::sqrt(0.5f - 0.5f * w);
 
         // Filter LFO (sine) and wow (slow) + flutter (fast); phases live in evo_ (captured).
         const float lfo = fastSin01(evo_.filtPh) + lfoOff_;
-        cutHz_ = clamp(std::exp2(cutLog_ + lfo * lfoDepth_), 30.0f, 19000.0f);
+        cutHz_ = clamp(std::exp2(cutLog_ + lfo * lfoDepth_ + modCut_), 30.0f, 19000.0f);
         wowCents_ = wowValue(wow_, evo_.wowPh, evo_.flPh) + wowOff_;
 
         noiseFL_.set(noiseTone_, 0.35f); noiseFR_.set(noiseTone_ * 1.07f, 0.35f);
@@ -1646,6 +1984,25 @@ private:
                     if (outR != outL) outR[from + i] += ((wr - dustLpR_) * 0.03f + crR_ * 0.45f) * dAmt;
                     crL_ *= 0.55f; crR_ *= 0.55f;
                 }
+
+            // Movement bus stage: pan, width (M/S) and the Flyby level swell, ramped per sample
+            // by absolute position in the chunk. Skipped entirely when neutral.
+            if (busPan0_ != 0.0f || busPan1_ != 0.0f || busWid0_ != 1.0f || busWid1_ != 1.0f
+                || busGain0_ != 1.0f || busGain1_ != 1.0f)
+            {
+                const float dp = (busPan1_ - busPan0_) / (float)kChunk, dw = (busWid1_ - busWid0_) / (float)kChunk;
+                const float dg = (busGain1_ - busGain0_) / (float)kChunk;
+                for (int i = 0; i < n; ++i)
+                {
+                    const float t = (float)(phase + 1 + i);
+                    const float p = busPan0_ + dp * t, w = busWid0_ + dw * t, g = busGain0_ + dg * t;
+                    if (outR == outL) { outL[from + i] *= g; continue; }
+                    const float l = outL[from + i], r = outR[from + i];
+                    const float m = 0.5f * (l + r), sd = 0.5f * (l - r) * w;
+                    outL[from + i] = (m + sd) * std::sqrt(1.0f - p) * g;
+                    outR[from + i] = (m - sd) * std::sqrt(1.0f + p) * g;
+                }
+            }
             from += n;
             clock_ += (uint64_t)n;
         }
@@ -1736,6 +2093,24 @@ private:
     uint32_t stagedCapHash_ = 0;
     bool stagedHasEvo_ = false, stagedCapValid_ = false, stagedLegacy_ = false, stagedPreHarm_ = false;
     bool stagedPreMood_ = false;
+
+    // Movement (Phase 5): modulator phases, matrix settings, slewed destinations, Flyby.
+    ModState mod_, modCap_, stagedMod_, stagedModCap_;
+    bool stagedHasMod_ = false, stagedPreMove_ = false, modInit_ = false;
+    int modShape_[Move::kLfos] = {}, slotSrc_[Move::kSlots] = {}, slotDst_[Move::kSlots] = {};
+    double modInc_[Move::kLfos] = {}, gravInc_ = 0.0;
+    float modEdge_[Move::kLfos] = {}, slotAmt_[Move::kSlots] = {}, gravity_ = 0.0f;
+    float modCur_[kModN] = {}, modOff_[kModN] = {}, modPrev_[kModN] = {};
+    float modSlew_ = 0.07f, modSlewCut_ = 0.03f, modCents_ = 0.0f, modDetMul_ = 1.0f, modCut_ = 0.0f, modReso_ = 0.0f;
+    float busPan0_ = 0.0f, busPan1_ = 0.0f, busWid0_ = 1.0f, busWid1_ = 1.0f, busGain0_ = 1.0f, busGain1_ = 1.0f;
+    float lastFbMod_ = 0.0f;
+    float revSend0_ = 1.0f, revSend1_ = 1.0f;   // reverb send gain at the previous / current FX tick
+    int flySrc_ = 0, flyNote_ = 36;
+    uint32_t flyCount_ = 0;
+    bool flyOn_ = false, flyReq_ = false, lastFlyBtn_ = false;
+    float flyP_ = 0.0f, flyInc_ = 0.0f, flyD_ = 0.5f, flyDist01_ = 0.4f, flyBeta_ = 0.05f, flyDir_ = 1.0f;
+    float flyDecay_ = 0.99f, flyOff_[4] = {};
+    Move::Fly fly_;
 };
 
 MPC_PLUGIN_ENTRY(Nebula)

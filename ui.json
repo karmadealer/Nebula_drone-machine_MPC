@@ -152,6 +152,66 @@
         {"param": "Orbit Len", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Orbit", "choice": "On"}},
         {"param": "Variation", "widget": "knob"}
       ]
+    },
+    {
+      "name": "MOVE",
+      "controls": [
+        {"param": "Gravity", "widget": "knob"},
+        {"param": "FLYBY", "widget": "switch"},
+        {"param": "Fly Speed", "widget": "knob"},
+        {"param": "Fly Dir", "widget": "switch"},
+        {"param": "Grav Period", "widget": "knob"},
+        {"param": "Fly Source", "widget": "switch"},
+        {"param": "Fly Dist", "widget": "knob"},
+        {"param": "Fly Note", "widget": "knob"}
+      ]
+    },
+    {
+      "name": "LFO",
+      "controls": [
+        {"param": "LFO1 Shape", "widget": "slider", "overlay": "menu"},
+        {"param": "LFO2 Shape", "widget": "slider", "overlay": "menu"},
+        {"param": "LFO3 Shape", "widget": "slider", "overlay": "menu"},
+        {"param": "LFO4 Shape", "widget": "slider", "overlay": "menu"},
+        {"param": "LFO1 Rate", "widget": "knob"},
+        {"param": "LFO2 Rate", "widget": "knob"},
+        {"param": "LFO3 Rate", "widget": "knob"},
+        {"param": "LFO4 Rate", "widget": "knob"}
+      ]
+    },
+    {
+      "name": "MOD 1-4",
+      "controls": [
+        {"param": "Mod1 Src", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod2 Src", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod3 Src", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod4 Src", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod1 Dest", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod2 Dest", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod3 Dest", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod4 Dest", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod1 Depth", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mod2 Depth", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mod3 Depth", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mod4 Depth", "widget": "knob", "polarity": "bipolar"}
+      ]
+    },
+    {
+      "name": "MOD 5-8",
+      "controls": [
+        {"param": "Mod5 Src", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod6 Src", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod7 Src", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod8 Src", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod5 Dest", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod6 Dest", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod7 Dest", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod8 Dest", "widget": "slider", "overlay": "menu"},
+        {"param": "Mod5 Depth", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mod6 Depth", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mod7 Depth", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mod8 Depth", "widget": "knob", "polarity": "bipolar"}
+      ]
     }
   ]
 }
