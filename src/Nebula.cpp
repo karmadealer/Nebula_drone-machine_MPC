@@ -44,6 +44,19 @@
 //   parameters and held notes; RECALL returns to it (glides, then replays the same trajectory);
 //   RE-EVOLVE picks a new seed: Variation blends the new random path with the preset's original
 //   one. CAPTURE's value text shows Empty / Exact (recall is fully reproducible) / Approx.
+//
+// PHASE 3: Harmony & tuning (tables and pure functions in NebulaHarmony.h).
+//   Drone Voices: every sounding note gets up to 4 chord tones (5th, Oct, ..., Quartal) with
+//   Voicing (Close/Open/Wide) and Chord Oct. Each tone is a stereo pair of light oscillators
+//   (osc 1 shape) in a per-voice "slot" that sums into the voice filter, so a chord costs far
+//   less than extra voices. Slots crossfade (~1.5 s): a chord change keeps the common tones
+//   and fades only the ones that change. Root + Scale move chord tones onto the scale.
+//   Harmonic Drift: at harmony steps (every 2 evolution segments, from the evolution clock, so
+//   deterministic, recallable, Orbit-locked and stopped by Evo Freeze) one tone may be
+//   replaced or added; Stability limits how dissonant it may be (100 % = fifths/octaves only).
+//   Tuning: Equal / Just (played notes 5-limit just relative to Root, chord tones pure over
+//   their note; unison detune and drift still beat) / Cosmic (Just on a planetary tonic).
+//   Pitch changes from tuning glide (~0.3 s). Everything runs on the 32/128-sample grid.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -57,6 +70,7 @@
 #include "dsp/tempo.h"
 #include "NebulaFx.h"
 #include "NebulaEvolve.h"
+#include "NebulaHarmony.h"
 
 #include <algorithm>
 #include <atomic>
@@ -140,14 +154,25 @@ public:
         kRecall,      // every press: recall the captured state
         kReEvolve,    // every press: new seed (trajectory), same preset
         kVariation,   // how far a re-evolved path departs from the original
+        // ---- Phase 3 ----
+        kDroneVox,    // chord tones added to every note (Off, 5th, Oct, ... Quartal)
+        kVoicing,     // Close / Open / Wide
+        kChordOct,    // octave shift of the chord tones (-1..+1)
+        kChordLvl,    // level of the chord tones
+        kRoot,        // tonic for Scale and Just tuning
+        kScale,       // Free / Minor / Dorian / Phrygian / Lydian / Min Pent
+        kHarmDrift,   // probability of a chord change at each harmony step
+        kTuning,      // Equal / Just / Cosmic
+        kPlanet,      // planetary tonic for Cosmic tuning
         kNumParams
     };
 
     enum HoldMode { kModeNormal = 0, kModeLatch, kModeDrone, kModeLayer };
 
     // Version of the extra-state block. v1: magic + version. v2: + held notes.
-    // v3: + evolution state (live and captured).
-    static constexpr uint32_t kSchemaVersion = 3;
+    // v3: + evolution state (live and captured). v4: same layout; marks that the project has
+    // the Phase 3 harmony parameters (older ones load with harmony neutral).
+    static constexpr uint32_t kSchemaVersion = 4;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -155,7 +180,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 1200;
+        i.version = 1300;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -233,6 +258,22 @@ public:
         addParam(boolParam  ("recall",    "RECALL",      false));
         addParam(boolParam  ("reevolve",  "RE-EVOLVE",   false));
         addParam(floatParam ("variation", "Variation",   0.0f, 100.0f, 50.0f, "%", 0));
+        // Phase 3
+        addParam(choiceParam("dronevox",  "Drone Voices", {"Off", "5th", "Oct", "5th+Oct", "Sus2", "Sus4",
+                                                           "Oct down", "Minor", "m7", "min9", "maj7",
+                                                           "add9", "Quartal"}, 0));
+        addParam(choiceParam("voicing",   "Voicing",     {"Close", "Open", "Wide"}, 0));
+        addParam(intParam   ("chordoct",  "Chord Oct",   -1, 1, 0));
+        addParam(floatParam ("chordlvl",  "Chord Level", 0.0f, 100.0f, 60.0f, "%", 0));
+        addParam(choiceParam("root",      "Root",        {"C", "C#", "D", "D#", "E", "F", "F#", "G",
+                                                          "G#", "A", "A#", "B"}, 0));
+        addParam(choiceParam("scale",     "Scale",       {"Free", "Minor", "Dorian", "Phrygian",
+                                                          "Lydian", "Min Pent"}, 0));
+        addParam(floatParam ("harmdrift", "Harm Drift",  0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(choiceParam("tuning",    "Tuning",      {"Equal", "Just", "Cosmic"}, 0));
+        addParam(choiceParam("planet",    "Planet",      {"Earth Yr", "Earth Dy", "Moon", "Platonic",
+                                                          "Mercury", "Venus", "Mars", "Jupiter",
+                                                          "Saturn", "Uranus", "Neptune", "Pluto"}, 0));
 
         if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
         WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
@@ -285,6 +326,8 @@ public:
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
         driftCoef_ = 1.0f - std::exp(-(float)kChunk / (1.5f * sr_));    // ~1.5 s drift glide
         glideDecay_ = std::exp(-(float)kChunk / (1.5f * sr_));          // ~1.5 s evolution glide
+        fadeStep_ = (float)kChunk / (1.5f * sr_);
+        tuneCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));     // ~0.3 s tuning glide
         freezeCoef_ = clamp((float)kFxTick / (0.3f * sr_), 0.0f, 1.0f);  // ~300 ms Freeze crossfade
         hardResetPending_ = true;
         reset();
@@ -308,6 +351,7 @@ public:
             lfoOff_ = wowOff_ = 0.0f;
             evolveTick(false);
             layoutUnison();
+            harmonyTick();
             snapControls();
             noiseFL_.reset(); noiseFR_.reset();
             hp_.reset(); air_.reset(); satL_.reset(); satR_.reset();
@@ -415,6 +459,7 @@ public:
             }
         }
         stagedLegacy_ = v < 3;
+        stagedPreHarm_ = v < 4;
         stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
     }
 
@@ -444,7 +489,7 @@ public:
             out = "Gen "; out += std::to_string(g % 1000u);
             return true;
         }
-        if (index == kOsc1Oct || index == kOsc2Oct)
+        if (index == kOsc1Oct || index == kOsc2Oct || index == kChordOct)
         {
             const int o = (int)std::lround(plain);
             out = o > 0 ? "+" : ""; out += std::to_string(o); out += " oct";
@@ -528,6 +573,8 @@ private:
     static constexpr int kPubWords = 16;
     static constexpr uint32_t kBaseSeed = EvoLanes::kBaseSeed;
     static constexpr float kVoiceGain = 0.22f;
+    static constexpr int kSlots = 6;           // chord-tone slots per voice (4 sounding + 2 fading)
+    static constexpr double kHarmSeg = 2.0;    // harmony step length in evolution segments
 
     // Evolution state: everything needed to replay the trajectory exactly.
     struct EvoState
@@ -540,9 +587,21 @@ private:
     // Evolved FX values, stored per 128-sample tick so the FX loop sees them at the right sample.
     struct FxMod { float ens = 0.5f, bloom = 0.5f, shim = 0.15f; };
 
+    // One chord tone of a voice: a stereo pair of oscillators that crossfades in and out.
+    struct Slot
+    {
+        MorphOsc oL, oR;
+        int off = 0;                     // semitones from the played note
+        float c = 0.0f, cT = 0.0f;       // pitch offset in cents (glides on tuning changes)
+        float g = 0.0f, gT = 0.0f;       // gain and its target (0 = fading out / free)
+        float a0 = 0.0f, a1 = 0.0f;      // output gain at the start / end of the current chunk
+    };
+
     struct Voice
     {
         MorphOsc o1[kMaxUni], o2[kMaxUni];
+        Slot slots[kSlots];
+        float tune = 0.0f, tuneT = 0.0f; // tuning offset of the played note in cents
         float subPh = 0.0f, subInc = 0.0f;
         SVF fl, fr;
         ADSR env;
@@ -616,6 +675,18 @@ private:
         movement_ = clamp(get(kMovement) * 0.01f, 0.0f, 1.0f);
         lanes_.setVariation(clamp(get(kVariation) * 0.01f, 0.0f, 1.0f));
         evoFreeze_ = getBool(kEvoFreeze);
+
+        // Harmony & tuning.
+        chordIdx_ = clamp(getInt(kDroneVox), 0, Harmony::kNumChords - 1);
+        voicing_ = clamp(getInt(kVoicing), 0, 2);
+        chordOct_ = clamp(getInt(kChordOct), -1, 1);
+        chordLvlT_ = clamp(get(kChordLvl) * 0.01f, 0.0f, 1.0f);
+        root_ = clamp(getInt(kRoot), 0, 11);
+        scaleMask_ = Harmony::scaleMask(getInt(kScale));
+        harmDrift_ = clamp(get(kHarmDrift) * 0.01f, 0.0f, 1.0f);
+        tuning_ = clamp(getInt(kTuning), 0, 2);
+        if (tuning_ == 2) Harmony::planet(getInt(kPlanet), centerPc_, centerCents_);
+        else { centerPc_ = root_; centerCents_ = 0.0f; }
 
         // Orbit: evolution clock from the song position while the transport plays.
         static const int kBars[8] = {4, 8, 12, 16, 24, 32, 48, 64};
@@ -697,6 +768,8 @@ private:
         {
             if (i == kHold || i == kReleaseBtn || i == kHoldMode || i == kEvoFreeze
                 || i == kCapture || i == kRecall || i == kReEvolve) continue;
+            // Phase 3 parameters count only when used, so captures made before them stay Exact.
+            if (i >= kDroneVox && get(i) == param(i).def) continue;
             const float v = getNormalised(i);
             uint32_t b; std::memcpy(&b, &v, 4);
             h = (h ^ b) * 16777619u;
@@ -878,13 +951,73 @@ private:
             capValid_ = false;
             if (stagedLegacy_) set(kEvoDepth, 0.0f);
         }
+        // Projects saved before Phase 3 (schema < 4) have no harmony parameters: make them neutral.
+        if (stagedPreHarm_)
+            for (int i = kDroneVox; i < kNumParams; ++i) set(i, param(i).def);
         forceGlide_ = true;
+    }
+
+    // ---- harmony (tables in NebulaHarmony.h) -------------------------------------------
+    // Harmony step on the 128-sample grid: the step's random numbers come from the evolution
+    // clock (seeded like the lanes), then every sounding voice updates its chord-tone slots.
+    void harmonyTick()
+    {
+        const double tt = evo_.t / kHarmSeg;
+        const int64_t j = (int64_t)std::floor(tt);
+        auto u = [&](int lane) { return clamp(0.5f * (lanes_.seedRnd(lane, j) + 1.0f), 0.0f, 0.9999f); };
+        hU_[0] = u(8); hU_[1] = u(9); hU_[2] = u(10);
+        for (auto& v : voices_) if (v.env.isActive()) assignTones(v, false);
+    }
+
+    // Target tone set of a voice -> slots: common tones stay, new ones fade in, others fade out.
+    void assignTones(Voice& v, bool snapNow)
+    {
+        int t[Harmony::kMaxTones + 1];
+        const int n = Harmony::tones(v.note, chordIdx_, voicing_, chordOct_, scaleMask_, root_,
+                                     harmDrift_, stab_, hU_[0], hU_[1], hU_[2], t);
+        const float gain = n > 0 ? 1.0f / std::sqrt((float)n) : 0.0f;
+        const bool just = tuning_ != 0;
+        v.tuneT = just ? centerCents_ + Harmony::justDev(v.note - centerPc_) : 0.0f;
+        bool keep[kSlots] = {};
+        bool placed[Harmony::kMaxTones + 1] = {};
+        for (int i = 0; i < n; ++i)
+            for (int k = 0; k < kSlots; ++k)
+            {
+                Slot& s = v.slots[k];
+                if (keep[k] || s.gT <= 0.0f || s.off != t[i]) continue;
+                keep[k] = true; placed[i] = true;
+                s.gT = gain;
+                s.cT = 100.0f * (float)t[i] + (just ? Harmony::justDev(t[i]) : 0.0f);
+                break;
+            }
+        for (int k = 0; k < kSlots; ++k) if (!keep[k]) v.slots[k].gT = 0.0f;
+        for (int i = 0; i < n; ++i)
+        {
+            if (placed[i]) continue;
+            // Only a silent slot is taken (never cut a fading tone); otherwise the tone waits
+            // for the next harmony tick.
+            int best = -1;
+            for (int k = 0; k < kSlots; ++k)
+                if (!keep[k] && v.slots[k].g <= 0.0f) { best = k; break; }
+            if (best < 0) break;
+            Slot& s = v.slots[best];
+            keep[best] = true;
+            s.off = t[i];
+            s.cT = s.c = 100.0f * (float)t[i] + (just ? Harmony::justDev(t[i]) : 0.0f);
+            s.gT = gain;
+            s.g = snapNow ? gain : 0.0f;
+            s.a0 = s.a1 = s.g * chordLvl_ * 0.5f;
+            const uint32_t h = EvoLanes::mix32((uint32_t)(v.note * 131 + t[i] + 64) ^ (orderCounter_ * 0x9E3779B9u));
+            s.oL.setPhase((float)(h >> 8) * (1.0f / 16777216.0f));
+            s.oR.setPhase((float)(EvoLanes::mix32(h) >> 8) * (1.0f / 16777216.0f));
+        }
+        if (snapNow) v.tune = v.tuneT;
     }
 
     void snapControls()
     {
         for (int k = 0; k < kMaxUni; ++k) { g1L_[k] = g1LT_[k]; g1R_[k] = g1RT_[k]; g2L_[k] = g2LT_[k]; g2R_[k] = g2RT_[k]; }
-        pos1_ = pos1T_; pos2_ = pos2T_; cents1_ = cents1T_; cents2_ = cents2T_;
+        pos1_ = pos1T_; pos2_ = pos2T_; cents1_ = cents1T_; cents2_ = cents2T_; chordLvl_ = chordLvlT_;
         sub_ = subT_; noise_ = noiseT_; cutLog_ = cutLogT_;
     }
 
@@ -1043,7 +1176,10 @@ private:
             v.subPh = 0.0f;
             v.fl.reset(); v.fr.reset();
             for (int j = 0; j < 2; ++j) { v.drift[j] = v.driftT[j] = 0.0f; v.driftCnt[j] = 0; }
+            for (auto& s : v.slots) { s.g = s.gT = s.a0 = s.a1 = 0.0f; }
+            assignTones(v, true);    // chord tones start with the note (the amp envelope fades them in)
         }
+        else assignTones(v, false);
         v.env.set(ampAtk_, 500.0f, 1.0f, ampRel_);
         v.env.noteOn();
         updateVoiceControl(v);
@@ -1111,7 +1247,7 @@ private:
             }
             v.drift[j] += driftCoef_ * (v.driftT[j] - v.drift[j]);
         }
-        const float common = wowCents_ + bendCents_;
+        const float common = wowCents_ + bendCents_ + v.tune;
         const float f1 = v.baseHz * std::exp2((cents1_ + common + v.drift[0] * drift_ * 18.0f) / 1200.0f);
         const float f2 = v.baseHz * std::exp2((cents2_ + common + v.drift[1] * drift_ * 18.0f) / 1200.0f);
         const float inv = 1.0f / sr_;
@@ -1121,6 +1257,13 @@ private:
             v.o2[k].setInc(f2 * uniR2_[k] * inv);
         }
         v.subInc = clamp(f1 * 0.5f * inv, 0.0f, 0.45f);
+        for (auto& s : v.slots)
+        {
+            if (s.g <= 0.0f && s.gT <= 0.0f) continue;
+            const float fs = f1 * std::exp2(s.c / 1200.0f) * inv;
+            s.oL.setInc(fs * chordDet_);
+            s.oR.setInc(fs / chordDet_);
+        }
         v.fl.set(cutHz_, reso_);
         v.fr.set(cutHz_, reso_);
     }
@@ -1133,6 +1276,7 @@ private:
         if ((clock_ % kFxTick) == 0)
         {
             layoutUnison();
+            harmonyTick();
             fxRing_[(clock_ / kFxTick) & (kRing - 1)] = fxMod_;
         }
         const float c = ctrlCoef_;
@@ -1148,6 +1292,10 @@ private:
         cents1_ += c * (cents1T_ - cents1_); cents2_ += c * (cents2T_ - cents2_);
         sub_ += c * (subT_ - sub_); noise_ += c * (noiseT_ - noise_);
         cutLog_ += c * (cutLogT_ - cutLog_);
+        chordLvl_ += c * (chordLvlT_ - chordLvl_);
+        chordDet_ = std::exp2(det_ * 0.3f / 1200.0f);
+        const float w = clamp(spr_, 0.0f, 1.0f);
+        slotNear_ = std::sqrt(0.5f + 0.5f * w); slotFar_ = std::sqrt(0.5f - 0.5f * w);
 
         // Filter LFO (sine) and wow (slow) + flutter (fast); phases live in evo_ (captured).
         const float lfo = fastSin01(evo_.filtPh) + lfoOff_;
@@ -1158,7 +1306,23 @@ private:
         // Noise layer follows the voices that are sounding (level fixed per tick).
         float envSum = 0.0f;
         for (auto& v : voices_)
-            if (v.env.isActive()) { updateVoiceControl(v); envSum += v.env.level() * v.vel; }
+            if (v.env.isActive())
+            {
+                // Tuning glide and chord-tone crossfades (~1.5 s).
+                v.tune += tuneCoef_ * (v.tuneT - v.tune);
+                for (auto& s : v.slots)
+                {
+                    s.c += tuneCoef_ * (s.cT - s.c);
+                    // Linear crossfade: a full-level tone takes ~1.5 s, then the slot is free.
+                    if (s.g < s.gT) s.g = std::min(s.gT, s.g + fadeStep_);
+                    else if (s.g > s.gT) s.g = std::max(s.gT, s.g - fadeStep_);
+                    // The render ramps a0 -> a1 sample by sample (no gain steps at chunk edges).
+                    s.a0 = s.a1;
+                    s.a1 = s.g * chordLvl_ * 0.5f;
+                }
+                updateVoiceControl(v);
+                envSum += v.env.level() * v.vel;
+            }
         noiseAmt_ = noise_ * clamp(envSum, 0.0f, 1.5f) * kVoiceGain;
     }
 
@@ -1179,6 +1343,16 @@ private:
             {
                 Voice& v = voices_[vi];
                 if (!v.env.isActive()) continue;
+                // Chord-tone slots sounding in this chunk (gains fixed per chunk, like unison).
+                // Gains ramp linearly over the chunk by absolute position, so a split chunk
+                // renders the same samples.
+                Slot* act[kSlots]; float g0[kSlots], gd[kSlots]; int na = 0;
+                for (auto& s : v.slots)
+                    if (s.a0 > 0.0f || s.a1 > 0.0f)
+                    {
+                        const float d = (s.a1 - s.a0) / (float)kChunk;
+                        act[na] = &s; g0[na] = s.a0; gd[na] = d; ++na;
+                    }
                 for (int i = 0; i < n; ++i)
                 {
                     float l = 0.0f, r = 0.0f;
@@ -1188,6 +1362,13 @@ private:
                         const float b = v.o2[k].process(w2, f2);
                         l += a * g1L_[k] + b * g2L_[k];
                         r += a * g1R_[k] + b * g2R_[k];
+                    }
+                    for (int k = 0; k < na; ++k)
+                    {
+                        const float gs = g0[k] + gd[k] * (float)(phase + 1 + i);   // same value however the chunk is split
+                        const float a = act[k]->oL.process(w1, f1) * gs, b = act[k]->oR.process(w1, f1) * gs;
+                        l += a * slotNear_ + b * slotFar_;
+                        r += a * slotFar_ + b * slotNear_;
                     }
                     const float s = sin01(v.subPh) * sub_;
                     v.subPh += v.subInc; if (v.subPh >= 1.0f) v.subPh -= 1.0f;
@@ -1236,6 +1417,12 @@ private:
     float revSize_ = 0.7f, revPre_ = 40.0f, revDamp_ = 0.4f;
     float ctrlCoef_ = 0.05f, driftCoef_ = 0.001f;
     float wowCents_ = 0.0f, bendCents_ = 0.0f, noiseAmt_ = 0.0f;
+    // Harmony & tuning.
+    int chordIdx_ = 0, voicing_ = 0, chordOct_ = 0, root_ = 0, tuning_ = 0, centerPc_ = 0;
+    uint16_t scaleMask_ = 0;
+    float harmDrift_ = 0.0f, centerCents_ = 0.0f, chordLvl_ = 0.6f, chordLvlT_ = 0.6f;
+    float chordDet_ = 1.0f, slotNear_ = 0.9f, slotFar_ = 0.4f, tuneCoef_ = 0.01f, fadeStep_ = 0.0005f;
+    float hU_[3] = {1.0f, 0.0f, 0.0f};
     // Bases the evolution modulates.
     float wave1_ = 2, morph1_ = 0, wave2_ = 1, morph2_ = 0.4f, cents1Base_ = 0, cents2Base_ = 0;
     float cutLogBase_ = 11, noiseBase_ = 0, ensDepthBase_ = 0.5f, bloomBase_ = 0.5f, shimBase_ = 0.15f;
@@ -1282,7 +1469,7 @@ private:
     std::atomic<uint32_t> genSnap_{0};
     EvoState stagedEvo_, stagedCap_;
     uint32_t stagedCapHash_ = 0;
-    bool stagedHasEvo_ = false, stagedCapValid_ = false, stagedLegacy_ = false;
+    bool stagedHasEvo_ = false, stagedCapValid_ = false, stagedLegacy_ = false, stagedPreHarm_ = false;
 };
 
 MPC_PLUGIN_ENTRY(Nebula)

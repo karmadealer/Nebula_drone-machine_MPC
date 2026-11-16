@@ -40,6 +40,23 @@
       ]
     },
     {
+      "name": "HARMONY",
+      "controls": [
+        { "param": "Drone Voices", "widget": "slider", "overlay": "menu" },
+        { "param": "Voicing",     "widget": "switch" },
+        { "param": "Chord Oct",   "widget": "knob", "polarity": "bipolar" },
+        { "param": "Chord Level", "widget": "fader" },
+        { "param": "Root",        "widget": "slider", "overlay": "menu" },
+        { "param": "Scale",       "widget": "slider", "overlay": "menu" },
+        { "param": "Harm Drift",  "widget": "knob" },
+        { "param": "Stability",   "widget": "knob" },
+        { "param": "Tuning",      "widget": "switch" },
+        { "param": "Planet",      "widget": "slider", "overlay": "menu", "visibleWhen": { "param": "Tuning", "choice": "Cosmic" } },
+        "empty",
+        { "widget": "text", "text": "Tuning" }
+      ]
+    },
+    {
       "name": "OSC",
       "controls": [
         { "param": "Osc1 Wave",   "widget": "switch" },

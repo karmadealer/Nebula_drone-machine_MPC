@@ -2,10 +2,11 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: Phase 2 (evolution & recall).** A stereo drone engine with a Hold system that keeps
+**Status: Phase 3 (harmony & tuning).** A stereo drone engine with a Hold system that keeps
 the sound alive after you let go of the pads, a slow filter, a tape → ensemble → delay →
-shimmer-reverb chain with Reverb Freeze, and a deterministic evolution engine that moves the
-sound slowly and can recall a moment exactly or re-evolve it. Harmony comes in later phases.
+shimmer-reverb chain with Reverb Freeze, a deterministic evolution engine that moves the
+sound slowly and can recall a moment exactly or re-evolve it, and drone chords with scales,
+slow Harmonic Drift and Equal / Just / Cosmic tuning.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -77,6 +78,38 @@ oscillator phases and per-voice drift (they restart when notes start; changing t
 click) and the reverb/delay tail content (the 15 s tail of the default reverb carries the old
 sound for a moment after a recall).
 
+## Harmony & tuning (HARMONY page)
+- **Drone Voices** adds chord tones to every sounding note: Off, 5th, Oct, 5th+Oct, Sus2, Sus4,
+  Oct down, Minor, m7, min9, maj7, add9, Quartal. **Voicing**: Close (as listed), Open (the lowest
+  added tone up an octave), Wide (every other added tone up an octave). **Chord Oct** shifts the
+  added tones by −1..+1 octave; **Chord Level** sets their level. Each chord tone is a light
+  stereo oscillator pair (Osc 1 shape, Detune and Spread widen it) that goes through the voice's
+  filter and envelope, so a chord costs much less than extra voices.
+- **Root** + **Scale** (Free/atonal, Minor, Dorian, Phrygian, Lydian, Min Pent): with a scale,
+  chord tones move to the nearest scale note (ties go to the more consonant interval), so a
+  Minor chord over a Lydian root becomes major. Played notes are never changed.
+- **Harm Drift**: every 2 evolution segments (Evo Speed 40 % ≈ 46 s, 100 % = 4 s) a "harmony
+  step" may change the chord (probability = Harm Drift): one tone is replaced by another or moved
+  by an octave, or one tone is added; the played note and the other tones stay. Tones crossfade
+  in ~1.5 s (common tones keep sounding). The steps come from the evolution clock and seed, so
+  drift follows RE-EVOLVE, Orbit, Evo Freeze and is restored exactly by RECALL.
+  **Stability** limits how dissonant a drifted tone may be: 100 % = only fifths and octaves (and
+  no semitone clusters above 50 %), 0 % = anything in the scale. Your chosen chord itself is
+  never changed by Stability.
+- **Tuning**: *Equal* (12-TET, A4 = 440 Hz). *Just*: played notes are tuned to 5-limit ratios
+  over the Root (1/1, 16/15, 9/8, 6/5, 5/4, 4/3, 45/32, 3/2, 8/5, 5/3, 9/5, 15/8, 2/1), and the
+  chord tones are pure intervals over their own note, so a 5th is exactly 3/2 on every note.
+  Unison Detune, Drift and Osc2 Fine are added on top, so the drone still beats. *Cosmic*: like
+  Just, but the tonic is a planetary tone from Hans Cousto's "Cosmic Octave": the orbital period
+  T (seconds) is transposed up by octaves into the audible range, **f = 2ⁿ / T**. The tonic is the
+  note nearest to f, retuned by its cent offset; Root still sets the scale. **Planet**: Earth Yr
+  (tropical year 365.242 d → 136.10 Hz, C# −31 ct), Earth Dy (mean solar day → 194.18 Hz,
+  G −16 ct), Moon (synodic month 29.531 d → 210.42 Hz), Platonic (25 920 years → 172.06 Hz),
+  Mercury (87.969 d), Venus (224.701 d), Mars (686.98 d), Jupiter (4332.59 d), Saturn (10759.22 d),
+  Uranus (30685.4 d), Neptune (60189 d), Pluto (90560 d). Tuning, Root and Planet changes glide
+  (~0.3 s); nothing jumps.
+- Projects saved before Phase 3 load with harmony neutral (Drone Voices Off, Equal, drift 0).
+
 ## Parameters
 | # | Name | Range | Default |
 |---|------|-------|---------|
@@ -107,6 +140,11 @@ sound for a moment after a recall).
 | 58–59 | Orbit / Orbit Len | on/off, 4/8/12/16/24/32/48/64 bars | Off, 16 bars |
 | 60–62 | CAPTURE / RECALL / RE-EVOLVE | press | - |
 | 63 | Variation | 0–100 % | 50 % |
+| 64 | Drone Voices | Off / 5th / Oct / 5th+Oct / Sus2 / Sus4 / Oct down / Minor / m7 / min9 / maj7 / add9 / Quartal | Off |
+| 65–67 | Voicing / Chord Oct / Chord Level | Close/Open/Wide, −1..+1 oct, 0–100 % | Close, 0, 60 % |
+| 68–69 | Root / Scale | C..B, Free/Minor/Dorian/Phrygian/Lydian/Min Pent | C, Free |
+| 70 | Harm Drift | 0–100 % | 0 % |
+| 71–72 | Tuning / Planet | Equal/Just/Cosmic, 12 planetary tones | Equal, Earth Yr |
 
 Delay sync follows the MPC tempo (120 BPM when the host reports none).
 
@@ -123,13 +161,13 @@ notes held the output stays below 0 dBFS and does not grow.
 ## CPU
 Host-sim on a desktop CPU: about 1.1–1.5 % of a 128-frame block with a 4-note chord at the
 default settings (unison 3); the evolution engine runs every 32 samples and costs well under
-0.1 %. The reverb is about a third of that, the voices most of the rest.
+0.1 %. A 4-note chord with min9 Drone Voices (16 extra tones) and Harm Drift: about 2.5 % (vs 1.6 % with Drone Voices Off, same run). The reverb is about a third of that, the voices most of the rest.
 On the MPC Live III this should be a few percent of a core per instance. On older MPCs
 (Cortex-A17) expect roughly 15–25× the desktop figure: lower Voices and Unison there.
 Not yet measured on hardware.
 
 ## Not implemented yet
-Scales and harmony (Phase 3); mood macros and
+Mood macros and
 the final page layout (Phase 4); modulation matrix (Phase 5). MIDI output is not possible on the
 MPC (the host discards plugin MIDI).
 
@@ -145,6 +183,9 @@ Bounce to Audio Track, or the Sampler with Resample source.
 
 ## Credits and licences
 - MPC Plugin SDK framework and DSP blocks: MIT, © 2026 inMusic Brands, Inc.
+- Harmony & tuning (`src/NebulaHarmony.h`): original code by KD, MIT. Just ratios are the
+  classic 5-limit set; the planetary tones follow Hans Cousto's published method ("Die
+  Kosmische Oktave", 1984: f = 2ⁿ / T); the periods are standard astronomical values.
 - Evolution lanes (`src/NebulaEvolve.h`): original code by KD, MIT; the integer hash uses the
   public-domain "lowbias32" constants by Chris Wellons.
 - Nebula DSP (`src/NebulaFx.h`: morph oscillator, ensemble, delay, shimmer reverb, limiter):
