@@ -1,0 +1,17 @@
+{
+  "name": "Nebula",
+  "manufacturer": "KD",
+  "version": "1.0.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "KVZT",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/nebula-arm32.so",
+  "file64": "VST/nebula-arm64.so",
+  "description": "Nebula: ambient drone machine (Phase 0 skeleton).",
+  "author": "KD",
+  "url": "",
+  "license": "MIT"
+}

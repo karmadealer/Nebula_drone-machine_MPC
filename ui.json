@@ -1,0 +1,18 @@
+{
+  "pages": [
+    {
+      "name": "MAIN",
+      "controls": [
+        { "param": "Osc1 Wave", "widget": "switch" },
+        { "param": "Cutoff",    "widget": "knob" },
+        { "param": "Resonance", "widget": "knob" },
+        { "param": "Master",    "widget": "fader" },
+        { "param": "Attack",    "widget": "knob" },
+        { "param": "Release",   "widget": "knob" },
+        { "widget": "empty" },
+        { "widget": "empty" }
+      ]
+    }
+  ],
+  "style": { "background": "ff1e1d1e", "accent": "ffd31145", "text": "ffffffff", "muted": "ff6a6a6c" }
+}
