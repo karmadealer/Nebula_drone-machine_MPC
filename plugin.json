@@ -1,7 +1,7 @@
 {
   "name": "Nebula",
   "manufacturer": "KD",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "format": "vst2",
   "kind": "instrument",
   "uid": "KVZT",
@@ -10,7 +10,7 @@
   "category": "Synth",
   "file32": "VST/nebula-arm32.so",
   "file64": "VST/nebula-arm64.so",
-  "description": "Nebula: ambient drone machine with Hold system and shimmer reverb.",
+  "description": "Nebula: ambient drone machine with Hold system, evolution, harmony, Dream/Memory moods and shimmer reverb.",
   "author": "KD",
   "url": "",
   "license": "MIT"

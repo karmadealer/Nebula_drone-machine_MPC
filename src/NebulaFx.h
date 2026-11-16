@@ -266,12 +266,14 @@ public:
         for (auto& d : pre_) d.reset();
         for (auto& c : diff_) for (auto& a : c) a.reset();
         for (auto& c : bloom_) for (auto& a : c) a.reset();
-        for (int i = 0; i < 8; ++i) { line_[i].reset(); lp_[i] = 0.0f; len_[i] = lenT_[i]; }
+        for (int i = 0; i < 8; ++i) { line_[i].reset(); lp_[i] = 0.0f; len_[i] = lenCur_[i] = lenT_[i]; lenInc_[i] = 0.0f; }
         shift_.reset(); shHp_.reset(); shLp_.reset();
         shimFb_ = 0.0f;
         pd_ = pdT_;
     }
-    // Per block. size/damp/bloom/shimmer/freeze in 0..1, preMs 0..250.
+    // Called every kTick samples (Nebula's 128-sample FX grid). size/damp/bloom/shimmer/freeze
+    // in 0..1, preMs 0..250. Line lengths glide per call and are ramped sample by sample in
+    // process(), so a Rev Size change (or the Space / Dream macros) never steps a delay tap.
     void set(float size, float preMs, float damp, float bloom, float shimmer, float freeze)
     {
         const float scale = 0.5f + 1.5f * size;
@@ -281,6 +283,9 @@ public:
             lenT_[i] = std::round(base_[i] * scale);           // integer target: exact readInt when steady
             len_[i] += 0.02f * (lenT_[i] - len_[i]);          // slow glide (per block)
             if (std::fabs(lenT_[i] - len_[i]) < 0.01f) len_[i] = lenT_[i];
+            const float d = len_[i] - lenCur_[i];
+            if (std::fabs(d) < 1.0e-3f) { lenCur_[i] = len_[i]; lenInc_[i] = 0.0f; }
+            else lenInc_[i] = d * (1.0f / kTick);
             const float g = std::pow(10.0f, -3.0f * len_[i] / (rt * sr_));
             gain_[i] = g + (1.0f - g) * freeze;               // freeze: lossless loop
         }
@@ -289,7 +294,7 @@ public:
         dampA_ = a + (1.0f - a) * freeze;
         pdT_ = std::round(clamp(preMs, 0.0f, 250.0f) * 0.001f * sr_) + 1.0f;
         steady_ = pd_ == pdT_;
-        for (int i = 0; i < 8; ++i) steady_ = steady_ && len_[i] == lenT_[i];
+        for (int i = 0; i < 8; ++i) steady_ = steady_ && len_[i] == lenT_[i] && lenInc_[i] == 0.0f;
         bloom_g_ = 0.45f + 0.3f * bloom; bloomMix_ = bloom;
         shim_ = clamp(shimmer, 0.0f, 1.0f) * 0.45f * (1.0f - freeze);   // hard limit on shimmer feedback
         inGain_ = 1.0f - freeze;
@@ -327,10 +332,12 @@ public:
         for (int i = 0; i < 8; ++i)
         {
             float y;
-            if (i == 1 || i == 6)      y = line_[i].readLinear(len_[i] + m0);   // modulated lines
-            else if (i == 3 || i == 4) y = line_[i].readLinear(len_[i] + m1);
-            else if (steady_)          y = line_[i].readInt((int)len_[i]);
-            else                       y = line_[i].readLinear(len_[i]);
+            const float L = lenCur_[i];
+            if (i == 1 || i == 6)      y = line_[i].readLinear(L + m0);   // modulated lines
+            else if (i == 3 || i == 4) y = line_[i].readLinear(L + m1);
+            else if (steady_)          y = line_[i].readInt((int)L);
+            else                       y = line_[i].readLinear(L);
+            lenCur_[i] += lenInc_[i];
             lp_[i] = flushDenormal(lp_[i] + dampA_ * (y - lp_[i]));
             o[i] = lp_[i] * gain_[i];
             sum += o[i];
@@ -360,7 +367,9 @@ private:
     OnePoleHP shHp_;
     OnePoleLP shLp_;
     float sr_ = 44100.0f;
+    static constexpr float kTick = 128.0f;   // samples between set() calls
     float base_[8] = {}, len_[8] = {}, lenT_[8] = {}, gain_[8] = {}, lp_[8] = {};
+    float lenCur_[8] = {}, lenInc_[8] = {};   // per-sample ramp towards len_
     bool steady_ = false;
     float dampA_ = 1.0f, pd_ = 1.0f, pdT_ = 1.0f, bloom_g_ = 0.5f, bloomMix_ = 0.0f;
     float shim_ = 0.0f, shimFb_ = 0.0f, inGain_ = 1.0f, modDepth_ = 6.0f, mod_ = 0.0f, modInc_ = 0.0f;

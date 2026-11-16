@@ -57,6 +57,15 @@
 //   Tuning: Equal / Just (played notes 5-limit just relative to Root, chord tones pure over
 //   their note; unison detune and drift still beat) / Cosmic (Just on a planetary tonic).
 //   Pitch changes from tuning glide (~0.3 s). Everything runs on the 32/128-sample grid.
+//
+// PHASE 4: Mood macros (applied in readParams() on top of the parameters; every macro is
+//   smoothed ~60 ms and is bit-exact neutral at its default, so old programs sound identical):
+//   Drone  (50 = neutral): body - sub, chord level, noise, release/Hold Fade, lower Low Cut.
+//   Space  (50 = neutral): reverb mix/size/pre-delay, delay mix, width.
+//   Dream  (0 = off): unison spread + detune, wow, chorus, reverb size, Bloom, air.
+//   Memory (0 = off): darker filter, tape saturation, wow/flutter + drift, reverb damping, less
+//     shimmer/air, and a faint "dust" layer (tape hiss + sparse crackle) that follows the voices.
+//   Both Dream and Memory high = a distant, dreamy memory.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -164,6 +173,11 @@ public:
         kHarmDrift,   // probability of a chord change at each harmony step
         kTuning,      // Equal / Just / Cosmic
         kPlanet,      // planetary tonic for Cosmic tuning
+        // ---- Phase 4 ----
+        kDrone,       // macro: body / density (50 % = as programmed)
+        kSpace,       // macro: reverb + delay amount and size (50 % = as programmed)
+        kDream,       // mood: open, wide, floating (0 = off)
+        kMemory,      // mood: dark, warm, worn tape, faint hiss/crackle (0 = off)
         kNumParams
     };
 
@@ -171,8 +185,9 @@ public:
 
     // Version of the extra-state block. v1: magic + version. v2: + held notes.
     // v3: + evolution state (live and captured). v4: same layout; marks that the project has
-    // the Phase 3 harmony parameters (older ones load with harmony neutral).
-    static constexpr uint32_t kSchemaVersion = 4;
+    // the Phase 3 harmony parameters (older ones load with harmony neutral). v5: same layout;
+    // marks the Phase 4 mood macros (older projects load with the macros neutral).
+    static constexpr uint32_t kSchemaVersion = 5;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -180,7 +195,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 1300;
+        i.version = 1400;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -274,6 +289,11 @@ public:
         addParam(choiceParam("planet",    "Planet",      {"Earth Yr", "Earth Dy", "Moon", "Platonic",
                                                           "Mercury", "Venus", "Mars", "Jupiter",
                                                           "Saturn", "Uranus", "Neptune", "Pluto"}, 0));
+        // Phase 4
+        addParam(floatParam ("drone",     "Drone",       0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(floatParam ("space",     "Space",       0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(floatParam ("dream",     "Dream",       0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(floatParam ("memory",    "Memory",      0.0f, 100.0f, 0.0f, "%", 0));
 
         if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
         WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
@@ -305,6 +325,134 @@ public:
                               {kRevPre, 120}, {kRevDamp, 20}, {kBloom, 90}, {kShimmer, 55},
                               {kRevMix, 60}, {kVoices, 6}, {kEvoSpeed, 25},
                               {kEvoDepth, 35}, {kRandomness, 40}, {kStability, 85}, {kMovement, 75}});
+
+        // Phase 4 factory programs, 3 per family. Tags: COS Cosmic, DRM Dream, MEL Melancholy,
+        // ABY Abyss, FRZ Frozen (names <= 24 characters, the VST2 limit). Appended after the
+        // Phase 1 programs so program numbers saved in old projects keep their meaning.
+        // Choice indices: Drone Voices 0 Off 1 5th 2 Oct 3 5th+Oct 4 Sus2 5 Sus4 6 Oct down 7 Minor
+        // 8 m7 9 min9 10 maj7 11 add9 12 Quartal; Scale 0 Free 1 Minor 2 Dorian 3 Phrygian 4 Lydian
+        // 5 Min Pent; Tuning 0 Equal 1 Just 2 Cosmic; Root 0 = C .. 9 = A.
+        prog("COS Deep Space Drone", {{kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, -1},
+                              {kOsc2Semi, 0}, {kOsc2Level, 45}, {kSubLevel, 45}, {kUnison, 4}, {kDetune, 9},
+                              {kCutoff, 1100}, {kReso, 20}, {kAttack, 6000}, {kRelease, 15000},
+                              {kDroneVox, 3}, {kVoicing, 1}, {kChordLvl, 45}, {kTuning, 2}, {kPlanet, 0},
+                              {kHarmDrift, 20}, {kStability, 90}, {kRevSize, 95}, {kRevDamp, 45},
+                              {kRevMix, 55}, {kBloom, 75}, {kShimmer, 20}, {kEvoSpeed, 15}, {kEvoDepth, 40},
+                              {kDrone, 70}, {kSpace, 65}, {kDream, 25}, {kMemory, 10}, {kVoices, 6}});
+        prog("COS Event Horizon", {{kOsc1Wave, 2}, {kOsc1Morph, 70}, {kOsc2Wave, 3}, {kOsc2Morph, 30},
+                              {kOsc2Oct, -1}, {kOsc2Semi, 0}, {kOsc2Fine, -9}, {kOsc2Level, 55},
+                              {kSubLevel, 55}, {kUnison, 4}, {kDetune, 16}, {kCutoff, 700}, {kReso, 45},
+                              {kLfoRate, 0.03f}, {kLfoDepth, 50}, {kDrive, 35}, {kNoiseLevel, 10},
+                              {kNoiseTone, 500}, {kDroneVox, 6}, {kChordLvl, 55}, {kTuning, 2}, {kPlanet, 10},
+                              {kHarmDrift, 35}, {kStability, 60}, {kRevSize, 90}, {kRevDamp, 65},
+                              {kRevMix, 50}, {kShimmer, 0}, {kDlyMix, 10}, {kEvoSpeed, 25}, {kEvoDepth, 60},
+                              {kRandomness, 60}, {kMovement, 55}, {kDrone, 85}, {kSpace, 60}, {kMemory, 35},
+                              {kVoices, 6}});
+        prog("COS Cosmic Choir", {{kOsc1Wave, 1}, {kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Morph, 0},
+                              {kOsc2Oct, 0}, {kOsc2Semi, 0}, {kOsc2Fine, 7}, {kOsc2Level, 40}, {kUnison, 4},
+                              {kDetune, 14}, {kSpread, 90}, {kCutoff, 2600}, {kReso, 30}, {kLfoRate, 0.11f},
+                              {kLfoDepth, 30}, {kEnsMix, 60}, {kEnsDepth, 65}, {kAttack, 5000},
+                              {kRelease, 12000}, {kDroneVox, 4}, {kVoicing, 2}, {kChordLvl, 60}, {kRoot, 9},
+                              {kScale, 2}, {kHarmDrift, 40}, {kStability, 70}, {kTuning, 1}, {kRevSize, 90},
+                              {kRevMix, 55}, {kBloom, 80}, {kShimmer, 45}, {kEvoSpeed, 30}, {kEvoDepth, 45},
+                              {kMovement, 60}, {kSpace, 60}, {kDream, 45}, {kVoices, 6}});
+        prog("DRM Orbit Pad", {{kOsc1Wave, 2}, {kOsc1Morph, 35}, {kOsc2Wave, 1}, {kOsc2Morph, 50},
+                              {kOsc2Oct, 1}, {kOsc2Semi, 0}, {kOsc2Level, 40}, {kUnison, 5}, {kDetune, 12},
+                              {kCutoff, 2400}, {kReso, 15}, {kAttack, 3500}, {kRelease, 9000},
+                              {kDroneVox, 1}, {kChordLvl, 50}, {kOrbit, 1}, {kOrbitLen, 1}, {kEvoSpeed, 45},
+                              {kEvoDepth, 55}, {kRandomness, 30}, {kMovement, 60}, {kRevSize, 80},
+                              {kRevMix, 50}, {kBloom, 65}, {kShimmer, 25}, {kDlyDiv, 9}, {kDlyMix, 20},
+                              {kDream, 60}, {kVoices, 6}});
+        prog("DRM Glass Nebula", {{kOsc1Wave, 0}, {kOsc1Morph, 80}, {kOsc2Wave, 0}, {kOsc2Morph, 30},
+                              {kOsc2Oct, 2}, {kOsc2Semi, 0}, {kOsc2Fine, 3}, {kOsc2Level, 30}, {kUnison, 3},
+                              {kDetune, 6}, {kSubLevel, 5}, {kCutoff, 7000}, {kReso, 25}, {kAir, 70},
+                              {kLowCut, 90}, {kNoiseLevel, 4}, {kNoiseTone, 7000}, {kDroneVox, 10},
+                              {kVoicing, 1}, {kChordOct, 1}, {kChordLvl, 45}, {kRoot, 2}, {kScale, 4},
+                              {kTuning, 1}, {kHarmDrift, 25}, {kStability, 80}, {kRevSize, 95}, {kRevPre, 90},
+                              {kRevDamp, 15}, {kRevMix, 60}, {kBloom, 85}, {kShimmer, 60}, {kEvoSpeed, 35},
+                              {kEvoDepth, 35}, {kSpace, 70}, {kDream, 70}, {kVoices, 6}});
+        prog("DRM Stardust Pluck", {{kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                              {kOsc2Semi, 7}, {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 8}, {kAttack, 5},
+                              {kRelease, 4500}, {kCutoff, 4500}, {kReso, 20}, {kAir, 55}, {kLfoDepth, 10},
+                              {kDroneVox, 2}, {kChordOct, 1}, {kChordLvl, 40}, {kScale, 5}, {kDlyDiv, 7},
+                              {kDlyFb, 60}, {kDlyTone, 6000}, {kDlyMix, 35}, {kRevSize, 85}, {kRevMix, 50},
+                              {kBloom, 40}, {kShimmer, 45}, {kEvoSpeed, 50}, {kEvoDepth, 25}, {kHoldFade, 4000},
+                              {kSpace, 60}, {kDream, 50}, {kDrone, 35}});
+        prog("MEL Lost Signal", {{kOsc1Wave, 3}, {kOsc1Morph, 0}, {kOsc2Wave, 2}, {kOsc2Oct, 0},
+                              {kOsc2Semi, 0}, {kOsc2Fine, -12}, {kOsc2Level, 45}, {kUnison, 3}, {kDetune, 20},
+                              {kCutoff, 1400}, {kReso, 40}, {kLfoRate, 0.05f}, {kLfoDepth, 45},
+                              {kNoiseLevel, 12}, {kNoiseTone, 1500}, {kDroneVox, 7}, {kVoicing, 1},
+                              {kChordLvl, 45}, {kRoot, 9}, {kScale, 1}, {kHarmDrift, 30}, {kStability, 65},
+                              {kDlyDiv, 12}, {kDlyFb, 65}, {kDlyTone, 1500}, {kDlyMix, 30}, {kRevSize, 70},
+                              {kRevMix, 45}, {kShimmer, 0}, {kEvoSpeed, 35}, {kEvoDepth, 50},
+                              {kRandomness, 70}, {kMemory, 70}, {kVoices, 6}});
+        prog("MEL Faded Postcard", {{kOsc1Wave, 2}, {kOsc1Morph, 50}, {kOsc2Wave, 1}, {kOsc2Morph, 20},
+                              {kOsc2Oct, 0}, {kOsc2Semi, 0}, {kOsc2Fine, 8}, {kOsc2Level, 50}, {kUnison, 4},
+                              {kDetune, 15}, {kSubLevel, 25}, {kCutoff, 1800}, {kReso, 20}, {kEnsMix, 55},
+                              {kAttack, 3000}, {kRelease, 10000}, {kDroneVox, 8}, {kChordLvl, 50},
+                              {kRoot, 4}, {kScale, 2}, {kTuning, 1}, {kHarmDrift, 20}, {kStability, 75},
+                              {kRevSize, 75}, {kRevMix, 50}, {kBloom, 55}, {kShimmer, 10}, {kEvoSpeed, 30},
+                              {kEvoDepth, 40}, {kDream, 45}, {kMemory, 60}, {kVoices, 6}});
+        prog("MEL Old Observatory", {{kOsc1Wave, 0}, {kOsc1Morph, 90}, {kOsc2Wave, 2}, {kOsc2Morph, 0},
+                              {kOsc2Oct, -1}, {kOsc2Semi, 0}, {kOsc2Fine, -4}, {kOsc2Level, 35},
+                              {kSubLevel, 30}, {kUnison, 3}, {kDetune, 10}, {kCutoff, 1200}, {kReso, 30},
+                              {kDrive, 30}, {kNoiseLevel, 8}, {kNoiseTone, 1200}, {kDroneVox, 9},
+                              {kVoicing, 2}, {kChordOct, -1}, {kChordLvl, 40}, {kRoot, 2}, {kScale, 3},
+                              {kHarmDrift, 35}, {kStability, 80}, {kTuning, 2}, {kPlanet, 8},
+                              {kRevSize, 85}, {kRevDamp, 70}, {kRevMix, 55}, {kBloom, 60}, {kShimmer, 0},
+                              {kEvoSpeed, 20}, {kEvoDepth, 45}, {kDrone, 65}, {kSpace, 60}, {kDream, 30},
+                              {kMemory, 50}, {kVoices, 6}});
+        prog("ABY Solar Wind", {{kOsc1Wave, 2}, {kOsc1Morph, 80}, {kOsc2Wave, 3}, {kOsc2Morph, 50},
+                              {kOsc2Oct, 0}, {kOsc2Semi, 6}, {kOsc2Fine, 23}, {kOsc2Level, 50},
+                              {kSubLevel, 70}, {kUnison, 4}, {kDetune, 30}, {kNoiseLevel, 45},
+                              {kNoiseTone, 700}, {kCutoff, 600}, {kReso, 55}, {kLfoRate, 0.02f},
+                              {kLfoDepth, 60}, {kDrive, 50}, {kAir, 0}, {kLowCut, 25}, {kDroneVox, 12},
+                              {kChordOct, -1}, {kChordLvl, 35}, {kHarmDrift, 50}, {kStability, 30},
+                              {kTuning, 2}, {kPlanet, 6}, {kRevSize, 80}, {kRevDamp, 80}, {kRevMix, 45},
+                              {kShimmer, 0}, {kEvoSpeed, 40}, {kEvoDepth, 70}, {kRandomness, 80},
+                              {kMovement, 70}, {kDrone, 90}, {kMemory, 40}, {kVoices, 6}});
+        prog("ABY Dark Matter", {{kOsc1Wave, 0}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Morph, 0},
+                              {kOsc2Oct, -2}, {kOsc2Semi, 0}, {kOsc2Fine, 5}, {kOsc2Level, 40},
+                              {kSubLevel, 80}, {kUnison, 3}, {kDetune, 18}, {kCutoff, 450}, {kReso, 35},
+                              {kDrive, 40}, {kNoiseLevel, 15}, {kNoiseTone, 300}, {kAir, 0},
+                              {kDroneVox, 1}, {kChordOct, -1}, {kChordLvl, 50}, {kStability, 85},
+                              {kDlyMix, 8}, {kRevSize, 70}, {kRevDamp, 85}, {kRevMix, 40}, {kShimmer, 0},
+                              {kBloom, 30}, {kEvoSpeed, 20}, {kEvoDepth, 50}, {kDrone, 80}, {kSpace, 40},
+                              {kMemory, 55}, {kVoices, 6}});
+        prog("ABY Abyssal Tide", {{kOsc1Wave, 2}, {kOsc1Morph, 0}, {kOsc2Wave, 2}, {kOsc2Oct, 0},
+                              {kOsc2Semi, 1}, {kOsc2Fine, -30}, {kOsc2Level, 55}, {kSubLevel, 50},
+                              {kUnison, 5}, {kDetune, 25}, {kCutoff, 800}, {kReso, 60}, {kLfoRate, 0.06f},
+                              {kLfoDepth, 70}, {kNoiseLevel, 25}, {kNoiseTone, 400}, {kDrive, 30},
+                              {kDroneVox, 6}, {kChordLvl, 50}, {kScale, 3}, {kHarmDrift, 30},
+                              {kStability, 50}, {kDlyDiv, 14}, {kDlyFb, 70}, {kDlyTone, 1000},
+                              {kDlyMix, 25}, {kRevSize, 85}, {kRevDamp, 75}, {kRevMix, 50}, {kShimmer, 0},
+                              {kEvoSpeed, 45}, {kEvoDepth, 65}, {kRandomness, 70}, {kMovement, 65},
+                              {kDrone, 75}, {kSpace, 55}, {kMemory, 30}, {kVoices, 6}});
+        prog("FRZ Frozen Moon", {{kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Morph, 0},
+                              {kOsc2Oct, 1}, {kOsc2Semi, 7}, {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 5},
+                              {kSpread, 100}, {kCutoff, 6000}, {kReso, 10}, {kAir, 75}, {kLowCut, 150},
+                              {kNoiseLevel, 6}, {kNoiseTone, 7500}, {kAttack, 8000}, {kRelease, 20000},
+                              {kDroneVox, 3}, {kVoicing, 2}, {kChordOct, 1}, {kChordLvl, 40}, {kTuning, 2},
+                              {kPlanet, 2}, {kStability, 100}, {kRevSize, 100}, {kRevPre, 150},
+                              {kRevDamp, 10}, {kRevMix, 65}, {kBloom, 95}, {kShimmer, 50}, {kEvoSpeed, 8},
+                              {kEvoDepth, 20}, {kRandomness, 20}, {kMovement, 40}, {kSpace, 75},
+                              {kDream, 35}, {kVoices, 6}});
+        prog("FRZ Ice Cathedral", {{kOsc1Wave, 1}, {kOsc1Morph, 70}, {kOsc2Wave, 0}, {kOsc2Morph, 40},
+                              {kOsc2Oct, 1}, {kOsc2Semi, 0}, {kOsc2Fine, 2}, {kOsc2Level, 40}, {kUnison, 3},
+                              {kDetune, 7}, {kSpread, 95}, {kCutoff, 4500}, {kAir, 60}, {kLowCut, 110},
+                              {kAttack, 7000}, {kRelease, 18000}, {kDroneVox, 11}, {kVoicing, 1},
+                              {kChordLvl, 55}, {kScale, 4}, {kTuning, 1}, {kHarmDrift, 15},
+                              {kStability, 95}, {kRevSize, 100}, {kRevPre, 60}, {kRevDamp, 20},
+                              {kRevMix, 65}, {kBloom, 90}, {kShimmer, 65}, {kEvoSpeed, 12}, {kEvoDepth, 25},
+                              {kSpace, 70}, {kDream, 40}, {kVoices, 6}});
+        prog("FRZ Still Aurora", {{kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Morph, 0},
+                              {kOsc2Oct, 0}, {kOsc2Semi, 7}, {kOsc2Fine, 3}, {kOsc2Level, 45}, {kUnison, 3},
+                              {kDetune, 6}, {kSpread, 85}, {kCutoff, 3000}, {kReso, 15}, {kAir, 50},
+                              {kWow, 3}, {kDrift, 15}, {kAttack, 9000}, {kRelease, 20000}, {kDroneVox, 4},
+                              {kChordOct, 1}, {kChordLvl, 45}, {kRoot, 7}, {kScale, 4}, {kTuning, 1},
+                              {kStability, 100}, {kRevSize, 95}, {kRevDamp, 30}, {kRevMix, 60},
+                              {kBloom, 85}, {kShimmer, 35}, {kEvoSpeed, 5}, {kEvoDepth, 30},
+                              {kRandomness, 15}, {kMovement, 30}, {kSpace, 65}, {kDream, 20}, {kVoices, 6}});
     }
 
     // ----- lifecycle ----------------------------------------------------------
@@ -335,6 +483,9 @@ public:
 
     void reset() override
     {
+        // A state load in progress (UI thread) re-arms the reset when it ends: wait for it, so a
+        // program selected inside loadExtraState() is never mistaken for a program change.
+        if (loadingState_.load(std::memory_order_acquire) && !hardResetPending_) return;
         const uint32_t seq = stagedSeq_.load(std::memory_order_acquire);
         const bool newState = seq != adoptedSeq_;
         if (newState) adoptEvoState();   // before targets are computed
@@ -354,6 +505,7 @@ public:
             harmonyTick();
             snapControls();
             noiseFL_.reset(); noiseFR_.reset();
+            dustRng_.reseed(0x2545F491u); dustLpL_ = dustLpR_ = crL_ = crR_ = 0.0f;
             hp_.reset(); air_.reset(); satL_.reset(); satR_.reset();
             ens_.reset(); delay_.reset(); reverb_.reset(); limiter_.reset();
             dcL_.reset(); dcR_.reset();
@@ -401,6 +553,7 @@ public:
     //   v2: u8 count, count x {u8 note, u8 velocity}
     //   v3: u8 1, live EvoState {u32 varSeed, u32 gen, f64 t, f32 filtPh, f32 wowPh, f32 flPh},
     //       u8 captured (0/1), [captured EvoState, u32 hash]
+    //   v5: + u16 current program (so the preset name comes back with the project)
     void saveExtraState(std::vector<uint8_t>& out) override
     {
         const char magic[4] = {'N', 'E', 'B', 'X'};
@@ -425,11 +578,14 @@ public:
         for (int i = 0; i < 7; ++i) put32(out, w[i]);
         out.push_back((uint8_t)(w[7] ? 1 : 0));
         if (w[7]) for (int i = 8; i < kPubWords; ++i) put32(out, w[i]);
+        const int prog = currentProgram();
+        out.push_back((uint8_t)(prog & 0xFF)); out.push_back((uint8_t)(prog >> 8));
     }
 
     void loadExtraState(const uint8_t* data, size_t size) override
     {
         if (size < 8 || std::memcmp(data, "NEBX", 4) != 0) return;
+        loadingState_.store(true, std::memory_order_release);
         const uint32_t v = get32(data + 4);
         int count = 0;
         size_t pos = 8;
@@ -456,11 +612,28 @@ public:
                 readEvo(data + pos + 1, stagedCap_);
                 stagedCapHash_ = get32(data + pos + 1 + 28);
                 stagedCapValid_ = true;
+                pos += 1 + 32;
+            }
+            else pos += 1;
+            // v5: the program the project was using. Select it so the MPC shows its name, then
+            // put back the parameter values just loaded from the chunk (the user's edits win).
+            if (v >= 5 && size >= pos + 2)
+            {
+                const int prog = (int)data[pos] | ((int)data[pos + 1] << 8);
+                if (prog != currentProgram() && prog >= 0 && prog < numPrograms())
+                {
+                    float vals[kNumParams];
+                    for (int i = 0; i < kNumParams; ++i) vals[i] = getNormalised(i);
+                    setProgram(prog);
+                    for (int i = 0; i < kNumParams; ++i) setNormalised(i, vals[i]);
+                }
             }
         }
         stagedLegacy_ = v < 3;
         stagedPreHarm_ = v < 4;
+        stagedPreMood_ = v < 5;
         stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
+        loadingState_.store(false, std::memory_order_release);
     }
 
     bool formatValue(int index, float plain, std::string& out) override
@@ -688,6 +861,8 @@ private:
         if (tuning_ == 2) Harmony::planet(getInt(kPlanet), centerPc_, centerCents_);
         else { centerPc_ = root_; centerCents_ = 0.0f; }
 
+        applyMacros(ctx ? ctx->numFrames : 0);
+
         // Orbit: evolution clock from the song position while the transport plays.
         static const int kBars[8] = {4, 8, 12, 16, 24, 32, 48, 64};
         orbitBars_ = kBars[clamp(getInt(kOrbitLen), 0, 7)];
@@ -708,6 +883,68 @@ private:
         orbitActive_ = orbit;
 
         for (auto& v : voices_) v.env.set(ampAtk_, 500.0f, 1.0f, v.fadeRel ? holdFade_ : ampRel_);
+    }
+
+    // Mood macros on top of the values readParams() just read. The macros glide (~60 ms, per
+    // block; snapped in reset()). Each one is skipped at its neutral value, so a program that
+    // leaves them at default renders bit-identically to Phase 3.
+    void applyMacros(int frames)
+    {
+        const float t[4] = {get(kDrone) * 0.01f, get(kSpace) * 0.01f, get(kDream) * 0.01f, get(kMemory) * 0.01f};
+        const float k = frames > 0 ? 1.0f - std::exp(-(float)frames / (0.06f * sr_)) : 1.0f;
+        for (int i = 0; i < 4; ++i)
+        {
+            const float tt = clamp(t[i], 0.0f, 1.0f);
+            macro_[i] += k * (tt - macro_[i]);
+            if (std::fabs(tt - macro_[i]) < 1.0e-4f) macro_[i] = tt;
+        }
+        const float dn = (macro_[0] - 0.5f) * 2.0f, sp = (macro_[1] - 0.5f) * 2.0f;
+        const float dr = macro_[2], me = macro_[3];
+        if (dn != 0.0f)   // DRONE: body and length
+        {
+            subT_ = clamp(subT_ * (1.0f + 0.8f * dn), 0.0f, 0.8f);
+            chordLvlT_ = clamp(chordLvlT_ * (1.0f + 0.5f * dn), 0.0f, 1.0f);
+            noiseBase_ *= 1.0f + 0.5f * dn;
+            holdFade_ = clamp(holdFade_ * std::exp2(dn), 100.0f, 30000.0f);
+            ampRel_ = clamp(ampRel_ * std::exp2(0.5f * dn), 10.0f, 30000.0f);
+            lowCut_ = clamp(lowCut_ * std::exp2(-0.6f * dn), 20.0f, 200.0f);
+        }
+        if (sp != 0.0f)   // SPACE: reverb / delay amount and size, width
+        {
+            revMix_ = clamp(revMix_ + 0.3f * sp, 0.0f, 1.0f);
+            revSize_ = clamp(revSize_ + 0.3f * sp, 0.0f, 1.0f);
+            revPre_ = clamp(revPre_ * (1.0f + 0.6f * sp), 0.0f, 250.0f);
+            dlyMix_ = clamp(dlyMix_ * (1.0f + sp), 0.0f, 1.0f);
+            spr_ = clamp(spr_ + 0.15f * sp, 0.0f, 1.0f);
+        }
+        if (dr != 0.0f)   // DREAM: wide, floating, open
+        {
+            spr_ = clamp(spr_ + 0.35f * dr, 0.0f, 1.0f);
+            det_ = clamp(det_ * (1.0f + 0.6f * dr), 0.0f, 50.0f);
+            wow_ += 0.12f * dr;
+            ensMix_ = clamp(ensMix_ + 0.35f * dr, 0.0f, 1.0f);
+            ensDepthBase_ = clamp(ensDepthBase_ + 0.25f * dr, 0.0f, 1.0f);
+            revSize_ = clamp(revSize_ + 0.25f * dr, 0.0f, 1.0f);
+            revPre_ = clamp(revPre_ + 40.0f * dr, 0.0f, 250.0f);
+            bloomBase_ = clamp(bloomBase_ + 0.35f * dr, 0.0f, 1.0f);
+            airDb_ += 2.5f * dr;
+            cutLogBase_ += 0.3f * dr;
+        }
+        if (me != 0.0f)   // MEMORY: dark, warm, worn
+        {
+            cutLogBase_ -= 1.4f * me;
+            drive_ = clamp(drive_ + 0.45f * me, 0.0f, 1.0f);
+            wow_ += 0.3f * me;
+            drift_ += 0.25f * me;
+            revDamp_ = clamp(revDamp_ + 0.45f * me, 0.0f, 1.0f);
+            shimBase_ *= 1.0f - 0.6f * me;
+            airDb_ -= 4.0f * me;
+            dlyTone_ = clamp(dlyTone_ * (1.0f - 0.5f * me), 500.0f, 12000.0f);
+        }
+        wow_ = clamp(wow_, 0.0f, 1.3f);
+        drift_ = clamp(drift_, 0.0f, 1.3f);
+        cutLogBase_ = clamp(cutLogBase_, 5.3f, 14.2f);
+        dust_ = me;
     }
 
     // Unison layout: detune ratios and pan/level gains per slot (on the 128-sample grid).
@@ -954,6 +1191,9 @@ private:
         // Projects saved before Phase 3 (schema < 4) have no harmony parameters: make them neutral.
         if (stagedPreHarm_)
             for (int i = kDroneVox; i < kNumParams; ++i) set(i, param(i).def);
+        // Projects saved before Phase 4 (schema < 5): mood macros neutral.
+        if (stagedPreMood_)
+            for (int i = kDrone; i < kNumParams; ++i) set(i, param(i).def);
         forceGlide_ = true;
     }
 
@@ -1324,6 +1564,7 @@ private:
                 envSum += v.env.level() * v.vel;
             }
         noiseAmt_ = noise_ * clamp(envSum, 0.0f, 1.5f) * kVoiceGain;
+        dustAmt_ = dust_ * clamp(envSum, 0.0f, 1.0f) * kVoiceGain;   // Memory: hiss + crackle
     }
 
     void render(mpc::ProcessContext& ctx, int from, int to)
@@ -1387,6 +1628,24 @@ private:
                     outL[from + i] += noiseFL_.process(noiseL_.process(), 1) * nAmt;
                     if (outR != outL) outR[from + i] += noiseFR_.process(noiseR_.process(), 1) * nAmt;
                 }
+
+            // Memory dust: high-passed tape hiss + sparse crackle (~7 ticks/s), very quiet.
+            const float dAmt = dustAmt_;
+            if (dAmt > 1.0e-6f)
+                for (int i = 0; i < n; ++i)
+                {
+                    const float wl = dustRng_.nextBipolar(), wr = dustRng_.nextBipolar();
+                    dustLpL_ += 0.45f * (wl - dustLpL_); dustLpR_ += 0.45f * (wr - dustLpR_);
+                    if (dustRng_.next() < kCrackleThr)
+                    {
+                        const float a = 0.25f + 0.75f * dustRng_.nextFloat(), p = dustRng_.nextFloat();
+                        const float sgn = (dustRng_.next() & 1u) ? 1.0f : -1.0f;
+                        crL_ += sgn * a * (1.0f - 0.6f * p); crR_ += sgn * a * (0.4f + 0.6f * p);
+                    }
+                    outL[from + i] += ((wl - dustLpL_) * 0.03f + crL_ * 0.45f) * dAmt;
+                    if (outR != outL) outR[from + i] += ((wr - dustLpR_) * 0.03f + crR_ * 0.45f) * dAmt;
+                    crL_ *= 0.55f; crR_ *= 0.55f;
+                }
             from += n;
             clock_ += (uint64_t)n;
         }
@@ -1423,6 +1682,11 @@ private:
     float harmDrift_ = 0.0f, centerCents_ = 0.0f, chordLvl_ = 0.6f, chordLvlT_ = 0.6f;
     float chordDet_ = 1.0f, slotNear_ = 0.9f, slotFar_ = 0.4f, tuneCoef_ = 0.01f, fadeStep_ = 0.0005f;
     float hU_[3] = {1.0f, 0.0f, 0.0f};
+    // Mood macros (smoothed Drone, Space, Dream, Memory) and the Memory dust layer.
+    float macro_[4] = {0.5f, 0.5f, 0.0f, 0.0f};
+    float dust_ = 0.0f, dustAmt_ = 0.0f, dustLpL_ = 0.0f, dustLpR_ = 0.0f, crL_ = 0.0f, crR_ = 0.0f;
+    Xorshift32 dustRng_{0x2545F491u};
+    static constexpr uint32_t kCrackleThr = 682000u;   // 2^32 * 7 / 44100: ~7 crackles per second
     // Bases the evolution modulates.
     float wave1_ = 2, morph1_ = 0, wave2_ = 1, morph2_ = 0.4f, cents1Base_ = 0, cents2Base_ = 0;
     float cutLogBase_ = 11, noiseBase_ = 0, ensDepthBase_ = 0.5f, bloomBase_ = 0.5f, shimBase_ = 0.15f;
@@ -1460,6 +1724,7 @@ private:
     std::atomic<uint32_t> heldNotesSnap_{0xFFFFFFFFu}, heldVelsSnap_{0};
     std::atomic<int> heldCountSnap_{0};
     std::atomic<uint32_t> stagedSeq_{0};
+    std::atomic<bool> loadingState_{false};
     uint32_t adoptedSeq_ = 0;
     int stagedNotes_[kMaxHeld] = {}, stagedVels_[kMaxHeld] = {}, stagedCount_ = 0;
     // Evolution snapshot (seqlock) and status for the value texts; staged evolution state.
@@ -1470,6 +1735,7 @@ private:
     EvoState stagedEvo_, stagedCap_;
     uint32_t stagedCapHash_ = 0;
     bool stagedHasEvo_ = false, stagedCapValid_ = false, stagedLegacy_ = false, stagedPreHarm_ = false;
+    bool stagedPreMood_ = false;
 };
 
 MPC_PLUGIN_ENTRY(Nebula)
