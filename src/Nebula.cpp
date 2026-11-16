@@ -25,6 +25,25 @@
 //   Layer keep the drone and release only notes that were not held. Program change keeps HOLD,
 //   its mode and the drone; the sound glides to the new program. Project reload restores the
 //   held notes (Latch/Drone/Layer) from the extra state.
+//
+// PHASE 2: Evolution & Recall.
+//   Evolution engine: 8 slow "lanes", each a pure function of (seed, lane, evolution clock t):
+//     raw = mix(slow sine orbit, smoothstep-interpolated counter-hash random, Randomness)
+//   so the trajectory is fully deterministic: no wall time, no call counting. t advances by
+//   sample count (Evo Speed = segment length 120 s .. 2 s) or, with Orbit on and the transport
+//   playing, is derived from the song position (Orbit Len bars, periodic: same bar = same sound).
+//   Control work runs at ticks aligned to an absolute sample clock (32 samples; layout/FX every
+//   128), so the result does not depend on the host's block size.
+//   Lanes -> targets:  0 cutoff (+-1.25 oct)   1 osc1 morph   2 osc2 morph   3 osc1/osc2 balance
+//     [x Evo Depth]    4 unison detune (x0.5..x2)  5 osc2 pitch (+-9 ct)   [x Depth x (1-Stability)]
+//                      6 stereo spread + shimmer   7 ensemble depth + bloom + noise [x Depth x Movement]
+//   Discontinuities (Recall, Re-Evolve, Orbit on/off, locate, knob jumps) are absorbed by a glide
+//   offset that decays in ~1.5 s, so nothing jumps; the underlying trajectory stays exact.
+//   Evo Freeze stops the clock (the sound continues; different from Reverb Freeze).
+//   CAPTURE stores seed, generation, clock, filter-LFO and wow phases + a hash of the sound
+//   parameters and held notes; RECALL returns to it (glides, then replays the same trajectory);
+//   RE-EVOLVE picks a new seed: Variation blends the new random path with the preset's original
+//   one. CAPTURE's value text shows Empty / Exact (recall is fully reproducible) / Approx.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -37,8 +56,12 @@
 #include "dsp/noise.h"
 #include "dsp/tempo.h"
 #include "NebulaFx.h"
+#include "NebulaEvolve.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <utility>
 
@@ -104,13 +127,27 @@ public:
         kRevMix,
         kFreeze,      // Reverb Freeze: holds the reverb tail
         kVoices,      // CPU limit: voices that may sound at once
+        // ---- Phase 2 ----
+        kEvoSpeed,    // evolution segment length 120 s (0 %) .. 2 s (100 %)
+        kEvoDepth,    // overall amount of evolution
+        kRandomness,  // 0 = smooth periodic orbit, 100 = random path
+        kStability,   // harmonic stability: 100 % = no pitch/detune evolution
+        kMovement,    // amount of spatial evolution (stereo, ensemble, reverb, noise)
+        kEvoFreeze,   // stop evolving (the sound continues)
+        kOrbit,       // lock evolution to the song position while playing
+        kOrbitLen,    // orbit length in bars
+        kCapture,     // every press: capture the evolution state
+        kRecall,      // every press: recall the captured state
+        kReEvolve,    // every press: new seed (trajectory), same preset
+        kVariation,   // how far a re-evolved path departs from the original
         kNumParams
     };
 
     enum HoldMode { kModeNormal = 0, kModeLatch, kModeDrone, kModeLayer };
 
     // Version of the extra-state block. v1: magic + version. v2: + held notes.
-    static constexpr uint32_t kSchemaVersion = 2;
+    // v3: + evolution state (live and captured).
+    static constexpr uint32_t kSchemaVersion = 3;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -118,7 +155,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 1100;
+        i.version = 1200;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -182,6 +219,20 @@ public:
         addParam(floatParam ("revmix",    "Rev Mix",     0.0f, 100.0f, 45.0f, "%", 0));
         addParam(boolParam  ("freeze",    "Freeze",      false));
         addParam(intParam   ("voices",    "Voices",      2, kMaxVoices, 8));
+        // Phase 2
+        addParam(floatParam ("evospeed",  "Evo Speed",   0.0f, 100.0f, 40.0f, "%", 0));
+        addParam(floatParam ("evodepth",  "Evo Depth",   0.0f, 100.0f, 30.0f, "%", 0));
+        addParam(floatParam ("evorand",   "Randomness",  0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(floatParam ("harmstab",  "Stability",   0.0f, 100.0f, 75.0f, "%", 0));
+        addParam(floatParam ("movement",  "Movement",    0.0f, 100.0f, 40.0f, "%", 0));
+        addParam(boolParam  ("evofreeze", "Evo Freeze",  false));
+        addParam(boolParam  ("orbit",     "Orbit",       false));
+        addParam(choiceParam("orbitlen",  "Orbit Len",   {"4 bars", "8 bars", "12 bars", "16 bars",
+                                                          "24 bars", "32 bars", "48 bars", "64 bars"}, 3));
+        addParam(boolParam  ("capture",   "CAPTURE",     false));
+        addParam(boolParam  ("recall",    "RECALL",      false));
+        addParam(boolParam  ("reevolve",  "RE-EVOLVE",   false));
+        addParam(floatParam ("variation", "Variation",   0.0f, 100.0f, 50.0f, "%", 0));
 
         if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
         WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
@@ -192,7 +243,8 @@ public:
                            {kOsc2Oct, 1}, {kOsc2Semi, 0}, {kOsc2Level, 40}, {kUnison, 5}, {kDetune, 8},
                            {kCutoff, 1500}, {kAttack, 4000}, {kRelease, 9000}, {kAir, 50},
                            {kDrift, 20}, {kWow, 5}, {kDlyMix, 12}, {kRevSize, 80}, {kRevMix, 55},
-                           {kShimmer, 30}, {kBloom, 70}});
+                           {kShimmer, 30}, {kBloom, 70}, {kEvoSpeed, 30}, {kEvoDepth, 25},
+                           {kRandomness, 35}, {kStability, 90}, {kMovement, 50}});
         prog("Faded Memory", {{kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Morph, 0}, {kOsc2Oct, -1},
                               {kOsc2Semi, 0}, {kOsc2Fine, -6}, {kOsc2Level, 45}, {kUnison, 4},
                               {kDetune, 18}, {kSubLevel, 35}, {kNoiseLevel, 14}, {kNoiseTone, 900},
@@ -200,7 +252,8 @@ public:
                               {kLfoRate, 0.04f}, {kLfoDepth, 35}, {kDrive, 45}, {kEnsMix, 55},
                               {kDlyDiv, 13}, {kDlyFb, 55}, {kDlyTone, 1800}, {kDlyMix, 25},
                               {kRevSize, 60}, {kRevDamp, 75}, {kBloom, 40}, {kShimmer, 0},
-                              {kRevMix, 40}, {kLowCut, 30}});
+                              {kRevMix, 40}, {kLowCut, 30}, {kEvoSpeed, 35},
+                              {kEvoDepth, 45}, {kRandomness, 65}, {kStability, 55}, {kMovement, 35}});
         prog("Shimmer Halo", {{kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 1}, {kOsc2Morph, 0},
                               {kOsc2Oct, 1}, {kOsc2Semi, 7}, {kOsc2Level, 35}, {kUnison, 7},
                               {kDetune, 10}, {kSpread, 100}, {kSubLevel, 10}, {kNoiseLevel, 10},
@@ -209,7 +262,8 @@ public:
                               {kLowCut, 120}, {kDrive, 5}, {kEnsMix, 40}, {kDlyDiv, 9},
                               {kDlyFb, 55}, {kDlyTone, 6000}, {kDlyMix, 22}, {kRevSize, 95},
                               {kRevPre, 120}, {kRevDamp, 20}, {kBloom, 90}, {kShimmer, 55},
-                              {kRevMix, 60}, {kVoices, 6}});
+                              {kRevMix, 60}, {kVoices, 6}, {kEvoSpeed, 25},
+                              {kEvoDepth, 35}, {kRandomness, 40}, {kStability, 85}, {kMovement, 75}});
     }
 
     // ----- lifecycle ----------------------------------------------------------
@@ -222,8 +276,6 @@ public:
             v.env.setSampleRate(sampleRate);
         }
         noiseFL_.setSampleRate(sampleRate); noiseFR_.setSampleRate(sampleRate);
-        filtLfo_.setSampleRate(sampleRate);
-        filtLfo_.setShape(LFO::Shape::Sine);
         ens_.prepare(sampleRate);
         delay_.prepare(sampleRate);
         reverb_.prepare(sampleRate);
@@ -232,6 +284,8 @@ public:
         master_.setTime(30.0f, sampleRate);
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
         driftCoef_ = 1.0f - std::exp(-(float)kChunk / (1.5f * sr_));    // ~1.5 s drift glide
+        glideDecay_ = std::exp(-(float)kChunk / (1.5f * sr_));          // ~1.5 s evolution glide
+        freezeCoef_ = clamp((float)kFxTick / (0.3f * sr_), 0.0f, 1.0f);  // ~300 ms Freeze crossfade
         hardResetPending_ = true;
         reset();
     }
@@ -240,18 +294,27 @@ public:
     {
         const uint32_t seq = stagedSeq_.load(std::memory_order_acquire);
         const bool newState = seq != adoptedSeq_;
+        if (newState) adoptEvoState();   // before targets are computed
 
         if (hardResetPending_)
         {
             hardResetPending_ = false;
             for (auto& v : voices_) { v.env.reset(); v.fl.reset(); v.fr.reset(); v.note = -1; v.gate = v.held = false; }
             std::memset(keyDown_, 0, sizeof(keyDown_)); keysDown_ = 0;
+            clock_ = 0;
             readParams(nullptr);   // targets first, so the FX resets below start at them
+            lanesInit_ = false;
+            for (auto& g : glide_) g = 0.0f;
+            lfoOff_ = wowOff_ = 0.0f;
+            evolveTick(false);
+            layoutUnison();
             snapControls();
-            noiseFL_.reset(); noiseFR_.reset(); filtLfo_.reset();
+            noiseFL_.reset(); noiseFR_.reset();
             hp_.reset(); air_.reset(); satL_.reset(); satR_.reset();
             ens_.reset(); delay_.reset(); reverb_.reset(); limiter_.reset();
             dcL_.reset(); dcR_.reset();
+            freeze_ = freezeT_;
+            fxTick(fxMod_);
             master_.snap(dbToGain(get(kMaster)));
             delay_.snapTime(dlyTarget_);
             lastHold_ = getBool(kHold);
@@ -265,7 +328,12 @@ public:
             set(kHold, lastHold_ ? 1.0f : 0.0f);
             set(kHoldMode, (float)lastMode_);
         }
+        // Edge-triggered buttons: a program change or state load is not a press.
         lastRelBtn_ = getBool(kReleaseBtn);
+        lastCapBtn_ = getBool(kCapture);
+        lastRecBtn_ = getBool(kRecall);
+        lastReEvoBtn_ = getBool(kReEvolve);
+        captureReq_ = recallReq_ = reEvolveReq_ = false;
 
         if (newState)
         {
@@ -281,16 +349,19 @@ public:
             }
             publishHeld();
         }
+        publishEvo();
     }
 
     // ----- state --------------------------------------------------------------
-    // Layout: "NEBX", u32 schema version, then (v2) u8 count, count x {u8 note, u8 velocity}.
+    // Layout (little endian): "NEBX", u32 schema version,
+    //   v2: u8 count, count x {u8 note, u8 velocity}
+    //   v3: u8 1, live EvoState {u32 varSeed, u32 gen, f64 t, f32 filtPh, f32 wowPh, f32 flPh},
+    //       u8 captured (0/1), [captured EvoState, u32 hash]
     void saveExtraState(std::vector<uint8_t>& out) override
     {
         const char magic[4] = {'N', 'E', 'B', 'X'};
         out.insert(out.end(), magic, magic + 4);
-        const uint32_t v = kSchemaVersion;
-        for (int b = 0; b < 4; ++b) out.push_back((uint8_t)(v >> (8 * b)));
+        put32(out, kSchemaVersion);
         const uint32_t notes = heldNotesSnap_.load(std::memory_order_acquire);
         const uint32_t vels = heldVelsSnap_.load(std::memory_order_acquire);
         uint8_t n[kMaxHeld], vl[kMaxHeld];
@@ -303,14 +374,21 @@ public:
         }
         out.push_back((uint8_t)count);
         for (int i = 0; i < count; ++i) { out.push_back(n[i]); out.push_back(vl[i]); }
+
+        uint32_t w[kPubWords];
+        readPub(w);
+        out.push_back(1);
+        for (int i = 0; i < 7; ++i) put32(out, w[i]);
+        out.push_back((uint8_t)(w[7] ? 1 : 0));
+        if (w[7]) for (int i = 8; i < kPubWords; ++i) put32(out, w[i]);
     }
 
     void loadExtraState(const uint8_t* data, size_t size) override
     {
         if (size < 8 || std::memcmp(data, "NEBX", 4) != 0) return;
-        uint32_t v = 0;
-        for (int b = 0; b < 4; ++b) v |= (uint32_t)data[4 + b] << (8 * b);
+        const uint32_t v = get32(data + 4);
         int count = 0;
+        size_t pos = 8;
         if (v >= 2 && size >= 9)
         {
             count = data[8] > kMaxHeld ? kMaxHeld : data[8];
@@ -320,8 +398,23 @@ public:
                 stagedNotes_[i] = data[9 + 2 * i] & 0x7F;
                 stagedVels_[i] = clamp((int)data[10 + 2 * i], 1, 127);
             }
+            pos = 9 + (size_t)count * 2;
         }
         stagedCount_ = count;
+        stagedHasEvo_ = false; stagedCapValid_ = false;
+        if (v >= 3 && size >= pos + 1 + 28 && data[pos] == 1)
+        {
+            readEvo(data + pos + 1, stagedEvo_);
+            stagedHasEvo_ = true;
+            pos += 1 + 28;
+            if (size >= pos + 1 && data[pos] == 1 && size >= pos + 1 + 32)
+            {
+                readEvo(data + pos + 1, stagedCap_);
+                stagedCapHash_ = get32(data + pos + 1 + 28);
+                stagedCapValid_ = true;
+            }
+        }
+        stagedLegacy_ = v < 3;
         stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
     }
 
@@ -333,6 +426,22 @@ public:
             if (plain < 0.5f) out = "Off";
             else if (n > 0) { out = "Held "; out += (char)('0' + n); }
             else out = "Armed";
+            return true;
+        }
+        // Button value texts show the recall status once there is something to show
+        // (before that the default Off/On, so tools still see plain switches).
+        if (index == kCapture || index == kRecall)
+        {
+            const int st = statusSnap_.load(std::memory_order_relaxed);
+            if (st == 0) return false;
+            out = index == kRecall ? "Ready" : (st == 1 ? "Exact" : "Approx");
+            return true;
+        }
+        if (index == kReEvolve)
+        {
+            const uint32_t g = genSnap_.load(std::memory_order_relaxed);
+            if (g == 0) return false;
+            out = "Gen "; out += std::to_string(g % 1000u);
             return true;
         }
         if (index == kOsc1Oct || index == kOsc2Oct)
@@ -349,7 +458,9 @@ public:
     {
         readParams(&ctx);
         handleHoldControls(ctx);
+        handleEvoControls();
 
+        blockClock_ = clock_;
         int pos = 0;
         for (int e = 0; e < ctx.numMidiEvents; ++e)
         {
@@ -376,6 +487,10 @@ public:
 
         for (int i = 0; i < n; ++i)
         {
+            // FX parameters (incl. evolved ones) change only on the absolute 128-sample grid.
+            const uint64_t c = blockClock_ + (uint64_t)i;
+            if ((c % kFxTick) == 0) fxTick(fxRing_[(c / kFxTick) & (kRing - 1)]);
+
             float l = L[i], r = R[i];
             // Tape saturation (asymmetric tanh + gentle top roll-off).
             if (satMix > 0.0f)
@@ -384,7 +499,7 @@ public:
                 const float sr = satR_.process((fastTanh(pre * r + bias) - biasOut) * comp);
                 l += satMix * (sl - l); r += satMix * (sr - r);
             }
-            ens_.process(l, r, ensMix_, ensDepth_);
+            ens_.process(l, r, ensMix_, ensDepthCur_);
             delay_.process(l, r, dlyMix_);
             float wl, wr;
             reverb_.process(l, r, wl, wr);
@@ -399,14 +514,31 @@ public:
             L[i] = softClip(l);
             if (R != L) R[i] = softClip(r);
         }
+        publishEvo();
     }
 
 private:
     static constexpr int kMaxVoices = 8;
     static constexpr int kMaxUni = 7;
     static constexpr int kMaxHeld = 4;
-    static constexpr int kChunk = 32;          // control-rate interval in samples
+    static constexpr int kChunk = 32;          // control-rate interval in samples (absolute grid)
+    static constexpr int kFxTick = 128;        // unison layout + FX update interval (absolute grid)
+    static constexpr int kRing = 32;           // FX ticks remembered within a block (4096 samples)
+    static constexpr int kLanes = 8;
+    static constexpr int kPubWords = 16;
+    static constexpr uint32_t kBaseSeed = EvoLanes::kBaseSeed;
     static constexpr float kVoiceGain = 0.22f;
+
+    // Evolution state: everything needed to replay the trajectory exactly.
+    struct EvoState
+    {
+        uint32_t varSeed = kBaseSeed;   // seed of the re-evolved path (== base until RE-EVOLVE)
+        uint32_t gen = 0;               // number of RE-EVOLVE presses
+        double t = 0.0;                 // evolution clock in segments
+        float filtPh = 0.0f, wowPh = 0.0f, flPh = 0.0f;   // filter LFO, wow, flutter phases
+    };
+    // Evolved FX values, stored per 128-sample tick so the FX loop sees them at the right sample.
+    struct FxMod { float ens = 0.5f, bloom = 0.5f, shim = 0.15f; };
 
     struct Voice
     {
@@ -434,37 +566,87 @@ private:
         addProgram(name, v);
     }
 
-    // Per-block parameter read (ctx may be null in reset()).
+    // Per-block parameter read (ctx may be null in reset()). Evolved targets are computed at
+    // the control ticks from the bases read here.
     void readParams(const mpc::ProcessContext* ctx)
     {
         voiceLimit_ = clamp(getInt(kVoices), 2, kMaxVoices);
         unison_ = clamp(getInt(kUnison), 1, kMaxUni);
-        pos1T_ = (float)getInt(kOsc1Wave) + get(kOsc1Morph) * 0.01f;
-        pos2T_ = (float)getInt(kOsc2Wave) + get(kOsc2Morph) * 0.01f;
-        cents1T_ = getInt(kOsc1Oct) * 1200.0f + getInt(kOsc1Semi) * 100.0f + get(kOsc1Fine);
-        cents2T_ = getInt(kOsc2Oct) * 1200.0f + getInt(kOsc2Semi) * 100.0f + get(kOsc2Fine);
+        wave1_ = (float)getInt(kOsc1Wave); morph1_ = get(kOsc1Morph) * 0.01f;
+        wave2_ = (float)getInt(kOsc2Wave); morph2_ = get(kOsc2Morph) * 0.01f;
+        cents1Base_ = getInt(kOsc1Oct) * 1200.0f + getInt(kOsc1Semi) * 100.0f + get(kOsc1Fine);
+        cents2Base_ = getInt(kOsc2Oct) * 1200.0f + getInt(kOsc2Semi) * 100.0f + get(kOsc2Fine);
         subT_ = get(kSubLevel) * 0.01f * 0.8f;
-        noiseT_ = get(kNoiseLevel) * 0.01f * 0.5f;
+        noiseBase_ = get(kNoiseLevel) * 0.01f * 0.5f;
         noiseTone_ = clamp(get(kNoiseTone), 200.0f, 8000.0f);
-        cutLogT_ = std::log2(clamp(get(kCutoff), 40.0f, 18000.0f));
+        cutLogBase_ = std::log2(clamp(get(kCutoff), 40.0f, 18000.0f));
         reso_ = clamp(get(kReso) * 0.01f, 0.0f, 0.9f);
         lfoDepth_ = get(kLfoDepth) * 0.01f * 1.5f;   // octaves
-        filtLfo_.setFrequency(clamp(get(kLfoRate), 0.01f, 2.0f));
+        lfoInc_ = clamp(get(kLfoRate), 0.01f, 2.0f) * (float)kChunk / sr_;
         drift_ = get(kDrift) * 0.01f;
         wow_ = get(kWow) * 0.01f;
         ampAtk_ = get(kAttack); ampRel_ = get(kRelease); holdFade_ = get(kHoldFade);
         lowCut_ = clamp(get(kLowCut), 20.0f, 200.0f);
         airDb_ = get(kAir) * 0.01f * 8.0f;
         drive_ = get(kDrive) * 0.01f;
-        ensMix_ = get(kEnsMix) * 0.01f; ensDepth_ = get(kEnsDepth) * 0.01f;
+        ensMix_ = get(kEnsMix) * 0.01f; ensDepthBase_ = get(kEnsDepth) * 0.01f;
         dlyMix_ = get(kDlyMix) * 0.01f;
         revMix_ = clamp(get(kRevMix) * 0.01f, 0.0f, 1.0f);
         master_.setTarget(dbToGain(get(kMaster)));
+        det_ = get(kDetune); spr_ = get(kSpread) * 0.01f;
+        pan1_ = get(kOsc1Pan) * 0.01f; pan2_ = get(kOsc2Pan) * 0.01f;
+        lvl1_ = get(kOsc1Level) * 0.01f; lvl2_ = get(kOsc2Level) * 0.01f;
 
-        // Unison layout: detune ratios and pan/level gains per slot.
-        const float det = get(kDetune), spr = get(kSpread) * 0.01f;
-        const float p1 = get(kOsc1Pan) * 0.01f, p2 = get(kOsc2Pan) * 0.01f;
-        const float l1 = get(kOsc1Level) * 0.01f, l2 = get(kOsc2Level) * 0.01f;
+        // Delay time: synced to the MPC tempo (120 BPM if none) or free.
+        double bpm = 120.0;
+        if (ctx && ctx->transport.tempoValid && ctx->transport.bpm > 1.0) bpm = ctx->transport.bpm;
+        dlyTarget_ = getBool(kDlySync) ? beatsToSamples(divisionBeats(getInt(kDlyDiv)), bpm, sr_)
+                                       : get(kDlyTime) * 0.001f * sr_;
+        dlyFb_ = get(kDlyFb) * 0.01f; dlyTone_ = get(kDlyTone);
+        freezeT_ = getBool(kFreeze) ? 1.0f : 0.0f;
+        revSize_ = get(kRevSize) * 0.01f; revPre_ = get(kRevPre); revDamp_ = get(kRevDamp) * 0.01f;
+        bloomBase_ = get(kBloom) * 0.01f; shimBase_ = get(kShimmer) * 0.01f;
+
+        // Evolution macros.
+        const float segLen = 120.0f * std::pow(60.0f, -clamp(get(kEvoSpeed) * 0.01f, 0.0f, 1.0f));   // s
+        evoStep_ = (double)kChunk / ((double)segLen * (double)sr_);
+        depth_ = clamp(get(kEvoDepth) * 0.01f, 0.0f, 1.0f);
+        lanes_.randomness = clamp(get(kRandomness) * 0.01f, 0.0f, 1.0f);
+        stab_ = clamp(get(kStability) * 0.01f, 0.0f, 1.0f);
+        movement_ = clamp(get(kMovement) * 0.01f, 0.0f, 1.0f);
+        lanes_.setVariation(clamp(get(kVariation) * 0.01f, 0.0f, 1.0f));
+        evoFreeze_ = getBool(kEvoFreeze);
+
+        // Orbit: evolution clock from the song position while the transport plays.
+        static const int kBars[8] = {4, 8, 12, 16, 24, 32, 48, 64};
+        orbitBars_ = kBars[clamp(getInt(kOrbitLen), 0, 7)];
+        orbitK_ = (int)std::lround((double)orbitBars_ * 2.0 / (double)segLen);   // 2 s = one 4/4 bar at 120 BPM
+        if (orbitK_ < 2) orbitK_ = 2;
+        bool orbit = false;
+        if (ctx)
+        {
+            const mpc::Transport& tr = ctx->transport;
+            orbit = getBool(kOrbit) && tr.valid && tr.playing && tr.ppqValid;
+            blockPpq_ = tr.ppqPos;
+            ppqPerSample_ = bpm / 60.0 / (double)sr_;
+            const int num = tr.timeSigNumerator > 0 ? tr.timeSigNumerator : 4;
+            const int den = tr.timeSigDenominator > 0 ? tr.timeSigDenominator : 4;
+            beatsPerBar_ = (double)num * 4.0 / (double)den;
+        }
+        if (orbit != orbitActive_) forceGlide_ = true;
+        orbitActive_ = orbit;
+
+        for (auto& v : voices_) v.env.set(ampAtk_, 500.0f, 1.0f, v.fadeRel ? holdFade_ : ampRel_);
+    }
+
+    // Unison layout: detune ratios and pan/level gains per slot (on the 128-sample grid).
+    void layoutUnison()
+    {
+        const float dep = depth_, harm = depth_ * (1.0f - stab_), mov = depth_ * movement_;
+        const float det = det_ * std::exp2(lane_[4] * harm);
+        const float spr = clamp(spr_ + lane_[6] * 0.5f * mov, 0.0f, 1.0f);
+        const float bal = lane_[3] * 0.35f * dep;
+        const float l1 = lvl1_ * (1.0f + bal), l2 = lvl2_ * (1.0f - bal);
         const float norm = 1.0f / std::sqrt((float)unison_);
         for (int k = 0; k < kMaxUni; ++k)
         {
@@ -473,27 +655,230 @@ private:
             uniR2_[k] = std::exp2(-d * det * 0.83f / 1200.0f);
             const bool on = k < unison_;
             float gl, gr;
-            equalPowerPan(clamp(p1 + d * spr, -1.0f, 1.0f), gl, gr);
+            equalPowerPan(clamp(pan1_ + d * spr, -1.0f, 1.0f), gl, gr);
             g1LT_[k] = on ? gl * l1 * norm : 0.0f; g1RT_[k] = on ? gr * l1 * norm : 0.0f;
-            equalPowerPan(clamp(p2 - d * spr, -1.0f, 1.0f), gl, gr);
+            equalPowerPan(clamp(pan2_ - d * spr, -1.0f, 1.0f), gl, gr);
             g2LT_[k] = on ? gl * l2 * norm : 0.0f; g2RT_[k] = on ? gr * l2 * norm : 0.0f;
         }
+        fxMod_.ens = clamp(ensDepthBase_ + lane_[7] * 0.35f * mov, 0.0f, 1.0f);
+        fxMod_.bloom = clamp(bloomBase_ * (1.0f + 0.5f * lane_[7] * mov), 0.0f, 1.0f);
+        fxMod_.shim = clamp(shimBase_ * (1.0f + 0.5f * lane_[6] * mov), 0.0f, 1.0f);
+    }
 
-        // Delay time: synced to the MPC tempo (120 BPM if none) or free.
-        double bpm = 120.0;
-        if (ctx && ctx->transport.tempoValid) bpm = ctx->transport.bpm;
-        dlyTarget_ = getBool(kDlySync) ? beatsToSamples(divisionBeats(getInt(kDlyDiv)), bpm, sr_)
-                                       : get(kDlyTime) * 0.001f * sr_;
-        delay_.set(dlyTarget_, get(kDlyFb) * 0.01f, get(kDlyTone));
+    // FX parameters, on the absolute 128-sample grid.
+    void fxTick(const FxMod& m)
+    {
+        freeze_ += (freezeT_ - freeze_) * freezeCoef_;
+        if (std::fabs(freezeT_ - freeze_) < 1.0e-4f) freeze_ = freezeT_;
+        delay_.set(dlyTarget_, dlyFb_, dlyTone_);
+        reverb_.set(revSize_, revPre_, revDamp_, m.bloom, m.shim, freeze_);
+        ensDepthCur_ = m.ens;
+    }
 
-        freezeT_ = getBool(kFreeze) ? 1.0f : 0.0f;
-        const int frames = ctx ? ctx->numFrames : 0;
-        freeze_ += (freezeT_ - freeze_) * clamp((float)frames / (0.3f * sr_), 0.0f, 1.0f);   // ~300 ms crossfade
-        if (!ctx) freeze_ = freezeT_;
-        reverb_.set(get(kRevSize) * 0.01f, get(kRevPre), get(kRevDamp) * 0.01f,
-                    get(kBloom) * 0.01f, get(kShimmer) * 0.01f, freeze_);
+    // ---- evolution engine (lane math in NebulaEvolve.h) ---------------------------
+    // Edge-triggered CAPTURE / RECALL / RE-EVOLVE (every press acts) and the recall status.
+    void handleEvoControls()
+    {
+        const bool c = getBool(kCapture), r = getBool(kRecall), e = getBool(kReEvolve);
+        if (c != lastCapBtn_) { lastCapBtn_ = c; captureReq_ = true; }
+        if (r != lastRecBtn_) { lastRecBtn_ = r; recallReq_ = true; }
+        if (e != lastReEvoBtn_) { lastReEvoBtn_ = e; reEvolveReq_ = true; }
+        curHash_ = soundHash();
+        const int status = !capValid_ ? 0 : (curHash_ == capHash_ ? 1 : 2);
+        statusSnap_.store(status, std::memory_order_relaxed);
+    }
 
-        for (auto& v : voices_) v.env.set(ampAtk_, 500.0f, 1.0f, v.fadeRel ? holdFade_ : ampRel_);
+    // Hash of everything that shapes the sound (parameters except performance switches,
+    // plus the held notes): equal hash at recall time = fully reproducible.
+    uint32_t soundHash() const
+    {
+        uint32_t h = 2166136261u;
+        for (int i = 0; i < kNumParams; ++i)
+        {
+            if (i == kHold || i == kReleaseBtn || i == kHoldMode || i == kEvoFreeze
+                || i == kCapture || i == kRecall || i == kReEvolve) continue;
+            const float v = getNormalised(i);
+            uint32_t b; std::memcpy(&b, &v, 4);
+            h = (h ^ b) * 16777619u;
+        }
+        int notes[kMaxHeld], c = 0;
+        for (const auto& v : voices_)
+            if (v.held && v.env.isActive() && c < kMaxHeld) notes[c++] = v.note;
+        for (int i = 1; i < c; ++i)
+            for (int j = i; j > 0 && notes[j - 1] > notes[j]; --j) std::swap(notes[j - 1], notes[j]);
+        for (int i = 0; i < c; ++i) h = (h ^ (uint32_t)(notes[i] + 1)) * 16777619u;
+        return h;
+    }
+
+    static float wowValue(float wow, float wowPh, float flPh)
+    {
+        return wow * (14.0f * fastSin01(wowPh) + 2.5f * fastSin01(flPh));
+    }
+
+    // One evolution step on the 32-sample grid. advance = false only in reset().
+    void evolveTick(bool advance)
+    {
+        bool jump = forceGlide_;
+        forceGlide_ = false;
+        if (advance)
+        {
+            if (captureReq_)
+            {
+                captureReq_ = false;
+                cap_ = evo_; capHash_ = curHash_; capValid_ = true;
+                statusSnap_.store(1, std::memory_order_relaxed);
+            }
+            if (recallReq_)
+            {
+                recallReq_ = false;
+                if (capValid_)
+                {
+                    // Phases jump to the captured ones; offsets keep the outputs continuous.
+                    lfoOff_ += fastSin01(evo_.filtPh) - fastSin01(cap_.filtPh);
+                    wowOff_ += wowValue(wow_, evo_.wowPh, evo_.flPh) - wowValue(wow_, cap_.wowPh, cap_.flPh);
+                    evo_ = cap_;
+                    jump = true;
+                }
+            }
+            if (reEvolveReq_)
+            {
+                reEvolveReq_ = false;
+                ++evo_.gen;
+                evo_.varSeed = EvoLanes::nextSeed(evo_.varSeed, evo_.gen);
+                jump = true;
+            }
+            if (!evoFreeze_)
+            {
+                if (orbitActive_)
+                {
+                    const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+                    const double cyc = ppq / (beatsPerBar_ * (double)orbitBars_);
+                    evo_.t = (cyc - std::floor(cyc)) * (double)orbitK_;
+                }
+                else evo_.t += evoStep_;
+            }
+            if (orbitActive_)
+            {
+                // Orbit: the filter LFO phase also follows the song position within the orbit.
+                const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+                const double len = beatsPerBar_ * (double)orbitBars_;
+                const double sec = (ppq - std::floor(ppq / len) * len) / (ppqPerSample_ * (double)sr_);
+                const double cyc = sec * (double)lfoInc_ * (double)sr_ / (double)kChunk;
+                const float ph = (float)(cyc - std::floor(cyc));
+                float expect = evo_.filtPh + lfoInc_; if (expect >= 1.0f) expect -= 1.0f;
+                float dph = std::fabs(ph - expect); if (dph > 0.5f) dph = 1.0f - dph;
+                if (dph > 1.0e-3f) lfoOff_ += fastSin01(evo_.filtPh) - fastSin01(ph);   // locate / wrap: glide
+                evo_.filtPh = ph < 1.0f ? ph : 0.0f;
+            }
+            else { evo_.filtPh += lfoInc_; if (evo_.filtPh >= 1.0f) evo_.filtPh -= 1.0f; }
+            evo_.wowPh += 0.55f * (float)kChunk / sr_; if (evo_.wowPh >= 1.0f) evo_.wowPh -= 1.0f;
+            evo_.flPh += 6.3f * (float)kChunk / sr_; if (evo_.flPh >= 1.0f) evo_.flPh -= 1.0f;
+            lfoOff_ *= glideDecay_; if (std::fabs(lfoOff_) < 1.0e-6f) lfoOff_ = 0.0f;
+            wowOff_ *= glideDecay_; if (std::fabs(wowOff_) < 1.0e-5f) wowOff_ = 0.0f;
+        }
+        const int K = orbitActive_ ? orbitK_ : 0;
+        if (K != lastK_) { jump = true; lastK_ = K; }
+        lanes_.varSeed = evo_.varSeed; lanes_.gen = evo_.gen;
+        for (int l = 0; l < kLanes; ++l)
+        {
+            const float raw = lanes_.raw(l, evo_.t, K);
+            if (!lanesInit_) prevRaw_[l] = raw;
+            float g = glide_[l] * glideDecay_;
+            const float d = raw - prevRaw_[l];
+            // Natural motion is < 0.003 per tick; anything bigger is a jump: glide over it.
+            if (jump || std::fabs(d) > 0.006f) g -= d;
+            if (std::fabs(g) < 1.0e-6f) g = 0.0f;
+            glide_[l] = g;
+            prevRaw_[l] = raw;
+            lane_[l] = clamp(raw + g, -1.0f, 1.0f);
+        }
+        lanesInit_ = true;
+
+        // Targets that follow the lanes (smoothed again at chunk rate in controlTick).
+        const float dep = depth_, harm = depth_ * (1.0f - stab_), mov = depth_ * movement_;
+        cutLogT_ = clamp(cutLogBase_ + lane_[0] * 1.25f * dep, 4.9f, 14.2f);
+        pos1T_ = wave1_ + clamp(morph1_ + lane_[1] * 0.6f * dep, 0.0f, 1.0f);
+        pos2T_ = wave2_ + clamp(morph2_ + lane_[2] * 0.6f * dep, 0.0f, 1.0f);
+        cents1T_ = cents1Base_;
+        cents2T_ = cents2Base_ + lane_[5] * 9.0f * harm;
+        noiseT_ = noiseBase_ * clamp(1.0f + 0.6f * lane_[7] * mov, 0.0f, 2.0f);
+    }
+
+    // Snapshot of the evolution state for saveExtraState() (seqlock: audio writes, UI reads).
+    void publishEvo()
+    {
+        uint32_t w[kPubWords];
+        packEvo(evo_, w);
+        w[7] = capValid_ ? 1u : 0u;
+        packEvo(cap_, w + 8);
+        w[15] = capHash_;
+        const uint32_t s = pubSeq_.load(std::memory_order_relaxed);
+        pubSeq_.store(s + 1, std::memory_order_relaxed);
+        std::atomic_thread_fence(std::memory_order_release);
+        for (int i = 0; i < kPubWords; ++i) pub_[i].store(w[i], std::memory_order_relaxed);
+        pubSeq_.store(s + 2, std::memory_order_release);
+        genSnap_.store(evo_.gen, std::memory_order_relaxed);
+    }
+    void readPub(uint32_t* w) const
+    {
+        for (int tries = 0; tries < 10000; ++tries)
+        {
+            const uint32_t s1 = pubSeq_.load(std::memory_order_acquire);
+            if (s1 & 1u) continue;
+            for (int i = 0; i < kPubWords; ++i) w[i] = pub_[i].load(std::memory_order_relaxed);
+            std::atomic_thread_fence(std::memory_order_acquire);
+            if (pubSeq_.load(std::memory_order_relaxed) == s1) return;
+        }
+    }
+    static void packEvo(const EvoState& e, uint32_t* w)
+    {
+        uint64_t t; std::memcpy(&t, &e.t, 8);
+        w[0] = e.varSeed; w[1] = e.gen; w[2] = (uint32_t)t; w[3] = (uint32_t)(t >> 32);
+        std::memcpy(&w[4], &e.filtPh, 4); std::memcpy(&w[5], &e.wowPh, 4); std::memcpy(&w[6], &e.flPh, 4);
+    }
+    static void put32(std::vector<uint8_t>& out, uint32_t v)
+    {
+        for (int b = 0; b < 4; ++b) out.push_back((uint8_t)(v >> (8 * b)));
+    }
+    static uint32_t get32(const uint8_t* p)
+    {
+        return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+    }
+    static float getF(const uint8_t* p, float lo, float hi)
+    {
+        const uint32_t b = get32(p);
+        float f; std::memcpy(&f, &b, 4);
+        return std::isfinite(f) ? clamp(f, lo, hi) : lo;
+    }
+    static void readEvo(const uint8_t* p, EvoState& e)
+    {
+        e.varSeed = get32(p); e.gen = get32(p + 4);
+        const uint64_t t = (uint64_t)get32(p + 8) | ((uint64_t)get32(p + 12) << 32);
+        std::memcpy(&e.t, &t, 8);
+        if (!std::isfinite(e.t) || e.t < 0.0 || e.t > 1.0e12) e.t = 0.0;
+        e.filtPh = getF(p + 16, 0.0f, 0.999999f);
+        e.wowPh = getF(p + 20, 0.0f, 0.999999f);
+        e.flPh = getF(p + 24, 0.0f, 0.999999f);
+        if (e.gen == 0) e.varSeed = kBaseSeed;
+    }
+
+    // Adopt a loaded state (audio thread, from reset()). v1/v2 projects predate evolution:
+    // Evo Depth goes to 0 so they sound as they did.
+    void adoptEvoState()
+    {
+        if (stagedHasEvo_)
+        {
+            evo_ = stagedEvo_;
+            capValid_ = stagedCapValid_;
+            if (capValid_) { cap_ = stagedCap_; capHash_ = stagedCapHash_; }
+        }
+        else
+        {
+            evo_ = EvoState();
+            capValid_ = false;
+            if (stagedLegacy_) set(kEvoDepth, 0.0f);
+        }
+        forceGlide_ = true;
     }
 
     void snapControls()
@@ -740,9 +1125,16 @@ private:
         v.fr.set(cutHz_, reso_);
     }
 
-    // Global control at chunk rate: smoothing, filter LFO, wow, noise filter.
-    void updateGlobalControl(int n)
+    // Control tick on the absolute 32-sample grid: evolution, smoothing, filter LFO, wow,
+    // noise filter, per-voice control. Every 4th tick also the unison layout and FX values.
+    void controlTick()
     {
+        evolveTick(true);
+        if ((clock_ % kFxTick) == 0)
+        {
+            layoutUnison();
+            fxRing_[(clock_ / kFxTick) & (kRing - 1)] = fxMod_;
+        }
         const float c = ctrlCoef_;
         int nu = 0;
         for (int k = 0; k < kMaxUni; ++k)
@@ -757,16 +1149,17 @@ private:
         sub_ += c * (subT_ - sub_); noise_ += c * (noiseT_ - noise_);
         cutLog_ += c * (cutLogT_ - cutLog_);
 
-        float lfo = 0.0f;
-        for (int i = 0; i < n; ++i) lfo = filtLfo_.process();   // advance by the chunk length
+        // Filter LFO (sine) and wow (slow) + flutter (fast); phases live in evo_ (captured).
+        const float lfo = fastSin01(evo_.filtPh) + lfoOff_;
         cutHz_ = clamp(std::exp2(cutLog_ + lfo * lfoDepth_), 30.0f, 19000.0f);
-
-        // Wow (slow) + flutter (fast), in cents.
-        wowPh_ += 0.55f * (float)n / sr_; if (wowPh_ >= 1.0f) wowPh_ -= 1.0f;
-        flPh_ += 6.3f * (float)n / sr_; if (flPh_ >= 1.0f) flPh_ -= 1.0f;
-        wowCents_ = wow_ * (14.0f * fastSin01(wowPh_) + 2.5f * fastSin01(flPh_));
+        wowCents_ = wowValue(wow_, evo_.wowPh, evo_.flPh) + wowOff_;
 
         noiseFL_.set(noiseTone_, 0.35f); noiseFR_.set(noiseTone_ * 1.07f, 0.35f);
+        // Noise layer follows the voices that are sounding (level fixed per tick).
+        float envSum = 0.0f;
+        for (auto& v : voices_)
+            if (v.env.isActive()) { updateVoiceControl(v); envSum += v.env.level() * v.vel; }
+        noiseAmt_ = noise_ * clamp(envSum, 0.0f, 1.5f) * kVoiceGain;
     }
 
     void render(mpc::ProcessContext& ctx, int from, int to)
@@ -775,17 +1168,17 @@ private:
         float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : ctx.outputs[0];
         while (from < to)
         {
-            const int n = (to - from) < kChunk ? (to - from) : kChunk;
-            updateGlobalControl(n);
+            const int phase = (int)(clock_ % (uint64_t)kChunk);
+            if (phase == 0) controlTick();
+            int n = kChunk - phase;
+            if (n > to - from) n = to - from;
             const int w1 = ((int)pos1_) & 3, w2 = ((int)pos2_) & 3;
             const float f1 = pos1_ - std::floor(pos1_), f2 = pos2_ - std::floor(pos2_);
-            float envSum = 0.0f;
 
             for (int vi = 0; vi < kMaxVoices; ++vi)
             {
                 Voice& v = voices_[vi];
                 if (!v.env.isActive()) continue;
-                updateVoiceControl(v);
                 for (int i = 0; i < n; ++i)
                 {
                     float l = 0.0f, r = 0.0f;
@@ -803,12 +1196,10 @@ private:
                     outL[from + i] += v.fl.process(l, 0) * g;
                     if (outR != outL) outR[from + i] += v.fr.process(r, 0) * g;
                 }
-                envSum += v.env.level() * v.vel;
                 if (!v.env.isActive()) { v.held = false; v.gate = false; v.note = -1; }
             }
 
-            // Noise layer follows the voices that are sounding.
-            const float nAmt = noise_ * clamp(envSum, 0.0f, 1.5f) * kVoiceGain;
+            const float nAmt = noiseAmt_;
             if (nAmt > 1.0e-6f)
                 for (int i = 0; i < n; ++i)
                 {
@@ -816,6 +1207,7 @@ private:
                     if (outR != outL) outR[from + i] += noiseFR_.process(noiseR_.process(), 1) * nAmt;
                 }
             from += n;
+            clock_ += (uint64_t)n;
         }
     }
 
@@ -829,22 +1221,43 @@ private:
     int lastMode_ = kModeDrone;
     bool hardResetPending_ = true;
 
-    // Per-block values.
+    // Per-block values and control-rate state.
     int voiceLimit_ = 8, unison_ = 3, nUni_ = 3;
     float pos1T_ = 2, pos2T_ = 1, cents1T_ = 0, cents2T_ = 0, subT_ = 0, noiseT_ = 0, cutLogT_ = 11;
     float pos1_ = 2, pos2_ = 1, cents1_ = 0, cents2_ = 0, sub_ = 0, noise_ = 0, cutLog_ = 11, cutHz_ = 2000;
     float uniR1_[kMaxUni] = {}, uniR2_[kMaxUni] = {};
     float g1LT_[kMaxUni] = {}, g1RT_[kMaxUni] = {}, g2LT_[kMaxUni] = {}, g2RT_[kMaxUni] = {};
     float g1L_[kMaxUni] = {}, g1R_[kMaxUni] = {}, g2L_[kMaxUni] = {}, g2R_[kMaxUni] = {};
-    float reso_ = 0.15f, lfoDepth_ = 0.0f, drift_ = 0.0f, wow_ = 0.0f, noiseTone_ = 2500.0f;
+    float reso_ = 0.15f, lfoDepth_ = 0.0f, lfoInc_ = 0.0f, drift_ = 0.0f, wow_ = 0.0f, noiseTone_ = 2500.0f;
     float ampAtk_ = 2500.0f, ampRel_ = 6000.0f, holdFade_ = 8000.0f;
-    float lowCut_ = 40.0f, airDb_ = 0.0f, drive_ = 0.0f, ensMix_ = 0.0f, ensDepth_ = 0.5f;
-    float dlyMix_ = 0.0f, dlyTarget_ = 20000.0f, revMix_ = 0.4f, freeze_ = 0.0f, freezeT_ = 0.0f;
+    float lowCut_ = 40.0f, airDb_ = 0.0f, drive_ = 0.0f, ensMix_ = 0.0f, ensDepthCur_ = 0.5f;
+    float dlyMix_ = 0.0f, dlyTarget_ = 20000.0f, dlyFb_ = 0.4f, dlyTone_ = 3500.0f, revMix_ = 0.4f;
+    float freeze_ = 0.0f, freezeT_ = 0.0f, freezeCoef_ = 0.01f;
+    float revSize_ = 0.7f, revPre_ = 40.0f, revDamp_ = 0.4f;
     float ctrlCoef_ = 0.05f, driftCoef_ = 0.001f;
-    float wowPh_ = 0.0f, flPh_ = 0.0f, wowCents_ = 0.0f, bendCents_ = 0.0f;
+    float wowCents_ = 0.0f, bendCents_ = 0.0f, noiseAmt_ = 0.0f;
+    // Bases the evolution modulates.
+    float wave1_ = 2, morph1_ = 0, wave2_ = 1, morph2_ = 0.4f, cents1Base_ = 0, cents2Base_ = 0;
+    float cutLogBase_ = 11, noiseBase_ = 0, ensDepthBase_ = 0.5f, bloomBase_ = 0.5f, shimBase_ = 0.15f;
+    float det_ = 12, spr_ = 0.7f, pan1_ = 0, pan2_ = 0, lvl1_ = 0.75f, lvl2_ = 0.5f;
+
+    // Evolution engine.
+    uint64_t clock_ = 0, blockClock_ = 0;      // absolute sample clock (grid for all control work)
+    EvoState evo_, cap_;
+    bool capValid_ = false;
+    uint32_t capHash_ = 0, curHash_ = 0;
+    double evoStep_ = 0.0, blockPpq_ = 0.0, ppqPerSample_ = 0.0, beatsPerBar_ = 4.0;
+    float depth_ = 0, stab_ = 0.75f, movement_ = 0.4f;
+    EvoLanes lanes_;
+    bool evoFreeze_ = false, orbitActive_ = false, forceGlide_ = false, lanesInit_ = false;
+    int orbitBars_ = 16, orbitK_ = 16, lastK_ = 0;
+    float lane_[kLanes] = {}, prevRaw_[kLanes] = {}, glide_[kLanes] = {};
+    float glideDecay_ = 0.999f, lfoOff_ = 0.0f, wowOff_ = 0.0f;
+    bool lastCapBtn_ = false, lastRecBtn_ = false, lastReEvoBtn_ = false;
+    bool captureReq_ = false, recallReq_ = false, reEvolveReq_ = false;
+    FxMod fxMod_, fxRing_[kRing];
 
     // DSP.
-    LFO filtLfo_;
     WhiteNoise noiseL_{0x1234567u}, noiseR_{0x7654321u};
     SVF noiseFL_, noiseFR_;
     StereoBiquad hp_, air_;
@@ -862,6 +1275,14 @@ private:
     std::atomic<uint32_t> stagedSeq_{0};
     uint32_t adoptedSeq_ = 0;
     int stagedNotes_[kMaxHeld] = {}, stagedVels_[kMaxHeld] = {}, stagedCount_ = 0;
+    // Evolution snapshot (seqlock) and status for the value texts; staged evolution state.
+    std::atomic<uint32_t> pubSeq_{0};
+    std::atomic<uint32_t> pub_[kPubWords] = {};
+    std::atomic<int> statusSnap_{0};
+    std::atomic<uint32_t> genSnap_{0};
+    EvoState stagedEvo_, stagedCap_;
+    uint32_t stagedCapHash_ = 0;
+    bool stagedHasEvo_ = false, stagedCapValid_ = false, stagedLegacy_ = false;
 };
 
 MPC_PLUGIN_ENTRY(Nebula)

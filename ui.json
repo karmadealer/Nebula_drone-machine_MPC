@@ -23,6 +23,23 @@
       ]
     },
     {
+      "name": "EVOLVE",
+      "controls": [
+        { "param": "Evo Speed",   "widget": "knob" },
+        { "param": "Evo Depth",   "widget": "knob" },
+        { "param": "Randomness",  "widget": "knob" },
+        { "param": "Stability",   "widget": "knob" },
+        { "param": "Movement",    "widget": "knob" },
+        { "param": "Evo Freeze",  "widget": "switch" },
+        { "param": "Orbit",       "widget": "switch" },
+        { "param": "Orbit Len",   "widget": "slider", "overlay": "menu", "visibleWhen": { "param": "Orbit", "choice": "On" } },
+        { "param": "CAPTURE",     "widget": "switch" },
+        { "param": "RECALL",      "widget": "switch" },
+        { "param": "RE-EVOLVE",   "widget": "switch" },
+        { "param": "Variation",   "widget": "knob" }
+      ]
+    },
+    {
       "name": "OSC",
       "controls": [
         { "param": "Osc1 Wave",   "widget": "switch" },

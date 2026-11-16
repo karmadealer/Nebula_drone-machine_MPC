@@ -2,9 +2,10 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: Phase 1 (core drone).** A stereo drone engine with a Hold system that keeps the
-sound alive after you let go of the pads, a slow filter, and a tape → ensemble → delay →
-shimmer-reverb chain with Reverb Freeze. Evolution macros, Recall and harmony come in later phases.
+**Status: Phase 2 (evolution & recall).** A stereo drone engine with a Hold system that keeps
+the sound alive after you let go of the pads, a slow filter, a tape → ensemble → delay →
+shimmer-reverb chain with Reverb Freeze, and a deterministic evolution engine that moves the
+sound slowly and can recall a moment exactly or re-evolve it. Harmony comes in later phases.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -38,6 +39,44 @@ drone takes to fade when released or replaced. Up to 4 held notes; a 5th replace
   fades back in with the amp attack.
 - The HOLD value text reads Off / Armed / Held n (the MPC refreshes it when it redraws the page).
 
+## Evolution (EVOLVE page)
+Eight slow "lanes" move the sound: filter cutoff (±1.25 oct), Osc1 / Osc2 morph, Osc1/Osc2
+balance (scaled by **Evo Depth**); unison detune and Osc2 pitch (±9 cents) (scaled by Depth and
+by 100 % − **Stability**); stereo spread, shimmer, ensemble depth, bloom and noise (scaled by
+Depth and **Movement**). Everything stays inside the preset: offsets are added to your settings
+and clamped to the parameter ranges; feedback limits are unchanged.
+
+- **Evo Speed**: one evolution segment lasts 120 s at 0 % down to 2 s at 100 % (40 % ≈ 23 s).
+- **Randomness**: 0 % = a smooth, periodic orbit; 100 % = a smooth random path.
+- **Evo Freeze**: the evolution stops where it is; the sound (filter LFO, wow, voices) continues.
+  This is not Reverb Freeze.
+- **Orbit** + **Orbit Len** (4–64 bars): while the MPC transport plays, the evolution and the
+  filter LFO follow the song position, looping every Orbit Len bars: the same bar gives the same
+  evolution state. Stopped transport: the evolution runs free. Locating or looping glides (~1.5 s).
+- **CAPTURE** (press): stores the evolution moment (seed, generation, evolution clock, filter-LFO
+  and wow phases) plus a fingerprint of all sound parameters and the held notes. Saved with the
+  project. Its value text reads **Exact** when a recall will reproduce the moment fully, or
+  **Approx** when a sound parameter, macro or the held chord has changed since the capture.
+- **RECALL** (press): returns to the captured moment and replays the same trajectory from there.
+  The jump glides over ~1.5 s, then the evolved values are bit-identical to the original.
+- **RE-EVOLVE** (press): a new seed – same preset, same settings, a different trajectory. Value
+  text Gen n. **Variation** sets how far the new path departs from the preset's original one
+  (0 % = the original, 100 % = completely new).
+
+Like RELEASE, the three buttons act on **every** press; their On/Off look has no meaning.
+Program changes keep the evolution running. Projects saved with Phase 1 load with Evo Depth 0,
+so they sound as before.
+
+How "exact" is exact: the evolution is a pure function of seed and evolution clock, advanced by
+sample count (never wall time), and all control work runs on an absolute 32/128-sample grid, so
+rendering does not depend on how the MPC splits blocks (a reopen + RECALL with 128-frame blocks
+and with irregular 33–512-frame blocks gives bit-identical audio). Compared with the original
+session, the recalled drone's brightness trajectory matches as closely as two renders of a static
+drone do (measured: 0.52 dB vs 0.47 dB mean difference in 1-s windows). Not captured, by design:
+oscillator phases and per-voice drift (they restart when notes start; changing them live would
+click) and the reverb/delay tail content (the 15 s tail of the default reverb carries the old
+sound for a moment after a recall).
+
 ## Parameters
 | # | Name | Range | Default |
 |---|------|-------|---------|
@@ -63,10 +102,16 @@ drone takes to fade when released or replaced. Up to 4 held notes; a 5th replace
 | 44–49 | Rev Size / Pre-Delay / Damping / Bloom / Shimmer / Rev Mix | 0–100 %, 0–250 ms, 0–100 % ×4 | 70, 40 ms, 40, 50, 15, 45 |
 | 50 | Freeze | on/off (holds the reverb tail, 0.3 s crossfade) | Off |
 | 51 | Voices | 2–8 (CPU limit) | 8 |
+| 52–56 | Evo Speed / Evo Depth / Randomness / Stability / Movement | 0–100 % | 40, 30, 50, 75, 40 |
+| 57 | Evo Freeze | on/off | Off |
+| 58–59 | Orbit / Orbit Len | on/off, 4/8/12/16/24/32/48/64 bars | Off, 16 bars |
+| 60–62 | CAPTURE / RECALL / RE-EVOLVE | press | - |
+| 63 | Variation | 0–100 % | 50 % |
 
 Delay sync follows the MPC tempo (120 BPM when the host reports none).
 
-Programs: Init Nebula, Soft Glow, Faded Memory (dark, nostalgic), Shimmer Halo (open, airy).
+Programs: Init Nebula, Soft Glow, Faded Memory (dark, nostalgic, deeper and less stable
+evolution), Shimmer Halo (open, airy, more spatial movement).
 
 ## Safety
 Every parameter is smoothed or glides (oscillator shapes, pitch offsets, unison changes,
@@ -76,14 +121,15 @@ a DC blocker, a peak limiter (-1.5 dBFS) and a soft clip. With every parameter a
 notes held the output stays below 0 dBFS and does not grow.
 
 ## CPU
-Host-sim on a desktop CPU: about 1.2–1.5 % of a 128-frame block with a 4-note chord at the
-default settings (unison 3). The reverb is about a third of that, the voices most of the rest.
+Host-sim on a desktop CPU: about 1.1–1.5 % of a 128-frame block with a 4-note chord at the
+default settings (unison 3); the evolution engine runs every 32 samples and costs well under
+0.1 %. The reverb is about a third of that, the voices most of the rest.
 On the MPC Live III this should be a few percent of a core per instance. On older MPCs
 (Cortex-A17) expect roughly 15–25× the desktop figure: lower Voices and Unison there.
 Not yet measured on hardware.
 
 ## Not implemented yet
-Evolution macros, Orbit and Recall (Phase 2); scales and harmony (Phase 3); mood macros and
+Scales and harmony (Phase 3); mood macros and
 the final page layout (Phase 4); modulation matrix (Phase 5). MIDI output is not possible on the
 MPC (the host discards plugin MIDI).
 
@@ -99,6 +145,8 @@ Bounce to Audio Track, or the Sampler with Resample source.
 
 ## Credits and licences
 - MPC Plugin SDK framework and DSP blocks: MIT, © 2026 inMusic Brands, Inc.
+- Evolution lanes (`src/NebulaEvolve.h`): original code by KD, MIT; the integer hash uses the
+  public-domain "lowbias32" constants by Chris Wellons.
 - Nebula DSP (`src/NebulaFx.h`: morph oscillator, ensemble, delay, shimmer reverb, limiter):
   original code by KD, MIT. Built from textbook techniques, no third-party code copied:
   PolyBLEP (Välimäki & Huovilainen), Schroeder allpass diffusers (Schroeder 1962), feedback
