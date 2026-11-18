@@ -1,0 +1,116 @@
+# Nebula – tutorial veloce
+
+Nebula è una **drone machine ambient**: tieni vivo un suono dentro il plugin, lo lasci evolvere
+piano e puoi richiamare esattamente un momento che ti è piaciuto. Questa guida ti porta dal
+primo suono a una performance in 10 minuti. I dettagli completi sono nel [README](README.md).
+
+## 0. Installazione (una volta sola)
+1. Copia la cartella `KD - VST - Nebula` in una cartella **`VST2 Plugins`** su un drive dell'MPC.
+2. Sull'MPC (MPC OS 3.10.1 o successivo): **Preferences → Enhancements (Beta)** → attiva
+   **Enable Enhancements** ed **External Plugin Support**.
+3. Su una traccia plugin scegli **External Plugins → KD → Nebula**.
+
+## 1. Il primo drone (2 minuti)
+1. Vai alla pagina **MAIN** (tasto funzione 1). Il preset *Init Nebula* è già aperto e "sognante".
+2. Accendi **HOLD**. La modalità predefinita è **Drone**.
+3. Suona 2–3 pad (per esempio una nota grave e la sua quinta), poi **togli le dita**: il suono
+   continua da solo.
+4. Suona di nuovo una nota tenuta per **toglierla** dal drone; una nuova nota si **aggiunge**
+   (massimo 4).
+5. Premi **RELEASE** per far sfumare tutto (durata = *Hold Fade*). HOLD resta armato: le note
+   successive vengono di nuovo tenute.
+
+> RELEASE, CAPTURE, RECALL, RE-EVOLVE e FLYBY agiscono **a ogni pressione**: ignora se appaiono
+> accesi o spenti.
+
+### Le quattro modalità di Hold (Hold Mode)
+| Modalità | Uso tipico |
+|---|---|
+| **Normal** | HOLD come pedale sustain; lo stop del transport rilascia tutto |
+| **Latch** | Tiene l'ultimo accordo; un accordo nuovo lo sostituisce con una dissolvenza |
+| **Drone** | Costruisci il drone nota per nota (aggiungi/togli) |
+| **Layer** | Il primo accordo diventa il drone; poi suoni melodie libere sopra |
+
+In Latch, Drone e Layer il drone **sopravvive allo stop del transport**, al cambio preset e alla
+riapertura del progetto.
+
+## 2. Dare carattere: le macro della pagina MAIN
+Gira i Q-Link della prima colonna e della seconda:
+- **Drone**: più corpo (sub, accordi, rumore) e code più lunghe. 50 % = come da preset.
+- **Space**: più riverbero e delay, più largo. 50 % = come da preset.
+- **Dream**: aperto, largo, fluttuante (chorus, riverbero grande, aria).
+- **Memory**: scuro e consumato, come un nastro vecchio (saturazione, wow, fruscio leggero).
+- Dream e Memory alti insieme = un ricordo lontano e sognante.
+- **Freeze** congela la coda del riverbero: suona sopra una "nuvola" ferma.
+
+Prova anche i preset: le famiglie **COS** (cosmici), **DRM** (sognanti), **MEL** (malinconici),
+**ABY** (abissi scuri), **FRZ** (glaciali), **MOV** (in movimento), **STR** (stelle). Cambiare preset mentre tieni un
+drone **non lo interrompe**: il suono scivola verso quello nuovo.
+
+## 3. Lasciarlo evolvere (pagina EVOLVE, tasto 5)
+- **Evo Depth**: quanto si muove il suono (0 = fermo). **Evo Speed**: quanto in fretta.
+- **Randomness**: 0 = orbita regolare che si ripete, 100 = percorso casuale (ma sempre morbido).
+- **Stability**: più è alta, più l'evoluzione resta consonante e tranquilla.
+- **Evo Freeze**: ferma l'evoluzione dove si trova (il suono continua a vivere).
+
+### Fotografare un momento
+1. Quando il suono ti piace, premi **CAPTURE** (il valore mostra *Exact*).
+2. Continua a suonare e lascia che il suono cambi.
+3. Premi **RECALL**: in ~1,5 s torna esattamente a quel momento e riparte da lì.
+4. **RE-EVOLVE** crea una nuova variante dello stesso preset (*Gen n*); **Variation** decide quanto
+   si allontana dall'originale.
+
+Il momento catturato si salva con il progetto. **Orbit** (con il transport in play) lega
+l'evoluzione alla posizione del brano: la stessa battuta dà sempre lo stesso suono.
+
+## 4. Armonia (pagina HARMONY, tasto 3)
+- **Drone Voices** aggiunge note d'accordo a ogni nota suonata (quinta, ottava, sus, minore, maj7…).
+- **Root** + **Scale** tengono gli accordi nella tonalità. Le note che suoni tu non vengono mai cambiate.
+- **Harm Drift** fa cambiare l'accordo lentamente da solo, sempre dentro la scala.
+- **Tuning**: *Equal* (normale), *Just* (intervalli puri, più "fermi"), *Cosmic* (tonica accordata
+  su un pianeta: scegli **Planet**).
+
+Ricetta: Drone Voices *Sus2*, Root *A*, Scale *Dorian*, Tuning *Just*, Harm Drift 30 %.
+
+## 5. Movimento (pagine MOVE / LFO / MOD, tasto 6)
+- **Gravity**: tre "pianeti" lentissimi muovono filtro, panorama e riverbero. Alza Gravity e
+  regola **Grav Period** (più lungo = più lento).
+- **FLYBY**: il drone ti passa accanto come una cometa (effetto Doppler, panorama e onda di
+  riverbero). Si attiva con il tasto o, con *Fly Source = Note*, con un pad (di default C1, nota 36),
+  così puoi metterlo in sequenza.
+- **LFO 1–4** e **MOD 1–8**: matrice di modulazione per chi vuole andare più a fondo
+  (sorgente → destinazione → profondità).
+
+## 6. Constellation: le "stelle" (pagina STARS, tasto 3 premuto due volte)
+Una voce interna che suona note lente e sparse nella tonalità del drone, come stelle che si
+accendono sopra il suono.
+1. Tieni un drone (HOLD), poi accendi **CONSTELL** e alza **Star Level**.
+2. **Star Density**: quante stelle (0 % nessuna, 100 % una a ogni passo).
+3. **Star Sync**: *Sync* = un passo ogni **Star Div** del tempo dell'MPC; *Free* = un passo ogni
+   **Star Rate** secondi.
+4. **Star Notes**: *Scale* = qualsiasi nota di Root + Scale; *Chord* = solo le note del drone.
+   **Star Range** e **Star Oct** decidono quanto in alto suonano.
+5. **Star Tone**: 0 % = pluck morbido (per suoni scuri), 100 % = campana di vetro.
+   **Star Length** = quanto risuona ogni stella; **Star Width** = quanto si spargono nel panorama.
+
+Le stelle suonano solo mentre il drone ha almeno una nota e non restano mai appese: con
+RELEASE, stop o cambio preset smettono di nascerne di nuove e quelle che suonano sfumano da sole.
+Sono deterministiche: CAPTURE/RECALL riportano anche le stesse stelle, RE-EVOLVE dà un cielo
+nuovo. Preset da provare: **STR Constellation**, **STR Distant Lights**, **STR Night Bells**.
+
+## 7. Una performance in 5 passi
+1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
+2. Suona un accordo grave: diventa il drone. Melodie libere sopra.
+3. Alza **Evo Depth** e **Dream** piano piano; accendi **CONSTELL** per qualche stella;
+   **CAPTURE** quando arrivi al punto giusto.
+4. Batti un pad su C1 per un **FLYBY**; alza **Space** per il finale; **Freeze** sulla coda.
+5. **RELEASE** per chiudere, oppure **RECALL** per tornare al momento catturato.
+
+## 8. Registrare il drone
+Nebula non esporta WAV da solo. Sull'MPC usa **Bounce to Sample / Bounce to Audio Track** dal menu
+della traccia, oppure il **Sampler** con sorgente *Resample*.
+
+## Consigli
+- Se l'MPC fatica (soprattutto i modelli più vecchi), abbassa **Voices** e **Unison** (pagina
+  ENGINE/TEXTURE).
+- Le code del riverbero arrivano a 30 s: è normale che il suono continui dopo RELEASE.
