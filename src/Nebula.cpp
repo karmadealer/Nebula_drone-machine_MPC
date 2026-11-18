@@ -85,6 +85,23 @@
 //   closest distance (near: strong and loud; far: subtle and reverberant), Fly Dir L>R / R>L /
 //   alternate / random. A new trigger during a pass starts a new one; the old one glides out.
 //   With every Phase 5 parameter at its default the output is bit-identical to Phase 4.
+//
+// PHASE 6: Constellation (voice and step math in NebulaStars.h). The MPC discards plugin MIDI
+//   out, so the "stars" are an internal voice: sparse, slow notes in the drone's key, mixed
+//   into the synth bus before the FX (they go through tape, delay, shimmer reverb, movement).
+//   Notes: Root + Scale (Notes = Scale; with Scale Free the drone's own notes and chord tones),
+//   or only the pitch classes the drone is sounding (Notes = Chord); Star Range octaves up from
+//   the Root in octave 4 + Star Oct; Just / Cosmic tuning like the drone. Stars fire only while
+//   the drone has a note on (key or Hold). Step clock: Sync = Star Div of the MPC tempo (with
+//   the transport playing the step comes from the song position, so the same bar plays the
+//   same stars; stopped it runs on at the tempo); Free = one step every Star Rate seconds. With
+//   Orbit on and the transport playing, the step comes from the position inside the orbit.
+//   Each step: fire with probability Star Density; note / velocity / pan are a pure function of
+//   (evolution seed, step), so CAPTURE / RECALL / RE-EVOLVE / Orbit / project reload replay it.
+//   Voice: FM bell/pluck, 4 notes at once (a 5th steals the quietest with a 25 ms fade), every
+//   note decays by itself to -60 dB in Star Length: no note can hang, and transport stop,
+//   program change or CONSTELL off only stop new stars (ringing ones fade out naturally).
+//   With CONSTELL off (default) the output is bit-identical to Phase 5.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -100,6 +117,7 @@
 #include "NebulaEvolve.h"
 #include "NebulaHarmony.h"
 #include "NebulaMove.h"
+#include "NebulaStars.h"
 
 #include <algorithm>
 #include <atomic>
@@ -220,6 +238,19 @@ public:
         kFlyDir,      // L>R / R>L / alternate / random
         kFlySrc,      // trigger: Button / Note / Both
         kFlyNote,     // MIDI note that triggers a pass (Fly Source Note or Both)
+        // ---- Phase 6 ----
+        kStarOn,      // CONSTELL: the star voice plays (off = bit-identical to Phase 5)
+        kStarLvl,     // star level
+        kStarDens,    // probability that a step plays a star
+        kStarLen,     // decay time of a star (to -60 dB)
+        kStarSync,    // Free (Star Rate) / Sync (Star Div of the MPC tempo)
+        kStarDiv,     // step length when synced
+        kStarRate,    // step length when free, in seconds
+        kStarMode,    // Scale: all scale notes / Chord: only the drone's pitch classes
+        kStarRange,   // octaves the stars spread over
+        kStarOct,     // octave of the lowest star (Root in octave 4 = 0)
+        kStarTone,    // soft sine pluck (0) .. glassy bell (100)
+        kStarWidth,   // stereo spread of the stars
         kNumParams
     };
 
@@ -230,7 +261,8 @@ public:
     // the Phase 3 harmony parameters (older ones load with harmony neutral). v5: same layout;
     // marks the Phase 4 mood macros (older projects load with the macros neutral). v6: + LFO and
     // Gravity phases (live and captured); older projects load with the Phase 5 params neutral.
-    static constexpr uint32_t kSchemaVersion = 6;
+    // v7: + Constellation step clock (live and captured); older projects load with it off.
+    static constexpr uint32_t kSchemaVersion = 7;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -238,7 +270,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 1500;
+        i.version = 1600;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -365,6 +397,19 @@ public:
         addParam(choiceParam("flydir",    "Fly Dir",     {"L>R", "R>L", "Altern", "Random"}, 0));
         addParam(choiceParam("flysrc",    "Fly Source",  {"Button", "Note", "Both"}, 0));
         addParam(intParam   ("flynote",   "Fly Note",    0, 127, 36));
+        // Phase 6 (CONSTELL off by default: nothing changes until it is switched on)
+        addParam(boolParam  ("staron",    "CONSTELL",    false));
+        addParam(floatParam ("starlvl",   "Star Level",  0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(floatParam ("stardens",  "Star Density", 0.0f, 100.0f, 35.0f, "%", 0));
+        addParam(logParam   ("starlen",   "Star Length", 0.2f, 12.0f, 3.0f, "s", 1));
+        addParam(choiceParam("starsync",  "Star Sync",   {"Free", "Sync"}, 1));
+        addParam(choiceParam("stardiv",   "Star Div",    divisionNames(), 13));
+        addParam(logParam   ("starrate",  "Star Rate",   0.25f, 30.0f, 2.0f, "s", 1));
+        addParam(choiceParam("starmode",  "Star Notes",  {"Scale", "Chord"}, 0));
+        addParam(intParam   ("starrange", "Star Range",  1, 4, 2));
+        addParam(intParam   ("staroct",   "Star Oct",    -2, 2, 0));
+        addParam(floatParam ("startone",  "Star Tone",   0.0f, 100.0f, 35.0f, "%", 0));
+        addParam(floatParam ("starwidth", "Star Width",  0.0f, 100.0f, 60.0f, "%", 0));
 
         if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
         WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
@@ -552,6 +597,38 @@ public:
                               {kLfo3Shape, 4}, {kLfo3Rate, 0.06f}, {kM2Src, 3}, {kM2Dst, 5}, {kM2Amt, 45},
                               {kLfo2Shape, 5}, {kM3Src, 2}, {kM3Dst, 1}, {kM3Amt, 4},
                               {kM4Src, 1}, {kM4Dst, 9}, {kM4Amt, 25}, {kMemory, 35}, {kVoices, 6}});
+        // Phase 6 programs (STR = Constellation). Star Div: 13 = 1/2, 15 = 1/1, 16 = 2/1.
+        prog("STR Constellation", {{kOsc1Wave, 1}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                              {kOsc2Semi, 7}, {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 8}, {kSpread, 85},
+                              {kCutoff, 2600}, {kAir, 55}, {kAttack, 5000}, {kRelease, 14000},
+                              {kDroneVox, 3}, {kVoicing, 1}, {kChordLvl, 40}, {kRoot, 2}, {kScale, 4},
+                              {kTuning, 1}, {kStability, 95}, {kDlyDiv, 13}, {kDlyFb, 45}, {kDlyMix, 18},
+                              {kRevSize, 95}, {kRevMix, 58}, {kBloom, 85}, {kShimmer, 45}, {kEvoSpeed, 20},
+                              {kEvoDepth, 25}, {kSpace, 65}, {kDream, 45}, {kVoices, 6},
+                              {kStarOn, 1}, {kStarLvl, 55}, {kStarDens, 40}, {kStarLen, 4.5f},
+                              {kStarSync, 1}, {kStarDiv, 13}, {kStarRange, 2}, {kStarOct, 1},
+                              {kStarTone, 55}, {kStarWidth, 75}});
+        prog("STR Distant Lights", {{kOsc1Wave, 0}, {kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Oct, -1},
+                              {kOsc2Semi, 0}, {kOsc2Fine, -6}, {kOsc2Level, 40}, {kSubLevel, 35}, {kUnison, 3},
+                              {kDetune, 14}, {kCutoff, 1100}, {kReso, 25}, {kDrive, 25}, {kAttack, 4000},
+                              {kRelease, 12000}, {kDroneVox, 7}, {kChordOct, -1}, {kChordLvl, 45},
+                              {kRoot, 9}, {kScale, 1}, {kHarmDrift, 20}, {kStability, 80}, {kRevSize, 85},
+                              {kRevDamp, 65}, {kRevMix, 55}, {kBloom, 60}, {kShimmer, 0}, {kEvoSpeed, 25},
+                              {kEvoDepth, 40}, {kDrone, 65}, {kMemory, 60}, {kVoices, 6},
+                              {kStarOn, 1}, {kStarLvl, 50}, {kStarDens, 45}, {kStarLen, 7.0f},
+                              {kStarSync, 0}, {kStarRate, 3.5f}, {kStarMode, 1}, {kStarRange, 2},
+                              {kStarOct, 0}, {kStarTone, 15}, {kStarWidth, 50}});
+        prog("STR Night Bells", {{kOsc1Wave, 1}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 0},
+                              {kOsc2Semi, 0}, {kOsc2Fine, 4}, {kOsc2Level, 45}, {kUnison, 3}, {kDetune, 6},
+                              {kSpread, 90}, {kCutoff, 1800}, {kAttack, 7000}, {kRelease, 18000},
+                              {kDroneVox, 1}, {kChordLvl, 45}, {kRoot, 7}, {kScale, 5}, {kTuning, 2},
+                              {kPlanet, 2}, {kStability, 100}, {kDlyDiv, 15}, {kDlyFb, 55}, {kDlyTone, 2500},
+                              {kDlyMix, 22}, {kRevSize, 100}, {kRevDamp, 35}, {kRevMix, 62}, {kBloom, 90},
+                              {kShimmer, 30}, {kEvoSpeed, 10}, {kEvoDepth, 20}, {kSpace, 70}, {kDream, 30},
+                              {kMemory, 25}, {kVoices, 6}, {kGravity, 35},
+                              {kStarOn, 1}, {kStarLvl, 60}, {kStarDens, 30}, {kStarLen, 9.0f},
+                              {kStarSync, 1}, {kStarDiv, 15}, {kStarRange, 3}, {kStarOct, 0},
+                              {kStarTone, 75}, {kStarWidth, 90}});
     }
 
     // ----- lifecycle ----------------------------------------------------------
@@ -579,6 +656,7 @@ public:
         modSlew_ = 1.0f - std::exp(-(float)kChunk / (0.010f * sr_));     // ~10 ms destination slew
         modSlewCut_ = 1.0f - std::exp(-(float)kChunk / (0.030f * sr_));  // ~30 ms for the cutoff
         flyDecay_ = std::exp(-(float)kChunk / (0.4f * sr_));            // ~0.4 s glide-out of a cut pass
+        starKill_ = std::exp(-6.9078f / (0.025f * sr_));                // stolen star: -60 dB in 25 ms
         hardResetPending_ = true;
         reset();
     }
@@ -607,6 +685,10 @@ public:
             modInit_ = false;
             for (auto& o : modOff_) o = 0.0f;
             revSend0_ = revSend1_ = 1.0f; lastFbMod_ = 0.0f;
+            for (auto& sv : stars_) sv = Stars::Voice();
+            starLast_ = (int64_t)std::floor(star_.pos);
+            starSrc_ = 0;
+            starLvl_ = starLvlT_; starA0_ = starA1_ = starLvl_;
             modTick(false);
             evolveTick(false);
             layoutUnison();
@@ -665,6 +747,7 @@ public:
     //   v5: + u16 current program (so the preset name comes back with the project)
     //   v6: + u8 1, live ModState {f64 lfo[4], f64 gravity} (cycles), captured ModState (zeros
     //       when nothing is captured)
+    //   v7: + u8 1, f64 live Constellation step clock, f64 captured one (steps)
     void saveExtraState(std::vector<uint8_t>& out) override
     {
         const char magic[4] = {'N', 'E', 'B', 'X'};
@@ -692,7 +775,9 @@ public:
         const int prog = currentProgram();
         out.push_back((uint8_t)(prog & 0xFF)); out.push_back((uint8_t)(prog >> 8));
         out.push_back(1);
-        for (int i = kPubMod; i < kPubWords; ++i) put32(out, w[i]);
+        for (int i = kPubMod; i < kPubStar; ++i) put32(out, w[i]);
+        out.push_back(1);
+        for (int i = kPubStar; i < kPubWords; ++i) put32(out, w[i]);
     }
 
     void loadExtraState(const uint8_t* data, size_t size) override
@@ -714,7 +799,7 @@ public:
             pos = 9 + (size_t)count * 2;
         }
         stagedCount_ = count;
-        stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false;
+        stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false; stagedHasStar_ = false;
         if (v >= 3 && size >= pos + 1 + 28 && data[pos] == 1)
         {
             readEvo(data + pos + 1, stagedEvo_);
@@ -748,12 +833,21 @@ public:
                 readMod(data + pos + 1, stagedMod_);
                 readMod(data + pos + 1 + kModBytes, stagedModCap_);
                 stagedHasMod_ = true;
+                pos += 1 + 2 * kModBytes;
+                // v7: Constellation step clock, live and captured.
+                if (v >= 7 && size >= pos + 17 && data[pos] == 1)
+                {
+                    stagedStar_ = readF64(data + pos + 1);
+                    stagedStarCap_ = readF64(data + pos + 9);
+                    stagedHasStar_ = true;
+                }
             }
         }
         stagedLegacy_ = v < 3;
         stagedPreHarm_ = v < 4;
         stagedPreMood_ = v < 5;
         stagedPreMove_ = v < 6;
+        stagedPreStar_ = v < 7;
         stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
         loadingState_.store(false, std::memory_order_release);
     }
@@ -803,7 +897,12 @@ public:
             out = names[n % 12]; out += std::to_string(n / 12 - 2);   // MPC naming: note 36 = C1
             return true;
         }
-        if (index == kOsc1Oct || index == kOsc2Oct || index == kChordOct)
+        if (index == kStarRange)
+        {
+            out = std::to_string((int)std::lround(plain)); out += " oct";
+            return true;
+        }
+        if (index == kOsc1Oct || index == kOsc2Oct || index == kChordOct || index == kStarOct)
         {
             const int o = (int)std::lround(plain);
             out = o > 0 ? "+" : ""; out += std::to_string(o); out += " oct";
@@ -897,12 +996,14 @@ private:
     static constexpr int kRing = 32;           // FX ticks remembered within a block (4096 samples)
     static constexpr int kLanes = 8;
     static constexpr int kPubMod = 16;         // publish words 16..25 live ModState, 26..35 captured
-    static constexpr int kPubWords = 36;
+    static constexpr int kPubStar = 36;        // words 36..37 live star clock, 38..39 captured
+    static constexpr int kPubWords = 40;
     static constexpr size_t kModBytes = 40;    // one ModState in the extra state
     static constexpr int kModGain = Move::kNumDest;   // extra destination: Flyby level swell
     static constexpr int kModN = Move::kNumDest + 1;
     static constexpr uint32_t kBaseSeed = EvoLanes::kBaseSeed;
     static constexpr float kVoiceGain = 0.22f;
+    static constexpr float kStarGain = 0.3f;   // star level at Star Level 100 %
     static constexpr int kSlots = 6;           // chord-tone slots per voice (4 sounding + 2 fading)
     static constexpr double kHarmSeg = 2.0;    // harmony step length in evolution segments
 
@@ -917,6 +1018,8 @@ private:
     // Evolved FX values, stored per 128-sample tick so the FX loop sees them at the right sample.
     // rev / fb: mod matrix offsets of the reverb send and delay feedback (0 = none).
     struct FxMod { float ens = 0.5f, bloom = 0.5f, shim = 0.15f, rev = 0.0f, fb = 0.0f; };
+    // Constellation step clock (steps): everything needed to replay the stars.
+    struct StarState { double pos = 0.0; };
     // Phase 5 modulator phases (cycles): everything needed to replay the LFOs and Gravity.
     struct ModState { double lfo[Move::kLfos] = {0, 0, 0, 0}; double grav = 0.0; };
 
@@ -1042,6 +1145,20 @@ private:
         flySrc_ = clamp(getInt(kFlySrc), 0, 2);
         flyNote_ = clamp(getInt(kFlyNote), 0, 127);
 
+        // Constellation.
+        starOn_ = getBool(kStarOn);
+        starLvlT_ = clamp(get(kStarLvl) * 0.01f, 0.0f, 1.0f) * kStarGain;
+        starDens_ = clamp(get(kStarDens) * 0.01f, 0.0f, 1.0f);
+        starLen_ = clamp(get(kStarLen), 0.2f, 12.0f);
+        starSync_ = getInt(kStarSync) == 1;
+        starBeats_ = (double)divisionBeats(clamp(getInt(kStarDiv), 0, 16));
+        starSec_ = starSync_ ? starBeats_ * 60.0 / bpm : (double)clamp(get(kStarRate), 0.25f, 30.0f);
+        starChord_ = getInt(kStarMode) == 1;
+        starRange_ = clamp(getInt(kStarRange), 1, 4);
+        starOct_ = clamp(getInt(kStarOct), -2, 2);
+        starTone_ = clamp(get(kStarTone) * 0.01f, 0.0f, 1.0f);
+        starWidth_ = clamp(get(kStarWidth) * 0.01f, 0.0f, 1.0f);
+
         // Orbit: evolution clock from the song position while the transport plays.
         static const int kBars[8] = {4, 8, 12, 16, 24, 32, 48, 64};
         orbitBars_ = kBars[clamp(getInt(kOrbitLen), 0, 7)];
@@ -1052,6 +1169,7 @@ private:
         {
             const mpc::Transport& tr = ctx->transport;
             orbit = getBool(kOrbit) && tr.valid && tr.playing && tr.ppqValid;
+            starSong_ = tr.valid && tr.playing && tr.ppqValid;
             blockPpq_ = tr.ppqPos;
             ppqPerSample_ = bpm / 60.0 / (double)sr_;
             const int num = tr.timeSigNumerator > 0 ? tr.timeSigNumerator : 4;
@@ -1316,6 +1434,8 @@ private:
         w[15] = capHash_;
         packMod(mod_, w + kPubMod);
         packMod(modCap_, w + kPubMod + 10);
+        packF64(star_.pos, w + kPubStar);
+        packF64(starCap_.pos, w + kPubStar + 2);
         const uint32_t s = pubSeq_.load(std::memory_order_relaxed);
         pubSeq_.store(s + 1, std::memory_order_relaxed);
         std::atomic_thread_fence(std::memory_order_release);
@@ -1348,6 +1468,17 @@ private:
             uint64_t b; std::memcpy(&b, &d, 8);
             w[2 * i] = (uint32_t)b; w[2 * i + 1] = (uint32_t)(b >> 32);
         }
+    }
+    static void packF64(double d, uint32_t* w)
+    {
+        uint64_t b; std::memcpy(&b, &d, 8);
+        w[0] = (uint32_t)b; w[1] = (uint32_t)(b >> 32);
+    }
+    static double readF64(const uint8_t* p)
+    {
+        const uint64_t b = (uint64_t)get32(p) | ((uint64_t)get32(p + 4) << 32);
+        double d; std::memcpy(&d, &b, 8);
+        return (std::isfinite(d) && std::fabs(d) < 1.0e12) ? d : 0.0;
     }
     static void readMod(const uint8_t* p, ModState& m)
     {
@@ -1412,6 +1543,12 @@ private:
             for (int i = kLfo1Shape; i < kNumParams; ++i) set(i, param(i).def);
         if (stagedHasMod_) { mod_ = stagedMod_; modCap_ = stagedModCap_; }
         else { mod_ = ModState(); modCap_ = ModState(); }
+        // Projects saved before Phase 6 (schema < 7): Constellation off, clock from zero.
+        if (stagedPreStar_)
+            for (int i = kStarOn; i < kNumParams; ++i) set(i, param(i).def);
+        if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
+        else { star_ = StarState(); starCap_ = StarState(); }
+        starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
         lastFlyBtn_ = getBool(kFlyBtn);
         forceGlide_ = true;
     }
@@ -1529,6 +1666,165 @@ private:
             if (flyP_ >= 1.0f) { flyOn_ = false; flyP_ = 0.0f; }
         }
         fly_ = flyOn_ ? Move::flyby(flyP_, flyD_, flyBeta_, flyDir_, flyDist01_) : Move::Fly();
+    }
+
+    // ---- Constellation (voice and step math in NebulaStars.h) ------------------------------
+    // Step clock and star triggers on the 32-sample grid. Runs before evolveTick(), which
+    // clears the CAPTURE / RECALL requests. Touches no audio and no shared state, so with
+    // CONSTELL off and no star ringing the output is exactly that of Phase 5.
+    void starTick()
+    {
+        if (captureReq_) starCap_ = star_;
+        if (recallReq_ && (capValid_ || captureReq_))
+        {
+            star_ = starCap_;
+            starLast_ = (int64_t)std::floor(star_.pos);   // the recalled step has already played
+        }
+        const double stepSmp = std::max(starSec_ * (double)sr_, (double)kChunk);
+        const int src = (orbitActive_ || (starSync_ && starSong_)) && ppqPerSample_ > 0.0 ? (orbitActive_ ? 2 : 1) : 0;
+        if (src != 0)
+        {
+            // From the song position: the same bar (or orbit position) plays the same stars.
+            // The tiny offset keeps a step boundary that falls exactly on a 32-sample tick on
+            // the same side whatever the host's block size (the position is summed per block).
+            const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+            if (src == 2)
+            {
+                const double len = beatsPerBar_ * (double)orbitBars_;
+                const double in = ppq - std::floor(ppq / len) * len;
+                star_.pos = (starSync_ ? in / starBeats_ : in / (ppqPerSample_ * stepSmp)) + 1.0e-7;
+            }
+            else star_.pos = ppq / starBeats_ + 1.0e-7;
+        }
+        else
+        {
+            star_.pos += (double)kChunk / stepSmp;
+            if (star_.pos >= 1.0e11) star_.pos -= 1.0e11;
+        }
+        const int64_t k = (int64_t)std::floor(star_.pos);
+        if (src != starSrc_)
+        {
+            // The clock now follows the song (play pressed, Orbit on): a step that has just
+            // begun (play from a bar start) still plays; one already under way waits.
+            if (src != 0)
+            {
+                const double chunkSteps = src == 2 && !starSync_ ? (double)kChunk / stepSmp
+                                                                 : (double)kChunk * ppqPerSample_ / starBeats_;
+                starLast_ = (star_.pos - (double)k) < 1.5 * chunkSteps ? k - 1 : k;
+            }
+            starSrc_ = src;
+        }
+        if (k != starLast_)
+        {
+            starLast_ = k;
+            if (starOn_) starTrigger(k);
+        }
+
+        // Level: ~30 ms glide, then a linear ramp across the chunk in the render.
+        starLvl_ += ctrlCoef_ * (starLvlT_ - starLvl_);
+        if (std::fabs(starLvlT_ - starLvl_) < 1.0e-7f) starLvl_ = starLvlT_;
+        starA0_ = starA1_; starA1_ = starLvl_;
+        // Ringing stars follow the drone's common pitch movement (wow, bend, pitch mod, Doppler).
+        bool any = false;
+        float mul = 0.0f;
+        for (auto& v : stars_)
+        {
+            if (!v.on) continue;
+            if (!any) { mul = std::exp2((wowCents_ + bendCents_ + modCents_) / 1200.0f) / sr_; any = true; }
+            v.inc = clamp(v.hz * mul, 0.0f, 0.12f);   // modulator runs at 3x: stays below Nyquist
+        }
+        starsActive_ = any;
+    }
+
+    // Step k: fire with probability Star Density; note, velocity and pan from (seed, k).
+    void starTrigger(int64_t k)
+    {
+        float u[5];
+        Stars::step(Stars::seed(evo_.varSeed), k, u);
+        if (u[0] >= starDens_) return;
+        // Stars shine only while the drone has a note on; they take its pitch classes.
+        uint16_t mask = 0;
+        bool drone = false;
+        for (const auto& v : voices_)
+            if (v.env.isActive() && (v.gate || v.held) && v.note >= 0)
+            {
+                drone = true;
+                mask |= (uint16_t)(1u << Harmony::pc(v.note));
+                for (const auto& sl : v.slots)
+                    if (sl.gT > 0.0f) mask |= (uint16_t)(1u << Harmony::pc(v.note + sl.off));
+            }
+        if (!drone) return;
+        if (!starChord_ && scaleMask_ != 0)
+        {
+            mask = 0;
+            for (int p = 0; p < 12; ++p)
+                if (Harmony::inScale(scaleMask_, root_, p)) mask |= (uint16_t)(1u << p);
+        }
+        const int base = 60 + root_ + 12 * starOct_;
+        int cand[Stars::kMaxCand], nc = 0;
+        for (int n = base; n <= base + 12 * starRange_ && nc < Stars::kMaxCand; ++n)
+            if (n >= 12 && n <= 120 && ((mask >> Harmony::pc(n)) & 1u)) cand[nc++] = n;
+        if (nc == 0) return;
+        const int note = cand[std::min(nc - 1, (int)(0.5f * (u[1] + u[2]) * (float)nc))];   // favours the middle
+        const float cents = tuning_ != 0 ? centerCents_ + Harmony::justDev(note - centerPc_) : 0.0f;
+
+        // Four notes at most: a fifth steals the quietest (25 ms fade-out), never cuts it.
+        int live = 0, quiet = -1;
+        float qa = 1.0e9f;
+        for (int i = 0; i < Stars::kPool; ++i)
+        {
+            const Stars::Voice& v = stars_[i];
+            if (!v.on || v.dying) continue;
+            ++live;
+            const float a = v.amp + (v.atkLeft > 0 ? 1.0f : 0.0f);
+            if (a < qa) { qa = a; quiet = i; }
+        }
+        if (live >= Stars::kLive && quiet >= 0)
+        {
+            Stars::Voice& q = stars_[quiet];
+            q.dying = true;
+            q.dec = starKill_;
+            if (q.atkLeft > 0) q.atkLeft = 0;
+        }
+        int slot = -1;
+        for (int i = 0; i < Stars::kPool; ++i) if (!stars_[i].on) { slot = i; break; }
+        if (slot < 0) return;
+
+        Stars::Voice& v = stars_[slot];
+        v = Stars::Voice();
+        v.on = true;
+        v.hz = 440.0f * std::exp2(((float)(note - 69) * 100.0f + cents) / 1200.0f);
+        const float vel = 0.55f + 0.45f * u[3];
+        const float pan = (2.0f * u[4] - 1.0f) * starWidth_;
+        v.gL = vel * std::sqrt(0.5f * (1.0f - pan));
+        v.gR = vel * std::sqrt(0.5f * (1.0f + pan));
+        const float atkMs = 30.0f - 25.0f * starTone_;             // soft (30 ms) .. struck (5 ms)
+        v.atkLeft = std::max(1, (int)(atkMs * 0.001f * sr_));
+        v.atkStep = 1.0f / (float)v.atkLeft;
+        v.dec = std::exp(-6.9078f / (starLen_ * sr_));             // -60 dB after Star Length
+        v.idx = (0.03f + 0.45f * starTone_) * (0.6f + 0.4f * vel); // brightness (cycles of PM)
+        v.idxDec = std::exp(-2.3026f / (std::max(0.05f, 0.3f * starLen_) * sr_));   // -20 dB at 30 %
+    }
+
+    // Stars into the synth bus (before the movement stage and the FX). The level ramps by
+    // absolute position in the chunk, so a split chunk renders the same samples.
+    void renderStars(float* outL, float* outR, int from, int n, int phase)
+    {
+        const float d = (starA1_ - starA0_) / (float)kChunk;
+        bool any = false;
+        for (auto& v : stars_)
+        {
+            if (!v.on) continue;
+            for (int i = 0; i < n; ++i)
+            {
+                const float s = Stars::tick(v) * (starA0_ + d * (float)(phase + 1 + i));
+                outL[from + i] += s * v.gL;
+                if (outR != outL) outR[from + i] += s * v.gR;
+                if (!v.on) break;
+            }
+            any = any || v.on;
+        }
+        starsActive_ = any;
     }
 
     // ---- harmony (tables in NebulaHarmony.h) -------------------------------------------
@@ -1850,6 +2146,7 @@ private:
     void controlTick()
     {
         modTick(true);
+        starTick();
         evolveTick(true);
         if ((clock_ % kFxTick) == 0)
         {
@@ -1958,6 +2255,8 @@ private:
                 }
                 if (!v.env.isActive()) { v.held = false; v.gate = false; v.note = -1; }
             }
+
+            if (starsActive_) renderStars(outL, outR, from, n, phase);
 
             const float nAmt = noiseAmt_;
             if (nAmt > 1.0e-6f)
@@ -2111,6 +2410,19 @@ private:
     float flyP_ = 0.0f, flyInc_ = 0.0f, flyD_ = 0.5f, flyDist01_ = 0.4f, flyBeta_ = 0.05f, flyDir_ = 1.0f;
     float flyDecay_ = 0.99f, flyOff_[4] = {};
     Move::Fly fly_;
+
+    // Constellation (Phase 6): step clock (live, captured, staged), voices, settings.
+    StarState star_, starCap_;
+    double stagedStar_ = 0.0, stagedStarCap_ = 0.0;
+    bool stagedHasStar_ = false, stagedPreStar_ = false;
+    Stars::Voice stars_[Stars::kPool];
+    int64_t starLast_ = 0;
+    int starSrc_ = 0;   // step clock source: 0 free, 1 song position, 2 Orbit
+    bool starOn_ = false, starSync_ = true, starSong_ = false, starChord_ = false, starsActive_ = false;
+    float starLvlT_ = 0.0f, starLvl_ = 0.0f, starA0_ = 0.0f, starA1_ = 0.0f;
+    float starDens_ = 0.35f, starLen_ = 3.0f, starTone_ = 0.35f, starWidth_ = 0.6f, starKill_ = 0.99f;
+    double starBeats_ = 2.0, starSec_ = 1.0;
+    int starRange_ = 2, starOct_ = 0;
 };
 
 MPC_PLUGIN_ENTRY(Nebula)

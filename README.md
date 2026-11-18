@@ -2,13 +2,14 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: Phase 5 (movement: mod matrix, Gravity, Flyby) — version 1.5.0.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) — version 1.6.0. Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze, a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
 scales, slow Harmonic Drift and Equal / Just / Cosmic tuning, two mixable moods (Dream and
 Memory), a performance MAIN page, a modulation matrix (4 LFOs, 8 slots), three slow "Gravity"
-planets, a Doppler "Flyby" and 18 factory programs in six families.
+planets, a Doppler "Flyby", a "Constellation" voice that plays sparse bell-like stars in the
+drone's key, and 25 factory programs in eight families.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -24,6 +25,8 @@ Bus: Low Cut → Air shelf → Tape Drive → Ensemble → Stereo Delay → Shim
 → DC blocker → Master → limiter → soft clip.
 Movement (MOVE pages) modulates the voices (pitch, detune, cutoff, resonance, osc balance), a
 pan / width / level stage on the synth bus, the reverb send, delay feedback and shimmer.
+Constellation (STARS page) adds its notes to the synth bus before the movement stage and the FX,
+so the stars go through tape, ensemble, delay and the shimmer reverb like the drone.
 
 ## Hold system
 HOLD (switch) keeps notes sounding; RELEASE (switch) ends the held drone **every time it is
@@ -153,6 +156,37 @@ At their defaults the macros change nothing: Phase 1–3 programs sound exactly 
   LFOs run free (not locked to Orbit or tempo). With every Phase 5 parameter at its default the
   sound is bit-identical to 1.4.0; projects saved before 1.5.0 load with movement off.
 
+## Constellation (STARS page, function key 3, second page)
+The MPC does not accept MIDI from plugins (it discards it), so Nebula cannot play another track.
+Constellation is an internal voice instead: sparse, slow notes ("stars") in the drone's key,
+mixed into Nebula's own output.
+- **CONSTELL** switches it on (off by default: with it off the sound is bit-identical to 1.5.0,
+  and projects saved before 1.6.0 load with it off). **Star Level** sets its volume.
+- **Notes**: Star Notes = Scale plays any note of Root + Scale; with Scale Free it uses the
+  notes the drone is sounding (played notes and Drone Voices chord tones). Star Notes = Chord
+  plays only the drone's pitch classes. **Star Range** (1–4 octaves) up from the Root in octave
+  4, shifted by **Star Oct** (±2). Just and Cosmic tuning apply to the stars exactly like to the
+  drone (same pure ratios against the same tonic). Stars play only while the drone has a note on
+  (pad held or Hold); ringing stars follow the drone's wow, pitch bend, pitch modulation and the
+  Flyby Doppler.
+- **Rhythm**: the step clock is **Star Sync** = Sync: one step every **Star Div** of the MPC
+  tempo. With the transport playing the step comes from the song position (step boundaries on
+  the beat grid, same bar = same stars; play from bar 1 = the same stars again); stopped, it
+  runs on at the tempo, so a held drone keeps twinkling. Free: one step every **Star Rate**
+  (0.25–30 s). With Orbit on and the transport playing the steps follow the position inside the
+  orbit, so the stars repeat with the orbit. **Star Density** is the probability that a step
+  plays a star (0 % = none, 100 % = every step).
+- **Sound**: a soft two-operator FM voice, its brightness falling faster than its level.
+  **Star Tone** 0 % = soft sine pluck (30 ms attack, suits dark/Memory sounds), 100 % = glassy
+  bell (5 ms attack). **Star Length** = decay time to -60 dB (0.2–12 s). **Star Width** = random
+  pan spread. Up to 4 stars ring at once; a 5th takes over the quietest one with a 25 ms fade.
+- **Deterministic**: whether a step plays, its note, velocity and pan are a fixed function of the
+  evolution seed and the step number. CAPTURE / RECALL return the star clock too (the same
+  stars follow), RE-EVOLVE gives a new sky, the clock is saved with the project (data schema 7).
+- **Never stuck**: every star decays to silence by itself within Star Length. Transport stop,
+  RELEASE, program change, CONSTELL off or a project load only stop new stars; ringing ones fade
+  out naturally. Evo Freeze does not stop the stars.
+
 ## Pages and Q-Links
 Six function keys; press a key again for its next page (sub-tabs). Every page is laid out in
 columns of four, one Q-Link column each.
@@ -161,7 +195,7 @@ columns of four, one Q-Link column each.
 |---|---|---|
 | 1 | MAIN / PERFORM | MAIN: Drone, Space, Shimmer, Evo Depth · Dream, Memory, Variation, Master · HOLD, RELEASE, Hold Mode, Freeze · Evo Freeze, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below |
 | 2 | ENGINE / TEXTURE / FILTER | oscillators; unison, noise, air, drift/wow, moods; filter, LFO, envelopes, Low Cut |
-| 3 | HARMONY | chords, scale, drift, tuning |
+| 3 | HARMONY / STARS | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space |
 | 5 | EVOLVE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE |
 | 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (shape, rate); one column per slot (Src, Dest, Depth) |
@@ -220,13 +254,16 @@ The skin is `skins/` (generated by `make_skins.py` from `ui.json`; see Build).
 | 109–110 | Gravity / Grav Period | 0–100 %, 5–300 s | 0 %, 40 s |
 | 111 | FLYBY | press | - |
 | 112–116 | Fly Speed / Fly Dist / Fly Dir / Fly Source / Fly Note | 0–100 %, 0–100 %, L>R/R>L/Altern/Random, Button/Note/Both, MIDI 0–127 | 40 %, 40 %, L>R, Button, C1 (36) |
+| 117–120 | CONSTELL / Star Level / Star Density / Star Length | Off/On, 0–100 %, 0–100 %, 0.2–12 s | Off, 50 %, 35 %, 3.0 s |
+| 121–124 | Star Sync / Star Div / Star Rate / Star Notes | Free/Sync, 1/64–2/1, 0.25–30 s, Scale/Chord | Sync, 1/2, 2.0 s, Scale |
+| 125–128 | Star Range / Star Oct / Star Tone / Star Width | 1–4 oct, -2..+2 oct, 0–100 %, 0–100 % | 2 oct, 0 oct, 35 %, 60 % |
 
-Delay sync follows the MPC tempo (120 BPM when the host reports none).
+Delay and Constellation sync follow the MPC tempo (120 BPM when the host reports none).
 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 6);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 7);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -238,6 +275,7 @@ older ones load with the newer features neutral.
 | 13–15 | ABY Solar Wind, ABY Dark Matter, ABY Abyssal Tide | Abyss: dark sub + noise, inharmonic (tritone +23 ct, Quartal, Mars), deep resonant tides |
 | 16–18 | FRZ Frozen Moon, FRZ Ice Cathedral, FRZ Still Aurora | Frozen: very slow evolution, huge bright reverb, Stability 95–100 % |
 | 19–21 | MOV Gravity Well, MOV Comet Trail, MOV Tidal Pulse | Movement: Gravity on a dark 5th+Oct drone; shimmering pad for Flyby passes (alternating) with LFO width/shimmer; D Dorian m7 with filter pulse, S&H layer steps and a little pitch walk |
+| 22–24 | STR Constellation, STR Distant Lights, STR Night Bells | Stars: dreamy D Lydian (Just) pad with bright stars on half notes; dark A minor drone with soft, slow free-running sine stars on the chord tones (Memory); G pentatonic Moon-tuned bells on whole notes over Gravity |
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
 attack on the sustained engine (the amp envelope has no decay stage), not a true pluck.
@@ -262,10 +300,15 @@ measurable; the Memory dust layer is a few multiplies per sample while notes sou
 Phase 5: the mod matrix, Gravity and Flyby run every 32 samples and cost almost nothing (all 8
 slots + Gravity + Flyby measure ~1.0× Init in the same run; the heaviest program with the full
 matrix 1.4× Init).
+Phase 6: Constellation costs about 7 % on top of a program (STR Constellation 1.78 % → 1.91 % of
+real time on this desktop with 4 stars ringing all the time); with CONSTELL off nothing runs per
+sample.
 
 ## Not implemented yet
 LFO tempo sync / Orbit lock. MIDI output is not possible on the MPC (the host discards plugin
-MIDI), so Flyby cannot send notes; it can only be triggered by incoming ones. No preset-name display or level meter on the MAIN page
+MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation
+plays inside Nebula instead of on another track. Stars start on the 32-sample control grid
+(up to 0.7 ms after the exact beat). No preset-name display or level meter on the MAIN page
 (no such widget in the MPC skin format).
 
 ## Build
@@ -289,6 +332,8 @@ Bounce to Audio Track, or the Sampler with Resample source.
   Kosmische Oktave", 1984: f = 2ⁿ / T); the periods are standard astronomical values.
 - Evolution lanes (`src/NebulaEvolve.h`): original code by KD, MIT; the integer hash uses the
   public-domain "lowbias32" constants by Chris Wellons.
+- Constellation (`src/NebulaStars.h`): original code by KD, MIT; two-operator phase modulation
+  (Chowning 1973), step decisions from the same lowbias32 hash as the evolution lanes.
 - Mood macros and the Memory dust layer (hiss = high-passed white noise, crackle = random
   impulses): original code by KD, MIT.
 - Nebula DSP (`src/NebulaFx.h`: morph oscillator, ensemble, delay, shimmer reverb, limiter):

@@ -1,7 +1,7 @@
 """make_skins.py - Nebula's Plugin Skins: tools/gen_ui.py output from ui.json, regrouped.
 
 The MPC has six function keys. Nebula groups its pages on all six (key 6 = MOVE / LFO / MOD 1-4 /
-MOD 5-8, Phase 5) using documented sub-tabs (docs/ui-reference.md 3.5: pressing the same
+MOD 5-8, Phase 5; key 3 = HARMONY / STARS, Phase 6) using documented sub-tabs (docs/ui-reference.md 3.5: pressing the same
 function key again cycles its sub-tabs; Q-Links.json Tab = key, SubTab = sub-tab), and sets the
 "Program Mode Q-Links" to the 16 performance controls instead of the first 16 parameters.
 
@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import gen_ui  # noqa: E402
 
 # Function keys and their sub-tabs, in ui.json page order.
-GROUPS = [["MAIN", "PERFORM"], ["ENGINE", "TEXTURE", "FILTER"], ["HARMONY"], ["FX", "REVERB"], ["EVOLVE"],
+GROUPS = [["MAIN", "PERFORM"], ["ENGINE", "TEXTURE", "FILTER"], ["HARMONY", "STARS"], ["FX", "REVERB"], ["EVOLVE"],
           ["MOVE", "LFO", "MOD 1-4", "MOD 5-8"]]
 
 # Program Mode Q-Links (knob number: parameter name), laid out like the PERFORM page:

@@ -110,6 +110,27 @@
       ]
     },
     {
+      "name": "STARS",
+      "controls": [
+        {"param": "CONSTELL", "widget": "switch"},
+        {"param": "Star Sync", "widget": "switch"},
+        {"param": "Star Range", "widget": "knob"},
+        {"param": "Root", "widget": "slider", "overlay": "menu"},
+        {"param": "Star Level", "widget": "knob"},
+        {"param": "Star Div", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Star Sync", "choice": "Sync"}},
+        {"param": "Star Oct", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Scale", "widget": "slider", "overlay": "menu"},
+        {"param": "Star Density", "widget": "knob"},
+        {"param": "Star Rate", "widget": "knob", "visibleWhen": {"param": "Star Sync", "choice": "Free"}},
+        {"param": "Star Tone", "widget": "knob"},
+        {"param": "Space", "widget": "knob"},
+        {"param": "Star Length", "widget": "knob"},
+        {"param": "Star Notes", "widget": "switch"},
+        {"param": "Star Width", "widget": "knob"},
+        {"param": "Master", "widget": "fader"}
+      ]
+    },
+    {
       "name": "FX",
       "controls": [
         {"param": "Tape Drive", "widget": "knob"},
