@@ -2,14 +2,15 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) and 1.9 Quality (Eco / Normal / High) — version 1.9.0. Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High) and 1.10 Colour (formant filter + tuned resonator) — version 1.10.0. Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze, a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
 scales, slow Harmonic Drift and Equal / Just / Cosmic tuning, two mixable moods (Dream and
 Memory), a performance MAIN page, a modulation matrix (4 LFOs, 8 slots), three slow "Gravity"
 planets, a Doppler "Flyby", a "Constellation" voice that plays sparse bell-like stars in the
-drone's key, and 25 factory programs in eight families.
+drone's key, a Colour stage (vowel formant filter and a resonator bank tuned to the notes you
+play), and 28 factory programs in nine families.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -21,7 +22,7 @@ Voice (up to 8): Osc 1 + Osc 2 (each morphs Sine → Triangle → Saw → Square
 Detune and Spread) + Sub sine one octave under Osc 1 → stereo resonant low-pass (slow filter LFO)
 → amp envelope. Pitch drifts slowly per voice (Drift) and wobbles like tape (Wow).
 Noise layer: band-pass noise that follows the playing notes.
-Bus: Low Cut → Air shelf → Tape Drive → Ensemble → Stereo Delay → Shimmer Reverb (+ Freeze)
+Bus: Low Cut → Air shelf → Colour (formant filter, tuned resonator; off by default) → Tape Drive → Ensemble → Stereo Delay → Shimmer Reverb (+ Freeze)
 → DC blocker → Master → limiter → soft clip.
 Movement (MOVE pages) modulates the voices (pitch, detune, cutoff, resonance, osc balance), a
 pan / width / level stage on the synth bus, the reverb send, delay feedback and shimmer.
@@ -240,6 +241,30 @@ Pad pressure and the mod wheel shape the drone while you play.
   factory programs stop before it). Changing it from Normal makes a capture Approx (Eco and High
   sound slightly different).
 
+## Colour (COLOUR page, function key 2, fourth page)
+A timbre stage on the synth bus, after Low Cut / Air and before the tape. Off by default (both
+mixes 0: the stage does not run at all and the sound is bit-identical to 1.9). Projects saved
+before 1.10.0 (data schema < 11) load Colour off.
+- **Formant filter**: three parallel band-pass filters per channel (F1–F3) that morph through
+  the vowels A – E – I – O – U. **Vowel** picks the position (the value reads "A", "E", … or
+  "A-E 40" in between), **Vowel Move** lets it wander slowly with the evolution clock (so
+  Evo Freeze holds it and CAPTURE / RECALL / Orbit replay it), **Fmt Shift** moves all formants
+  by ±12 semitones (a smaller or bigger "throat"), **Formant Mix** blends it in (0 = off).
+- **Resonator**: six comb resonators (four in Eco) tuned to the pitch classes that are sounding
+  — the notes you play, Osc 2's interval, the Drone Voices chord tones — following Just and
+  Cosmic tuning, pitch bend and the mod-matrix pitch. They sit in the octave C3–C4, so their
+  harmonics line up with the drone: it rings in key like sympathetic strings or glass.
+  **Reso Mix** (0 = off), **Reso Decay** (ring time 0.2–12 s), **Reso Bright** (dark → glassy).
+  When a note stops sounding its resonator stops being fed and rings out; a resonator is
+  re-tuned to a new note only after a 60 ms fade, so chord changes never sweep through pitch.
+  Measured in tune to better than 0.1 cent (Equal, Just, Cosmic).
+- Safe at any setting: the resonator feedback is limited (decay ≤ 12 s, gain ≤ 0.9985), its
+  input is power-normalised and its output soft-clipped; 60 s with every level at maximum stays
+  below 0 dBFS with no build-up. Turning either mix on or off glides in ~30 ms (no click).
+- Not in the mod matrix / Express destinations (adding choices would change the stored value of
+  every existing destination and invalidate saved captures). Vowel Move is the built-in motion.
+- Selecting a program sets its Colour (the older programs turn it off); Quality is still kept.
+
 ## Pages and Q-Links
 Six function keys; press a key again for its next page (sub-tabs). Every page is laid out in
 columns of four, one Q-Link column each.
@@ -247,7 +272,7 @@ columns of four, one Q-Link column each.
 | Key | Pages | Contents |
 |---|---|---|
 | 1 | MAIN / PERFORM | MAIN: Drone, Space, Shimmer, Evo Depth · Dream, Memory, Variation, Master · HOLD, RELEASE, Hold Mode, Freeze · Evo Freeze, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below |
-| 2 | ENGINE / TEXTURE / FILTER | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut |
+| 2 | ENGINE / TEXTURE / FILTER / COLOUR | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright |
 | 3 | HARMONY / STARS | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush) |
 | 5 | EVOLVE / EXPRESS | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE; pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
@@ -315,13 +340,15 @@ The skin is `skins/` (generated by `make_skins.py` from `ui.json`; see Build).
 | 137–138 | Press Glide / Press Curve | 10 ms–3 s, Soft/Linear/Hard | 120 ms, Linear |
 | 139–140 | Rev Mode / Shim Intvl | Classic/Lush, +12/+7/+19/−12 st | Classic, +12 st |
 | 141 | Quality | Eco/Normal/High | Normal |
+| 142–145 | Vowel / Vowel Move / Fmt Shift / Formant Mix | A–U (0–100 %), 0–100 %, ±12 st, 0–100 % | A, 0 %, 0 st, 0 % (off) |
+| 146–148 | Reso Mix / Reso Decay / Reso Bright | 0–100 %, 0.2–12 s, 0–100 % | 0 % (off), 3.0 s, 50 % |
 
 Delay and Constellation sync follow the MPC tempo (120 BPM when the host reports none).
 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 10);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 11);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -334,6 +361,7 @@ older ones load with the newer features neutral.
 | 16–18 | FRZ Frozen Moon, FRZ Ice Cathedral, FRZ Still Aurora | Frozen: very slow evolution, huge bright reverb, Stability 95–100 % |
 | 19–21 | MOV Gravity Well, MOV Comet Trail, MOV Tidal Pulse | Movement: Gravity on a dark 5th+Oct drone; shimmering pad for Flyby passes (alternating) with LFO width/shimmer; D Dorian m7 with filter pulse, S&H layer steps and a little pitch walk |
 | 22–24 | STR Constellation, STR Distant Lights, STR Night Bells | Stars: dreamy D Lydian (Just) pad with bright stars on half notes; dark A minor drone with soft, slow free-running sine stars on the chord tones (Memory); G pentatonic Moon-tuned bells on whole notes over Gravity |
+| 25–27 | COL Cosmic Choir, COL Glass Resonance, COL Vowel Dusk | Colour: a wide Just-tuned saw choir singing slowly moving vowels (Lush reverb); bright glass resonators ringing on a soft 5th drone; dark D minor drone through an O–U throat with a low resonance |
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
 attack on the sustained engine (the amp envelope has no decay stage), not a true pluck.
@@ -378,6 +406,11 @@ core in Normal or High: on older MPCs use Eco and fewer Voices for heavy patches
 instances of the heaviest factory program in Normal on an MPC Live III** (its cores are much
 faster than the A17; to be confirmed on hardware).
 
+1.10 Colour (`tests/coltest.cpp`, same method): formant + resonator both at 100 % add about
++0.15 % of a desktop core in Normal (Init 1.20 → 1.35 %, A17 ≈ +2–4 %), +0.09 % in Eco (2
+formants, 4 resonators), +0.18 % on the heaviest program (1.98 → 2.17 %). With both mixes at 0
+nothing runs per sample.
+
 ## Not implemented yet
 LFO tempo sync / Orbit lock. MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation
@@ -420,3 +453,8 @@ Bounce to Audio Track, or the Sampler with Resample source.
   all implemented from scratch. 1.9 Quality High: 2× oversampling with a halfband FIR designed
   in code (windowed sinc with a Kaiser window, Kaiser 1974; Bessel I0 by its power series),
   polyphase up/down; original code, MIT.
+- Colour (`src/NebulaColour.h`): original code by KD, MIT. Formant frequencies: Peterson &
+  Barney (1952), "Control methods used in a study of the vowels", J. Acoust. Soc. Am. 24(2),
+  average F1–F3 of adult male speakers (published measurement data). Band-passes are the SDK's
+  SVF (Simper); the resonators are feedback comb filters (Karplus & Strong 1983; loop low-pass
+  tuned by subtracting its phase delay, Jaffe & Smith 1983).

@@ -191,7 +191,7 @@ int main(int argc, char** argv)
     g_main = (MainFn)GetProcAddress(h, "VSTPluginMain");
 
     const int iQ = P("Quality");
-    { Inst in; CHECK(iQ == 141 && in.e->numParams == 142, "Quality appended at the end (141)"); }
+    { Inst in; CHECK(iQ == 141 && in.e->numParams >= 142, "Quality appended at 141 (1.10 params follow)"); }
     { Inst in; CHECK(in.get(iQ) == kNormal, "default Quality = Normal"); }
 
     // Normal explicit == default (bit-exact), Eco and High change the sound.

@@ -11,7 +11,8 @@
 //     pitch = note + octave/semi/fine + Drift (slow random walk per voice) + Wow (tape wobble)
 //     -> stereo SVF low-pass (cutoff + slow filter LFO) -> amp ADSR x velocity
 //   Noise layer: white noise -> band-pass (Noise Tone) x level x sum of voice envelopes
-//   Bus: Low Cut (high-pass 20-200 Hz) -> Air (high shelf) -> Tape saturation -> Ensemble
+//   Bus: Low Cut (high-pass 20-200 Hz) -> Air (high shelf) -> Colour (1.10, off by default)
+//        -> Tape saturation -> Ensemble
 //        -> Stereo delay (sync, feedback, tone) -> Shimmer reverb (size, pre-delay, damping,
 //        Bloom, shimmer, Freeze) -> DC blocker -> Master -> limiter -> soft clip
 //
@@ -115,6 +116,15 @@
 //   crossfades out). High runs the tape saturation 2x oversampled (TapeHi, NebulaFx.h; 31
 //   samples latency), crossfaded with the 1x stage over ~30 ms. Factory programs do not contain
 //   Quality, so a program change keeps it. Projects older than schema 10 load Normal.
+//
+// 1.10 COLOUR (NebulaColour.h): formant filter (3 band-passes per channel, vowel morph A-E-I-O-U,
+//   Vowel Move from evolution lane 4, Fmt Shift) and 6 comb resonators tuned to the sounding
+//   pitch classes (snapshot every 128 samples, colRing_, so the output does not depend on the
+//   block size). Skipped entirely while Formant Mix and Reso Mix are 0 (default = bit-exact).
+//   Eco: 2 formants, 4 resonators. Programs stop before Quality; the Colour values of a program
+//   (after Quality) are applied by parameterChanged() at the end of the program's writes.
+//   Not a mod-matrix destination (new choices would change every stored destination value).
+//   Projects older than schema 11 load Colour off.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -131,8 +141,10 @@
 #include "NebulaHarmony.h"
 #include "NebulaMove.h"
 #include "NebulaStars.h"
+#include "NebulaColour.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -280,6 +292,14 @@ public:
         kShimInt,     // Lush shimmer interval: +12 / +7 / +19 / -12 st (Classic: always +12)
         // ---- 1.9 Quality (default Normal = the 1.8 sound, bit-exact) ----
         kQuality,     // Eco (unison <= 3, Classic reverb) / Normal / High (2x oversampled tape)
+        // ---- 1.10 Colour (default: both mixes 0 = stage off, bit-exact) ----
+        kVowel,       // formant vowel morph A - E - I - O - U
+        kVowelMove,   // slow vowel motion driven by the evolution clock (0 = static)
+        kFmtShift,    // formant shift +-12 st
+        kFmtMix,      // formant filter dry / wet (0 = off)
+        kResoMix,     // tuned resonator amount (0 = off)
+        kResoDecay,   // resonator ring time (T60)
+        kResoBright,  // resonator brightness (loop low-pass)
         kNumParams
     };
 
@@ -294,7 +314,8 @@ public:
     // v8: same layout; marks the 1.7 Express parameters (older projects load with them neutral).
     // v9: same layout; marks the 1.8 Rev Mode / Shim Interval (older projects load Classic, +12).
     // v10: same layout; marks the 1.9 Quality parameter (older projects load Normal).
-    static constexpr uint32_t kSchemaVersion = 10;
+    // v11: same layout; marks the 1.10 Colour parameters (older projects load Colour off).
+    static constexpr uint32_t kSchemaVersion = 11;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -302,7 +323,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 1900;
+        i.version = 2000;   // 1.10.0 (1*1000 + 10*100, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -458,6 +479,14 @@ public:
         addParam(choiceParam("shimint",   "Shim Intvl",  {"+12 st", "+7 st", "+19 st", "-12 st"}, 0));
         // 1.9 Quality (appended; default Normal).
         addParam(choiceParam("quality",   "Quality",     {"Eco", "Normal", "High"}, kQNormal));
+        // 1.10 Colour (appended; both mixes 0 = off).
+        addParam(floatParam ("vowel",     "Vowel",       0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(floatParam ("vowelmove", "Vowel Move",  0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(floatParam ("fmtshift",  "Fmt Shift",   -12.0f, 12.0f, 0.0f, "st", 1));
+        addParam(floatParam ("fmtmix",    "Formant Mix", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(floatParam ("resomix",   "Reso Mix",    0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(logParam   ("resodecay", "Reso Decay",  0.2f, 12.0f, 3.0f, "s", 1));
+        addParam(floatParam ("resobright","Reso Bright", 0.0f, 100.0f, 50.0f, "%", 0));
 
         if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
         WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
@@ -677,6 +706,31 @@ public:
                               {kStarOn, 1}, {kStarLvl, 60}, {kStarDens, 30}, {kStarLen, 9.0f},
                               {kStarSync, 1}, {kStarDiv, 15}, {kStarRange, 3}, {kStarOct, 0},
                               {kStarTone, 75}, {kStarWidth, 90}});
+        // 1.10 Colour programs (appended; COL = formant filter / tuned resonator).
+        prog("COL Cosmic Choir", {{kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 2}, {kOsc2Oct, 0},
+                              {kOsc2Semi, 0}, {kOsc2Fine, 7}, {kOsc2Level, 60}, {kUnison, 5}, {kDetune, 16},
+                              {kSpread, 85}, {kCutoff, 5000}, {kReso, 10}, {kAttack, 5000}, {kRelease, 12000},
+                              {kNoiseLevel, 10}, {kNoiseTone, 3000}, {kDroneVox, 3}, {kVoicing, 1},
+                              {kChordLvl, 45}, {kTuning, 1}, {kStability, 85}, {kRevMode, 1}, {kRevSize, 90},
+                              {kRevMix, 55}, {kBloom, 75}, {kShimmer, 25}, {kEvoSpeed, 25}, {kEvoDepth, 25},
+                              {kDream, 35}, {kVoices, 6},
+                              {kVowel, 0}, {kVowelMove, 70}, {kFmtShift, 0}, {kFmtMix, 85},
+                              {kResoMix, 20}, {kResoDecay, 2.5f}, {kResoBright, 40}});
+        prog("COL Glass Resonance", {{kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                              {kOsc2Semi, 0}, {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 6}, {kSpread, 80},
+                              {kCutoff, 3500}, {kAttack, 3000}, {kRelease, 15000}, {kNoiseLevel, 18},
+                              {kNoiseTone, 5000}, {kDroneVox, 1}, {kChordLvl, 40}, {kTuning, 1},
+                              {kStability, 95}, {kRevSize, 85}, {kRevDamp, 30}, {kRevMix, 50}, {kBloom, 70},
+                              {kShimmer, 20}, {kEvoSpeed, 15}, {kEvoDepth, 20}, {kSpace, 65}, {kVoices, 6},
+                              {kResoMix, 70}, {kResoDecay, 8.0f}, {kResoBright, 85}});
+        prog("COL Vowel Dusk", {{kOsc1Wave, 2}, {kOsc1Morph, 50}, {kOsc2Wave, 3}, {kOsc2Morph, 30},
+                              {kOsc2Oct, -1}, {kOsc2Semi, 0}, {kOsc2Fine, -5}, {kOsc2Level, 50}, {kUnison, 4},
+                              {kDetune, 14}, {kSubLevel, 30}, {kCutoff, 2600}, {kReso, 20}, {kAttack, 4500},
+                              {kRelease, 14000}, {kDroneVox, 7}, {kChordLvl, 40}, {kRoot, 2}, {kScale, 1},
+                              {kDrive, 35}, {kEnsMix, 50}, {kRevSize, 75}, {kRevDamp, 65}, {kRevMix, 50},
+                              {kShimmer, 0}, {kEvoSpeed, 20}, {kEvoDepth, 35}, {kMemory, 45}, {kVoices, 6},
+                              {kVowel, 80}, {kVowelMove, 40}, {kFmtShift, -3}, {kFmtMix, 70},
+                              {kResoMix, 35}, {kResoDecay, 4.0f}, {kResoBright, 25}});
     }
 
     // ----- lifecycle ----------------------------------------------------------
@@ -695,6 +749,7 @@ public:
         limiter_.prepare(sampleRate);
         tapeHi_.prepare(sampleRate);
         hiStep_ = 1.0f / (0.03f * sr_);                                  // ~30 ms Normal <-> High crossfade
+        colour_.prepare(sr_);
         dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
         master_.setTime(30.0f, sampleRate);
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
@@ -749,6 +804,7 @@ public:
             hp_.reset(); air_.reset(); satL_.reset(); satR_.reset();
             ens_.reset(); delay_.reset(); reverb_.reset(); limiter_.reset();
             tapeHi_.reset(); hiCur_ = hiT_;
+            colour_.reset(); colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]); colour_.snap();
             dcL_.reset(); dcR_.reset();
             freeze_ = freezeT_;
             fxTick(fxMod_);
@@ -902,8 +958,28 @@ public:
         stagedPreExpr_ = v < 8;
         stagedPreRev_ = v < 9;
         stagedPreQual_ = v < 10;
+        stagedPreCol_ = v < 11;
         stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
         loadingState_.store(false, std::memory_order_release);
+    }
+
+    // 1.10: the framework's setProgram() writes a program's values in parameter order, 0 to the
+    // last value it has (Shim Intvl, just before Quality), synchronously. When such a complete
+    // in-order run reaches Shim Intvl, apply the Colour values of the current program (they come
+    // after Quality, which a program never changes). A state load writes every parameter in order
+    // too: its own Colour values follow and win. No other side effects (parameter 0 is nudged
+    // by the host on every load: it only starts a run).
+    void parameterChanged(int index, float) override
+    {
+        const int seq = writeRun_.load(std::memory_order_relaxed);
+        if (index == 0) { writeRun_.store(1, std::memory_order_relaxed); return; }
+        if (index != seq) { writeRun_.store(-1, std::memory_order_relaxed); return; }
+        writeRun_.store(seq + 1, std::memory_order_relaxed);
+        if (index != kQuality - 1) return;
+        const int pr = currentProgram();
+        if (pr < 0 || pr >= (int)colProg_.size()) return;
+        writeRun_.store(-1, std::memory_order_relaxed);   // the Colour writes below are not a run
+        for (int k = 0; k < kNumColour; ++k) set(kVowel + k, colProg_[(size_t)pr][(size_t)k]);
     }
 
     bool formatValue(int index, float plain, std::string& out) override
@@ -951,6 +1027,18 @@ public:
             out = names[n % 12]; out += std::to_string(n / 12 - 2);   // MPC naming: note 36 = C1
             return true;
         }
+        if (index == kVowel)
+        {
+            // "A", "E", ... at the vowels, "A-E 40" in between (40 % of the way to E).
+            static const char v[5] = {'A', 'E', 'I', 'O', 'U'};
+            const float p = clamp(plain * 0.04f, 0.0f, 4.0f);
+            const int i = std::min(3, (int)p);
+            const int pct = (int)std::lround((p - (float)i) * 100.0f);
+            if (pct <= 2) out = std::string(1, v[i]);
+            else if (pct >= 98) out = std::string(1, v[i + 1]);
+            else { out = std::string(1, v[i]) + "-" + v[i + 1] + " " + std::to_string(pct); }
+            return true;
+        }
         if (index == kStarRange)
         {
             out = std::to_string((int)std::lround(plain)); out += " oct";
@@ -990,6 +1078,17 @@ public:
         hp_.setCoeffs(BiquadCoeffs::highpass(sr_, lowCut_, 0.7071f));
         air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, airDb_));
         if (R != L) { hp_.processBlock(L, R, n); air_.processBlock(L, R, n); }
+
+        // 1.10 Colour: formant filter + tuned resonator, before the tape. Skipped entirely while
+        // both mixes are 0 (default): the legacy path is untouched.
+        if (colour_.needsRun() && R != L)
+            for (int i = 0; i < n; ++i)
+            {
+                const uint64_t c = blockClock_ + (uint64_t)i;
+                const int ph = (int)(c % kChunk);
+                if (ph == 0) colour_.tick(colRing_[(c / kFxTick) & (kRing - 1)], (c % kFxTick) == 0);
+                colour_.process(L[i], R[i], ph);
+            }
 
         const float satMix = clamp(drive_ * 3.0f, 0.0f, 1.0f);
         const float pre = 1.0f + 5.0f * drive_, bias = 0.15f * drive_;
@@ -1136,18 +1235,28 @@ private:
     // ---- helpers -------------------------------------------------------------
     void prog(const char* name, std::initializer_list<std::pair<int, float>> ov)
     {
-        // 1.9: programs stop before Quality (the last parameter), so selecting a program never
-        // changes the Quality of the instance (the framework sets only the values a program has).
+        // 1.9: programs stop before Quality, so selecting a program never changes the Quality of
+        // the instance (the framework sets only the values a program has). 1.10: the Colour
+        // parameters come after Quality; their program values live in colProg_ and
+        // parameterChanged() applies them at the end of the program's writes (every program has
+        // them: default = Colour off).
         std::vector<float> v((size_t)kQuality);
         for (int i = 0; i < kQuality; ++i) v[(size_t)i] = param(i).def;
+        std::array<float, kNumColour> col;
+        for (int k = 0; k < kNumColour; ++k) col[(size_t)k] = param(kVowel + k).def;
         // 1.7 Express, same in every factory program (a program may override them):
         // press harder = brighter and wetter; wheel up = more shimmer and width.
         v[(size_t)kPrsAmt1] = 35.0f;   // -> Cutoff
         v[(size_t)kPrsAmt2] = 25.0f;   // -> Rev Send
         v[(size_t)kWhlAmt1] = 50.0f;   // -> Shimmer
         v[(size_t)kWhlAmt2] = 30.0f;   // -> Width
-        for (const auto& p : ov) if (p.first < kQuality) v[(size_t)p.first] = p.second;
+        for (const auto& p : ov)
+        {
+            if (p.first < kQuality) v[(size_t)p.first] = p.second;
+            else if (p.first >= kVowel && p.first < kNumParams) col[(size_t)(p.first - kVowel)] = p.second;
+        }
         addProgram(name, v);
+        colProg_.push_back(col);
     }
 
     // Per-block parameter read (ctx may be null in reset()). Evolved targets are computed at
@@ -1161,6 +1270,15 @@ private:
         quality_ = clamp(getInt(kQuality), 0, 2);
         if (quality_ == kQEco && unison_ > kEcoUni) unison_ = kEcoUni;
         hiT_ = quality_ == kQHigh ? 1.0f : 0.0f;
+        // 1.10 Colour (stage skipped while both mixes are 0).
+        colour_.fmMixT = clamp(get(kFmtMix) * 0.01f, 0.0f, 1.0f);
+        colour_.vowelT = clamp(get(kVowel) * 0.04f, 0.0f, 4.0f);
+        colour_.shiftT = clamp(get(kFmtShift), -12.0f, 12.0f);
+        colour_.rsMixT = clamp(get(kResoMix) * 0.01f, 0.0f, 1.0f);
+        colour_.decayS = clamp(get(kResoDecay), 0.2f, 12.0f);
+        colour_.bright = clamp(get(kResoBright) * 0.01f, 0.0f, 1.0f);
+        colour_.eco = quality_ == kQEco;
+        vowelMove_ = clamp(get(kVowelMove) * 0.01f, 0.0f, 1.0f);
         wave1_ = (float)getInt(kOsc1Wave); morph1_ = get(kOsc1Morph) * 0.01f;
         wave2_ = (float)getInt(kOsc2Wave); morph2_ = get(kOsc2Morph) * 0.01f;
         cents1Base_ = getInt(kOsc1Oct) * 1200.0f + getInt(kOsc1Semi) * 100.0f + get(kOsc1Fine);
@@ -1664,6 +1782,9 @@ private:
         // Projects saved before 1.9 (schema < 10): Quality Normal.
         if (stagedPreQual_)
             for (int i = kQuality; i < kNumParams; ++i) set(i, param(i).def);
+        // Projects saved before 1.10 (schema < 11): Colour off.
+        if (stagedPreCol_)
+            for (int i = kVowel; i < kNumParams; ++i) set(i, param(i).def);
         if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
         else { star_ = StarState(); starCap_ = StarState(); }
         starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
@@ -1968,6 +2089,44 @@ private:
         auto u = [&](int lane) { return clamp(0.5f * (lanes_.seedRnd(lane, j) + 1.0f), 0.0f, 0.9999f); };
         hU_[0] = u(8); hU_[1] = u(9); hU_[2] = u(10);
         for (auto& v : voices_) if (v.env.isActive()) assignTones(v, false);
+    }
+
+    // 1.10 Colour: the sounding pitch classes (strongest first) and the vowel motion, on the
+    // 128-sample grid. Pitch = note + oscillator offset + tuning (Just / Cosmic) + chord-tone
+    // offsets + pitch bend / mod-matrix pitch; weights = envelope x velocity x level.
+    void colourSnapshot(Colour::Tick& t)
+    {
+        t.vowelMod = vowelMove_ * 2.0f * lane_[4];
+        float pc[24], w[24]; int m = 0;
+        auto add = [&](float cents, float wt)
+        {
+            if (wt <= 1.0e-4f) return;
+            const float p = cents - 1200.0f * std::floor(cents / 1200.0f);
+            for (int i = 0; i < m; ++i)
+            {
+                float d = std::fabs(p - pc[i]); d = std::min(d, 1200.0f - d);
+                if (d < 15.0f) { w[i] += wt; return; }
+            }
+            if (m < 24) { pc[m] = p; w[m] = wt; ++m; }
+        };
+        const float common = bendCents_ + modCents_;
+        for (const auto& v : voices_)
+        {
+            if (!v.env.isActive() || v.note < 0) continue;
+            const float vw = v.env.level() * v.vel;
+            const float b = 100.0f * (float)v.note + v.tuneT + common;
+            add(b + cents1Base_, vw * (0.25f + lvl1_));
+            add(b + cents2Base_, vw * lvl2_);
+            for (const auto& s : v.slots)
+                if (s.gT > 0.0f) add(b + cents1Base_ + s.cT, vw * s.gT * chordLvlT_);
+        }
+        // Strongest first (stable: equal weights keep their order).
+        int idx[24];
+        for (int i = 0; i < m; ++i) idx[i] = i;
+        for (int i = 1; i < m; ++i)
+            for (int j = i; j > 0 && w[idx[j - 1]] < w[idx[j]]; --j) std::swap(idx[j - 1], idx[j]);
+        t.n = std::min(m, Colour::kCombs);
+        for (int i = 0; i < t.n; ++i) t.pc[i] = pc[idx[i]];
     }
 
     // Target tone set of a voice -> slots: common tones stay, new ones fade in, others fade out.
@@ -2323,6 +2482,7 @@ private:
             layoutUnison();
             harmonyTick();
             fxRing_[(clock_ / kFxTick) & (kRing - 1)] = fxMod_;
+            colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]);
         }
         const float c = ctrlCoef_;
         int nu = 0;
@@ -2541,6 +2701,12 @@ private:
     StereoBiquad hp_, air_;
     OnePoleLP satL_, satR_;
     TapeHi tapeHi_;                                     // 1.9 Quality High (2x tape)
+    Colour colour_;                                     // 1.10 Colour stage (formant + resonator)
+    Colour::Tick colRing_[kRing];                       // pitch classes / vowel motion per FX tick
+    float vowelMove_ = 0.0f;
+    static constexpr int kNumColour = kNumParams - kVowel;
+    std::vector<std::array<float, kNumColour>> colProg_;   // Colour values of each factory program
+    std::atomic<int> writeRun_{-1};                        // in-order parameter writes seen (see parameterChanged)
     int quality_ = kQNormal;
     float hiCur_ = 0.0f, hiT_ = 0.0f, hiStep_ = 1.0f / 1323.0f;
     Ensemble ens_;
@@ -2595,6 +2761,7 @@ private:
     bool stagedPreExpr_ = false;
     bool stagedPreRev_ = false;
     bool stagedPreQual_ = false;
+    bool stagedPreCol_ = false;
     float polyPress_[128] = {};
     float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f, prsCur_ = 0.0f, whlCur_ = 0.0f;
     float exAmt_[4] = {}, exCoef_ = 0.25f;

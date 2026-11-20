@@ -95,6 +95,24 @@
       ]
     },
     {
+      "name": "COLOUR",
+      "controls": [
+        {"param": "Vowel", "widget": "knob"},
+        {"param": "Reso Mix", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "Vowel Move", "widget": "knob"},
+        {"param": "Reso Decay", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "Fmt Shift", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Reso Bright", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "Formant Mix", "widget": "knob"}
+      ]
+    },
+    {
       "name": "HARMONY",
       "controls": [
         {"param": "Drone Voices", "widget": "slider", "overlay": "menu"},

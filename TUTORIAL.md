@@ -130,6 +130,20 @@ Freeze funziona uguale: blocca la coda Lush finché non lo spegni.
 Puoi cambiarlo mentre suona (sfuma senza click). Cambiare preset non cambia Quality: resta
 quello che hai scelto per quella traccia. I progetti vecchi si aprono in Normal.
 
+## 6e. Colore: vocali e risonanze (pagina COLOUR, tasto 2 premuto tre volte)
+Due effetti di timbro prima del nastro, spenti finché non alzi il loro Mix:
+- **Formant Mix** fa "cantare" il drone come un coro: **Vowel** sceglie la vocale (A, E, I, O,
+  U; in mezzo leggi per esempio "A-E 40"), **Vowel Move** la fa scivolare piano da sola seguendo
+  l'evoluzione (Evo Freeze la ferma, CAPTURE/RECALL la ritrovano), **Fmt Shift** rende la "gola"
+  più piccola (+) o più grande (−).
+- **Reso Mix** aggiunge risonatori accordati sulle note che suonano (anche gli accordi di
+  Drone Voices e l'accordatura Just/Cosmic): il drone vibra come corde simpatiche o vetro.
+  **Reso Decay** è quanto suonano dopo (fino a 12 s), **Reso Bright** da scuro a cristallino.
+Prova i preset **COL Cosmic Choir** (coro di vocali), **COL Glass Resonance** (vetro) e
+**COL Vowel Dusk** (scuro, "O–U"). In *Eco* il colore costa ancora meno (2 formanti, 4
+risonatori). Cambiare preset imposta il colore del preset (quelli vecchi lo spengono); i
+progetti vecchi si aprono con il colore spento.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.

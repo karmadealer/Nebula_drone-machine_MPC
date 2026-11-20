@@ -8,6 +8,7 @@ $Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/regress.cpp -o <tmp>/regr
 $Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/exprtest.cpp -o <tmp>/exprtest.exe
 $Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/lushtest.cpp -o <tmp>/lushtest.exe
 $Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/qualtest.cpp -o <tmp>/qualtest.exe
+$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/coltest.cpp -o <tmp>/coltest.exe
 ```
 
 - **regress.exe `<reference.dll>` `<new.dll>`**: renders all 25 factory programs (3-note chord,
@@ -35,5 +36,15 @@ $Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/qual
   profile table of the README, and a direct measurement of the tape stage (5 kHz saw, Drive 100:
   alias power of the 1x stage vs TapeHi; TapeHi at Drive 0 = 31-sample delay). Build like
   lushtest (`-Iplugins/Nebula/src`); takes ~1 min.
+
+- **coltest.exe `<new.dll>`**: 1.10 Colour checks (params appended at 142-148, both mixes 0 =
+  bit-neutral whatever the other Colour settings, formant / resonator change the sound at a
+  similar level, vowel sweep moves the F1 / F2 band energies and Fmt Shift +12 moves them an
+  octave, resonator peaks within 2 ct of the expected pitch classes in Equal / Just / Cosmic and
+  with the loop low-pass, 60 s at all levels max finite / unclipped / no runaway, on / off without
+  click, COL programs 25-27, program change applies the program's Colour and keeps Quality,
+  schema-10 projects load Colour off, block size 128 vs 37 bit-identical, CPU on / off / Eco).
+  Build like lushtest (`-Iplugins/Nebula/src`); takes ~10 s.
+- regress.exe still compares the first 25 programs (the 1.10 COL programs are 25-27).
 
 Keep harnesses here; never put build outputs in this folder.
