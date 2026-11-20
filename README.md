@@ -1,0 +1,156 @@
+# Nebula FX
+
+The Nebula space as an insert effect for any MPC track, by KD: tape, ensemble, delay and the
+shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone machine, moved
+slowly by Nebula's evolution engine (Evo Depth / Speed, Orbit, CAPTURE / RECALL / RE-EVOLVE).
+
+**Status: 1.0.0. Desktop tests pass (build, validate, host simulator, fxtest); not yet tested
+on MPC hardware.**
+
+## Install (Nebula FX and Nebula)
+1. MPC OS **3.10.1 or later**.
+2. On the MPC: **Preferences → Enhancements (Beta) → Enable Enhancements** and
+   **External Plugin Support**.
+3. Copy `build/KD - VST - Nebula FX/` (the effect) and, if you want the instrument too,
+   `plugins/Nebula/build/KD - VST - Nebula/` into a folder named **`VST2 Plugins`** on an MPC
+   drive (SD card, USB drive or internal drive). Each plugin is its own folder; keep the names.
+4. Nebula FX: in an insert effect slot choose **KD → Nebula FX**. Nebula: on a plugin track choose **External Plugins → KD → Nebula**.
+
+Effects receive no MIDI on the MPC: everything in Nebula FX is a parameter, so it is played with
+the Q-Links, the touch screen or track automation. Freeze is a latch switch.
+
+## Signal flow
+```
+in ─┬──────────────────────────────────────────────────────────── dry ──┐
+    └─ Input → Low Cut → Air → Tape → DC block → Wow → Ensemble → Delay  │
+       → Shimmer reverb (Classic/Lush + Freeze) → Width → DC block ─ wet ─┴─ Dry/Wet
+                                         → Output → limiter (−1.5 dBFS) → safety clip
+```
+- **Dry/Wet** blends your untouched input with the whole chain. At 0 % the input passes through
+  bit-exactly (below the limiter threshold). The stages inside the chain have their own mixes
+  (Rev Mix, Dly Mix, Ens Mix), exactly as on Nebula's bus.
+- **Input** drives the chain (and the tape); **Output** is the master level (parameter 0).
+
+## Pages and Q-Links (5 pages)
+| Page | Columns (Q-Link groups of four, top to bottom) |
+|---|---|
+| MAIN | Rev Mix · Size · Bloom · Freeze / Shimmer · Air · Low Cut · Tape Drive / Dly Mix · Dly Fdbk · Ens Mix · Input / Evo Depth · Evo Speed · Dry/Wet · Output |
+| SPACE | Rev Mix · Size · Rev Pre · Rev Damp / Shimmer · Bloom · Shim Intvl (Lush) · Rev Mode / Freeze · Width |
+| ECHO | Dly Mix · Dly Fdbk · Dly Tone / Dly Sync · Dly Div (sync) or Dly Time (free) / Ens Mix · Ens Depth |
+| TAPE | Tape Drive · Wow · Input · Output / Low Cut · Air · Width · Dry/Wet / Quality |
+| EVOLVE | Evo Depth · Evo Speed · Randomness · Variation / CAPTURE · RECALL · RE-EVOLVE · Evo Freeze / Orbit · Orbit Len |
+
+**Program Mode Q-Links** (the 16 most performative controls, parameters 0–15): Output, Dry/Wet,
+Input, Rev Mix, Size, Shimmer, Bloom, Freeze, Dly Mix, Dly Fdbk, Ens Mix, Tape Drive, Evo Depth,
+Evo Speed, Air, Low Cut.
+
+## Parameters
+| # | Name | Range | Default | What it does |
+|---|---|---|---|---|
+| 0 | Output | −24..+6 dB | 0 | master level |
+| 1 | Dry/Wet | 0–100 % | 50 | input vs processed chain |
+| 2 | Input | −24..+12 dB | 0 | level into the chain (tape drive) |
+| 3 | Rev Mix | 0–100 % | 60 | reverb inside the chain (equal power) |
+| 4 | Size | 0–100 % | 65 | reverb size / decay 1.2–29 s |
+| 5 | Shimmer | 0–100 % | 20 | pitch-shifted feedback in the reverb (≤ 45 % loop gain) |
+| 6 | Bloom | 0–100 % | 40 | slow diffusion swell |
+| 7 | Freeze | Off/On | Off | reverb holds its tail forever, no new input (300 ms crossfade) |
+| 8 | Dly Mix | 0–100 % | 15 | delay |
+| 9 | Dly Fdbk | 0–95 % | 40 | delay feedback (soft-limited) |
+| 10 | Ens Mix | 0–100 % | 30 | 3-tap ensemble chorus |
+| 11 | Tape Drive | 0–100 % | 10 | asymmetric tape saturation |
+| 12 | Evo Depth | 0–100 % | 35 | how far the evolution moves the FX |
+| 13 | Evo Speed | 0–100 % | 30 | segment length 120 s → 2 s |
+| 14 | Air | 0–100 % | 30 | 5 kHz shelf 0..+8 dB |
+| 15 | Low Cut | 20–500 Hz | 40 | high-pass at the chain input |
+| 16 | Rev Pre | 0–250 ms | 25 | pre-delay |
+| 17 | Rev Damp | 0–100 % | 35 | high damping in the reverb |
+| 18 | Rev Mode | Classic/Lush | Lush | Lush = 8 modulated lines + 4-head shifter (Nebula 1.8) |
+| 19 | Shim Intvl | +12/+7/+19/−12 | +12 | shimmer interval (Lush) |
+| 20 | Dly Sync | Off/On | On | delay synced to the MPC tempo (120 BPM if none) |
+| 21 | Dly Div | 1/64 … 2/1 | 1/8D | synced delay time |
+| 22 | Dly Time | 10–2000 ms | 450 | free delay time |
+| 23 | Dly Tone | 0.5–12 kHz | 3.5 k | low-pass in the delay feedback |
+| 24 | Ens Depth | 0–100 % | 50 | ensemble modulation |
+| 25 | Wow | 0–100 % | 0 | tape wow + flutter (pitch wobble, up to 4 ms) |
+| 26 | Width | 0–150 % | 100 | stereo width of the wet signal |
+| 27 | Randomness | 0–100 % | 50 | smooth periodic path ↔ random path |
+| 28 | Variation | 0–100 % | 50 | how far RE-EVOLVE departs from the original path |
+| 29 | Orbit | Off/On | Off | evolution locked to the song position while playing |
+| 30 | Orbit Len | 4–64 bars | 8 | orbit length |
+| 31 | Evo Freeze | Off/On | Off | stops the evolution clock |
+| 32 | CAPTURE | button | | every press stores the evolution position |
+| 33 | RECALL | button | | every press glides back to the stored position |
+| 34 | RE-EVOLVE | button | | every press starts a new variation |
+| 35 | Quality | Eco/Normal/High | Normal | Eco = Classic reverb; High = 2× oversampled tape |
+
+Parameter ids and order are permanent (projects store them); new ones will be appended.
+
+## Evolution
+Eight slow lanes from Nebula's `NebulaEvolve.h` move, around your knob values and scaled by
+Evo Depth: Size (±15 %), Shimmer (×0.5–1.5), Bloom (±30 %), Ensemble depth (±35 %), Delay
+feedback (±12 %, still ≤ 95 %), Air (±3 dB), Damping (±25 %), Width (×0.7–1.3). The lanes run on
+an absolute 128-sample grid, so the result does not depend on the MPC's block size. CAPTURE /
+RECALL / RE-EVOLVE work as in Nebula (every press acts, jumps glide over ~1.5 s); a program
+change or a project load is never a press. The live and captured evolution positions are saved
+with the project. While Freeze is on, the reverb size is held (moving line lengths would smear
+the frozen tail); knob turns of Size apply when Freeze is released.
+
+## Programs (8)
+Nebula Space (init), Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory, Echo Drift, Fifth
+Cathedral (+7 shimmer), Dark Abyss (−12 shimmer). Programs set parameters 0–31: they never press
+CAPTURE / RECALL / RE-EVOLVE and keep the instance's Quality; every program starts with Freeze
+off. Levels (pink-ish noise, RMS) are within ±1.8 dB of Nebula Space.
+
+## Safety
+Delay feedback ≤ 95 % through a soft limiter; shimmer loop gain ≤ 45 % and off while frozen;
+reverb loop gains < 1 except Freeze (lossless, no input); DC blockers after the tape and on the
+wet path; stereo-linked limiter at −1.5 dBFS and a safety clip (linear to 0.9, never above 1.0);
+non-finite samples are zeroed. 60 s of noise at Input +12 dB with every feedback, shimmer,
+bloom, drive and mix at maximum, Freeze on for 25 s, in every reverb mode / interval / Quality:
+no runaway (RMS 50–60 s within +0.7 dB of 10–20 s; the frozen tail holds within 0.5 dB over
+15 s), peak ≤ 0.98.
+
+## CPU
+Desktop host simulator, % of real time per 128-frame block (the SDK estimates a Cortex-A17
+MPC at ×15–25 of this; Live III / newer models are faster):
+| Case | Desktop | ≈ A17 |
+|---|---|---|
+| Nebula Space (Lush, Normal) | 0.78 % | 12–20 % |
+| Tape Memory (Classic) | 0.55 % | 8–14 % |
+| Everything at max, Lush, High | 1.07 % | 16–27 % |
+| Everything at max, Eco | 0.60 % | 9–15 % |
+
+On older MPCs use Quality Eco (Classic reverb): the all-max case drops from 1.07 % (Lush, High)
+to 0.60 %.
+
+## Latency
+None reported to the host. Quality High adds 31 samples (0.7 ms) on the wet path; the dry path
+is delayed by the same amount while High is on, so Dry/Wet stays phase-aligned.
+
+## Not implemented
+Nebula's synth engine, moods, mod matrix, Constellation and Colour (instrument only). No input
+meter (the SDK has no meter widget). Hardware behaviour not yet verified (see PROGRESS.md).
+
+## Build and test
+```
+python tools/build.py plugins/NebulaFX
+.sdk-tools/host_sim plugins/NebulaFX/build/native/nebula-fx.dll test --wav plugins/NebulaFX/build/test.wav
+zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxtest.cpp -o <tmp>/fxtest.exe
+<tmp>/fxtest.exe plugins/NebulaFX/build/native/nebula-fx.dll
+```
+(`zig` = `.sdk-tools/zigenv/Lib/site-packages/ziglang/zig.exe` on Windows.) `fxtest` (Windows,
+~15 s): identity, the 60 s max stress test in all modes, silence after the tail (also after
+Freeze), Dry/Wet 0 % bit-transparent, block 128 vs 37 bit-identical on all programs, no click on
+Freeze / Rev Mode / Quality / Shim Intvl / RE-EVOLVE / RECALL, evolution state save / load, program
+levels and the CPU table.
+
+The source includes Nebula's DSP headers from `plugins/Nebula/src` (relative include), so build
+it from this repository with the zig toolchain. Changes to those headers must keep Nebula
+bit-exact (`plugins/Nebula/tests`).
+
+## Credits and licences
+All DSP is original code by KD (MIT), shared with Nebula: Householder FDN (Jot 1991, Stautner &
+Puckette 1982), Schroeder allpass diffusers (Schroeder 1962), delay-line pitch shifters,
+polyphase halfband FIR (Kaiser window), "lowbias32" hash constants by Chris Wellons (public
+domain). Built on the MPC Plugin SDK framework (MIT, inMusic).

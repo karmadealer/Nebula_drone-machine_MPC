@@ -1,0 +1,288 @@
+// fxtest.cpp - Nebula FX 1.0 checks on the desktop build (no MPC needed). Windows, VST2 ABI.
+//   zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxtest.cpp -o <tmp>/fxtest.exe
+//   fxtest.exe plugins/NebulaFX/build/native/nebula-fx.dll
+// Finds parameters by name. Prints RESULT PASS / FAIL.
+#include <windows.h>
+#include <algorithm>
+#include <chrono>
+#include <cstdarg>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+#include "mpc_vst2_abi.h"
+
+static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float) { return op == audioMasterVersion ? 2400 : 0; }
+typedef AEffect* (*MainFn)(audioMasterCallback);
+static MainFn gMain;
+static int gFail = 0;
+static void check(bool ok, const char* fmt, ...)
+{
+    va_list a; va_start(a, fmt);
+    printf(ok ? "PASS  " : "FAIL  "); vprintf(fmt, a); printf("\n");
+    va_end(a);
+    if (!ok) ++gFail;
+}
+
+struct Fx
+{
+    AEffect* e = nullptr;
+    Fx(int prog = 0)
+    {
+        e = gMain(host);
+        e->dispatcher(e, effOpen, 0, 0, nullptr, 0);
+        e->dispatcher(e, effSetSampleRate, 0, 0, nullptr, 44100.0f);
+        e->dispatcher(e, effSetBlockSize, 0, 512, nullptr, 0);
+        e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
+        if (prog) e->dispatcher(e, effSetProgram, 0, prog, nullptr, 0);
+    }
+    ~Fx() { e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0); e->dispatcher(e, effClose, 0, 0, nullptr, 0); }
+    int idx(const char* name)
+    {
+        for (int i = 0; i < e->numParams; ++i)
+        {
+            char b[64] = {}; e->dispatcher(e, effGetParamName, i, 0, b, 0);
+            if (std::strcmp(b, name) == 0) return i;
+        }
+        printf("FAIL  no parameter '%s'\n", name); ++gFail; return 0;
+    }
+    // Normalised write for a choice / bool (n options) or a float in [lo, hi].
+    void setN(const char* name, float norm) { e->setParameter(e, idx(name), norm); }
+    void setV(const char* name, float v, float lo, float hi) { setN(name, (v - lo) / (hi - lo)); }
+    void setC(const char* name, int c, int n) { setN(name, n > 1 ? (float)c / (float)(n - 1) : 0.0f); }
+    void run(const float* inL, const float* inR, float* outL, float* outR, int frames, int block = 128)
+    {
+        static float bl[512], br[512];
+        for (int p = 0; p < frames; p += block)
+        {
+            const int n = frames - p < block ? frames - p : block;
+            std::memcpy(bl, inL + p, n * 4); std::memcpy(br, inR + p, n * 4);
+            float* io[2] = {bl, br};
+            e->processReplacing(e, io, io, n);   // in place, like the MPC
+            std::memcpy(outL + p, bl, n * 4); std::memcpy(outR + p, br, n * 4);
+        }
+    }
+    std::vector<uint8_t> chunk()
+    {
+        void* p = nullptr;
+        const VstIntPtr n = e->dispatcher(e, effGetChunk, 0, 0, &p, 0);
+        return std::vector<uint8_t>((uint8_t*)p, (uint8_t*)p + n);
+    }
+    void load(std::vector<uint8_t> c) { e->dispatcher(e, effSetChunk, 0, (VstIntPtr)c.size(), c.data(), 0); }
+};
+
+static uint32_t rngS = 12345;
+static float noise() { rngS = rngS * 1664525u + 1013904223u; return (float)(rngS >> 8) * (2.0f / 16777216.0f) - 1.0f; }
+static void makeNoise(std::vector<float>& l, std::vector<float>& r, int n, float amp)
+{
+    l.resize(n); r.resize(n);
+    for (int i = 0; i < n; ++i) { l[i] = amp * noise(); r[i] = amp * noise(); }
+}
+static double rms(const std::vector<float>& x, int a, int b)
+{
+    double s = 0; for (int i = a; i < b; ++i) s += (double)x[i] * x[i];
+    return std::sqrt(s / (double)(b - a > 0 ? b - a : 1));
+}
+static float peak(const std::vector<float>& x, int a, int b)
+{
+    float p = 0; for (int i = a; i < b; ++i) { const float v = std::fabs(x[i]); if (!(v <= p)) p = v; } return p;
+}
+static bool finite(const std::vector<float>& x) { for (float v : x) if (!std::isfinite(v)) return false; return true; }
+static double db(double x) { return 20.0 * std::log10(x > 1e-12 ? x : 1e-12); }
+static const int SR = 44100;
+
+// Max second difference (click detector) in [a, b).
+static float d2(const std::vector<float>& x, int a, int b)
+{
+    float m = 0; for (int i = a + 2; i < b; ++i) m = std::max(m, std::fabs(x[i] - 2 * x[i - 1] + x[i - 2])); return m;
+}
+
+static void maxSettings(Fx& f, int mode, int interval, int quality, float outDb)
+{
+    f.setV("Input", 12, -24, 12); f.setV("Output", outDb, -24, 6);
+    f.setN("Dry/Wet", 1); f.setN("Rev Mix", 1); f.setN("Size", 1); f.setN("Shimmer", 1); f.setN("Bloom", 1);
+    f.setN("Dly Mix", 1); f.setN("Dly Fdbk", 1); f.setN("Ens Mix", 1); f.setN("Ens Depth", 1); f.setN("Tape Drive", 1);
+    f.setN("Evo Depth", 1); f.setN("Evo Speed", 1); f.setN("Air", 1); f.setN("Wow", 1); f.setN("Width", 1);
+    f.setN("Rev Damp", 0); f.setN("Dly Tone", 1); f.setN("Low Cut", 0);
+    f.setC("Rev Mode", mode, 2); f.setC("Shim Intvl", interval, 4); f.setC("Quality", quality, 3);
+}
+
+int main(int argc, char** argv)
+{
+    if (argc < 2) { printf("usage: fxtest nebula-fx.dll\n"); return 2; }
+    gMain = (MainFn)GetProcAddress(LoadLibraryA(argv[1]), "VSTPluginMain");
+    if (!gMain) { printf("cannot load %s\n", argv[1]); return 2; }
+
+    {   // Identity.
+        Fx f;
+        check(f.e->numParams == 36 && f.e->numPrograms == 8, "36 params, 8 programs (%d, %d)", f.e->numParams, f.e->numPrograms);
+        check(f.e->uniqueID == (('K' << 24) | ('A' << 16) | ('E' << 8) | '4') && !(f.e->flags & effFlagsIsSynth),
+              "uid KAE4, effect");
+        check(f.idx("Output") == 0 && f.idx("Quality") == 35, "Output = param 0, Quality = 35");
+    }
+
+    // 1. 60 s at max feedback / shimmer / bloom with noise, Freeze on at 20 s (input keeps
+    //    coming, frozen = no new input) and off at 45 s. Output -24 dB = runaway check below the
+    //    limiter; Output 0 dB = clipping check.
+    {
+        std::vector<float> nl, nr; makeNoise(nl, nr, 60 * SR, 0.5f);
+        struct Case { int mode, iv, q; const char* name; } cases[] = {
+            {0, 0, 1, "Classic"}, {1, 0, 1, "Lush +12"}, {1, 1, 1, "Lush +7"}, {1, 2, 1, "Lush +19"},
+            {1, 3, 1, "Lush -12"}, {1, 0, 2, "Lush High"}, {1, 0, 0, "Eco"}};
+        for (const Case& c : cases)
+            for (float outDb : {-24.0f, 0.0f})
+            {
+                Fx f; maxSettings(f, c.mode, c.iv, c.q, outDb);
+                std::vector<float> l(nl.size()), r(nl.size());
+                f.run(nl.data(), nr.data(), l.data(), r.data(), 20 * SR);
+                f.setN("Freeze", 1);
+                f.run(nl.data() + 20 * SR, nr.data() + 20 * SR, l.data() + 20 * SR, r.data() + 20 * SR, 25 * SR);
+                f.setN("Freeze", 0);
+                f.run(nl.data() + 45 * SR, nr.data() + 45 * SR, l.data() + 45 * SR, r.data() + 45 * SR, 15 * SR);
+                const bool fin = finite(l) && finite(r);
+                const float pk = std::max(peak(l, 0, 60 * SR), peak(r, 0, 60 * SR));
+                const double a = rms(l, 10 * SR, 20 * SR), fz1 = rms(l, 25 * SR, 30 * SR), fz2 = rms(l, 40 * SR, 45 * SR);
+                const double b = rms(l, 50 * SR, 60 * SR);
+                if (outDb < 0)
+                    check(fin && pk < 0.84f && db(b) < db(a) + 1.5 && db(fz2) < db(fz1) + 1.0 && db(fz1) > db(a) - 12.0,
+                          "60 s max %-9s Out -24: finite, peak %.3f (< limiter), RMS 10-20 s %.1f / 50-60 s %.1f dB, frozen 25-30 s %.1f / 40-45 s %.1f dB",
+                          c.name, pk, db(a), db(b), db(fz1), db(fz2));
+                else
+                    check(fin && pk <= 1.0f, "60 s max %-9s Out 0:   finite, peak %.3f (<= 1.0, limiter + safety clip)", c.name, pk);
+            }
+    }
+
+    // 2. Silence in -> silence out after the tail (default and largest size, after Freeze off).
+    for (int variant = 0; variant < 3; ++variant)
+    {
+        Fx f;
+        if (variant >= 1) { f.setN("Size", 1); f.setN("Shimmer", 1); f.setN("Dly Fdbk", 1); }
+        std::vector<float> nl, nr; makeNoise(nl, nr, 3 * SR, 0.5f);
+        std::vector<float> zl(90 * SR, 0.0f), zr(90 * SR, 0.0f), l(93 * SR), r(93 * SR);
+        f.run(nl.data(), nr.data(), l.data(), r.data(), 3 * SR);
+        if (variant == 2) { f.setN("Freeze", 1); f.run(zl.data(), zr.data(), l.data() + 3 * SR, r.data() + 3 * SR, 10 * SR); f.setN("Freeze", 0); }
+        const int start = variant == 2 ? 13 * SR : 3 * SR;
+        f.run(zl.data(), zr.data(), l.data() + start, r.data() + start, 93 * SR - start);
+        const float pk = std::max(peak(l, 92 * SR, 93 * SR), peak(r, 92 * SR, 93 * SR));
+        const float frozen = variant == 2 ? peak(l, 12 * SR, 13 * SR) : 0.0f;
+        static const char* nm[3] = {"Init", "Size/Shimmer/Fdbk max", "after 10 s Freeze"};
+        check(pk < 1e-4f && (variant != 2 || frozen > 0.01f), "silence out after the tail (%s): last second peak %.1f dBFS%s",
+              nm[variant], db(pk), variant == 2 ? " (Freeze held the tail)" : "");
+    }
+
+    // 3. Dry/Wet 0 %: bit-transparent below the limiter threshold.
+    {
+        Fx f; f.setN("Dry/Wet", 0); f.setN("Evo Depth", 1);
+        std::vector<float> nl, nr; makeNoise(nl, nr, 5 * SR, 0.25f);
+        std::vector<float> l(nl.size()), r(nl.size());
+        f.run(nl.data(), nr.data(), l.data(), r.data(), (int)nl.size(), 37);
+        const size_t o = SR, m = (nl.size() - o) * 4;   // after the 30 ms glide from the default 50 %
+        check(std::memcmp(l.data() + o, nl.data() + o, m) == 0 && std::memcmp(r.data() + o, nr.data() + o, m) == 0,
+              "Dry/Wet 0 %%: output bit-identical to the input after the knob glide (block 37, Evo Depth 100)");
+    }
+
+    // 4. Block-size independence (all programs, 8 s noise, blocks 128 vs 37).
+    {
+        std::vector<float> nl, nr; makeNoise(nl, nr, 8 * SR, 0.3f);
+        int bad = 0;
+        for (int p = 0; p < 8; ++p)
+        {
+            std::vector<float> a(nl.size()), b(nl.size()), c(nl.size()), d(nl.size());
+            { Fx f(p); f.setN("Evo Speed", 1); f.setN("Evo Depth", 1); f.run(nl.data(), nr.data(), a.data(), b.data(), (int)nl.size(), 128); }
+            { Fx f(p); f.setN("Evo Speed", 1); f.setN("Evo Depth", 1); f.run(nl.data(), nr.data(), c.data(), d.data(), (int)nl.size(), 37); }
+            if (std::memcmp(a.data(), c.data(), a.size() * 4) || std::memcmp(b.data(), d.data(), b.size() * 4)) { printf("      program %d differs\n", p); ++bad; }
+        }
+        check(bad == 0, "block size 128 vs 37 bit-identical on all 8 programs (Evo Depth / Speed 100)");
+    }
+
+    // 5. No clicks on Freeze on / off, Rev Mode, Quality switches, RECALL / RE-EVOLVE (220 Hz sine).
+    {
+        const int n = 12 * SR;
+        std::vector<float> sl(n), sr(n);
+        for (int i = 0; i < n; ++i) sl[i] = sr[i] = 0.3f * (float)std::sin(2.0 * 3.14159265358979 * 220.0 * i / SR);
+        struct Sw { const char* name; int c, nOpt; int from; } sw[] = {
+            {"Freeze", 1, 2, 0}, {"Freeze", 0, 2, 1}, {"Rev Mode", 0, 2, 1}, {"Rev Mode", 1, 2, 0},
+            {"Quality", 2, 3, 1}, {"Quality", 1, 3, 2}, {"Quality", 0, 3, 1}, {"Shim Intvl", 3, 4, 0},
+            {"RE-EVOLVE", 1, 2, 0}, {"CAPTURE", 1, 2, 0}};
+        for (const Sw& s : sw)
+        {
+            Fx f; f.setN("Evo Depth", 1); f.setN("Shimmer", 0.6f);
+            f.setC(s.name, s.from, s.nOpt);
+            if (std::strcmp(s.name, "CAPTURE") == 0) f.setN("Evo Speed", 1);
+            std::vector<float> l(n), r(n);
+            f.run(sl.data(), sr.data(), l.data(), r.data(), 6 * SR);
+            f.setC(s.name, s.c, s.nOpt);
+            if (std::strcmp(s.name, "CAPTURE") == 0) { f.run(sl.data(), sr.data(), l.data() + 6 * SR, r.data() + 6 * SR, 3 * SR); f.setN("RECALL", 1); }
+            const int at = std::strcmp(s.name, "CAPTURE") == 0 ? 9 * SR : 6 * SR;
+            f.run(sl.data() + 6 * SR, sr.data() + 6 * SR, l.data() + 6 * SR + (at - 6 * SR), r.data() + 6 * SR + (at - 6 * SR), n - at);
+            const float before = d2(l, at - SR, at), after = d2(l, at, at + SR / 2);
+            check(after <= 1.5f * before + 1e-3f, "no click: %-10s -> %d%s (max 2nd diff %.4f before, %.4f after)",
+                  s.name, s.c, std::strcmp(s.name, "CAPTURE") == 0 ? " then RECALL 3 s later" : "", before, after);
+        }
+    }
+
+    // 6. State: evolution position saved; a loaded chunk re-saves identically before and after reset.
+    {
+        std::vector<float> nl, nr; makeNoise(nl, nr, 10 * SR, 0.2f);
+        std::vector<float> l(nl.size()), r(nl.size());
+        Fx a; a.setN("Evo Speed", 1);
+        a.run(nl.data(), nr.data(), l.data(), r.data(), 4 * SR);
+        a.setN("CAPTURE", 1);
+        a.run(nl.data(), nr.data(), l.data(), r.data(), 3 * SR);
+        a.setN("RE-EVOLVE", 1);
+        a.run(nl.data(), nr.data(), l.data(), r.data(), 128);
+        const auto ca = a.chunk();
+        Fx b; b.load(ca);
+        const auto cb = b.chunk();
+        check(ca == cb, "state: chunk with evolution state (%zu bytes) re-saved identically after load", ca.size());
+        // Evolution state is in the chunk: gen = 1, captured valid.
+        const uint8_t* x = ca.data() + ca.size() - 37;
+        check(x[0] == 'N' && x[1] == 'F' && x[2] == 'X' && x[3] == 1 && x[16] == 1 && x[20] == 1,
+              "state: extra state NFX schema 1, generation 1 after RE-EVOLVE, capture stored");
+        // Same evolution after load: render both 3 s from silence-filled buffers (outputs differ by the
+        // old tails, so compare the generation / time through re-save after processing).
+        b.run(nl.data(), nr.data(), l.data(), r.data(), 128);
+        a.run(nl.data(), nr.data(), l.data(), r.data(), 128);
+        const auto ca2 = a.chunk(), cb2 = b.chunk();
+        check(std::memcmp(ca2.data() + ca2.size() - 37, cb2.data() + cb2.size() - 37, 37) == 0,
+              "state: loaded instance continues the same evolution clock (bit-identical extra state)");
+        // A program change / load is not a press.
+        Fx c; c.setN("RE-EVOLVE", 1); c.run(nl.data(), nr.data(), l.data(), r.data(), 256);
+        auto cc = c.chunk();
+        Fx d; d.load(cc); d.run(nl.data(), nr.data(), l.data(), r.data(), 256);
+        d.e->dispatcher(d.e, effSetProgram, 0, 3, nullptr, 0); d.run(nl.data(), nr.data(), l.data(), r.data(), 256);
+        const auto cd = d.chunk();
+        const uint8_t* y = cd.data() + cd.size() - 37;
+        check(y[16] == 1, "state: loading a chunk with RE-EVOLVE on and a program change are not presses (gen %u, expected 1)", (unsigned)y[16]);
+    }
+
+    // 7. Program levels and CPU (pink-ish noise 0.25, 20 s, RMS 5-20 s), plus worst cases.
+    {
+        std::vector<float> nl, nr; makeNoise(nl, nr, 20 * SR, 0.25f);
+        float b0 = 0, b1 = 0;   // pinkish: two one-pole low-passes mixed
+        for (int i = 0; i < (int)nl.size(); ++i) { b0 = 0.97f * b0 + 0.03f * nl[i]; b1 = 0.6f * b1 + 0.4f * nl[i]; nl[i] = 2.0f * b0 + 0.5f * b1; nr[i] = nl[i] * 0.9f + 0.1f * nr[i]; }
+        const double inRms = rms(nl, 5 * SR, 20 * SR);
+        printf("INFO  program | dB vs input | peak | CPU %% real time (desktop, block 128)\n");
+        double initDb = 0;
+        for (int p = 0; p < 10; ++p)
+        {
+            Fx f(p < 8 ? p : 0);
+            if (p == 8) { maxSettings(f, 1, 0, 2, 0); f.setV("Input", 0, -24, 12); }   // worst: Lush + High + all on
+            if (p == 9) { maxSettings(f, 1, 0, 0, 0); f.setV("Input", 0, -24, 12); }   // same in Eco
+            std::vector<float> l(nl.size()), r(nl.size());
+            const auto t0 = std::chrono::steady_clock::now();
+            f.run(nl.data(), nr.data(), l.data(), r.data(), (int)nl.size());
+            const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+            char nm[64] = {}; f.e->dispatcher(f.e, effGetProgramName, 0, 0, nm, 0);
+            const double lv = db(rms(l, 5 * SR, 20 * SR) / inRms);
+            if (p == 0) initDb = lv;
+            printf("INFO  %d %-18s %+5.1f  %.2f  %.2f %%\n", p, p == 8 ? "worst (Lush High)" : (p == 9 ? "worst (Eco)" : nm),
+                   lv, std::max(peak(l, 0, 20 * SR), peak(r, 0, 20 * SR)), 100.0 * sec / 20.0);
+            if (p < 8) check(finite(l) && std::fabs(lv - initDb) <= 3.0, "program %d level within 3 dB of program 0 (%+.1f dB)", p, lv - initDb);
+        }
+    }
+
+    printf(gFail ? "RESULT FAIL (%d)\n" : "RESULT PASS\n", gFail);
+    return gFail ? 1 : 0;
+}

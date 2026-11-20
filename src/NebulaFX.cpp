@@ -1,0 +1,667 @@
+// Nebula FX - the Nebula space as an insert effect for any MPC track. By KD.
+//
+// SPDX-License-Identifier: MIT
+//
+// Nebula FX reuses Nebula's own DSP blocks by including its headers from plugins/Nebula/src
+// (NebulaFx.h: ensemble, delay, shimmer reverb Classic/Lush + Freeze, 2x tape, limiter;
+// NebulaEvolve.h: deterministic evolution lanes; NebulaMove.h: LFO shapes). Nothing is copied
+// or forked: a change there is a change to Nebula too (and must keep Nebula bit-exact).
+//
+// Signal flow (stereo in, stereo out; effects get no MIDI on the MPC):
+//
+//   in --+-------------------------------------------------------------- dry ---+
+//        |                                                                      |
+//        +-> Input gain -> Low Cut (HP 20-500 Hz) -> Air (5 kHz shelf)          |
+//            -> Tape (drive; Quality High = 2x oversampled) -> DC blocker      |
+//            -> Wow (short modulated delay) -> Ensemble                         |
+//            -> Delay (sync / free, filtered feedback)                          |
+//            -> Shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze)      |
+//            -> Width (M/S) -> DC blocker ------------------------------ wet --+-> Dry/Wet
+//                                                       -> Output gain -> limiter -> safety clip
+//
+// Evolution engine (as in Nebula): 8 slow lanes (NebulaEvolve.h) move Size, Shimmer, Bloom,
+// Ensemble depth, Delay feedback, Air, Damping and Width around their knob values, scaled by
+// Evo Depth; Evo Speed sets the segment length (120 s .. 2 s); Randomness blends a smooth
+// orbit with a random path; CAPTURE stores the evolution position, RECALL returns to it,
+// RE-EVOLVE starts a new variation (blended by Variation); Orbit locks the evolution to the
+// song position while the MPC plays; Evo Freeze stops the evolution clock. Every jump glides
+// (~1.5 s). The evolution state is saved with the project (extra state).
+//
+// Safety: every feedback path is limited (delay <= 95 % with fbLimit, shimmer <= 45 % and off
+// while frozen, reverb loop gains < 1 except Freeze = lossless with no input), DC blocker on
+// the wet path, stereo-linked limiter at -1.5 dBFS and a final soft clip, non-finite samples
+// zeroed. Dry/Wet 0 % passes the input unchanged (bit-exact below the limiter threshold).
+//
+// Quality (as in Nebula): Eco = Classic reverb (Lush crossfades out), Normal, High = tape run
+// 2x oversampled (31 samples of latency on the wet path; the dry path is delayed by the same
+// amount while High is on, crossfaded over 30 ms, so Dry/Wet stays phase-aligned).
+
+#include "mpc_plugin.h"
+#include "dsp/math.h"
+#include "dsp/biquad.h"
+#include "dsp/onepole.h"
+#include "dsp/smoother.h"
+#include "dsp/tempo.h"
+#include "dsp/delay_line.h"
+
+#include "../../Nebula/src/NebulaFx.h"
+#include "../../Nebula/src/NebulaEvolve.h"
+#include "../../Nebula/src/NebulaMove.h"
+
+#include <algorithm>
+#include <atomic>
+#include <initializer_list>
+#include <utility>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+using namespace mpc::dsp;
+using nebula::EvoLanes;
+using nebula::Move;
+
+class NebulaFX : public mpc::Plugin
+{
+public:
+    // Parameter ids and order are PERMANENT; append new parameters at the end.
+    // The first 16 are the Program Mode Q-Links (the most performative controls).
+    enum Params
+    {
+        kOutput = 0,  // dB, master output (parameter 0: harmless, nudged by the host)
+        kDryWet,      // % processed signal
+        kInput,       // dB into the effect chain (drives the tape)
+        kRevMix,      // % reverb inside the chain (equal power)
+        kSize,        // % reverb size / decay (1.2 .. 29 s)
+        kShimmer,     // % shimmer (pitch-shifted feedback in the reverb)
+        kBloom,       // % slow diffusion swell
+        kFreeze,      // latch: reverb holds its tail forever, no new input
+        kDlyMix,      // % delay
+        kDlyFb,       // % delay feedback (<= 95 %, soft-limited)
+        kEnsMix,      // % ensemble chorus
+        kDrive,       // % tape saturation
+        kEvoDepth,    // % how far the evolution moves the FX
+        kEvoSpeed,    // % evolution speed (segment 120 s .. 2 s)
+        kAir,         // % 5 kHz high shelf (0 .. +8 dB)
+        kLowCut,      // Hz high-pass at the chain input
+        // ---- detail ----
+        kRevPre,      // ms reverb pre-delay
+        kRevDamp,     // % reverb high damping
+        kRevMode,     // Classic / Lush
+        kShimInt,     // shimmer interval +12 / +7 / +19 / -12 (Lush only)
+        kDlySync,     // delay tempo sync
+        kDlyDiv,      // delay note division (sync on)
+        kDlyTime,     // ms delay time (sync off)
+        kDlyTone,     // Hz low-pass in the delay feedback
+        kEnsDepth,    // % ensemble modulation depth
+        kWow,         // % tape wow + flutter (pitch wobble)
+        kWidth,       // % stereo width of the wet signal
+        kRandomness,  // % 0 = smooth periodic orbit, 100 = random path
+        kVariation,   // % how far RE-EVOLVE moves from the original path
+        kOrbit,       // lock the evolution to the song position while playing
+        kOrbitLen,    // orbit length in bars
+        kEvoFreeze,   // stop the evolution clock
+        // ---- not in programs (performance buttons, CPU setting) ----
+        kCapture,     // every press: store the evolution position
+        kRecall,      // every press: return to the stored position
+        kReEvolve,    // every press: new variation of the evolution path
+        kQuality,     // Eco / Normal / High
+        kNumParams
+    };
+    static constexpr int kNumProg = kCapture;   // programs set indices 0 .. kEvoFreeze
+
+    static mpc::PluginInfo makeInfo()
+    {
+        mpc::PluginInfo i;
+        i.name = "Nebula FX";
+        i.vendor = "KD";
+        i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
+        i.version = 1000;                             // 1.0.0
+        i.isInstrument = false;
+        i.numInputs = 2;
+        i.numOutputs = 2;
+        i.tailSamples = 0;                            // unknown: up to ~30 s, Freeze = endless
+        return i;
+    }
+
+    NebulaFX() : mpc::Plugin(makeInfo())
+    {
+        using namespace mpc;
+        addParam(floatParam ("output",   "Output",      -24.0f, 6.0f, 0.0f, "dB", 1));
+        addParam(floatParam ("drywet",   "Dry/Wet",     0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(floatParam ("input",    "Input",       -24.0f, 12.0f, 0.0f, "dB", 1));
+        addParam(floatParam ("revmix",   "Rev Mix",     0.0f, 100.0f, 60.0f, "%", 0));
+        addParam(floatParam ("size",     "Size",        0.0f, 100.0f, 65.0f, "%", 0));
+        addParam(floatParam ("shimmer",  "Shimmer",     0.0f, 100.0f, 20.0f, "%", 0));
+        addParam(floatParam ("bloom",    "Bloom",       0.0f, 100.0f, 40.0f, "%", 0));
+        addParam(boolParam  ("freeze",   "Freeze",      false));
+        addParam(floatParam ("dlymix",   "Dly Mix",     0.0f, 100.0f, 15.0f, "%", 0));
+        addParam(floatParam ("dlyfb",    "Dly Fdbk",    0.0f, 95.0f, 40.0f, "%", 0));
+        addParam(floatParam ("ensmix",   "Ens Mix",     0.0f, 100.0f, 30.0f, "%", 0));
+        addParam(floatParam ("drive",    "Tape Drive",  0.0f, 100.0f, 10.0f, "%", 0));
+        addParam(floatParam ("evodepth", "Evo Depth",   0.0f, 100.0f, 35.0f, "%", 0));
+        addParam(floatParam ("evospeed", "Evo Speed",   0.0f, 100.0f, 30.0f, "%", 0));
+        addParam(floatParam ("air",      "Air",         0.0f, 100.0f, 30.0f, "%", 0));
+        addParam(logParam   ("lowcut",   "Low Cut",     20.0f, 500.0f, 40.0f, "Hz", 0));
+        addParam(floatParam ("revpre",   "Rev Pre",     0.0f, 250.0f, 25.0f, "ms", 0));
+        addParam(floatParam ("revdamp",  "Rev Damp",    0.0f, 100.0f, 35.0f, "%", 0));
+        addParam(choiceParam("revmode",  "Rev Mode",    {"Classic", "Lush"}, 1));
+        addParam(choiceParam("shimint",  "Shim Intvl",  {"+12", "+7", "+19", "-12"}, 0));
+        addParam(boolParam  ("dlysync",  "Dly Sync",    true));
+        addParam(choiceParam("dlydiv",   "Dly Div",     divisionNames(), 9));   // 1/8D
+        addParam(logParam   ("dlytime",  "Dly Time",    10.0f, 2000.0f, 450.0f, "ms", 0));
+        addParam(logParam   ("dlytone",  "Dly Tone",    500.0f, 12000.0f, 3500.0f, "Hz", 0));
+        addParam(floatParam ("ensdepth", "Ens Depth",   0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(floatParam ("wow",      "Wow",         0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(floatParam ("width",    "Width",       0.0f, 150.0f, 100.0f, "%", 0));
+        addParam(floatParam ("random",   "Randomness",  0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(floatParam ("variation","Variation",   0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(boolParam  ("orbit",    "Orbit",       false));
+        addParam(choiceParam("orbitlen", "Orbit Len",   {"4 bars", "8 bars", "12 bars", "16 bars",
+                                                         "24 bars", "32 bars", "48 bars", "64 bars"}, 1));
+        addParam(boolParam  ("evofreeze","Evo Freeze",  false));
+        addParam(boolParam  ("capture",  "CAPTURE",     false));
+        addParam(boolParam  ("recall",   "RECALL",      false));
+        addParam(boolParam  ("reevolve", "RE-EVOLVE",   false));
+        addParam(choiceParam("quality",  "Quality",     {"Eco", "Normal", "High"}, kQNormal));
+        if (numParams() != kNumParams) mpc::log("Nebula FX: parameter count mismatch");
+
+        // Factory programs: indices 0 .. kEvoFreeze only, so a program change never presses
+        // CAPTURE / RECALL / RE-EVOLVE and keeps the instance's Quality. Freeze is part of the
+        // program range and every program sets it Off (a new program starts unfrozen).
+        prog("Nebula Space", {});
+        prog("Infinite Pad", {{kDryWet, 70}, {kRevMix, 75}, {kSize, 90}, {kShimmer, 30}, {kBloom, 70},
+                              {kEnsMix, 50}, {kEvoDepth, 40}, {kEvoSpeed, 20}, {kRevDamp, 30}, {kRevPre, 60},
+                              {kDlyMix, 10}, {kOutput, -1.5f}});
+        prog("Shimmer Halo", {{kDryWet, 55}, {kRevMix, 65}, {kSize, 80}, {kShimmer, 70}, {kBloom, 60},
+                              {kAir, 50}, {kLowCut, 120}, {kEvoDepth, 45}, {kOutput, -1.0f}});
+        prog("Frozen Hall",  {{kDryWet, 65}, {kRevMix, 80}, {kSize, 100}, {kShimmer, 10}, {kBloom, 80},
+                              {kRevDamp, 50}, {kRevPre, 80}, {kEvoDepth, 20}, {kDlyMix, 0}, {kOutput, -2.0f}});
+        prog("Tape Memory",  {{kDryWet, 55}, {kDrive, 50}, {kWow, 40}, {kAir, 0}, {kRevDamp, 65},
+                              {kRevMix, 40}, {kSize, 50}, {kShimmer, 0}, {kDlyMix, 25}, {kDlyFb, 45},
+                              {kDlyTone, 2000}, {kEnsMix, 20}, {kRevMode, 0}});
+        prog("Echo Drift",   {{kDryWet, 45}, {kDlyMix, 45}, {kDlyFb, 65}, {kDlyDiv, 12}, {kDlyTone, 3000},
+                              {kRevMix, 35}, {kSize, 55}, {kShimmer, 10}, {kEnsMix, 30}, {kEvoDepth, 50},
+                              {kEvoSpeed, 40}});
+        prog("Fifth Cathedral", {{kDryWet, 60}, {kShimInt, 1}, {kShimmer, 55}, {kSize, 95}, {kBloom, 70},
+                              {kRevMix, 70}, {kRevPre, 100}, {kAir, 40}, {kEvoDepth, 30}, {kOutput, -1.5f}});
+        prog("Dark Abyss",   {{kDryWet, 60}, {kShimInt, 3}, {kShimmer, 45}, {kRevDamp, 70}, {kAir, 0},
+                              {kLowCut, 30}, {kSize, 85}, {kDrive, 25}, {kRevMix, 70}, {kEnsMix, 20},
+                              {kOutput, -1.0f}});
+    }
+
+    void prepare(double sampleRate, int /*maxBlockSize*/) override
+    {
+        sr_ = (float)sampleRate;
+        ens_.prepare(sampleRate);
+        delay_.prepare(sampleRate);
+        reverb_.prepare(sampleRate);
+        limiter_.prepare(sampleRate);
+        tapeHi_.prepare(sampleRate);
+        dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
+        tapeDcL_.prepare(sampleRate); tapeDcR_.prepare(sampleRate);
+        wowL_.prepare((int)(0.012 * sampleRate) + 4); wowR_.prepare((int)(0.012 * sampleRate) + 4);
+        dryDL_.prepare(64); dryDR_.prepare(64);
+        hiStep_ = 1.0f / (0.03f * sr_);                                  // ~30 ms Normal <-> High
+        glideDecay_ = std::exp(-(float)kTick / (1.5f * sr_));          // ~1.5 s evolution glide
+        freezeCoef_ = clamp((float)kTick / (0.3f * sr_), 0.0f, 1.0f);  // ~300 ms Freeze crossfade
+        ctlCoef_ = 1.0f - std::exp(-(float)kTick / (0.05f * sr_));     // ~50 ms knob glide (per tick)
+        output_.setTime(30.0f, sampleRate); dryWet_.setTime(30.0f, sampleRate); input_.setTime(30.0f, sampleRate);
+        hard_ = true;
+    }
+
+    void reset() override
+    {
+        if (hard_)
+        {
+            hard_ = false;
+            clock_ = 0;
+            readParams(nullptr);
+            ctlInit_ = false;
+            lanesInit_ = false;
+            for (auto& g : glide_) g = 0.0f;
+            hp_.reset(); air_.reset(); satL_.reset(); satR_.reset();
+            ens_.reset(); delay_.reset(); reverb_.reset(); limiter_.reset(); tapeHi_.reset();
+            dcL_.reset(); dcR_.reset(); tapeDcL_.reset(); tapeDcR_.reset(); wowL_.reset(); wowR_.reset(); dryDL_.reset(); dryDR_.reset();
+            hiCur_ = hiT_;
+            wowPh_ = flPh_ = 0.0f;
+            freeze_ = freezeT_;
+            evolveTick(false);
+            sizeHeld_ = ctl_.size;
+            fxTick();
+            delay_.snapTime(dlyTarget_);
+            output_.snap(dbToGain(get(kOutput)));
+            dryWet_.snap(clamp(get(kDryWet) * 0.01f, 0.0f, 1.0f));
+            input_.snap(dbToGain(get(kInput)));
+        }
+        // A project load: the staged evolution state replaces the live one (lanes glide).
+        if (stagePending_.exchange(false, std::memory_order_acquire))
+        {
+            evo_ = stage_.live;
+            cap_ = stage_.cap;
+            capValid_ = stage_.capValid;
+            forceGlide_ = true;
+        }
+        // Edge-triggered buttons: a program change or state load is not a press.
+        lastCap_ = getBool(kCapture); lastRec_ = getBool(kRecall); lastReEvo_ = getBool(kReEvolve);
+        captureReq_ = recallReq_ = reEvolveReq_ = false;
+        publish();
+    }
+
+    void process(mpc::ProcessContext& ctx) override
+    {
+        readParams(&ctx);
+        const bool c = getBool(kCapture), r = getBool(kRecall), e = getBool(kReEvolve);
+        if (c != lastCap_) { lastCap_ = c; captureReq_ = true; }
+        if (r != lastRec_) { lastRec_ = r; recallReq_ = true; }
+        if (e != lastReEvo_) { lastReEvo_ = e; reEvolveReq_ = true; }
+
+        const float* inL = ctx.inputs ? ctx.inputs[0] : nullptr;
+        const float* inR = ctx.inputs && ctx.numInputs > 1 ? ctx.inputs[1] : inL;
+        float* L = ctx.outputs[0];
+        float* R = ctx.numOutputs > 1 ? ctx.outputs[1] : ctx.outputs[0];
+        const int n = ctx.numFrames;
+        blockClock_ = clock_;
+
+        for (int i = 0; i < n; ++i)
+        {
+            // Control tick on the absolute 128-sample grid (block-size independent).
+            if ((clock_ % kTick) == 0) { evolveTick(true); fxTick(); setTapeFilters(); }
+            ++clock_;
+
+            // Read this frame's input before writing its output (in-place buffers).
+            const float xl = sanitize(inL ? inL[i] : 0.0f), xr = sanitize(inR ? inR[i] : 0.0f);
+            const float ig = input_.process();
+            float l = xl * ig, rr = xr * ig;
+
+            // Low Cut, Air.
+            hp_.process(l, rr);
+            air_.process(l, rr);
+
+            // Tape (1x, or 2x oversampled in High, crossfaded).
+            const bool hiRun = hiT_ > 0.0f || hiCur_ > 0.0f;
+            if (!hiRun) tape1x(l, rr);
+            else
+            {
+                float hl = l, hr = rr;
+                tapeHi_.process(hl, hr, pre_, bias_, biasOut_, comp_, satMix_);
+                if (hiCur_ < 1.0f) { tape1x(l, rr); l += hiCur_ * (hl - l); rr += hiCur_ * (hr - rr); }
+                else { l = hl; rr = hr; }
+                if (hiCur_ < hiT_) hiCur_ = std::min(hiT_, hiCur_ + hiStep_);
+                else if (hiCur_ > hiT_) hiCur_ = std::max(hiT_, hiCur_ - hiStep_);
+            }
+
+            // DC blocker after the tape: its bias makes the saturation asymmetric, and DC inside the
+            // long reverb loop would push the loop's feedback limiter into its knee (a frozen tail
+            // then fades at high drive).
+            l = tapeDcL_.process(l); rr = tapeDcR_.process(rr);
+
+            // Wow + flutter: short modulated delay; exactly transparent at Wow 0 (tap 1 = now).
+            wowL_.write(l); wowR_.write(rr);
+            if (wowCur_ > 0.0f || wowT_ > 0.0f)
+            {
+                wowCur_ += 0.0005f * (wowT_ - wowCur_);
+                if (std::fabs(wowT_ - wowCur_) < 1.0e-5f) wowCur_ = wowT_;
+                const float m = 0.5f * (1.0f + 0.8f * Move::lfo(0, Move::kSine, wowPh_, 0.01f)
+                                              + 0.2f * Move::lfo(1, Move::kSine, flPh_, 0.01f));
+                const float d = 1.0f + wowCur_ * m;
+                l = wowL_.readLinear(d); rr = wowR_.readLinear(d * 0.97f + 0.03f);
+                wowPh_ += 0.55f / sr_; if (wowPh_ >= 1.0f) wowPh_ -= 1.0f;
+                flPh_ += 6.3f / sr_; if (flPh_ >= 1.0f) flPh_ -= 1.0f;
+            }
+
+            ens_.process(l, rr, ctl_.ensMix, ctl_.ensDepth);
+            delay_.process(l, rr, ctl_.dlyMix);
+            float wl, wr;
+            reverb_.process(l, rr, wl, wr);
+            l = l * revDry_ + wl * revWet_;
+            rr = rr * revDry_ + wr * revWet_;
+
+            // Width (M/S) and DC blocker on the wet path.
+            const float mid = 0.5f * (l + rr), side = 0.5f * (l - rr) * ctl_.width;
+            l = sanitize(dcL_.process(mid + side));
+            rr = sanitize(dcR_.process(mid - side));
+
+            // Dry path: delayed by the oversampled tape's latency while High is on.
+            dryDL_.write(xl); dryDR_.write(xr);
+            float dl = xl, dr = xr;
+            if (hiCur_ > 0.0f)
+            {
+                const float ol = dryDL_.readInt(kHiLatency + 1), orr = dryDR_.readInt(kHiLatency + 1);
+                dl += hiCur_ * (ol - dl); dr += hiCur_ * (orr - dr);
+            }
+
+            const float mix = dryWet_.process(), g = output_.process();
+            float ol = (dl + (l - dl) * mix) * g, orr = (dr + (rr - dr) * mix) * g;
+            limiter_.process(ol, orr);
+            L[i] = safeClip(sanitize(ol));
+            if (R != L) R[i] = safeClip(sanitize(orr));
+        }
+        if (hiT_ == 0.0f && hiCur_ == 0.0f && hiWasOn_) { tapeHi_.reset(); hiWasOn_ = false; }
+        if (hiT_ > 0.0f) hiWasOn_ = true;
+        publish();
+    }
+
+    // ---- state: the evolution position (live and captured) -------------------------------
+    // Extra state: "NFX" u8 schema(1) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
+    //              captured {f64 t, u32 seed, u32 gen}   (little endian, 37 bytes)
+    void saveExtraState(std::vector<uint8_t>& out) override
+    {
+        uint32_t w[kPubWords];
+        if (stagePending_.load(std::memory_order_acquire))
+        {
+            // Loaded but not yet applied by the audio thread: save what was loaded.
+            pack(stage_.live, w); w[4] = stage_.capValid ? 1u : 0u; pack(stage_.cap, w + 5);
+        }
+        else readPub(w);
+        out.push_back('N'); out.push_back('F'); out.push_back('X'); out.push_back(kSchema);
+        for (int i = 0; i < 4; ++i) putU32(out, w[i]);
+        out.push_back((uint8_t)(w[4] ? 1 : 0));
+        for (int i = 5; i < 9; ++i) putU32(out, w[i]);
+    }
+    void loadExtraState(const uint8_t* d, size_t size) override
+    {
+        if (size < 37 || d[0] != 'N' || d[1] != 'F' || d[2] != 'X' || d[3] < 1) return;
+        uint32_t w[9];
+        for (int i = 0; i < 4; ++i) w[i] = getU32(d + 4 + 4 * i);
+        w[4] = d[20];
+        for (int i = 5; i < 9; ++i) w[i] = getU32(d + 21 + 4 * (i - 5));
+        Staged s;
+        unpack(w, s.live);
+        s.capValid = w[4] != 0;
+        unpack(w + 5, s.cap);
+        if (!std::isfinite(s.live.t) || !std::isfinite(s.cap.t)) return;
+        stage_ = s;
+        stagePending_.store(true, std::memory_order_release);
+    }
+
+private:
+    static constexpr int kTick = 128;          // control interval (absolute sample grid)
+    static constexpr int kHiLatency = 31;      // TapeHi latency in samples
+    static constexpr uint8_t kSchema = 1;
+    static constexpr int kPubWords = 9;
+    enum Quality { kQEco = 0, kQNormal, kQHigh };
+
+    struct EvoState { double t = 0.0; uint32_t varSeed = EvoLanes::kBaseSeed, gen = 0; };
+    struct Staged { EvoState live, cap; bool capValid = false; };
+    // Smoothed / evolved FX controls (per tick).
+    struct Ctl
+    {
+        float size = 0.65f, shim = 0.2f, bloom = 0.4f, ensMix = 0.3f, ensDepth = 0.5f, dlyMix = 0.15f;
+        float dlyFb = 0.4f, airDb = 2.4f, damp = 0.35f, width = 1.0f, revMix = 0.6f, drive = 0.1f;
+        float lowCut = 40.0f, pre = 25.0f;
+    };
+
+    void prog(const char* name, std::initializer_list<std::pair<int, float>> ov)
+    {
+        std::vector<float> v((size_t)kNumProg);
+        for (int i = 0; i < kNumProg; ++i) v[(size_t)i] = param(i).def;
+        for (const auto& p : ov) if (p.first < kNumProg) v[(size_t)p.first] = p.second;
+        addProgram(name, v);
+    }
+
+    // Per-block parameter read (ctx null in reset()): knob values -> base targets.
+    void readParams(const mpc::ProcessContext* ctx)
+    {
+        quality_ = clamp(getInt(kQuality), 0, 2);
+        hiT_ = quality_ == kQHigh ? 1.0f : 0.0f;
+        base_.revMix = clamp(get(kRevMix) * 0.01f, 0.0f, 1.0f);
+        base_.size = clamp(get(kSize) * 0.01f, 0.0f, 1.0f);
+        base_.shim = clamp(get(kShimmer) * 0.01f, 0.0f, 1.0f);
+        base_.bloom = clamp(get(kBloom) * 0.01f, 0.0f, 1.0f);
+        base_.dlyMix = clamp(get(kDlyMix) * 0.01f, 0.0f, 1.0f);
+        base_.dlyFb = clamp(get(kDlyFb) * 0.01f, 0.0f, 0.95f);
+        base_.ensMix = clamp(get(kEnsMix) * 0.01f, 0.0f, 1.0f);
+        base_.ensDepth = clamp(get(kEnsDepth) * 0.01f, 0.0f, 1.0f);
+        base_.drive = clamp(get(kDrive) * 0.01f, 0.0f, 1.0f);
+        base_.airDb = clamp(get(kAir) * 0.01f, 0.0f, 1.0f) * 8.0f;
+        base_.lowCut = clamp(get(kLowCut), 20.0f, 500.0f);
+        base_.pre = clamp(get(kRevPre), 0.0f, 250.0f);
+        base_.damp = clamp(get(kRevDamp) * 0.01f, 0.0f, 1.0f);
+        base_.width = clamp(get(kWidth) * 0.01f, 0.0f, 1.5f);
+        freezeT_ = getBool(kFreeze) ? 1.0f : 0.0f;
+        revLush_ = getInt(kRevMode) == 1 && quality_ != kQEco;
+        shimInt_ = clamp(getInt(kShimInt), 0, 3);
+        dlyTone_ = clamp(get(kDlyTone), 500.0f, 12000.0f);
+        wowT_ = clamp(get(kWow) * 0.01f, 0.0f, 1.0f) * 0.004f * sr_;   // up to 4 ms of sweep
+
+        double bpm = 120.0;
+        if (ctx && ctx->transport.tempoValid && ctx->transport.bpm > 1.0) bpm = ctx->transport.bpm;
+        dlyTarget_ = getBool(kDlySync) ? beatsToSamples(divisionBeats(getInt(kDlyDiv)), bpm, sr_)
+                                       : clamp(get(kDlyTime), 10.0f, 2000.0f) * 0.001f * sr_;
+
+        const float segLen = 120.0f * std::pow(60.0f, -clamp(get(kEvoSpeed) * 0.01f, 0.0f, 1.0f));   // s
+        evoStep_ = (double)kTick / ((double)segLen * (double)sr_);
+        depth_ = clamp(get(kEvoDepth) * 0.01f, 0.0f, 1.0f);
+        lanes_.randomness = clamp(get(kRandomness) * 0.01f, 0.0f, 1.0f);
+        lanes_.setVariation(clamp(get(kVariation) * 0.01f, 0.0f, 1.0f));
+        evoFreeze_ = getBool(kEvoFreeze);
+
+        static const int kBars[8] = {4, 8, 12, 16, 24, 32, 48, 64};
+        orbitBars_ = kBars[clamp(getInt(kOrbitLen), 0, 7)];
+        orbitK_ = (int)std::lround((double)orbitBars_ * 2.0 / (double)segLen);   // 2 s = one bar at 120 BPM
+        if (orbitK_ < 2) orbitK_ = 2;
+        bool orbit = false;
+        if (ctx)
+        {
+            const mpc::Transport& tr = ctx->transport;
+            orbit = getBool(kOrbit) && tr.valid && tr.playing && tr.ppqValid;
+            blockPpq_ = tr.ppqPos;
+            ppqPerSample_ = bpm / 60.0 / (double)sr_;
+            const int num = tr.timeSigNumerator > 0 ? tr.timeSigNumerator : 4;
+            const int den = tr.timeSigDenominator > 0 ? tr.timeSigDenominator : 4;
+            beatsPerBar_ = (double)num * 4.0 / (double)den;
+        }
+        if (orbit != orbitActive_) forceGlide_ = true;
+        orbitActive_ = orbit;
+
+        output_.setTarget(dbToGain(clamp(get(kOutput), -24.0f, 6.0f)));
+        dryWet_.setTarget(clamp(get(kDryWet) * 0.01f, 0.0f, 1.0f));
+        input_.setTarget(dbToGain(clamp(get(kInput), -24.0f, 12.0f)));
+    }
+
+    // One evolution step (every kTick samples). advance = false only in reset().
+    void evolveTick(bool advance)
+    {
+        bool jump = forceGlide_;
+        forceGlide_ = false;
+        if (advance)
+        {
+            if (captureReq_) { captureReq_ = false; cap_ = evo_; capValid_ = true; }
+            if (recallReq_) { recallReq_ = false; if (capValid_) { evo_ = cap_; jump = true; } }
+            if (reEvolveReq_)
+            {
+                reEvolveReq_ = false;
+                ++evo_.gen;
+                evo_.varSeed = EvoLanes::nextSeed(evo_.varSeed, evo_.gen);
+                jump = true;
+            }
+            if (!evoFreeze_)
+            {
+                if (orbitActive_)
+                {
+                    const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+                    const double cyc = ppq / (beatsPerBar_ * (double)orbitBars_);
+                    evo_.t = (cyc - std::floor(cyc)) * (double)orbitK_;
+                }
+                else evo_.t += evoStep_;
+            }
+        }
+        const int K = orbitActive_ ? orbitK_ : 0;
+        if (K != lastK_) { jump = true; lastK_ = K; }
+        lanes_.varSeed = evo_.varSeed; lanes_.gen = evo_.gen;
+        for (int l = 0; l < EvoLanes::kLanes; ++l)
+        {
+            const float raw = lanes_.raw(l, evo_.t, K);
+            if (!lanesInit_) prevRaw_[l] = raw;
+            float g = glide_[l] * glideDecay_;
+            const float d = raw - prevRaw_[l];
+            if (jump || std::fabs(d) > 0.024f) g -= d;   // natural motion < ~0.012 per 128-sample tick
+            if (std::fabs(g) < 1.0e-6f) g = 0.0f;
+            glide_[l] = g;
+            prevRaw_[l] = raw;
+            lane_[l] = clamp(raw + g, -1.0f, 1.0f);
+        }
+        lanesInit_ = true;
+
+        // Evolved targets around the knob values.
+        const float dep = depth_;
+        tgt_ = base_;
+        tgt_.size = clamp(base_.size + 0.15f * lane_[0] * dep, 0.0f, 1.0f);
+        tgt_.shim = clamp(base_.shim * (1.0f + 0.5f * lane_[1] * dep), 0.0f, 1.0f);
+        tgt_.bloom = clamp(base_.bloom + 0.3f * lane_[2] * dep, 0.0f, 1.0f);
+        tgt_.ensDepth = clamp(base_.ensDepth + 0.35f * lane_[3] * dep, 0.0f, 1.0f);
+        tgt_.dlyFb = clamp(base_.dlyFb + 0.12f * lane_[4] * dep, 0.0f, 0.95f);
+        tgt_.airDb = clamp(base_.airDb + 3.0f * lane_[5] * dep, -3.0f, 11.0f);
+        tgt_.damp = clamp(base_.damp + 0.25f * lane_[6] * dep, 0.0f, 1.0f);
+        tgt_.width = clamp(base_.width * (1.0f + 0.3f * lane_[7] * dep), 0.0f, 1.5f);
+
+        // Knob glide (~50 ms) so Q-Link turns never step the FX.
+        if (!ctlInit_) { ctl_ = tgt_; ctlInit_ = true; }
+        const float k = advance ? ctlCoef_ : 1.0f;
+        float* c = &ctl_.size;
+        const float* t = &tgt_.size;
+        for (int i = 0; i < (int)(sizeof(Ctl) / sizeof(float)); ++i)
+        {
+            c[i] += k * (t[i] - c[i]);
+            if (std::fabs(t[i] - c[i]) < 1.0e-5f * std::max(1.0f, std::fabs(t[i]))) c[i] = t[i];
+        }
+    }
+
+    // FX settings from the smoothed controls (every tick).
+    void fxTick()
+    {
+        freeze_ += (freezeT_ - freeze_) * freezeCoef_;
+        if (std::fabs(freezeT_ - freeze_) < 1.0e-4f) freeze_ = freezeT_;
+        delay_.set(dlyTarget_, ctl_.dlyFb, dlyTone_, true);
+        reverb_.setLush(revLush_, shimInt_);
+        // While frozen the reverb size is held: moving line lengths (evolution, Size knob) would
+        // smear the lossless loop through the fractional reads and the held tail would fade.
+        if (freezeT_ == 0.0f && freeze_ == 0.0f) sizeHeld_ = ctl_.size;
+        reverb_.set(sizeHeld_, ctl_.pre, ctl_.damp, ctl_.bloom, ctl_.shim, freeze_);
+        revDry_ = std::cos(ctl_.revMix * kHalfPi);
+        revWet_ = std::sin(ctl_.revMix * kHalfPi);
+        hp_.setCoeffs(BiquadCoeffs::highpass(sr_, ctl_.lowCut, 0.7071f));
+        air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, ctl_.airDb));
+    }
+
+    void setTapeFilters()
+    {
+        const float dr = ctl_.drive;
+        satMix_ = clamp(dr * 3.0f, 0.0f, 1.0f);
+        pre_ = 1.0f + 5.0f * dr; bias_ = 0.15f * dr;
+        comp_ = 1.0f / (1.0f + 4.0f * dr); biasOut_ = fastTanh(bias_);
+        satL_.setCutoff(20000.0f - 12000.0f * dr, sr_); satR_.setCutoff(20000.0f - 12000.0f * dr, sr_);
+        if (hiT_ > 0.0f || hiCur_ > 0.0f) tapeHi_.setCutoff(20000.0f - 12000.0f * dr);
+    }
+
+    // Final safety clip: exactly linear up to 0.9 (the limiter holds -1.5 dBFS), then a smooth
+    // knee (continuous slope) that never exceeds 1.0. Unlike a cubic soft clip it leaves the dry
+    // signal untouched, so Dry/Wet 0 % is bit-transparent below the limiter threshold.
+    static float safeClip(float x)
+    {
+        const float a = std::fabs(x);
+        if (a <= 0.9f) return x;
+        const float e = a - 0.9f, y = 0.9f + e / (1.0f + e * 10.0f);
+        return x < 0.0f ? -y : y;
+    }
+
+    // Tape saturation at 1x: asymmetric tanh + gentle top roll-off (as Nebula's bus).
+    void tape1x(float& l, float& r)
+    {
+        if (satMix_ <= 0.0f) return;
+        const float sl = satL_.process((fastTanh(pre_ * l + bias_) - biasOut_) * comp_);
+        const float sr = satR_.process((fastTanh(pre_ * r + bias_) - biasOut_) * comp_);
+        l += satMix_ * (sl - l); r += satMix_ * (sr - r);
+    }
+
+    // ---- evolution state publish (audio thread) / read (UI thread): seqlock ---------------
+    void publish()
+    {
+        uint32_t w[kPubWords];
+        pack(evo_, w);
+        w[4] = capValid_ ? 1u : 0u;
+        pack(cap_, w + 5);
+        const uint32_t s = pubSeq_.load(std::memory_order_relaxed);
+        pubSeq_.store(s + 1, std::memory_order_relaxed);
+        std::atomic_thread_fence(std::memory_order_release);
+        for (int i = 0; i < kPubWords; ++i) pub_[i].store(w[i], std::memory_order_relaxed);
+        pubSeq_.store(s + 2, std::memory_order_release);
+    }
+    void readPub(uint32_t* w) const
+    {
+        for (int tries = 0; tries < 10000; ++tries)
+        {
+            const uint32_t s1 = pubSeq_.load(std::memory_order_acquire);
+            if (s1 & 1u) continue;
+            for (int i = 0; i < kPubWords; ++i) w[i] = pub_[i].load(std::memory_order_relaxed);
+            std::atomic_thread_fence(std::memory_order_acquire);
+            if (pubSeq_.load(std::memory_order_relaxed) == s1) return;
+        }
+    }
+    static void pack(const EvoState& e, uint32_t* w)
+    {
+        uint64_t b; std::memcpy(&b, &e.t, 8);
+        w[0] = (uint32_t)b; w[1] = (uint32_t)(b >> 32); w[2] = e.varSeed; w[3] = e.gen;
+    }
+    static void unpack(const uint32_t* w, EvoState& e)
+    {
+        const uint64_t b = (uint64_t)w[0] | ((uint64_t)w[1] << 32);
+        std::memcpy(&e.t, &b, 8); e.varSeed = w[2]; e.gen = w[3];
+    }
+    static void putU32(std::vector<uint8_t>& o, uint32_t v) { for (int i = 0; i < 4; ++i) o.push_back((uint8_t)(v >> (8 * i))); }
+    static uint32_t getU32(const uint8_t* p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
+
+    static constexpr float kHalfPi = 1.57079632679f;
+
+    // DSP (Nebula's blocks).
+    nebula::Ensemble ens_;
+    nebula::StereoDelay delay_;
+    nebula::ShimmerReverb reverb_;
+    nebula::TapeHi tapeHi_;
+    nebula::Limiter limiter_;
+    StereoBiquad hp_, air_;
+    OnePoleLP satL_, satR_;
+    DCBlocker dcL_, dcR_, tapeDcL_, tapeDcR_;
+    DelayLine wowL_, wowR_, dryDL_, dryDR_;
+    Smoother output_, dryWet_, input_;
+
+    float sr_ = 44100.0f;
+    uint64_t clock_ = 0, blockClock_ = 0;
+    bool hard_ = true;
+    int quality_ = kQNormal;
+    float hiCur_ = 0.0f, hiT_ = 0.0f, hiStep_ = 1.0f / 1323.0f;
+    bool hiWasOn_ = false;
+    float satMix_ = 0.0f, pre_ = 1.0f, bias_ = 0.0f, biasOut_ = 0.0f, comp_ = 1.0f;
+    float wowCur_ = 0.0f, wowT_ = 0.0f, wowPh_ = 0.0f, flPh_ = 0.0f;
+    float freeze_ = 0.0f, freezeT_ = 0.0f, freezeCoef_ = 0.01f;
+    bool revLush_ = true;
+    int shimInt_ = 0;
+    float dlyTone_ = 3500.0f, dlyTarget_ = 10000.0f;
+    float revDry_ = 1.0f, revWet_ = 0.0f, sizeHeld_ = 0.65f;
+    Ctl base_, tgt_, ctl_;
+    bool ctlInit_ = false;
+    float ctlCoef_ = 0.1f;
+
+    // Evolution.
+    EvoLanes lanes_;
+    EvoState evo_, cap_;
+    bool capValid_ = false;
+    float lane_[EvoLanes::kLanes] = {}, prevRaw_[EvoLanes::kLanes] = {}, glide_[EvoLanes::kLanes] = {};
+    bool lanesInit_ = false, forceGlide_ = false, evoFreeze_ = false;
+    float depth_ = 0.35f, glideDecay_ = 0.999f;
+    double evoStep_ = 0.0;
+    bool orbitActive_ = false;
+    int orbitBars_ = 8, orbitK_ = 2, lastK_ = 0;
+    double blockPpq_ = 0.0, ppqPerSample_ = 0.0, beatsPerBar_ = 4.0;
+    bool lastCap_ = false, lastRec_ = false, lastReEvo_ = false;
+    bool captureReq_ = false, recallReq_ = false, reEvolveReq_ = false;
+
+    // UI-thread state load -> audio-thread reset().
+    Staged stage_;
+    std::atomic<bool> stagePending_{false};
+    std::atomic<uint32_t> pubSeq_{0};
+    std::atomic<uint32_t> pub_[kPubWords] = {};
+};
+
+MPC_PLUGIN_ENTRY(NebulaFX)
