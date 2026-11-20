@@ -251,6 +251,17 @@ public:
         kStarOct,     // octave of the lowest star (Root in octave 4 = 0)
         kStarTone,    // soft sine pluck (0) .. glassy bell (100)
         kStarWidth,   // stereo spread of the stars
+        // ---- 1.7 Express (all depths 0 by default: nothing changes until routed) ----
+        kPrsDst1,     // pad pressure (channel or poly aftertouch) -> destination 1
+        kPrsAmt1,     //   depth 1 (-100..100 %)
+        kPrsDst2,     // pad pressure -> destination 2
+        kPrsAmt2,     //   depth 2
+        kWhlDst1,     // mod wheel (CC 1) -> destination 1
+        kWhlAmt1,     //   depth 1
+        kWhlDst2,     // mod wheel -> destination 2
+        kWhlAmt2,     //   depth 2
+        kPrsGlide,    // smoothing of pressure and wheel (time to ~63 %), slow = "breathing"
+        kPrsCurve,    // pressure response: Soft / Linear / Hard
         kNumParams
     };
 
@@ -262,7 +273,8 @@ public:
     // marks the Phase 4 mood macros (older projects load with the macros neutral). v6: + LFO and
     // Gravity phases (live and captured); older projects load with the Phase 5 params neutral.
     // v7: + Constellation step clock (live and captured); older projects load with it off.
-    static constexpr uint32_t kSchemaVersion = 7;
+    // v8: same layout; marks the 1.7 Express parameters (older projects load with them neutral).
+    static constexpr uint32_t kSchemaVersion = 8;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -270,7 +282,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 1600;
+        i.version = 1700;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -410,6 +422,17 @@ public:
         addParam(intParam   ("staroct",   "Star Oct",    -2, 2, 0));
         addParam(floatParam ("startone",  "Star Tone",   0.0f, 100.0f, 35.0f, "%", 0));
         addParam(floatParam ("starwidth", "Star Width",  0.0f, 100.0f, 60.0f, "%", 0));
+        // 1.7 Express: pad pressure and mod wheel as performance modulation sources.
+        addParam(choiceParam("prsdst1",   "Press Dest 1", dsts, Move::kCutoff));
+        addParam(floatParam ("prsamt1",   "Press Amt 1", -100.0f, 100.0f, 0.0f, "%", 0));
+        addParam(choiceParam("prsdst2",   "Press Dest 2", dsts, Move::kRevSend));
+        addParam(floatParam ("prsamt2",   "Press Amt 2", -100.0f, 100.0f, 0.0f, "%", 0));
+        addParam(choiceParam("whldst1",   "Wheel Dest 1", dsts, Move::kShimmer));
+        addParam(floatParam ("whlamt1",   "Wheel Amt 1", -100.0f, 100.0f, 0.0f, "%", 0));
+        addParam(choiceParam("whldst2",   "Wheel Dest 2", dsts, Move::kWidth));
+        addParam(floatParam ("whlamt2",   "Wheel Amt 2", -100.0f, 100.0f, 0.0f, "%", 0));
+        addParam(logParam   ("prsglide",  "Press Glide", 10.0f, 3000.0f, 120.0f, "ms", 0));
+        addParam(choiceParam("prscurve",  "Press Curve", {"Soft", "Linear", "Hard"}, 1));
 
         if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
         WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
@@ -848,6 +871,7 @@ public:
         stagedPreMood_ = v < 5;
         stagedPreMove_ = v < 6;
         stagedPreStar_ = v < 7;
+        stagedPreExpr_ = v < 8;
         stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
         loadingState_.store(false, std::memory_order_release);
     }
@@ -1057,6 +1081,12 @@ private:
     {
         std::vector<float> v((size_t)numParams());
         for (int i = 0; i < numParams(); ++i) v[(size_t)i] = param(i).def;
+        // 1.7 Express, same in every factory program (a program may override them):
+        // press harder = brighter and wetter; wheel up = more shimmer and width.
+        v[(size_t)kPrsAmt1] = 35.0f;   // -> Cutoff
+        v[(size_t)kPrsAmt2] = 25.0f;   // -> Rev Send
+        v[(size_t)kWhlAmt1] = 50.0f;   // -> Shimmer
+        v[(size_t)kWhlAmt2] = 30.0f;   // -> Width
         for (const auto& p : ov) v[(size_t)p.first] = p.second;
         addProgram(name, v);
     }
@@ -1144,6 +1174,15 @@ private:
         gravInc_ = (double)kChunk / ((double)clamp(get(kGravRate), 5.0f, 300.0f) * (double)sr_);
         flySrc_ = clamp(getInt(kFlySrc), 0, 2);
         flyNote_ = clamp(getInt(kFlyNote), 0, 127);
+
+        // Express (1.7): routes and smoothing of pad pressure / mod wheel.
+        for (int r = 0; r < 4; ++r)
+        {
+            exDst_[r] = clamp(getInt(kPrsDst1 + 2 * r), 0, Move::kNumDest - 1);
+            exAmt_[r] = clamp(get(kPrsDst1 + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
+        }
+        exCoef_ = 1.0f - std::exp(-(float)kChunk / (clamp(get(kPrsGlide), 10.0f, 3000.0f) * 0.001f * sr_));
+        prsCurve_ = clamp(getInt(kPrsCurve), 0, 2);
 
         // Constellation.
         starOn_ = getBool(kStarOn);
@@ -1312,6 +1351,8 @@ private:
             if (i == kHold || i == kReleaseBtn || i == kHoldMode || i == kEvoFreeze
                 || i == kCapture || i == kRecall || i == kReEvolve
                 || i == kFlyBtn || i == kFlySrc || i == kFlyNote) continue;
+            // 1.7 Express routes act only on live pressure / wheel (never captured): performance.
+            if (i >= kPrsDst1) continue;
             // Phase 3 parameters count only when used, so captures made before them stay Exact.
             if (i >= kDroneVox && i < kLfo1Shape && get(i) == param(i).def) continue;
             // Phase 5 parameters: "at default" with a tolerance, because a log parameter reset to
@@ -1546,6 +1587,9 @@ private:
         // Projects saved before Phase 6 (schema < 7): Constellation off, clock from zero.
         if (stagedPreStar_)
             for (int i = kStarOn; i < kNumParams; ++i) set(i, param(i).def);
+        // Projects saved before 1.7 (schema < 8): Express routes neutral.
+        if (stagedPreExpr_)
+            for (int i = kPrsDst1; i < kNumParams; ++i) set(i, param(i).def);
         if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
         else { star_ = StarState(); starCap_ = StarState(); }
         starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
@@ -1582,6 +1626,19 @@ private:
         for (int s = 0; s < Move::kSlots; ++s)
             if (slotSrc_[s] != 0 && slotDst_[s] != 0 && slotAmt_[s] != 0.0f)
                 raw[slotDst_[s]] += src[slotSrc_[s]] * slotAmt_[s];
+        // Express (1.7): live pressure / wheel, smoothed (Press Glide). Unipolar 0..1 sources.
+        if (advance)
+        {
+            prsCur_ += exCoef_ * (pressureTarget() - prsCur_);
+            whlCur_ += exCoef_ * (wheelT_ - whlCur_);
+            if (prsCur_ < 1.0e-6f) prsCur_ = 0.0f;
+            if (whlCur_ < 1.0e-6f) whlCur_ = 0.0f;
+        }
+        for (int r = 0; r < 4; ++r)
+        {
+            const float v = r < 2 ? prsCur_ : whlCur_;
+            if (exDst_[r] != 0 && exAmt_[r] != 0.0f && v != 0.0f) raw[exDst_[r]] += v * exAmt_[r];
+        }
         if (gravity_ > 0.0f)
         {
             // Built-in Gravity routing: planet 1 -> cutoff + detune, 2 -> pan + width,
@@ -1934,11 +1991,49 @@ private:
     void handleMidi(const mpc::MidiEvent& ev)
     {
         if (ev.isNoteOn()) noteOn(ev.note() & 0x7F, ev.velocity());
-        else if (ev.isNoteOff()) noteOff(ev.note() & 0x7F);
+        else if (ev.isNoteOff())
+        {
+            const int n = ev.note() & 0x7F;
+            if (polyPress_[n] != 0.0f) { polyPress_[n] = 0.0f; updatePolyMax(); }   // pad up: no stuck pressure
+            noteOff(n);
+        }
         else if (ev.isAllNotesOff()) allNotesOff();
         else if (ev.isPitchBend()) bendCents_ = (float)ev.pitchBend() / 8192.0f * 200.0f;
-        else return;
+        else
+        {
+            handleExpress(ev);
+            return;
+        }
         publishHeld();
+    }
+
+    // Express (1.7): channel aftertouch (0xD0), poly aftertouch (0xA0, the loudest pressed pad
+    // wins) and CC 1 (mod wheel). Values only set targets; modTick smooths them.
+    void handleExpress(const mpc::MidiEvent& ev)
+    {
+        if (ev.isAftertouch()) chanPress_ = (float)(ev.data[1] & 0x7F) * (1.0f / 127.0f);
+        else if (ev.status() == 0xA0)
+        {
+            polyPress_[ev.data[1] & 0x7F] = (float)(ev.data[2] & 0x7F) * (1.0f / 127.0f);
+            updatePolyMax();
+        }
+        else if (ev.isController() && ev.controller() == 1)
+            wheelT_ = (float)(ev.controllerValue() & 0x7F) * (1.0f / 127.0f);
+    }
+
+    void updatePolyMax()
+    {
+        float m = 0.0f;
+        for (float p : polyPress_) m = std::max(m, p);
+        polyMax_ = m;
+    }
+
+    float pressureTarget() const
+    {
+        const float x = clamp(std::max(chanPress_, polyMax_), 0.0f, 1.0f);
+        if (prsCurve_ == 0) return x * (2.0f - x);   // Soft: responds early
+        if (prsCurve_ == 2) return x * x;            // Hard: needs a firm press
+        return x;
     }
 
     void noteOn(int n, int vel)
@@ -1988,6 +2083,7 @@ private:
     void allNotesOff()
     {
         std::memset(keyDown_, 0, sizeof(keyDown_)); keysDown_ = 0;
+        std::memset(polyPress_, 0, sizeof(polyPress_)); polyMax_ = 0.0f; chanPress_ = 0.0f;   // no stuck pressure
         const bool keepDrone = getBool(kHold) && getInt(kHoldMode) != kModeNormal;
         for (auto& v : voices_)
         {
@@ -2415,6 +2511,14 @@ private:
     StarState star_, starCap_;
     double stagedStar_ = 0.0, stagedStarCap_ = 0.0;
     bool stagedHasStar_ = false, stagedPreStar_ = false;
+
+    // Express (1.7): live pad pressure and mod wheel. Targets are set by MIDI, smoothed on the
+    // 32-sample grid. Routes: 0-1 pressure, 2-3 wheel.
+    bool stagedPreExpr_ = false;
+    float polyPress_[128] = {};
+    float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f, prsCur_ = 0.0f, whlCur_ = 0.0f;
+    float exAmt_[4] = {}, exCoef_ = 0.25f;
+    int exDst_[4] = {}, prsCurve_ = 1;
     Stars::Voice stars_[Stars::kPool];
     int64_t starLast_ = 0;
     int starSrc_ = 0;   // step clock source: 0 free, 1 song position, 2 Orbit

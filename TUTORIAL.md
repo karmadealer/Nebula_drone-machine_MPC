@@ -98,6 +98,17 @@ RELEASE, stop o cambio preset smettono di nascerne di nuove e quelle che suonano
 Sono deterministiche: CAPTURE/RECALL riportano anche le stesse stelle, RE-EVOLVE dà un cielo
 nuovo. Preset da provare: **STR Constellation**, **STR Distant Lights**, **STR Night Bells**.
 
+## 6b. Suonarlo con le dita (pagina EXPRESS, tasto 5 premuto due volte)
+Nei preset di fabbrica, premendo più forte un pad il suono si apre (più filtro e più riverbero);
+la mod wheel (CC 1) aggiunge shimmer e ampiezza stereo.
+1. **Press Dest 1/2** e **Press Amt 1/2**: dove va la pressione e quanto (anche in negativo).
+2. **Wheel Dest 1/2** e **Wheel Amt 1/2**: lo stesso per la mod wheel.
+3. **Press Glide**: corto = risposta immediata; lungo (1–3 s) = il drone "respira" dietro le dita.
+4. **Press Curve**: *Soft* per un tocco leggero, *Hard* se vuoi che risponda solo premendo forte.
+
+Se la pressione non fa nulla, controlla che l'MPC mandi l'aftertouch dei pad alla traccia.
+La pressione è un gesto dal vivo: non entra in CAPTURE/RECALL.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.

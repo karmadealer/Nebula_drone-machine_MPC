@@ -175,6 +175,21 @@
       ]
     },
     {
+      "name": "EXPRESS",
+      "controls": [
+        {"param": "Press Dest 1", "widget": "slider", "overlay": "menu"},
+        {"param": "Press Dest 2", "widget": "slider", "overlay": "menu"},
+        {"param": "Wheel Dest 1", "widget": "slider", "overlay": "menu"},
+        {"param": "Wheel Dest 2", "widget": "slider", "overlay": "menu"},
+        {"param": "Press Amt 1", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Press Amt 2", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Wheel Amt 1", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Wheel Amt 2", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Press Glide", "widget": "knob"},
+        {"param": "Press Curve", "widget": "switch"}
+      ]
+    },
+    {
       "name": "MOVE",
       "controls": [
         {"param": "Gravity", "widget": "knob"},

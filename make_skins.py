@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import gen_ui  # noqa: E402
 
 # Function keys and their sub-tabs, in ui.json page order.
-GROUPS = [["MAIN", "PERFORM"], ["ENGINE", "TEXTURE", "FILTER"], ["HARMONY", "STARS"], ["FX", "REVERB"], ["EVOLVE"],
+GROUPS = [["MAIN", "PERFORM"], ["ENGINE", "TEXTURE", "FILTER"], ["HARMONY", "STARS"], ["FX", "REVERB"], ["EVOLVE", "EXPRESS"],
           ["MOVE", "LFO", "MOD 1-4", "MOD 5-8"]]
 
 # Program Mode Q-Links (knob number: parameter name), laid out like the PERFORM page:
