@@ -7,6 +7,7 @@ Z=.sdk-tools/zigenv/Lib/site-packages/ziglang/zig.exe
 $Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/regress.cpp -o <tmp>/regress.exe
 $Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/exprtest.cpp -o <tmp>/exprtest.exe
 $Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/lushtest.cpp -o <tmp>/lushtest.exe
+$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/qualtest.cpp -o <tmp>/qualtest.exe
 ```
 
 - **regress.exe `<reference.dll>` `<new.dll>`**: renders all 25 factory programs (3-note chord,
@@ -26,5 +27,13 @@ $Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/lush
   schema-8 projects load Classic, Lush CPU <= 1.3x Classic on the heaviest program) and a direct
   measurement of the two shimmer shifters (440 Hz sine, +12 st: comb crest of grain sidebands).
   Finds parameters by name; takes ~15 s.
+
+- **qualtest.exe `<new.dll>`**: 1.9 Quality checks (appended at 141, default Normal, Normal
+  bit-identical to default, Eco / High change the sound at a similar level, Eco worst case
+  >= 30 % cheaper, High <= 1.25x, High at Drive 100 finite and unclipped on every program, Quality
+  switches without click, program change keeps Quality, schema-9 projects load Normal), the CPU
+  profile table of the README, and a direct measurement of the tape stage (5 kHz saw, Drive 100:
+  alias power of the 1x stage vs TapeHi; TapeHi at Drive 0 = 31-sample delay). Build like
+  lushtest (`-Iplugins/Nebula/src`); takes ~1 min.
 
 Keep harnesses here; never put build outputs in this folder.

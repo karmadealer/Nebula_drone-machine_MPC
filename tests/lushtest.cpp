@@ -240,7 +240,7 @@ int main(int argc, char** argv)
         std::vector<unsigned char> c((unsigned char*)p, (unsigned char*)p + n);
         size_t pos = 0;
         for (size_t i = 0; i + 8 <= c.size(); ++i) if (!std::memcmp(&c[i], "NEBX", 4)) { pos = i + 4; break; }
-        CHECK(pos && c[pos] == 9, "new projects are saved with schema 9");
+        CHECK(pos && c[pos] >= 9, "new projects are saved with schema >= 9");
         Inst b; b.e->dispatcher(b.e, effSetChunk, 0, (VstIntPtr)c.size(), c.data(), 0);
         std::vector<float> L, R; b.render(B * 4, L, R);
         CHECK(b.e->getParameter(b.e, iRev) == 1.0f && b.e->getParameter(b.e, iInt) == 1.0f, "schema-9 project keeps Lush / -12 st");

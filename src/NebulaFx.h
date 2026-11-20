@@ -16,6 +16,8 @@
 //     polynomial sine), one short Schroeder allpass inside each line, and a 4-head shimmer
 //     pitch shifter with deterministic jittered 61-89 ms windows (weighted overlap-add) behind
 //     a pre-shift low-pass; interval +12 / +7 / +19 / -12 st. Classic = the 1.7 code untouched.
+//   - 1.9 TapeHi: 2x oversampled tape saturation, polyphase halfband FIR (Kaiser-windowed sinc,
+//     designed in prepare()).
 
 #ifndef NEBULA_FX_H
 #define NEBULA_FX_H
@@ -25,6 +27,9 @@
 #include "dsp/onepole.h"
 #include "dsp/oscillator.h"
 #include "dsp/noise.h"
+
+#include <algorithm>
+#include <cmath>
 
 namespace nebula {
 
@@ -561,6 +566,93 @@ private:
     float lushT_ = 0.0f, lushCur_ = 0.0f, lushInc_ = 0.0f;
     int interval_ = 0;
     bool lushOn_ = false, lushSnap_ = true, ratioSet_ = false;
+};
+
+// ---------------------------------------------------------------------------
+// 1.9 Quality High: the tape saturation run at 2x the sample rate. Halfband FIR (63 taps,
+// Kaiser-windowed sinc, beta 9, ~90 dB stopband) up, the same asymmetric tanh + one-pole
+// roll-off + dry/sat mix as the 1x stage at 88.2 kHz, halfband FIR down. Polyphase: per input
+// sample 32 MACs up + 32 down per channel. Latency 31 samples (0.7 ms) for the whole bus
+// (dry and saturated paths stay aligned). Coefficients computed in prepare(); no allocation.
+// ---------------------------------------------------------------------------
+class TapeHi
+{
+public:
+    static constexpr int kTaps = 63, kHalf = 32;   // even-index (side) taps of the halfband
+    void prepare(double sr)
+    {
+        sr2_ = 2.0 * sr;
+        // h[k], k = 0..62, centre 31 = 0.5; side taps nonzero only at even k (odd distance).
+        double sum = 0.0, hs[kHalf];
+        const double beta = 9.0, i0b = besselI0(beta);
+        for (int j = 0; j < kHalf; ++j)
+        {
+            const double d = (double)(2 * j - 31);                 // odd distance from centre
+            const double x = 3.14159265358979323846 * d * 0.5;
+            const double r = d / 31.0;
+            const double w = besselI0(beta * std::sqrt(std::max(0.0, 1.0 - r * r))) / i0b;
+            hs[j] = 0.5 * std::sin(x) / x * w;
+            sum += hs[j];
+        }
+        for (int j = 0; j < kHalf; ++j) h_[j] = (float)(hs[j] * 0.5 / sum);   // DC gain exactly 1
+        reset();
+    }
+    void reset()
+    {
+        for (auto& c : ch_) c = Chan();
+        pos_ = 0;
+    }
+    // Same parameters as the 1x stage (pre gain, bias, bias offset, make-up, mix, LP cutoff).
+    void setCutoff(float hz) { for (auto& c : ch_) c.lp.setCutoff(hz, sr2_); }
+    void process(float& l, float& r, float pre, float bias, float biasOut, float comp, float mix)
+    {
+        float* io[2] = {&l, &r};
+        const int p = pos_;
+        for (int c = 0; c < 2; ++c)
+        {
+            Chan& s = ch_[c];
+            // Upsample: even output = 2 * sum h_even * x, odd output = x delayed 15.
+            s.x[p] = s.x[p + kHalf] = *io[c];
+            float e = 0.0f;
+            const float* xp = s.x + p + 1;                 // oldest .. newest (newest = xp[31])
+            for (int j = 0; j < kHalf; ++j) e += h_[j] * xp[kHalf - 1 - j];
+            const float u0 = 2.0f * e, u1 = xp[kHalf - 1 - 15];
+            // Saturate both high-rate samples.
+            const float v0 = sat(s, u0, pre, bias, biasOut, comp, mix);
+            const float v1 = sat(s, u1, pre, bias, biasOut, comp, mix);
+            // Downsample: w = sum h_even * v_even + 0.5 * v_odd delayed 16.
+            s.ve[p] = s.ve[p + kHalf] = v0;
+            s.vo[p] = s.vo[p + kHalf] = v1;
+            const float* vp = s.ve + p + 1;
+            float o = 0.0f;
+            for (int j = 0; j < kHalf; ++j) o += h_[j] * vp[kHalf - 1 - j];
+            o += 0.5f * s.vo[p + kHalf - 16];              // centre tap: v_odd 16 inputs ago
+            *io[c] = flushDenormal(o);
+        }
+        pos_ = (p + 1) & (kHalf - 1);
+    }
+
+private:
+    struct Chan
+    {
+        float x[2 * kHalf] = {}, ve[2 * kHalf] = {}, vo[2 * kHalf] = {};
+        OnePoleLP lp;
+    };
+    static float sat(Chan& s, float x, float pre, float bias, float biasOut, float comp, float mix)
+    {
+        const float y = s.lp.process((fastTanh(pre * x + bias) - biasOut) * comp);
+        return x + mix * (y - x);
+    }
+    static double besselI0(double x)
+    {
+        double s = 1.0, t = 1.0;
+        for (int k = 1; k < 40; ++k) { t *= (x * 0.5 / k) * (x * 0.5 / k); s += t; }
+        return s;
+    }
+    Chan ch_[2];
+    float h_[kHalf] = {};
+    double sr2_ = 88200.0;
+    int pos_ = 0;
 };
 
 // ---------------------------------------------------------------------------

@@ -119,6 +119,17 @@ densa e lo shimmer non ha il ronzio "metallico".
 3. Il passaggio Classic ↔ Lush sfuma in circa 0,1 s: puoi cambiarlo anche mentre suona.
 Freeze funziona uguale: blocca la coda Lush finché non lo spegni.
 
+## 6d. Qualità e CPU (pagina TEXTURE, tasto 2 premuto due volte)
+**Quality** decide quanto lavora il processore:
+- *Normal* (predefinito): il suono di sempre, identico alla versione 1.8.
+- *Eco*: al massimo 3 voci di unison per oscillatore e riverbero Classic anche se Rev Mode è
+  Lush. Il suono è un po' più asciutto, ma nel caso più pesante usa circa il 37 % di CPU in meno.
+  Usalo se l'MPC fatica o se vuoi più istanze di Nebula.
+- *High*: la saturazione a nastro (Tape Drive) lavora a frequenza doppia, così i suoni brillanti
+  con Drive alto non hanno "sporcizia" digitale (aliasing). Costa circa il 6–20 % in più.
+Puoi cambiarlo mentre suona (sfuma senza click). Cambiare preset non cambia Quality: resta
+quello che hai scelto per quella traccia. I progetti vecchi si aprono in Normal.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.
@@ -132,6 +143,6 @@ Nebula non esporta WAV da solo. Sull'MPC usa **Bounce to Sample / Bounce to Audi
 della traccia, oppure il **Sampler** con sorgente *Resample*.
 
 ## Consigli
-- Se l'MPC fatica (soprattutto i modelli più vecchi), abbassa **Voices** e **Unison** (pagina
-  ENGINE/TEXTURE).
+- Se l'MPC fatica (soprattutto i modelli più vecchi), metti **Quality** su *Eco* e abbassa
+  **Voices** e **Unison** (pagina TEXTURE).
 - Le code del riverbero arrivano a 30 s: è normale che il suono continui dopo RELEASE.

@@ -109,6 +109,12 @@
 //   octave shifter with a 4-head shifter (jittered 61-89 ms windows, low-pass before shifting)
 //   at Shim Intvl +12 / +7 / +19 / -12 st. Mode changes crossfade in ~100 ms; Freeze and the
 //   feedback limits are the same as Classic. Projects older than schema 9 load Classic.
+//
+// 1.9 QUALITY: Normal (default) = the 1.8 code path, bit-exact. Eco caps unison at 3 (extra
+//   oscillators fade out through the unison gain glide) and forces the Classic reverb (Lush
+//   crossfades out). High runs the tape saturation 2x oversampled (TapeHi, NebulaFx.h; 31
+//   samples latency), crossfaded with the 1x stage over ~30 ms. Factory programs do not contain
+//   Quality, so a program change keeps it. Projects older than schema 10 load Normal.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -272,6 +278,8 @@ public:
         // ---- 1.8 Premium space (default Classic = the 1.7 reverb, bit-exact) ----
         kRevMode,     // Classic (1.7 algorithm) / Lush (modulated FDN + 4-head shimmer)
         kShimInt,     // Lush shimmer interval: +12 / +7 / +19 / -12 st (Classic: always +12)
+        // ---- 1.9 Quality (default Normal = the 1.8 sound, bit-exact) ----
+        kQuality,     // Eco (unison <= 3, Classic reverb) / Normal / High (2x oversampled tape)
         kNumParams
     };
 
@@ -285,7 +293,8 @@ public:
     // v7: + Constellation step clock (live and captured); older projects load with it off.
     // v8: same layout; marks the 1.7 Express parameters (older projects load with them neutral).
     // v9: same layout; marks the 1.8 Rev Mode / Shim Interval (older projects load Classic, +12).
-    static constexpr uint32_t kSchemaVersion = 9;
+    // v10: same layout; marks the 1.9 Quality parameter (older projects load Normal).
+    static constexpr uint32_t kSchemaVersion = 10;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -293,7 +302,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 1800;
+        i.version = 1900;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -447,6 +456,8 @@ public:
         // 1.8 Premium space.
         addParam(choiceParam("revmode",   "Rev Mode",    {"Classic", "Lush"}, 0));
         addParam(choiceParam("shimint",   "Shim Intvl",  {"+12 st", "+7 st", "+19 st", "-12 st"}, 0));
+        // 1.9 Quality (appended; default Normal).
+        addParam(choiceParam("quality",   "Quality",     {"Eco", "Normal", "High"}, kQNormal));
 
         if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
         WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
@@ -682,6 +693,8 @@ public:
         delay_.prepare(sampleRate);
         reverb_.prepare(sampleRate);
         limiter_.prepare(sampleRate);
+        tapeHi_.prepare(sampleRate);
+        hiStep_ = 1.0f / (0.03f * sr_);                                  // ~30 ms Normal <-> High crossfade
         dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
         master_.setTime(30.0f, sampleRate);
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
@@ -735,6 +748,7 @@ public:
             dustRng_.reseed(0x2545F491u); dustLpL_ = dustLpR_ = crL_ = crR_ = 0.0f;
             hp_.reset(); air_.reset(); satL_.reset(); satR_.reset();
             ens_.reset(); delay_.reset(); reverb_.reset(); limiter_.reset();
+            tapeHi_.reset(); hiCur_ = hiT_;
             dcL_.reset(); dcR_.reset();
             freeze_ = freezeT_;
             fxTick(fxMod_);
@@ -887,6 +901,7 @@ public:
         stagedPreStar_ = v < 7;
         stagedPreExpr_ = v < 8;
         stagedPreRev_ = v < 9;
+        stagedPreQual_ = v < 10;
         stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
         loadingState_.store(false, std::memory_order_release);
     }
@@ -981,6 +996,9 @@ public:
         const float comp = 1.0f / (1.0f + 4.0f * drive_), biasOut = fastTanh(bias);
         satL_.setCutoff(20000.0f - 12000.0f * drive_, sr_); satR_.setCutoff(20000.0f - 12000.0f * drive_, sr_);
         const float revDry = std::cos(revMix_ * kHalfPi), revWet = std::sin(revMix_ * kHalfPi);
+        // 1.9 Quality High: oversampled tape, crossfaded with the 1x stage (Normal / Eco skip it).
+        const bool hiRun = hiT_ > 0.0f || hiCur_ > 0.0f;
+        if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * drive_);
 
         for (int i = 0; i < n; ++i)
         {
@@ -994,11 +1012,32 @@ public:
 
             float l = L[i], r = R[i];
             // Tape saturation (asymmetric tanh + gentle top roll-off).
-            if (satMix > 0.0f)
+            if (!hiRun)
             {
-                const float sl = satL_.process((fastTanh(pre * l + bias) - biasOut) * comp);
-                const float sr = satR_.process((fastTanh(pre * r + bias) - biasOut) * comp);
-                l += satMix * (sl - l); r += satMix * (sr - r);
+                if (satMix > 0.0f)
+                {
+                    const float sl = satL_.process((fastTanh(pre * l + bias) - biasOut) * comp);
+                    const float sr = satR_.process((fastTanh(pre * r + bias) - biasOut) * comp);
+                    l += satMix * (sl - l); r += satMix * (sr - r);
+                }
+            }
+            else
+            {
+                float hl = l, hr = r;
+                tapeHi_.process(hl, hr, pre, bias, biasOut, comp, satMix);
+                if (hiCur_ < 1.0f)
+                {
+                    if (satMix > 0.0f)
+                    {
+                        const float sl = satL_.process((fastTanh(pre * l + bias) - biasOut) * comp);
+                        const float sr = satR_.process((fastTanh(pre * r + bias) - biasOut) * comp);
+                        l += satMix * (sl - l); r += satMix * (sr - r);
+                    }
+                    l += hiCur_ * (hl - l); r += hiCur_ * (hr - r);
+                }
+                else { l = hl; r = hr; }
+                if (hiCur_ < hiT_) hiCur_ = std::min(hiT_, hiCur_ + hiStep_);
+                else if (hiCur_ > hiT_) hiCur_ = std::max(hiT_, hiCur_ - hiStep_);
             }
             ens_.process(l, r, ensMix_, ensDepthCur_);
             delay_.process(l, r, dlyMix_);
@@ -1023,12 +1062,15 @@ public:
             L[i] = softClip(l);
             if (R != L) R[i] = softClip(r);
         }
+        if (hiRun && hiCur_ == 0.0f && hiT_ == 0.0f) tapeHi_.reset();   // left High: start clean next time
         publishEvo();
     }
 
 private:
     static constexpr int kMaxVoices = 8;
     static constexpr int kMaxUni = 7;
+    static constexpr int kEcoUni = 3;          // 1.9 Quality Eco: unison cap
+    enum Quality { kQEco = 0, kQNormal, kQHigh };
     static constexpr int kMaxHeld = 4;
     static constexpr int kChunk = 32;          // control-rate interval in samples (absolute grid)
     static constexpr int kFxTick = 128;        // unison layout + FX update interval (absolute grid)
@@ -1094,15 +1136,17 @@ private:
     // ---- helpers -------------------------------------------------------------
     void prog(const char* name, std::initializer_list<std::pair<int, float>> ov)
     {
-        std::vector<float> v((size_t)numParams());
-        for (int i = 0; i < numParams(); ++i) v[(size_t)i] = param(i).def;
+        // 1.9: programs stop before Quality (the last parameter), so selecting a program never
+        // changes the Quality of the instance (the framework sets only the values a program has).
+        std::vector<float> v((size_t)kQuality);
+        for (int i = 0; i < kQuality; ++i) v[(size_t)i] = param(i).def;
         // 1.7 Express, same in every factory program (a program may override them):
         // press harder = brighter and wetter; wheel up = more shimmer and width.
         v[(size_t)kPrsAmt1] = 35.0f;   // -> Cutoff
         v[(size_t)kPrsAmt2] = 25.0f;   // -> Rev Send
         v[(size_t)kWhlAmt1] = 50.0f;   // -> Shimmer
         v[(size_t)kWhlAmt2] = 30.0f;   // -> Width
-        for (const auto& p : ov) v[(size_t)p.first] = p.second;
+        for (const auto& p : ov) if (p.first < kQuality) v[(size_t)p.first] = p.second;
         addProgram(name, v);
     }
 
@@ -1112,6 +1156,11 @@ private:
     {
         voiceLimit_ = clamp(getInt(kVoices), 2, kMaxVoices);
         unison_ = clamp(getInt(kUnison), 1, kMaxUni);
+        // 1.9 Quality: Eco caps the unison (the extra oscillators fade out through the unison
+        // gain glide) and runs the Classic reverb (Lush crossfades out); High oversamples the tape.
+        quality_ = clamp(getInt(kQuality), 0, 2);
+        if (quality_ == kQEco && unison_ > kEcoUni) unison_ = kEcoUni;
+        hiT_ = quality_ == kQHigh ? 1.0f : 0.0f;
         wave1_ = (float)getInt(kOsc1Wave); morph1_ = get(kOsc1Morph) * 0.01f;
         wave2_ = (float)getInt(kOsc2Wave); morph2_ = get(kOsc2Morph) * 0.01f;
         cents1Base_ = getInt(kOsc1Oct) * 1200.0f + getInt(kOsc1Semi) * 100.0f + get(kOsc1Fine);
@@ -1146,7 +1195,7 @@ private:
         freezeT_ = getBool(kFreeze) ? 1.0f : 0.0f;
         revSize_ = get(kRevSize) * 0.01f; revPre_ = get(kRevPre); revDamp_ = get(kRevDamp) * 0.01f;
         bloomBase_ = get(kBloom) * 0.01f; shimBase_ = get(kShimmer) * 0.01f;
-        revLush_ = getInt(kRevMode) == 1; shimInt_ = getInt(kShimInt);
+        revLush_ = getInt(kRevMode) == 1 && quality_ != kQEco; shimInt_ = getInt(kShimInt);
 
         // Evolution macros.
         const float segLen = 120.0f * std::pow(60.0f, -clamp(get(kEvoSpeed) * 0.01f, 0.0f, 1.0f));   // s
@@ -1612,6 +1661,9 @@ private:
         // Projects saved before 1.8 (schema < 9): Rev Mode Classic, Shim Interval +12.
         if (stagedPreRev_)
             for (int i = kRevMode; i < kNumParams; ++i) set(i, param(i).def);
+        // Projects saved before 1.9 (schema < 10): Quality Normal.
+        if (stagedPreQual_)
+            for (int i = kQuality; i < kNumParams; ++i) set(i, param(i).def);
         if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
         else { star_ = StarState(); starCap_ = StarState(); }
         starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
@@ -2488,6 +2540,9 @@ private:
     SVF noiseFL_, noiseFR_;
     StereoBiquad hp_, air_;
     OnePoleLP satL_, satR_;
+    TapeHi tapeHi_;                                     // 1.9 Quality High (2x tape)
+    int quality_ = kQNormal;
+    float hiCur_ = 0.0f, hiT_ = 0.0f, hiStep_ = 1.0f / 1323.0f;
     Ensemble ens_;
     StereoDelay delay_;
     ShimmerReverb reverb_;
@@ -2539,6 +2594,7 @@ private:
     // 32-sample grid. Routes: 0-1 pressure, 2-3 wheel.
     bool stagedPreExpr_ = false;
     bool stagedPreRev_ = false;
+    bool stagedPreQual_ = false;
     float polyPress_[128] = {};
     float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f, prsCur_ = 0.0f, whlCur_ = 0.0f;
     float exAmt_[4] = {}, exCoef_ = 0.25f;

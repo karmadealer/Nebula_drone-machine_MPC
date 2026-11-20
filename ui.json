@@ -77,7 +77,8 @@
         {"param": "Dream", "widget": "knob"},
         {"param": "Voices", "widget": "knob"},
         {"param": "Drone", "widget": "knob"},
-        {"param": "Memory", "widget": "knob"}
+        {"param": "Memory", "widget": "knob"},
+        {"param": "Quality", "widget": "switch"}
       ]
     },
     {
