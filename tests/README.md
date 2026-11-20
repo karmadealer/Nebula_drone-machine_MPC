@@ -9,6 +9,7 @@ $Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/exprtest.cpp -o <tmp>/exp
 $Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/lushtest.cpp -o <tmp>/lushtest.exe
 $Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/qualtest.cpp -o <tmp>/qualtest.exe
 $Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/coltest.cpp -o <tmp>/coltest.exe
+$Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/muttest.cpp -o <tmp>/muttest.exe
 ```
 
 - **regress.exe `<reference.dll>` `<new.dll>`**: renders all 25 factory programs (3-note chord,
@@ -46,5 +47,16 @@ $Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/colt
   schema-10 projects load Colour off, block size 128 vs 37 bit-identical, CPU on / off / Eco).
   Build like lushtest (`-Iplugins/Nebula/src`); takes ~10 s.
 - regress.exe still compares the first 25 programs (the 1.10 COL programs are 25-27).
+  coltest now accepts >= 149 params, >= 28 programs, schema >= 11. Its "Colour cheaper in Eco"
+  CPU check compares two ~0.1 % timings and can fail on a busy machine: re-run it.
+- **muttest.exe `<new.dll>`**: 1.11 MUTATE checks (params appended at 149-151, Mutate Amt / Harm
+  alone bit-neutral, Amt 0 changes nothing, Amt = distance, kept parameters, Harm on changes
+  Root / Scale, 100 presses at Amt 100 with Harm off and on: finite, unclipped, peak within
+  +-6 dB of Init (settled 4 s window peaks vs Init's own 4 s window peak range over 2 min), no
+  click at a press, silence 45 s after note-off; same presses after a project reload = same
+  parameters; loading a project with MUTATE on / a program change is not a press; schema 12;
+  schema-11 projects load Mutate Amt / Harm at default and the counter from 0), and the sound
+  bank (40 programs, names <= 24 chars in a family, programs 28-39: 30 s finite / unclipped,
+  RMS within +-2 dB of Init: prints the loudness / CPU table). Takes ~15 s.
 
 Keep harnesses here; never put build outputs in this folder.

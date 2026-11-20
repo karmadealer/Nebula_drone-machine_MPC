@@ -165,7 +165,7 @@ int main(int argc, char** argv)
     {
         Inst in;
         CHECK(iV == 142 && iVM == 143 && iFS == 144 && iFM == 145 && iRM == 146 && iRD == 147 && iRB == 148
-              && in.e->numParams == 149, "Colour params appended at 142-148 after Quality (141)");
+              && in.e->numParams >= 149, "Colour params appended at 142-148 after Quality (141, more params may follow)");
         CHECK(in.get(iFM) == 0.0f && in.get(iRM) == 0.0f, "default: Formant Mix 0, Reso Mix 0 (Colour off)");
         char b[64] = {};
         in.set(iV, lin(40, 0, 100)); in.e->dispatcher(in.e, effGetParamDisplay, iV, 0, b, 0);
@@ -312,7 +312,7 @@ int main(int argc, char** argv)
     // to the program's values and keeps Quality.
     {
         Inst in;
-        CHECK(in.e->numPrograms == 28, "28 programs");
+        CHECK(in.e->numPrograms >= 28, "28 programs (more may follow)");
         bool names = true, uses = true;
         for (int p = 25; p < 28; ++p)
         {
@@ -349,7 +349,7 @@ int main(int argc, char** argv)
         std::vector<unsigned char> c((unsigned char*)p, (unsigned char*)p + n);
         size_t pos = 0;
         for (size_t i = 0; i + 8 <= c.size(); ++i) if (!std::memcmp(&c[i], "NEBX", 4)) { pos = i + 4; break; }
-        CHECK(pos && c[pos] == 11, "new projects are saved with schema 11");
+        CHECK(pos && c[pos] >= 11, "new projects are saved with schema >= 11");
         Inst b; b.e->dispatcher(b.e, effSetChunk, 0, (VstIntPtr)c.size(), c.data(), 0);
         std::vector<float> L, R; b.render(B * 4, L, R);
         CHECK(b.get(iFM) == 0.7f && b.get(iRM) == 0.6f, "schema-11 project keeps its Colour");

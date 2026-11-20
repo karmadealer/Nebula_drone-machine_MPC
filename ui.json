@@ -184,15 +184,19 @@
         {"param": "Evo Speed", "widget": "knob"},
         {"param": "Movement", "widget": "knob"},
         {"param": "CAPTURE", "widget": "switch"},
+        {"param": "MUTATE", "widget": "switch"},
         {"param": "Evo Depth", "widget": "knob"},
         {"param": "Evo Freeze", "widget": "switch"},
         {"param": "RECALL", "widget": "switch"},
+        {"param": "Mutate Amt", "widget": "knob"},
         {"param": "Randomness", "widget": "knob"},
         {"param": "Orbit", "widget": "switch"},
         {"param": "RE-EVOLVE", "widget": "switch"},
+        {"param": "Mutate Harm", "widget": "switch"},
         {"param": "Stability", "widget": "knob"},
         {"param": "Orbit Len", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Orbit", "choice": "On"}},
-        {"param": "Variation", "widget": "knob"}
+        {"param": "Variation", "widget": "knob"},
+        {"param": "Master", "widget": "fader"}
       ]
     },
     {

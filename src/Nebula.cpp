@@ -125,6 +125,11 @@
 //   (after Quality) are applied by parameterChanged() at the end of the program's writes.
 //   Not a mod-matrix destination (new choices would change every stored destination value).
 //   Projects older than schema 11 load Colour off.
+//
+// 1.11 MUTATE (mutate()): every press of MUTATE moves a musical subset of the parameters towards
+//   a random point of safe ranges (Mutate Amt = distance, Mutate Harm = also the harmony), on the
+//   thread that writes the switch; deterministic from a press counter in the extra state (v12).
+//   Never pressed = bit-exact 1.10. Programs 28-39 (1.11 bank, EXP = Express family) appended.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -300,6 +305,10 @@ public:
         kResoMix,     // tuned resonator amount (0 = off)
         kResoDecay,   // resonator ring time (T60)
         kResoBright,  // resonator brightness (loop low-pass)
+        // ---- 1.11 Mutate (performance controls: never in programs, never in the sound) ----
+        kMutate,      // MUTATE: every press moves the sound to a new variation (see mutate())
+        kMutAmt,      // distance of a mutation from the current sound (0 = nothing changes)
+        kMutHarm,     // Mutate Harm: also Root / Scale / Tuning / chord (off = harmony kept)
         kNumParams
     };
 
@@ -315,7 +324,8 @@ public:
     // v9: same layout; marks the 1.8 Rev Mode / Shim Interval (older projects load Classic, +12).
     // v10: same layout; marks the 1.9 Quality parameter (older projects load Normal).
     // v11: same layout; marks the 1.10 Colour parameters (older projects load Colour off).
-    static constexpr uint32_t kSchemaVersion = 11;
+    // v12: + u8 1, u32 MUTATE press counter (older projects: 0, Mutate Amt / Harm at default).
+    static constexpr uint32_t kSchemaVersion = 12;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -323,7 +333,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2000;   // 1.10.0 (1*1000 + 10*100, monotonic)
+        i.version = 2100;   // 1.11.0 (1*1000 + 11*100, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -487,6 +497,10 @@ public:
         addParam(floatParam ("resomix",   "Reso Mix",    0.0f, 100.0f, 0.0f, "%", 0));
         addParam(logParam   ("resodecay", "Reso Decay",  0.2f, 12.0f, 3.0f, "s", 1));
         addParam(floatParam ("resobright","Reso Bright", 0.0f, 100.0f, 50.0f, "%", 0));
+        // 1.11 Mutate (appended; nothing changes until MUTATE is pressed).
+        addParam(boolParam  ("mutate",    "MUTATE",      false));
+        addParam(floatParam ("mutamt",    "Mutate Amt",  0.0f, 100.0f, 40.0f, "%", 0));
+        addParam(boolParam  ("mutharm",   "Mutate Harm", false));
 
         if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
         WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
@@ -731,6 +745,112 @@ public:
                               {kShimmer, 0}, {kEvoSpeed, 20}, {kEvoDepth, 35}, {kMemory, 45}, {kVoices, 6},
                               {kVowel, 80}, {kVowelMove, 40}, {kFmtShift, -3}, {kFmtMix, 70},
                               {kResoMix, 35}, {kResoDecay, 4.0f}, {kResoBright, 25}});
+        // 1.11 sound bank (appended, 28-39): the families again with Lush / Colour, plus EXP
+        // (Express: made to be played with pad pressure and the mod wheel). Rev Mode 1 = Lush,
+        // Shim Intvl 0 +12, 1 +7, 2 +19, 3 -12. Express dests: 1 Pitch 2 Detune 3 Cutoff 4 Reso
+        // 5 Layer 6 Pan 7 Width 8 Rev Send 9 Dly Fdbk 10 Shimmer. Master trims match Init's level.
+        prog("COS Lush Horizon", {{kMaster, -12.4f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Morph, 20},
+                              {kOsc2Oct, -1}, {kOsc2Semi, 0}, {kOsc2Level, 45}, {kSubLevel, 30}, {kUnison, 4},
+                              {kDetune, 10}, {kSpread, 85}, {kCutoff, 1800}, {kReso, 15}, {kAttack, 6000},
+                              {kRelease, 16000}, {kDroneVox, 3}, {kVoicing, 2}, {kChordLvl, 40},
+                              {kTuning, 2}, {kPlanet, 7}, {kStability, 95}, {kRevMode, 1}, {kShimInt, 1},
+                              {kRevSize, 95}, {kRevMix, 58}, {kBloom, 85}, {kShimmer, 35}, {kEvoSpeed, 10},
+                              {kEvoDepth, 30}, {kSpace, 65}, {kDream, 35}, {kVoices, 6}});
+        prog("DRM Velvet Sky", {{kMaster, -10.0f}, {kOsc1Wave, 1}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Morph, 40},
+                              {kOsc2Oct, 1}, {kOsc2Semi, 0}, {kOsc2Fine, 5}, {kOsc2Level, 40}, {kUnison, 5},
+                              {kDetune, 9}, {kSpread, 90}, {kCutoff, 3200}, {kAir, 55}, {kAttack, 4000},
+                              {kRelease, 12000}, {kDroneVox, 4}, {kChordLvl, 40}, {kRoot, 5}, {kScale, 4},
+                              {kStability, 90}, {kEnsMix, 45}, {kDlyMix, 15}, {kRevMode, 1}, {kRevSize, 85},
+                              {kRevMix, 52}, {kBloom, 75}, {kShimmer, 30}, {kEvoSpeed, 30}, {kEvoDepth, 30},
+                              {kDream, 55}, {kVoices, 6}});
+        prog("MEL Rainy Window", {{kMaster, -4.6f}, {kOsc1Wave, 2}, {kOsc1Morph, 60}, {kOsc2Wave, 1}, {kOsc2Morph, 30},
+                              {kOsc2Semi, 0}, {kOsc2Fine, -7}, {kOsc2Level, 45}, {kUnison, 3}, {kDetune, 15},
+                              {kCutoff, 1400}, {kReso, 20}, {kDrive, 30}, {kAttack, 3500}, {kRelease, 11000},
+                              {kNoiseLevel, 12}, {kNoiseTone, 1800}, {kDroneVox, 7}, {kChordLvl, 40},
+                              {kRoot, 9}, {kScale, 1}, {kHarmDrift, 15}, {kStability, 80}, {kEnsMix, 45},
+                              {kRevSize, 75}, {kRevDamp, 70}, {kRevMix, 48}, {kShimmer, 0}, {kEvoSpeed, 25},
+                              {kEvoDepth, 35}, {kMemory, 70}, {kVoices, 6},
+                              {kVowel, 60}, {kVowelMove, 25}, {kFmtMix, 35}});
+        prog("ABY Sunken Choir", {{kMaster, -13.8f}, {kOsc1Wave, 2}, {kOsc1Morph, 10}, {kOsc2Wave, 2}, {kOsc2Oct, -1},
+                              {kOsc2Semi, 0}, {kOsc2Fine, 6}, {kOsc2Level, 55}, {kSubLevel, 40}, {kUnison, 4},
+                              {kDetune, 14}, {kCutoff, 1500}, {kReso, 20}, {kAttack, 7000}, {kRelease, 18000},
+                              {kDroneVox, 6}, {kChordLvl, 45}, {kScale, 3}, {kTuning, 1}, {kStability, 90},
+                              {kRevMode, 1}, {kShimInt, 3}, {kRevSize, 95}, {kRevDamp, 60}, {kRevMix, 58},
+                              {kBloom, 80}, {kShimmer, 30}, {kEvoSpeed, 10}, {kEvoDepth, 30}, {kDrone, 70},
+                              {kMemory, 30}, {kVoices, 6},
+                              {kVowel, 85}, {kVowelMove, 40}, {kFmtShift, -5}, {kFmtMix, 75}});
+        prog("FRZ Glacier Hymn", {{kMaster, -13.4f}, {kOsc1Wave, 0}, {kOsc1Morph, 70}, {kOsc2Wave, 0}, {kOsc2Morph, 20},
+                              {kOsc2Oct, 1}, {kOsc2Semi, 7}, {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 6},
+                              {kSpread, 90}, {kCutoff, 4000}, {kAir, 60}, {kWow, 4}, {kDrift, 15},
+                              {kAttack, 9000}, {kRelease, 22000}, {kDroneVox, 5}, {kChordOct, 1},
+                              {kChordLvl, 40}, {kRoot, 4}, {kScale, 4}, {kTuning, 1}, {kStability, 100},
+                              {kRevMode, 1}, {kShimInt, 2}, {kRevSize, 100}, {kRevDamp, 25}, {kRevMix, 62},
+                              {kBloom, 90}, {kShimmer, 40}, {kEvoSpeed, 5}, {kEvoDepth, 25}, {kRandomness, 20},
+                              {kSpace, 70}, {kDream, 30}, {kVoices, 6}});
+        prog("MOV Drifting Moons", {{kMaster, -10.3f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 2}, {kOsc2Morph, 20},
+                              {kOsc2Semi, 7}, {kOsc2Level, 45}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80},
+                              {kCutoff, 2000}, {kReso, 25}, {kAttack, 5000}, {kRelease, 14000},
+                              {kDroneVox, 1}, {kChordLvl, 45}, {kRoot, 2}, {kScale, 2}, {kStability, 90},
+                              {kDlyMix, 20}, {kDlyFb, 45}, {kRevMode, 1}, {kRevSize, 90}, {kRevMix, 55},
+                              {kBloom, 80}, {kShimmer, 25}, {kGravity, 60}, {kGravRate, 45},
+                              {kLfo1Shape, 5}, {kLfo1Rate, 0.03f}, {kM1Src, 1}, {kM1Dst, 5}, {kM1Amt, 50},
+                              {kLfo2Rate, 0.011f}, {kM2Src, 2}, {kM2Dst, 3}, {kM2Amt, 30},
+                              {kM3Src, 7}, {kM3Dst, 10}, {kM3Amt, 35}, {kSpace, 60}, {kDream, 25}, {kVoices, 6}});
+        prog("STR Lush Starfield", {{kMaster, -12.2f}, {kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                              {kOsc2Semi, 0}, {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 7}, {kSpread, 85},
+                              {kCutoff, 2400}, {kAir, 50}, {kAttack, 6000}, {kRelease, 16000},
+                              {kDroneVox, 3}, {kVoicing, 1}, {kChordLvl, 40}, {kRoot, 4}, {kScale, 5},
+                              {kTuning, 1}, {kStability, 100}, {kDlyDiv, 13}, {kDlyFb, 50}, {kDlyMix, 18},
+                              {kRevMode, 1}, {kShimInt, 1}, {kRevSize, 95}, {kRevMix, 58}, {kBloom, 85},
+                              {kShimmer, 35}, {kEvoSpeed, 15}, {kEvoDepth, 20}, {kSpace, 65}, {kDream, 35},
+                              {kVoices, 6}, {kStarOn, 1}, {kStarLvl, 55}, {kStarDens, 35}, {kStarLen, 6.0f},
+                              {kStarSync, 1}, {kStarDiv, 13}, {kStarRange, 3}, {kStarOct, 0},
+                              {kStarTone, 60}, {kStarWidth, 85}});
+        prog("COL Singing Bowls", {{kMaster, -13.3f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                              {kOsc2Semi, 7}, {kOsc2Level, 30}, {kUnison, 2}, {kDetune, 5}, {kSpread, 70},
+                              {kCutoff, 2500}, {kAttack, 2500}, {kRelease, 14000}, {kNoiseLevel, 14},
+                              {kNoiseTone, 3500}, {kDroneVox, 2}, {kChordLvl, 40}, {kRoot, 7}, {kScale, 5},
+                              {kTuning, 2}, {kPlanet, 3}, {kStability, 100}, {kRevSize, 90}, {kRevDamp, 35},
+                              {kRevMix, 55}, {kBloom, 75}, {kShimmer, 15}, {kEvoSpeed, 10}, {kEvoDepth, 20},
+                              {kSpace, 60}, {kVoices, 6},
+                              {kResoMix, 60}, {kResoDecay, 10.0f}, {kResoBright, 60}});
+        // EXP: press harder = opens and blooms, wheel = shimmer / formant sweep feel.
+        prog("EXP Breath Pad", {{kMaster, -8.2f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Morph, 40},
+                              {kOsc2Semi, 0}, {kOsc2Fine, 6}, {kOsc2Level, 50}, {kUnison, 4}, {kDetune, 11},
+                              {kCutoff, 700}, {kReso, 25}, {kAttack, 1500}, {kRelease, 9000},
+                              {kNoiseLevel, 12}, {kNoiseTone, 2500}, {kDroneVox, 1}, {kChordLvl, 40},
+                              {kRevSize, 80}, {kRevMix, 48}, {kBloom, 70}, {kShimmer, 10}, {kEvoDepth, 20},
+                              {kVoices, 6}, {kPrsDst1, 3}, {kPrsAmt1, 80}, {kPrsDst2, 8}, {kPrsAmt2, 50},
+                              {kWhlDst1, 10}, {kWhlAmt1, 70}, {kWhlDst2, 2}, {kWhlAmt2, 40},
+                              {kPrsGlide, 450}, {kPrsCurve, 0}});
+        prog("EXP Swell Choir", {{kMaster, -11.6f}, {kOsc1Wave, 2}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Oct, 0},
+                              {kOsc2Semi, 0}, {kOsc2Fine, -8}, {kOsc2Level, 55}, {kUnison, 4}, {kDetune, 14},
+                              {kCutoff, 3000}, {kAttack, 2500}, {kRelease, 10000}, {kDroneVox, 3},
+                              {kChordLvl, 40}, {kRoot, 2}, {kScale, 1}, {kTuning, 1}, {kStability, 90},
+                              {kRevMode, 1}, {kRevSize, 90}, {kRevMix, 52}, {kBloom, 80}, {kShimmer, 20},
+                              {kEvoDepth, 25}, {kVoices, 6}, {kPrsDst1, 5}, {kPrsAmt1, 70}, {kPrsDst2, 8},
+                              {kPrsAmt2, 60}, {kWhlDst1, 10}, {kWhlAmt1, 80}, {kWhlDst2, 7}, {kWhlAmt2, 50},
+                              {kPrsGlide, 300},
+                              {kVowel, 20}, {kVowelMove, 30}, {kFmtMix, 70}});
+        prog("EXP Wind Organ", {{kMaster, -10.3f}, {kOsc1Wave, 3}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                              {kOsc2Semi, 0}, {kOsc2Level, 40}, {kSubLevel, 30}, {kUnison, 3}, {kDetune, 6},
+                              {kCutoff, 1200}, {kReso, 30}, {kAttack, 800}, {kRelease, 7000},
+                              {kNoiseLevel, 20}, {kNoiseTone, 1500}, {kDroneVox, 2}, {kChordLvl, 45},
+                              {kStability, 95}, {kEnsMix, 50}, {kDlyMix, 12}, {kRevSize, 75}, {kRevMix, 45},
+                              {kBloom, 60}, {kShimmer, 5}, {kEvoDepth, 20}, {kMemory, 25}, {kVoices, 6},
+                              {kPrsDst1, 3}, {kPrsAmt1, 70}, {kPrsDst2, 2}, {kPrsAmt2, 40},
+                              {kWhlDst1, 9}, {kWhlAmt1, 50}, {kWhlDst2, 8}, {kWhlAmt2, 60},
+                              {kPrsGlide, 200}, {kPrsCurve, 2}});
+        prog("EXP Pressure Glow", {{kMaster, -11.4f}, {kOsc1Wave, 1}, {kOsc1Morph, 60}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                              {kOsc2Semi, 7}, {kOsc2Level, 35}, {kUnison, 5}, {kDetune, 8}, {kSpread, 90},
+                              {kCutoff, 1600}, {kAir, 50}, {kAttack, 3000}, {kRelease, 14000},
+                              {kDroneVox, 4}, {kChordLvl, 40}, {kRoot, 7}, {kScale, 4}, {kStability, 95},
+                              {kRevMode, 1}, {kShimInt, 2}, {kRevSize, 95}, {kRevMix, 55}, {kBloom, 85},
+                              {kShimmer, 15}, {kEvoSpeed, 20}, {kEvoDepth, 25}, {kDream, 40}, {kVoices, 6},
+                              {kPrsDst1, 10}, {kPrsAmt1, 80}, {kPrsDst2, 3}, {kPrsAmt2, 50},
+                              {kWhlDst1, 7}, {kWhlAmt1, 60}, {kWhlDst2, 8}, {kWhlAmt2, 50},
+                              {kPrsGlide, 800},
+                              {kResoMix, 25}, {kResoDecay, 4.0f}, {kResoBright, 70}});
     }
 
     // ----- lifecycle ----------------------------------------------------------
@@ -855,6 +975,7 @@ public:
     //   v6: + u8 1, live ModState {f64 lfo[4], f64 gravity} (cycles), captured ModState (zeros
     //       when nothing is captured)
     //   v7: + u8 1, f64 live Constellation step clock, f64 captured one (steps)
+    //   v12: + u8 1, u32 MUTATE press counter
     void saveExtraState(std::vector<uint8_t>& out) override
     {
         const char magic[4] = {'N', 'E', 'B', 'X'};
@@ -885,6 +1006,8 @@ public:
         for (int i = kPubMod; i < kPubStar; ++i) put32(out, w[i]);
         out.push_back(1);
         for (int i = kPubStar; i < kPubWords; ++i) put32(out, w[i]);
+        out.push_back(1);
+        put32(out, mutCount_.load(std::memory_order_relaxed));
     }
 
     void loadExtraState(const uint8_t* data, size_t size) override
@@ -906,6 +1029,7 @@ public:
             pos = 9 + (size_t)count * 2;
         }
         stagedCount_ = count;
+        uint32_t mutLoaded = 0;
         stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false; stagedHasStar_ = false;
         if (v >= 3 && size >= pos + 1 + 28 && data[pos] == 1)
         {
@@ -947,6 +1071,9 @@ public:
                     stagedStar_ = readF64(data + pos + 1);
                     stagedStarCap_ = readF64(data + pos + 9);
                     stagedHasStar_ = true;
+                    pos += 17;
+                    // v12: MUTATE press counter (the next press continues the same sequence).
+                    if (v >= 12 && size >= pos + 5 && data[pos] == 1) mutLoaded = get32(data + pos + 1);
                 }
             }
         }
@@ -959,6 +1086,10 @@ public:
         stagedPreRev_ = v < 9;
         stagedPreQual_ = v < 10;
         stagedPreCol_ = v < 11;
+        stagedPreMut_ = v < 12;
+        // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
+        mutCount_.store(mutLoaded, std::memory_order_relaxed);
+        lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
         stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
         loadingState_.store(false, std::memory_order_release);
     }
@@ -969,17 +1100,36 @@ public:
     // after Quality, which a program never changes). A state load writes every parameter in order
     // too: its own Colour values follow and win. No other side effects (parameter 0 is nudged
     // by the host on every load: it only starts a run).
-    void parameterChanged(int index, float) override
+    //
+    // 1.11 MUTATE: a write of the MUTATE switch that changes its value and is NOT part of such an
+    // in-order run (state load, program restore) is a press: mutate() runs right here, on the
+    // thread that wrote the switch (the MPC's UI thread for a touch or a Q-Link). The framework
+    // allows set() from any thread (atomics); process() never writes parameters.
+    void parameterChanged(int index, float plain) override
     {
         const int seq = writeRun_.load(std::memory_order_relaxed);
         if (index == 0) { writeRun_.store(1, std::memory_order_relaxed); return; }
-        if (index != seq) { writeRun_.store(-1, std::memory_order_relaxed); return; }
-        writeRun_.store(seq + 1, std::memory_order_relaxed);
-        if (index != kQuality - 1) return;
+        const bool inRun = index == seq;
+        writeRun_.store(inRun ? seq + 1 : -1, std::memory_order_relaxed);
+        if (index == kMutate)
+        {
+            const bool on = plain >= 0.5f;
+            const bool was = lastMutBtn_.exchange(on, std::memory_order_relaxed);
+            if (!inRun && on != was && !mutating_.exchange(true, std::memory_order_acquire))
+            {
+                mutate();
+                mutating_.store(false, std::memory_order_release);
+            }
+            return;
+        }
+        if (!inRun || index != kQuality - 1) return;
         const int pr = currentProgram();
         if (pr < 0 || pr >= (int)colProg_.size()) return;
         writeRun_.store(-1, std::memory_order_relaxed);   // the Colour writes below are not a run
         for (int k = 0; k < kNumColour; ++k) set(kVowel + k, colProg_[(size_t)pr][(size_t)k]);
+        // 1.11: resume the run, so the rest of a state load (Quality, Colour, Mutate) still counts
+        // as in-order writes and its MUTATE value is never taken for a press.
+        writeRun_.store(kQuality, std::memory_order_relaxed);
     }
 
     bool formatValue(int index, float plain, std::string& out) override
@@ -1253,10 +1403,165 @@ private:
         for (const auto& p : ov)
         {
             if (p.first < kQuality) v[(size_t)p.first] = p.second;
-            else if (p.first >= kVowel && p.first < kNumParams) col[(size_t)(p.first - kVowel)] = p.second;
+            else if (p.first >= kVowel && p.first < kVowel + kNumColour) col[(size_t)(p.first - kVowel)] = p.second;
         }
         addProgram(name, v);
         colProg_.push_back(col);
+    }
+
+    // ---- 1.11 MUTATE -------------------------------------------------------------------
+    // One press moves a musical subset of the sound towards a random point inside "safe" ranges.
+    // Mutate Amt = how far: each continuous parameter goes Amt of the way (in normalised units)
+    // from its current value to a random target in its safe range; a discrete one (wave, octave,
+    // chord, mod routing) changes with probability ~Amt to a value from its safe set. Amt 0 = no
+    // change. Kept: Master, HOLD / Hold Mode / Fade, envelopes, Unison / Voices / Quality (CPU),
+    // evolution, moods, movement switches, stars, Express routes, Rev Mode, Osc1 pitch and, unless
+    // Mutate Harm is on, Root / Scale / Tuning / Voicing / Chord Oct (and only open chords).
+    // Deterministic: every random number is a hash of (press counter, parameter, salt); the
+    // counter is saved in the project (extra state v12), so after a reload the same presses give
+    // the same parameters. Jumps glide like a program change (30 ms control glide, evolution
+    // glide offset, chord slot crossfades), so nothing clicks.
+    static uint32_t mutHash(uint32_t x)
+    {
+        x ^= x >> 16; x *= 0x7FEB352Du; x ^= x >> 15; x *= 0x846CA68Bu; x ^= x >> 16;
+        return x;
+    }
+    float mutRnd(uint32_t press, int what, int salt) const
+    {
+        const uint32_t h = mutHash(press * 0x9E3779B9u ^ mutHash((uint32_t)what * 0x85EBCA6Bu + (uint32_t)salt * 0xC2B2AE35u + 0x6A09E667u));
+        return (float)(h >> 8) * (1.0f / 16777216.0f);   // [0, 1)
+    }
+    // Continuous: Amt of the way to a random target in [lo, hi] (plain units, any mapping).
+    void mutF(uint32_t n, float a, int i, float lo, float hi)
+    {
+        const float nlo = param(i).toNormalised(lo), nhi = param(i).toNormalised(hi);
+        const float target = nlo + mutRnd(n, i, 1) * (nhi - nlo);
+        const float cur = getNormalised(i);
+        setNormalised(i, cur + a * (target - cur));
+    }
+    // Discrete: with probability a * p, one value of the safe set.
+    void mutC(uint32_t n, float a, float p, int i, std::initializer_list<int> set_)
+    {
+        if (mutRnd(n, i, 2) >= a * p) return;
+        const int k = std::min((int)set_.size() - 1, (int)(mutRnd(n, i, 3) * (float)set_.size()));
+        set(i, (float)*(set_.begin() + k));
+    }
+    // Relative output peak of an oscillator shape position (wave + morph, 0..4; measured on Init
+    // through the filter: sine +0.8, triangle -0.8, saw 0, square +3.5 dB), as a gain.
+    static float shapeGain(float p)
+    {
+        static const float t[9] = {0.8f, 0.1f, -0.8f, -0.6f, 0.0f, 2.3f, 3.5f, 2.1f, 0.8f};
+        const float x = clamp(p, 0.0f, 4.0f) * 2.0f;
+        const int i = std::min(7, (int)x);
+        return dbToGain(t[i] + (x - (float)i) * (t[i + 1] - t[i]));
+    }
+    void mutate()
+    {
+        const uint32_t n = mutCount_.load(std::memory_order_relaxed) + 1;
+        mutCount_.store(n, std::memory_order_relaxed);
+        const float a = clamp(get(kMutAmt) * 0.01f, 0.0f, 1.0f);
+        const bool harm = getBool(kMutHarm);
+        if (a > 0.0f)
+        {
+            // Oscillators (Osc1 pitch kept: the drone stays in its register). The level is mutated
+            // as an "effective" level (level x shape gain), so a new wave keeps the loudness in range.
+            const float e1 = get(kOsc1Level) * shapeGain((float)getInt(kOsc1Wave) + get(kOsc1Morph) * 0.01f);
+            const float e2 = get(kOsc2Level) * shapeGain((float)getInt(kOsc2Wave) + get(kOsc2Morph) * 0.01f);
+            mutC(n, a, 0.5f, kOsc1Wave, {0, 1, 2, 3});
+            mutC(n, a, 0.5f, kOsc2Wave, {0, 1, 2, 3});
+            mutF(n, a, kOsc1Morph, 0.0f, 100.0f);
+            mutF(n, a, kOsc2Morph, 0.0f, 100.0f);
+            const float t1 = 50.0f + 20.0f * mutRnd(n, kOsc1Level, 1), t2 = 20.0f + 25.0f * mutRnd(n, kOsc2Level, 1);
+            set(kOsc1Level, clamp((e1 + a * (t1 - e1)) / shapeGain((float)getInt(kOsc1Wave) + get(kOsc1Morph) * 0.01f), 20.0f, 100.0f));
+            set(kOsc2Level, clamp((e2 + a * (t2 - e2)) / shapeGain((float)getInt(kOsc2Wave) + get(kOsc2Morph) * 0.01f), 0.0f, 100.0f));
+            mutC(n, a, 0.5f, kOsc2Oct, {-1, 0, 1});
+            mutC(n, a, 0.5f, kOsc2Semi, {0, 7, -5, 12});
+            // Osc2 Fine: +-3..8 ct, never ~0 (an osc2 locked in phase with another note would give a
+            // static, random peak level instead of a gentle beat).
+            mutF(n, a, kOsc2Fine, mutRnd(n, kOsc2Fine, 4) < 0.5f ? -8.0f : 3.0f, mutRnd(n, kOsc2Fine, 4) < 0.5f ? -3.0f : 8.0f);
+            mutF(n, a, kDetune, 4.0f, 20.0f);
+            mutF(n, a, kSpread, 50.0f, 95.0f);
+            mutF(n, a, kSubLevel, 0.0f, 25.0f);
+            mutF(n, a, kNoiseLevel, 0.0f, 14.0f);
+            mutF(n, a, kNoiseTone, 1000.0f, 6000.0f);
+            mutF(n, a, kAir, 20.0f, 60.0f);
+            // Filter.
+            mutF(n, a, kCutoff, 900.0f, 4500.0f);
+            mutF(n, a, kReso, 0.0f, 30.0f);
+            mutF(n, a, kLfoRate, 0.02f, 0.3f);
+            mutF(n, a, kLfoDepth, 10.0f, 45.0f);
+            // FX amounts (Rev Mode kept: CPU).
+            mutF(n, a, kDrive, 5.0f, 25.0f);
+            mutF(n, a, kEnsMix, 20.0f, 50.0f);
+            mutF(n, a, kEnsDepth, 30.0f, 70.0f);
+            mutF(n, a, kDlyFb, 25.0f, 50.0f);
+            mutF(n, a, kDlyTone, 2000.0f, 6000.0f);
+            mutF(n, a, kDlyMix, 10.0f, 22.0f);
+            mutF(n, a, kRevSize, 60.0f, 85.0f);
+            mutF(n, a, kRevDamp, 20.0f, 70.0f);
+            mutF(n, a, kBloom, 35.0f, 65.0f);
+            mutF(n, a, kShimmer, 5.0f, 30.0f);
+            mutF(n, a, kRevMix, 40.0f, 50.0f);
+            // Drone Voices: open chords only, unless Mutate Harm (then any chord + the harmony).
+            if (harm) mutC(n, a, 0.5f, kDroneVox, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12});
+            else mutC(n, a, 0.5f, kDroneVox, {0, 1, 2, 3, 4, 5, 6});
+            mutF(n, a, kChordLvl, 20.0f, 30.0f);
+            if (harm)
+            {
+                mutC(n, a, 0.5f, kRoot, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
+                mutC(n, a, 0.5f, kScale, {0, 1, 2, 3, 4, 5});
+                mutC(n, a, 0.3f, kTuning, {0, 1});          // Cosmic moves the tonic: never
+                mutC(n, a, 0.5f, kVoicing, {0, 1, 2});
+                mutC(n, a, 0.3f, kChordOct, {-1, 0, 1});
+                mutF(n, a, kHarmDrift, 0.0f, 35.0f);
+            }
+            // LFO rates (and gentle shapes) of the mod matrix.
+            for (int l = 0; l < Move::kLfos; ++l)
+            {
+                mutF(n, a, kLfo1Rate + 2 * l, 0.005f, 0.3f);
+                mutC(n, a, 0.3f, kLfo1Shape + 2 * l, {0, 1, 5});
+            }
+            // Mod slots: active ones change depth (and maybe destination) or switch off; empty
+            // ones may get a gentle route while fewer than 3 are active (stacked routes would
+            // swing the level too much). Only level-neutral destinations (Detune, Cutoff,
+            // Layer, Shimmer): never Pitch, Reso, Pan, Width, Rev Send or Dly Fdbk.
+            int routed = 0;
+            for (int m = 0; m < Move::kSlots; ++m)
+                if (getInt(kM1Src + 3 * m) != 0 && getInt(kM1Dst + 3 * m) != Move::kOff) ++routed;
+            for (int m = 0; m < Move::kSlots; ++m)
+            {
+                const int src = kM1Src + 3 * m, dst = src + 1, amt = src + 2;
+                const bool active = getInt(src) != 0 && getInt(dst) != Move::kOff;
+                if (active)
+                {
+                    if (mutRnd(n, src, 4) < a * 0.25f) { set(amt, 0.0f); set(src, 0.0f); set(dst, 0.0f); --routed; continue; }
+                    if (getInt(dst) == Move::kPitch) continue;   // a program's vibrato stays as it is
+                    mutC(n, a, 0.4f, dst, {Move::kDetune, Move::kCutoff, Move::kLayer, Move::kShimmer});
+                    mutF(n, a, amt, -25.0f, 25.0f);
+                }
+                else if (routed < 3 && mutRnd(n, src, 5) < a * 0.3f)
+                {
+                    const int s = 1 + std::min(6, (int)(mutRnd(n, src, 6) * 7.0f));
+                    static const int dsts[4] = {Move::kDetune, Move::kCutoff, Move::kLayer, Move::kShimmer};
+                    const int d = dsts[std::min(3, (int)(mutRnd(n, dst, 6) * 4.0f))];
+                    const float r = mutRnd(n, amt, 6);
+                    const float depth = (10.0f + 15.0f * r) * (mutRnd(n, amt, 7) < 0.5f ? -1.0f : 1.0f);
+                    set(amt, 0.0f);            // route first at depth 0, then the depth: no jump
+                    set(src, (float)s); set(dst, (float)d);
+                    set(amt, depth * a);
+                    ++routed;
+                }
+            }
+            // Colour.
+            mutF(n, a, kVowel, 0.0f, 100.0f);
+            mutF(n, a, kVowelMove, 0.0f, 60.0f);
+            mutF(n, a, kFmtShift, -3.0f, 3.0f);
+            mutF(n, a, kFmtMix, 0.0f, 35.0f);
+            mutF(n, a, kResoMix, 0.0f, 20.0f);
+            mutF(n, a, kResoDecay, 1.0f, 6.0f);
+            mutF(n, a, kResoBright, 20.0f, 80.0f);
+        }
+        requestDisplayUpdate();   // documented: the host re-reads names / values (once per press)
     }
 
     // Per-block parameter read (ctx may be null in reset()). Evolved targets are computed at
@@ -1537,6 +1842,8 @@ private:
                 || i == kFlyBtn || i == kFlySrc || i == kFlyNote) continue;
             // 1.7 Express routes act only on live pressure / wheel (never captured): performance.
             if (i >= kPrsDst1 && i <= kPrsCurve) continue;
+            // 1.11 Mutate controls do not shape the sound (their results are ordinary parameters).
+            if (i >= kMutate) continue;
             // 1.8 Rev Mode / Shim Interval: count only when not at default (old captures stay Exact).
             if (i >= kRevMode && get(i) == param(i).def) continue;
             // Phase 3 parameters count only when used, so captures made before them stay Exact.
@@ -1761,30 +2068,33 @@ private:
         }
         // Projects saved before Phase 3 (schema < 4) have no harmony parameters: make them neutral.
         if (stagedPreHarm_)
-            for (int i = kDroneVox; i < kNumParams; ++i) set(i, param(i).def);
+            for (int i = kDroneVox; i < kMutate; ++i) set(i, param(i).def);
         // Projects saved before Phase 4 (schema < 5): mood macros neutral.
         if (stagedPreMood_)
-            for (int i = kDrone; i < kNumParams; ++i) set(i, param(i).def);
+            for (int i = kDrone; i < kMutate; ++i) set(i, param(i).def);
         // Projects saved before Phase 5 (schema < 6): movement neutral, phases from zero.
         if (stagedPreMove_)
-            for (int i = kLfo1Shape; i < kNumParams; ++i) set(i, param(i).def);
+            for (int i = kLfo1Shape; i < kMutate; ++i) set(i, param(i).def);
         if (stagedHasMod_) { mod_ = stagedMod_; modCap_ = stagedModCap_; }
         else { mod_ = ModState(); modCap_ = ModState(); }
         // Projects saved before Phase 6 (schema < 7): Constellation off, clock from zero.
         if (stagedPreStar_)
-            for (int i = kStarOn; i < kNumParams; ++i) set(i, param(i).def);
+            for (int i = kStarOn; i < kMutate; ++i) set(i, param(i).def);
         // Projects saved before 1.7 (schema < 8): Express routes neutral.
         if (stagedPreExpr_)
-            for (int i = kPrsDst1; i < kNumParams; ++i) set(i, param(i).def);
+            for (int i = kPrsDst1; i < kMutate; ++i) set(i, param(i).def);
         // Projects saved before 1.8 (schema < 9): Rev Mode Classic, Shim Interval +12.
         if (stagedPreRev_)
-            for (int i = kRevMode; i < kNumParams; ++i) set(i, param(i).def);
+            for (int i = kRevMode; i < kMutate; ++i) set(i, param(i).def);
         // Projects saved before 1.9 (schema < 10): Quality Normal.
         if (stagedPreQual_)
-            for (int i = kQuality; i < kNumParams; ++i) set(i, param(i).def);
+            for (int i = kQuality; i < kMutate; ++i) set(i, param(i).def);
         // Projects saved before 1.10 (schema < 11): Colour off.
         if (stagedPreCol_)
-            for (int i = kVowel; i < kNumParams; ++i) set(i, param(i).def);
+            for (int i = kVowel; i < kMutate; ++i) set(i, param(i).def);
+        // Projects saved before 1.11 (schema < 12): Mutate Amt / Harm at default. Never MUTATE itself
+        // (writing the button is a press, see parameterChanged); its counter is reset in loadExtraState().
+        if (stagedPreMut_) { set(kMutAmt, param(kMutAmt).def); set(kMutHarm, param(kMutHarm).def); }
         if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
         else { star_ = StarState(); starCap_ = StarState(); }
         starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
@@ -2704,9 +3014,11 @@ private:
     Colour colour_;                                     // 1.10 Colour stage (formant + resonator)
     Colour::Tick colRing_[kRing];                       // pitch classes / vowel motion per FX tick
     float vowelMove_ = 0.0f;
-    static constexpr int kNumColour = kNumParams - kVowel;
+    static constexpr int kNumColour = kResoBright + 1 - kVowel;   // 1.11: Mutate params are not program values
     std::vector<std::array<float, kNumColour>> colProg_;   // Colour values of each factory program
-    std::atomic<int> writeRun_{-1};                        // in-order parameter writes seen (see parameterChanged)
+    std::atomic<int> writeRun_{-1};
+    std::atomic<uint32_t> mutCount_{0};                    // 1.11: MUTATE presses (extra state v12)
+    std::atomic<bool> lastMutBtn_{false}, mutating_{false};                        // in-order parameter writes seen (see parameterChanged)
     int quality_ = kQNormal;
     float hiCur_ = 0.0f, hiT_ = 0.0f, hiStep_ = 1.0f / 1323.0f;
     Ensemble ens_;
@@ -2761,7 +3073,7 @@ private:
     bool stagedPreExpr_ = false;
     bool stagedPreRev_ = false;
     bool stagedPreQual_ = false;
-    bool stagedPreCol_ = false;
+    bool stagedPreCol_ = false, stagedPreMut_ = false;
     float polyPress_[128] = {};
     float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f, prsCur_ = 0.0f, whlCur_ = 0.0f;
     float exAmt_[4] = {}, exCoef_ = 0.25f;

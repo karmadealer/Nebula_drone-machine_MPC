@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High) and 1.10 Colour (formant filter + tuned resonator) — version 1.10.0. Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) and 1.11 MUTATE + sound bank — version 1.11.0. Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze, a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -10,7 +10,7 @@ scales, slow Harmonic Drift and Equal / Just / Cosmic tuning, two mixable moods 
 Memory), a performance MAIN page, a modulation matrix (4 LFOs, 8 slots), three slow "Gravity"
 planets, a Doppler "Flyby", a "Constellation" voice that plays sparse bell-like stars in the
 drone's key, a Colour stage (vowel formant filter and a resonator bank tuned to the notes you
-play), and 28 factory programs in nine families.
+play), a MUTATE button for instant variations, and 40 factory programs in ten families.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -75,6 +75,35 @@ and clamped to the parameter ranges; feedback limits are unchanged.
 Like RELEASE, the three buttons act on **every** press; their On/Off look has no meaning.
 Program changes keep the evolution running. Projects saved with Phase 1 load with Evo Depth 0,
 so they sound as before.
+
+### MUTATE (EVOLVE page, fourth column; 1.11)
+RE-EVOLVE keeps the sound and changes its path; **MUTATE** changes the sound itself. Every press
+moves a musical subset of the parameters to a new variation inside safe ranges:
+oscillator shapes, morphs and levels (levels are compensated for the shape, so a square does not
+jump out), Osc 2 octave (−1/0/+1), interval (unison, 5th, 4th below, octave) and fine tune,
+detune, spread, sub, noise, air; cutoff (900 Hz–4.5 kHz), resonance, filter LFO; tape, ensemble,
+delay and reverb amounts; Drone Voices (open chords: 5th, Oct, Sus2, Sus4, Oct down) and chord
+level; LFO 1–4 rates and gentle shapes; the mod slots (an active route may change depth or
+destination or switch off; while fewer than three are active a free slot may get a gentle route
+to Detune, Cutoff, Layer or Shimmer); and the Colour stage.
+- **Mutate Amt** (0–100 %, default 40 %): the distance from the current sound. Each value moves
+  that fraction of the way towards a random point of its safe range; a switch-like value
+  (wave, octave, chord, route) changes with a probability that grows with Amt. 0 % = nothing
+  changes; small values make gentle variations you can stack press after press.
+- **Mutate Harm** (default Off): also mutates Root, Scale, Tuning (Equal / Just, never Cosmic),
+  Voicing, Chord Oct, Harm Drift and allows every chord type. Off = the harmony stays as it is.
+- Never touched: Master, HOLD / Hold Mode / Hold Fade, the envelopes, Unison / Voices / Quality
+  and Rev Mode (CPU), the evolution and mood controls, Orbit, Gravity / Flyby, Constellation,
+  the Express routes, Osc 1 pitch (the drone stays in its register) and any Pitch route.
+- Deterministic: the random numbers are a hash of a press counter saved with the project (data
+  schema 12), so after reloading a project the same presses give exactly the same sounds.
+  It is not an undo: to go back, reload the program or the saved project.
+- Every jump glides like a program change (no clicks, measured). Like the other buttons, every
+  press counts. Not part of the programs: a program change keeps Mutate Amt / Harm.
+- Technical: the MPC writes the switch from its UI thread; Nebula applies the mutation there with
+  the framework's thread-safe parameter writes (never from the audio thread) and asks the MPC
+  once to refresh the page (`requestDisplayUpdate`). A project load writes the switch too but is
+  recognised (parameters arrive in order) and never mutates.
 
 How "exact" is exact: the evolution is a pure function of seed and evolution clock, advanced by
 sample count (never wall time), and all control work runs on an absolute 32/128-sample grid, so
@@ -275,7 +304,7 @@ columns of four, one Q-Link column each.
 | 2 | ENGINE / TEXTURE / FILTER / COLOUR | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright |
 | 3 | HARMONY / STARS | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush) |
-| 5 | EVOLVE / EXPRESS | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE; pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
+| 5 | EVOLVE / EXPRESS | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
 | 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (shape, rate); one column per slot (Src, Dest, Depth) |
 
 The 16 Q-Links (PERFORM page, and the plugin's Program Mode Q-Links), columns top to bottom:
@@ -342,13 +371,14 @@ The skin is `skins/` (generated by `make_skins.py` from `ui.json`; see Build).
 | 141 | Quality | Eco/Normal/High | Normal |
 | 142–145 | Vowel / Vowel Move / Fmt Shift / Formant Mix | A–U (0–100 %), 0–100 %, ±12 st, 0–100 % | A, 0 %, 0 st, 0 % (off) |
 | 146–148 | Reso Mix / Reso Decay / Reso Bright | 0–100 %, 0.2–12 s, 0–100 % | 0 % (off), 3.0 s, 50 % |
+| 149–151 | MUTATE / Mutate Amt / Mutate Harm | press, 0–100 %, Off/On | -, 40 %, Off |
 
 Delay and Constellation sync follow the MPC tempo (120 BPM when the host reports none).
 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 11);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 12);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -362,6 +392,12 @@ older ones load with the newer features neutral.
 | 19–21 | MOV Gravity Well, MOV Comet Trail, MOV Tidal Pulse | Movement: Gravity on a dark 5th+Oct drone; shimmering pad for Flyby passes (alternating) with LFO width/shimmer; D Dorian m7 with filter pulse, S&H layer steps and a little pitch walk |
 | 22–24 | STR Constellation, STR Distant Lights, STR Night Bells | Stars: dreamy D Lydian (Just) pad with bright stars on half notes; dark A minor drone with soft, slow free-running sine stars on the chord tones (Memory); G pentatonic Moon-tuned bells on whole notes over Gravity |
 | 25–27 | COL Cosmic Choir, COL Glass Resonance, COL Vowel Dusk | Colour: a wide Just-tuned saw choir singing slowly moving vowels (Lush reverb); bright glass resonators ringing on a soft 5th drone; dark D minor drone through an O–U throat with a low resonance |
+| 28–35 | COS Lush Horizon, DRM Velvet Sky, MEL Rainy Window, ABY Sunken Choir, FRZ Glacier Hymn, MOV Drifting Moons, STR Lush Starfield, COL Singing Bowls | 1.11 bank: Jupiter-tuned wide 5th+Oct drone in Lush (+7 shimmer); airy F Lydian sus2 dream pad (Lush); A minor rainy-tape drone with a soft vowel and noise; deep C Phrygian choir an octave down, low formants and a −12 Lush shimmer; E Lydian sus4 hymn with a +19 shimmer and a huge Lush tail; D Dorian 5th drone with smooth layer / filter LFOs and Gravity on the shimmer (Lush); E minor-pentatonic Just pad with slow stars (Lush, +7); Platonic-tuned G minor-pentatonic singing bowls (long resonators over noise) |
+| 36–39 | EXP Breath Pad, EXP Swell Choir, EXP Wind Organ, EXP Pressure Glow | Express (play them with pad pressure and the mod wheel): a dark pad that opens and blooms as you press (slow "breathing" glide), wheel = shimmer + detune; a D minor vowel choir where pressure crossfades the layers and fills the Lush reverb; a breathy square organ (hard curve: only firm pressure opens it), wheel = delay feedback + reverb; a G Lydian glow where pressure adds +19 Lush shimmer and brightness over a soft resonator |
+
+All factory programs are level-matched to Init Nebula (1.11 bank: within 0.2 dB RMS, 3-note
+chord). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
+reverb (see Quality).
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
 attack on the sustained engine (the amp envelope has no decay stage), not a true pluck.
@@ -410,6 +446,12 @@ faster than the A17; to be confirmed on hardware).
 +0.15 % of a desktop core in Normal (Init 1.20 → 1.35 %, A17 ≈ +2–4 %), +0.09 % in Eco (2
 formants, 4 resonators), +0.18 % on the heaviest program (1.98 → 2.17 %). With both mixes at 0
 nothing runs per sample.
+
+1.11: MUTATE costs nothing on the audio thread (it only writes parameters, once per press);
+a mutated sound costs what its settings cost (it never raises Unison, Voices or Quality and
+adds at most 3 mod routes, so typically within ±0.3 % desktop of the sound it came from). The
+1.11 programs measure 1.3–2.2 % desktop in Normal (A17 ≈ 20–56 %; the heaviest, EXP Pressure
+Glow and DRM Velvet Sky, about the level of program 21).
 
 ## Not implemented yet
 LFO tempo sync / Orbit lock. MIDI output is not possible on the MPC (the host discards plugin

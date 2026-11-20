@@ -144,6 +144,29 @@ Prova i preset **COL Cosmic Choir** (coro di vocali), **COL Glass Resonance** (v
 risonatori). Cambiare preset imposta il colore del preset (quelli vecchi lo spengono); i
 progetti vecchi si aprono con il colore spento.
 
+## 6f. MUTATE: una variazione a ogni pressione (pagina EVOLVE, quarta colonna)
+RE-EVOLVE cambia il *percorso* dell'evoluzione; **MUTATE** cambia il *suono*: a ogni pressione
+forme d'onda, filtro, effetti, accordi aperti di Drone Voices, LFO e slot di modulazione e il
+Colore si spostano verso una nuova variante, sempre dentro limiti sicuri (volume simile, nessun
+click: tutto scivola come un cambio di preset).
+- **Mutate Amt**: quanto lontano va (0 = niente, 40 % = variazione gentile, 100 % = suono nuovo).
+  Con valori bassi puoi premere più volte e "spostarti" piano piano.
+- **Mutate Harm**: se acceso cambia anche tonalità, scala, accordatura (Equal/Just) e accordi.
+  Spento, l'armonia resta la tua.
+- Non tocca mai Master, HOLD, inviluppi, Unison/Voices/Quality (CPU), Rev Mode, le macro, le
+  stelle e i comandi Express.
+- Non è un "annulla": se ti piaceva di più prima, ricarica il preset o salva prima il progetto.
+  In compenso è ripetibile: dopo aver riaperto un progetto, le stesse pressioni danno gli stessi
+  suoni.
+
+### I nuovi preset (1.11)
+Dodici preset in più (28–39): **COS Lush Horizon**, **DRM Velvet Sky**, **MEL Rainy Window**,
+**ABY Sunken Choir**, **FRZ Glacier Hymn**, **MOV Drifting Moons**, **STR Lush Starfield**,
+**COL Singing Bowls** e la nuova famiglia **EXP** (Express), da suonare premendo forte sui pad e
+con la rotella: **EXP Breath Pad** (si apre e "respira" con la pressione), **EXP Swell Choir**
+(coro che si gonfia), **EXP Wind Organ** (organo d'aria: solo una pressione decisa lo apre),
+**EXP Pressure Glow** (la pressione accende lo shimmer). Tutti hanno lo stesso volume di Init.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.
