@@ -1,0 +1,58 @@
+// Renders every program of two Nebula builds (no aftertouch / wheel) and compares bit-exactly.
+#include <windows.h>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+#include "mpc_vst2_abi.h"
+
+static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float) { return op == audioMasterVersion ? 2400 : 0; }
+typedef AEffect* (*MainFn)(audioMasterCallback);
+
+static std::vector<float> render(MainFn m, int prog, int block)
+{
+    AEffect* e = m(host);
+    e->dispatcher(e, effOpen, 0, 0, nullptr, 0);
+    e->dispatcher(e, effSetSampleRate, 0, 0, nullptr, 44100.0f);
+    e->dispatcher(e, effSetBlockSize, 0, 512, nullptr, 0);
+    e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
+    e->dispatcher(e, effSetProgram, 0, prog, nullptr, 0);
+    std::vector<float> out;
+    float l[512], r[512]; float* o[2] = {l, r}; float* in[2] = {nullptr, nullptr};
+    const int notes[3] = {48, 55, 62};
+    for (int k = 0; k < 44100 * 4 / block; ++k)
+    {
+        if (k == 0 || k == 44100 * 2 / block)
+        {
+            VstMidiEvent ev[3] = {}; VstEvent* p[3];
+            for (int i = 0; i < 3; ++i)
+            {
+                ev[i].type = kVstMidiType; ev[i].byteSize = sizeof ev[i];
+                ev[i].midiData[0] = (char)(k == 0 ? 0x90 : 0x80); ev[i].midiData[1] = (char)notes[i]; ev[i].midiData[2] = 100;
+                p[i] = (VstEvent*)&ev[i];
+            }
+            struct { VstInt32 n; VstIntPtr r; VstEvent* ev[3]; } evs = {3, 0, {p[0], p[1], p[2]}};
+            e->dispatcher(e, effProcessEvents, 0, 0, &evs, 0);
+        }
+        std::memset(l, 0, sizeof l); std::memset(r, 0, sizeof r);
+        e->processReplacing(e, in, o, block);
+        out.insert(out.end(), l, l + block); out.insert(out.end(), r, r + block);
+    }
+    e->dispatcher(e, effClose, 0, 0, nullptr, 0);
+    return out;
+}
+
+int main(int, char** argv)
+{
+    MainFn a = (MainFn)GetProcAddress(LoadLibraryA(argv[1]), "VSTPluginMain");
+    MainFn b = (MainFn)GetProcAddress(LoadLibraryA(argv[2]), "VSTPluginMain");
+    int bad = 0;
+    for (int blk : {128, 37})
+        for (int p = 0; p < 25; ++p)
+        {
+            const auto x = render(a, p, blk), y = render(b, p, blk);
+            const bool same = x.size() == y.size() && std::memcmp(x.data(), y.data(), x.size() * 4) == 0;
+            if (!same) { printf("DIFF program %d block %d\n", p, blk); ++bad; }
+        }
+    printf(bad ? "RESULT FAIL (%d)\n" : "RESULT PASS: 25 programs x 2 block sizes bit-identical\n", bad);
+    return bad;
+}
