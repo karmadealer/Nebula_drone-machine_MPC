@@ -12,6 +12,10 @@
 //   - Reverb: 8-line feedback delay network with Householder matrix (Jot 1991, Stautner &
 //     Puckette 1982) after Schroeder allpass diffusers (Schroeder 1962)
 //   - Shimmer: two-head delay-line pitch shifter (+12 st) in the reverb feedback path
+//   - 1.8 Lush mode: all 8 FDN lines modulated at different slow rates (incremental phase +
+//     polynomial sine), one short Schroeder allpass inside each line, and a 4-head shimmer
+//     pitch shifter with deterministic jittered 61-89 ms windows (weighted overlap-add) behind
+//     a pre-shift low-pass; interval +12 / +7 / +19 / -12 st. Classic = the 1.7 code untouched.
 
 #ifndef NEBULA_FX_H
 #define NEBULA_FX_H
@@ -20,6 +24,7 @@
 #include "dsp/delay_line.h"
 #include "dsp/onepole.h"
 #include "dsp/oscillator.h"
+#include "dsp/noise.h"
 
 namespace nebula {
 
@@ -239,6 +244,64 @@ private:
 };
 
 // ---------------------------------------------------------------------------
+// LushShift (1.8): 4 read heads, each with its own window length (61/71/79/89 ms, jittered
+// +-12 % per grain by a fixed-seed PRNG, so the grain pattern never repeats exactly and no
+// fixed grain rate is heard as a metallic buzz). Each head sweeps its delay at (ratio - 1)
+// samples per sample; the jumps happen where its sin^2 window is 0. Output = window-weighted
+// average of the heads (unity gain, never above the largest head). The delay is continuous
+// when the ratio changes (only the sweep speed changes), so Shim Interval steps never click.
+// ---------------------------------------------------------------------------
+class LushShift
+{
+public:
+    void prepare(double sr)
+    {
+        static const float ms[kHeads] = {61.0f, 71.0f, 79.0f, 89.0f};
+        for (int i = 0; i < kHeads; ++i) base_[i] = ms[i] * 0.001f * (float)sr;
+        d_.prepare((int)(0.105 * sr) + 8);   // 89 ms * 1.12 + margin
+        reset();
+    }
+    void reset()
+    {
+        d_.reset();
+        rng_.reseed(0x6C8E9CF5u);
+        for (int i = 0; i < kHeads; ++i) { ph_[i] = (float)i * (1.0f / kHeads); win_[i] = base_[i]; }
+        setRatio(ratio_);
+    }
+    void setRatio(float r)
+    {
+        ratio_ = r;
+        for (int i = 0; i < kHeads; ++i) inc_[i] = (r - 1.0f) / win_[i];
+    }
+    float process(float x)
+    {
+        d_.write(x);
+        float num = 0.0f, den = 0.0f;
+        for (int i = 0; i < kHeads; ++i)
+        {
+            float w = sin01(ph_[i] * 0.5f); w *= w;                 // sin^2(pi*ph)
+            num += w * d_.readLinear(1.0f + win_[i] * (1.0f - ph_[i]));
+            den += w;
+            ph_[i] += inc_[i];
+            if (ph_[i] >= 1.0f)     { ph_[i] -= 1.0f; newGrain(i); }
+            else if (ph_[i] < 0.0f) { ph_[i] += 1.0f; newGrain(i); }
+        }
+        return num / (den > 0.6f ? den : 0.6f);
+    }
+private:
+    static constexpr int kHeads = 4;
+    void newGrain(int i)
+    {
+        win_[i] = base_[i] * (0.88f + 0.24f * rng_.nextFloat());
+        inc_[i] = (ratio_ - 1.0f) / win_[i];
+    }
+    DelayLine d_;
+    Xorshift32 rng_;
+    float base_[kHeads] = {}, win_[kHeads] = {}, ph_[kHeads] = {}, inc_[kHeads] = {};
+    float ratio_ = 2.0f;
+};
+
+// ---------------------------------------------------------------------------
 // Shimmer reverb: pre-delay -> diffusion (+ Bloom) -> 8-line FDN, octave-up shimmer
 // fed back into the input, and Freeze (input muted, loop made lossless).
 // ---------------------------------------------------------------------------
@@ -266,6 +329,17 @@ public:
         shift_.prepare();
         shHp_.setCutoff(350.0f, sr); shLp_.setCutoff(5500.0f, sr);
         modInc_ = 0.31f / sr_;
+        // 1.8 Lush: per-line LFO rates (Hz, incommensurate), depths (samples) and in-loop allpasses.
+        static const float lr[8] = {0.113f, 0.167f, 0.229f, 0.283f, 0.311f, 0.373f, 0.419f, 0.467f};
+        static const float ld[8] = {7.0f, 9.0f, 11.0f, 8.0f, 10.0f, 12.0f, 9.0f, 11.0f};
+        static const int la[8] = {67, 89, 109, 131, 151, 173, 193, 211};
+        for (int i = 0; i < 8; ++i)
+        {
+            lInc_[i] = lr[i] / sr_;
+            lDepth_[i] = ld[i] * k;
+            lap_[i].prepare((int)(la[i] * k));
+        }
+        lshift_.prepare(sr);
         reset();
     }
     void reset()
@@ -277,6 +351,31 @@ public:
         shift_.reset(); shHp_.reset(); shLp_.reset();
         shimFb_ = 0.0f;
         pd_ = pdT_;
+        resetLush();
+        lushSnap_ = true;   // the next setLush() jumps to its target (load / hard reset)
+    }
+
+    // 1.8 Rev Mode, called every tick before set(): lush false = Classic (the 1.7 algorithm,
+    // bit-exact), true = Lush. Switching crossfades over ~100 ms. interval: 0 +12, 1 +7,
+    // 2 +19, 3 -12 semitones (Lush shimmer only).
+    void setLush(bool lush, int interval)
+    {
+        static const float ratio[4] = {2.0f, 1.4983071f, 2.9966142f, 0.5f};
+        const int iv = interval < 0 ? 0 : (interval > 3 ? 3 : interval);
+        if (iv != interval_ || !ratioSet_)
+        {
+            interval_ = iv; ratioSet_ = true;
+            lshift_.setRatio(ratio[iv]);
+            const float fc = clamp(9000.0f / ratio[iv], 2500.0f, 9000.0f);   // keep re-pitched highs down
+            lPre_[0].setCutoff(fc, sr_); lPre_[1].setCutoff(fc, sr_);
+        }
+        lushT_ = lush ? 1.0f : 0.0f;
+        if (lushSnap_) { lushSnap_ = false; lushCur_ = lushT_; }
+        if (lushCur_ == lushT_) lushInc_ = 0.0f;
+        else lushInc_ = (lushT_ > lushCur_ ? 1.0f : -1.0f) * (kTick / (0.1f * sr_)) / kTick;
+        const bool on = lushT_ > 0.0f || lushCur_ > 0.0f;
+        if (!on && lushOn_) resetLush();                     // back to Classic: clear Lush state
+        lushOn_ = on;
     }
     // Called every kTick samples (Nebula's 128-sample FX grid). size/damp/bloom/shimmer/freeze
     // in 0..1, preMs 0..250. Line lengths glide per call and are ramped sample by sample in
@@ -310,6 +409,7 @@ public:
     // Returns wet signal in wl/wr.
     void process(float inL, float inR, float& wl, float& wr)
     {
+        if (lushOn_) { processLush(inL, inR, wl, wr); return; }
         pre_[0].write(inL + shimFb_); pre_[1].write(inR + shimFb_);
         float x[2];
         if (steady_) { x[0] = pre_[0].readInt((int)pd_); x[1] = pre_[1].readInt((int)pd_); }
@@ -367,6 +467,79 @@ public:
     }
 
 private:
+    void resetLush()
+    {
+        for (auto& a : lap_) a.reset();
+        for (int i = 0; i < 8; ++i) lPh_[i] = (float)i * 0.125f;
+        lshift_.reset(); lPre_[0].reset(); lPre_[1].reset();
+    }
+
+    // Lush (and the Classic <-> Lush crossfade, amount a): same input stage, Householder FDN,
+    // limits and outputs as Classic; differences are blended in by a.
+    void processLush(float inL, float inR, float& wl, float& wr)
+    {
+        pre_[0].write(inL + shimFb_); pre_[1].write(inR + shimFb_);
+        float x[2];
+        if (steady_) { x[0] = pre_[0].readInt((int)pd_); x[1] = pre_[1].readInt((int)pd_); }
+        else
+        {
+            pd_ += 0.0005f * (pdT_ - pd_);
+            if (std::fabs(pdT_ - pd_) < 0.01f) pd_ = pdT_;
+            x[0] = pre_[0].readLinear(pd_); x[1] = pre_[1].readLinear(pd_);
+        }
+        const bool bloomOn = bloomMix_ > 0.001f;
+        for (int c = 0; c < 2; ++c)
+        {
+            float v = x[c];
+            for (int i = 0; i < 4; ++i) v = diff_[c][i].process(v, 0.62f);
+            if (bloomOn)
+            {
+                const float b = bloom_[c][1].process(bloom_[c][0].process(v, bloom_g_), bloom_g_);
+                v += bloomMix_ * (b - v);
+            }
+            x[c] = v * inGain_;
+        }
+
+        const float a = lushCur_;
+        lushCur_ += lushInc_;
+        if ((lushInc_ > 0.0f && lushCur_ >= lushT_) || (lushInc_ < 0.0f && lushCur_ <= lushT_))
+        { lushCur_ = lushT_; lushInc_ = 0.0f; }
+        const float ca = 1.0f - a;
+        const float m0 = sin01(mod_) * modDepth_, m1 = sin01(mod_ + 0.37f) * modDepth_;
+        mod_ += modInc_; if (mod_ >= 1.0f) mod_ -= 1.0f;
+        const float ld = a * modDepth_ * (1.0f / 6.0f);       // Lush depth: 0 while frozen, like Classic
+        float o[8], sum = 0.0f;
+        for (int i = 0; i < 8; ++i)
+        {
+            const float cm = (i == 1 || i == 6) ? m0 : ((i == 3 || i == 4) ? m1 : 0.0f);
+            const float off = ca * cm + ld * lDepth_[i] * sin01(lPh_[i]);
+            lPh_[i] += lInc_[i]; if (lPh_[i] >= 1.0f) lPh_[i] -= 1.0f;
+            const float y = line_[i].readLinear(lenCur_[i] + off);
+            lenCur_[i] += lenInc_[i];
+            lp_[i] = flushDenormal(lp_[i] + dampA_ * (y - lp_[i]));
+            float v = lp_[i];
+            v += a * (lap_[i].process(v, 0.45f) - v);            // in-loop diffusion (lossless at a = 1)
+            o[i] = v * gain_[i];
+            sum += o[i];
+        }
+        sum *= 0.25f;
+        for (int i = 0; i < 8; ++i)
+        {
+            const float in = (i & 1) ? x[1] : x[0];
+            const float sgn = (i & 2) ? -1.0f : 1.0f;
+            line_[i].write(fbLimit(o[i] - sum + sgn * in, 3.0f));
+        }
+        wl = 0.35f * (o[0] - o[2] + o[4] - o[6]);
+        wr = 0.35f * (o[1] - o[3] + o[5] - o[7]);
+
+        if (shim_ <= 0.0f) { shimFb_ = 0.0f; return; }
+        const float h = shHp_.process(0.5f * (wl + wr));
+        float s = lshift_.process(lPre_[1].process(lPre_[0].process(h)));
+        if (a < 1.0f) { const float c = shift_.process(h); s = c + a * (s - c); }
+        s = shLp_.process(s) * shim_;
+        shimFb_ = fbLimit(s, 0.5f);
+    }
+
     DelayLine pre_[2];
     Allpass diff_[2][4], bloom_[2][2];
     DelayLine line_[8];
@@ -380,6 +553,14 @@ private:
     bool steady_ = false;
     float dampA_ = 1.0f, pd_ = 1.0f, pdT_ = 1.0f, bloom_g_ = 0.5f, bloomMix_ = 0.0f;
     float shim_ = 0.0f, shimFb_ = 0.0f, inGain_ = 1.0f, modDepth_ = 6.0f, mod_ = 0.0f, modInc_ = 0.0f;
+    // 1.8 Lush state
+    Allpass lap_[8];
+    LushShift lshift_;
+    OnePoleLP lPre_[2];
+    float lInc_[8] = {}, lDepth_[8] = {}, lPh_[8] = {};
+    float lushT_ = 0.0f, lushCur_ = 0.0f, lushInc_ = 0.0f;
+    int interval_ = 0;
+    bool lushOn_ = false, lushSnap_ = true, ratioSet_ = false;
 };
 
 // ---------------------------------------------------------------------------

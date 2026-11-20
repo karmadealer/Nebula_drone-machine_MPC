@@ -135,7 +135,7 @@ int main(int argc, char** argv)
         std::vector<unsigned char> c((unsigned char*)p, (unsigned char*)p + n);
         size_t pos = 0;
         for (size_t i = 0; i + 8 <= c.size(); ++i) if (!std::memcmp(&c[i], "NEBX", 4)) { pos = i + 4; break; }
-        CHECK(pos && c[pos] == 8, "new projects are saved with schema 8");
+        CHECK(pos && c[pos] >= 8, "new projects are saved with schema >= 8");
         c[pos] = 7;
         Inst b;
         b.e->dispatcher(b.e, effSetChunk, 0, (VstIntPtr)c.size(), c.data(), 0);

@@ -154,7 +154,9 @@
         {"param": "Damping", "widget": "knob"},
         {"param": "Freeze", "widget": "switch"},
         {"param": "Rev Mix", "widget": "fader"},
-        {"param": "Space", "widget": "knob"}
+        {"param": "Space", "widget": "knob"},
+        {"param": "Rev Mode", "widget": "switch"},
+        {"param": "Shim Intvl", "widget": "switch", "visibleWhen": {"param": "Rev Mode", "choice": "Lush"}}
       ]
     },
     {

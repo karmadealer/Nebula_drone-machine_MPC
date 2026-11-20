@@ -109,6 +109,16 @@ la mod wheel (CC 1) aggiunge shimmer e ampiezza stereo.
 Se la pressione non fa nulla, controlla che l'MPC mandi l'aftertouch dei pad alla traccia.
 La pressione è un gesto dal vivo: non entra in CAPTURE/RECALL.
 
+## 6c. Un riverbero più "lush" (pagina REVERB, tasto 4 premuto due volte)
+**Rev Mode** sceglie il riverbero: *Classic* è quello di sempre (i preset di fabbrica e i
+progetti vecchi suonano identici); *Lush* è più morbido e arioso: la coda si muove piano, è più
+densa e lo shimmer non ha il ronzio "metallico".
+1. Metti **Rev Mode** su *Lush*, alza **Shimmer** (40–70 %) e **Rev Size**.
+2. **Shim Intvl** (compare solo in Lush): *+12* ottava sopra, *+7* quinta, *+19* ottava + quinta
+   (molto celeste), *−12* ottava sotto (scuro, cinematografico).
+3. Il passaggio Classic ↔ Lush sfuma in circa 0,1 s: puoi cambiarlo anche mentre suona.
+Freeze funziona uguale: blocca la coda Lush finché non lo spegni.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.

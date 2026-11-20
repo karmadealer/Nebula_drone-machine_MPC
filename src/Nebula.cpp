@@ -102,6 +102,13 @@
 //   note decays by itself to -60 dB in Star Length: no note can hang, and transport stop,
 //   program change or CONSTELL off only stop new stars (ringing ones fade out naturally).
 //   With CONSTELL off (default) the output is bit-identical to Phase 5.
+//
+// 1.8 PREMIUM SPACE: Rev Mode Classic (default) runs the 1.7 shimmer reverb unchanged
+//   (bit-exact). Lush modulates all 8 FDN lines (8 slow incommensurate LFOs, 7-12 samples),
+//   adds a short allpass inside each line (denser, smoother tail) and replaces the 2-head
+//   octave shifter with a 4-head shifter (jittered 61-89 ms windows, low-pass before shifting)
+//   at Shim Intvl +12 / +7 / +19 / -12 st. Mode changes crossfade in ~100 ms; Freeze and the
+//   feedback limits are the same as Classic. Projects older than schema 9 load Classic.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -262,6 +269,9 @@ public:
         kWhlAmt2,     //   depth 2
         kPrsGlide,    // smoothing of pressure and wheel (time to ~63 %), slow = "breathing"
         kPrsCurve,    // pressure response: Soft / Linear / Hard
+        // ---- 1.8 Premium space (default Classic = the 1.7 reverb, bit-exact) ----
+        kRevMode,     // Classic (1.7 algorithm) / Lush (modulated FDN + 4-head shimmer)
+        kShimInt,     // Lush shimmer interval: +12 / +7 / +19 / -12 st (Classic: always +12)
         kNumParams
     };
 
@@ -274,7 +284,8 @@ public:
     // Gravity phases (live and captured); older projects load with the Phase 5 params neutral.
     // v7: + Constellation step clock (live and captured); older projects load with it off.
     // v8: same layout; marks the 1.7 Express parameters (older projects load with them neutral).
-    static constexpr uint32_t kSchemaVersion = 8;
+    // v9: same layout; marks the 1.8 Rev Mode / Shim Interval (older projects load Classic, +12).
+    static constexpr uint32_t kSchemaVersion = 9;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -282,7 +293,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 1700;
+        i.version = 1800;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -433,6 +444,9 @@ public:
         addParam(floatParam ("whlamt2",   "Wheel Amt 2", -100.0f, 100.0f, 0.0f, "%", 0));
         addParam(logParam   ("prsglide",  "Press Glide", 10.0f, 3000.0f, 120.0f, "ms", 0));
         addParam(choiceParam("prscurve",  "Press Curve", {"Soft", "Linear", "Hard"}, 1));
+        // 1.8 Premium space.
+        addParam(choiceParam("revmode",   "Rev Mode",    {"Classic", "Lush"}, 0));
+        addParam(choiceParam("shimint",   "Shim Intvl",  {"+12 st", "+7 st", "+19 st", "-12 st"}, 0));
 
         if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
         WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
@@ -872,6 +886,7 @@ public:
         stagedPreMove_ = v < 6;
         stagedPreStar_ = v < 7;
         stagedPreExpr_ = v < 8;
+        stagedPreRev_ = v < 9;
         stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
         loadingState_.store(false, std::memory_order_release);
     }
@@ -1131,6 +1146,7 @@ private:
         freezeT_ = getBool(kFreeze) ? 1.0f : 0.0f;
         revSize_ = get(kRevSize) * 0.01f; revPre_ = get(kRevPre); revDamp_ = get(kRevDamp) * 0.01f;
         bloomBase_ = get(kBloom) * 0.01f; shimBase_ = get(kShimmer) * 0.01f;
+        revLush_ = getInt(kRevMode) == 1; shimInt_ = getInt(kShimInt);
 
         // Evolution macros.
         const float segLen = 120.0f * std::pow(60.0f, -clamp(get(kEvoSpeed) * 0.01f, 0.0f, 1.0f));   // s
@@ -1321,6 +1337,7 @@ private:
         // Feedback glides only while the matrix modulates it (else bit-exact with 1.4.0).
         delay_.set(dlyTarget_, dlyFb_ + m.fb, dlyTone_, m.fb != 0.0f || lastFbMod_ != 0.0f);   // clamped 0..0.95
         lastFbMod_ = m.fb;
+        reverb_.setLush(revLush_, shimInt_);
         reverb_.set(revSize_, revPre_, revDamp_, m.bloom, m.shim, freeze_);
         ensDepthCur_ = m.ens;
         revSend1_ = clamp(1.0f + m.rev, 0.0f, 2.5f);
@@ -1352,7 +1369,9 @@ private:
                 || i == kCapture || i == kRecall || i == kReEvolve
                 || i == kFlyBtn || i == kFlySrc || i == kFlyNote) continue;
             // 1.7 Express routes act only on live pressure / wheel (never captured): performance.
-            if (i >= kPrsDst1) continue;
+            if (i >= kPrsDst1 && i <= kPrsCurve) continue;
+            // 1.8 Rev Mode / Shim Interval: count only when not at default (old captures stay Exact).
+            if (i >= kRevMode && get(i) == param(i).def) continue;
             // Phase 3 parameters count only when used, so captures made before them stay Exact.
             if (i >= kDroneVox && i < kLfo1Shape && get(i) == param(i).def) continue;
             // Phase 5 parameters: "at default" with a tolerance, because a log parameter reset to
@@ -1590,6 +1609,9 @@ private:
         // Projects saved before 1.7 (schema < 8): Express routes neutral.
         if (stagedPreExpr_)
             for (int i = kPrsDst1; i < kNumParams; ++i) set(i, param(i).def);
+        // Projects saved before 1.8 (schema < 9): Rev Mode Classic, Shim Interval +12.
+        if (stagedPreRev_)
+            for (int i = kRevMode; i < kNumParams; ++i) set(i, param(i).def);
         if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
         else { star_ = StarState(); starCap_ = StarState(); }
         starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
@@ -2426,6 +2448,7 @@ private:
     float dlyMix_ = 0.0f, dlyTarget_ = 20000.0f, dlyFb_ = 0.4f, dlyTone_ = 3500.0f, revMix_ = 0.4f;
     float freeze_ = 0.0f, freezeT_ = 0.0f, freezeCoef_ = 0.01f;
     float revSize_ = 0.7f, revPre_ = 40.0f, revDamp_ = 0.4f;
+    bool revLush_ = false; int shimInt_ = 0;   // 1.8 Rev Mode / Shim Interval
     float ctrlCoef_ = 0.05f, driftCoef_ = 0.001f;
     float wowCents_ = 0.0f, bendCents_ = 0.0f, noiseAmt_ = 0.0f;
     // Harmony & tuning.
@@ -2515,6 +2538,7 @@ private:
     // Express (1.7): live pad pressure and mod wheel. Targets are set by MIDI, smoothed on the
     // 32-sample grid. Routes: 0-1 pressure, 2-3 wheel.
     bool stagedPreExpr_ = false;
+    bool stagedPreRev_ = false;
     float polyPress_[128] = {};
     float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f, prsCur_ = 0.0f, whlCur_ = 0.0f;
     float exAmt_[4] = {}, exCoef_ = 0.25f;
