@@ -16,6 +16,10 @@ play), a MUTATE button for instant variations, and 40 factory programs in ten fa
 - MPC OS 3.10.1 or later.
 - Preferences → Enhancements (Beta) → Enable Enhancements and External Plugin Support.
 - Copy `build/KD - VST - Nebula/` into a `VST2 Plugins` folder on an MPC drive.
+- **Nebula FX** (the effect version of Nebula's space, `plugins/NebulaFX`): copy
+  `plugins/NebulaFX/build/KD - VST - Nebula FX/` into the same `VST2 Plugins` folder and pick
+  **KD → Nebula FX** in an insert effect slot. Both plugins can be installed side by side (own
+  uid each); see `plugins/NebulaFX/README.md`.
 
 ## Signal flow
 Voice (up to 8): Osc 1 + Osc 2 (each morphs Sine → Triangle → Saw → Square, unison 1–7 with

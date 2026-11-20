@@ -179,6 +179,18 @@ con la rotella: **EXP Breath Pad** (si apre e "respira" con la pressione), **EXP
 Nebula non esporta WAV da solo. Sull'MPC usa **Bounce to Sample / Bounce to Audio Track** dal menu
 della traccia, oppure il **Sampler** con sorgente *Resample*.
 
+## 9. Nebula FX: lo spazio di Nebula su qualsiasi traccia
+**Nebula FX** è la versione effetto: tape, ensemble, delay e riverbero shimmer (Classic / Lush,
+Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni, voce, Master.
+1. Copia anche la cartella `KD - VST - Nebula FX` nella stessa cartella **`VST2 Plugins`**.
+2. In uno slot effetto (insert) della traccia scegli **KD → Nebula FX**.
+3. Pagina **MAIN**: **Dry/Wet** dosa l'effetto (0 % = segnale intatto), **Rev Mix / Size /
+   Shimmer / Bloom** lo spazio, **Freeze** (interruttore) congela la coda; **Evo Depth / Speed**
+   lo fanno respirare da solo. Gli effetti non ricevono MIDI: si suona tutto con i Q-Link.
+4. Pagina **EVOLVE**: **CAPTURE / RECALL / RE-EVOLVE** e **Orbit** come in Nebula.
+5. Otto preset: *Nebula Space, Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory, Echo Drift,
+   Fifth Cathedral, Dark Abyss*. Su MPC più vecchi: **Quality → Eco** (pagina TAPE).
+
 ## Consigli
 - Se l'MPC fatica (soprattutto i modelli più vecchi), metti **Quality** su *Eco* e abbassa
   **Voices** e **Unison** (pagina TEXTURE).
