@@ -88,3 +88,8 @@ $Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/muttest.cpp -o <tmp>/mutt
 - muttest 1.13: "saved with schema >= 12" (was == 12).
 
 Keep harnesses here; never put build outputs in this folder.
+
+- **freezetest.exe** (Phase 14, Nebula 1.13.0, no argument, built like synctest: Nebula.cpp compiled in):
+  does a frozen tail fade at high Tape Drive? 10 cases x Normal / High x Drive 0 / 100 (Rev Mix
+  100, Freeze 25 s): fade over 15 s, tape share (Drive 100 - Drive 0), DC share of the reverb loop.
+  RESULT FAIL if the tape share exceeds 1 dB in any case. ~10 s.
