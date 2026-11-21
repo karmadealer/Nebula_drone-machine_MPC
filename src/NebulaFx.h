@@ -424,10 +424,13 @@ public:
     float process(float x)
     {
         d_.write(x);
+        // 1.2.1: the 4 window weights first, in a loop the compiler vectorises (same values).
+        float ws[kHeads];
+        for (int i = 0; i < kHeads; ++i) { float w = sin01(ph_[i] * 0.5f); w *= w; ws[i] = w; }   // sin^2(pi*ph)
         float num = 0.0f, den = 0.0f;
         for (int i = 0; i < kHeads; ++i)
         {
-            float w = sin01(ph_[i] * 0.5f); w *= w;                 // sin^2(pi*ph)
+            const float w = ws[i];
             num += w * d_.readLinear(1.0f + win_[i] * (1.0f - ph_[i]));
             den += w;
             ph_[i] += inc_[i];
@@ -656,12 +659,21 @@ private:
         const float m0 = sin01(mod_) * modDepth_, m1 = sin01(mod_ + 0.37f) * modDepth_;
         mod_ += modInc_; if (mod_ >= 1.0f) mod_ -= 1.0f;
         const float ld = a * modDepth_ * (1.0f / 6.0f);       // Lush depth: 0 while frozen, like Classic
+        // 1.2.1 (FX) / same for Nebula: the 8 read offsets (line LFOs) first, in their own loop
+        // the compiler vectorises (same expression per line, so the same values bit for bit).
+        const float cmv[8] = {0.0f, m0, 0.0f, m1, m1, 0.0f, m0, 0.0f};
+        float offs[8];
+        for (int i = 0; i < 8; ++i)
+        {
+            offs[i] = ca * cmv[i] + ld * lDepth_[i] * sin01(lPh_[i]);
+            float ph = lPh_[i] + lInc_[i];
+            if (ph >= 1.0f) ph -= 1.0f;
+            lPh_[i] = ph;
+        }
         float o[8], sum = 0.0f;
         for (int i = 0; i < 8; ++i)
         {
-            const float cm = (i == 1 || i == 6) ? m0 : ((i == 3 || i == 4) ? m1 : 0.0f);
-            const float off = ca * cm + ld * lDepth_[i] * sin01(lPh_[i]);
-            lPh_[i] += lInc_[i]; if (lPh_[i] >= 1.0f) lPh_[i] -= 1.0f;
+            const float off = offs[i];
             const float y = line_[i].readLinear(lenCur_[i] + off);
             lenCur_[i] += lenInc_[i];
             lp_[i] = flushDenormal(lp_[i] + dampA_ * (y - lp_[i]));
@@ -791,6 +803,64 @@ public:
         l = flushDenormal(oa);
         r = flushDenormal(ob);
         pos_ = (p + 1) & (kHalf - 1);
+    }
+
+    // Nebula FX 1.2.1 (Phase 17): n (<= kMaxBlock) samples at once, in place, bit-identical to n calls
+    // of process() with the same parameters. Every output sample's FIR sums keep their order
+    // (taps j = 0..31, then the centre tap); the loops run across time instead (sample k's sum
+    // does not depend on sample k-1's), so the compiler vectorises them over 4 samples. Only
+    // the saturation (one-pole state) runs sample by sample. The ring state is left exactly as
+    // process() leaves it, so both entry points can be mixed.
+    static constexpr int kMaxBlock = 128;
+    void processBlock(float* l, float* r, int n, float pre, float bias, float biasOut, float comp, float mix)
+    {
+        float* io[2] = {l, r};
+        for (int c = 0; c < 2; ++c)
+        {
+            Chan& s = ch_[c];
+            float* y = io[c];
+            // Linear histories: [0, 32) = the 32 previous samples (oldest first), [32, 32 + n) = this run.
+            float X[kHalf + kMaxBlock], VE[kHalf + kMaxBlock], VO[kHalf + kMaxBlock], acc[kMaxBlock];
+            for (int i = 0; i < kHalf; ++i) { X[i] = s.x[pos_ + i]; VE[i] = s.ve[pos_ + i]; VO[i] = s.vo[pos_ + i]; }
+            for (int k = 0; k < n; ++k) X[kHalf + k] = y[k];
+            // Upsample (even phase): acc[k] = sum_j h_[j] * x[k - j], j ascending (as process()).
+            for (int k = 0; k < n; ++k) acc[k] = 0.0f;
+            for (int j = 0; j < kHalf; ++j)
+            {
+                const float h = h_[j];
+                const float* xs = X + kHalf - j;
+                for (int k = 0; k < n; ++k) acc[k] += h * xs[k];
+            }
+            // Saturation in time order (even then odd high-rate sample, as process()).
+            for (int k = 0; k < n; ++k)
+            {
+                VE[kHalf + k] = sat(s, 2.0f * acc[k], pre, bias, biasOut, comp, mix);
+                VO[kHalf + k] = sat(s, X[kHalf + k - 15], pre, bias, biasOut, comp, mix);
+            }
+            // Downsample: sum_j h_[j] * ve[k - j], then the centre tap (odd phase, 16 samples ago).
+            for (int k = 0; k < n; ++k) acc[k] = 0.0f;
+            for (int j = 0; j < kHalf; ++j)
+            {
+                const float h = h_[j];
+                const float* vs = VE + kHalf - j;
+                for (int k = 0; k < n; ++k) acc[k] += h * vs[k];
+            }
+            for (int k = 0; k < n; ++k)
+            {
+                float o = acc[k];
+                o += 0.5f * VO[kHalf + k - 16];
+                y[k] = flushDenormal(o);
+            }
+            // Ring state as after n calls of process(): sample k sits at (pos_ + k) & 31 (and + 32).
+            for (int k = n > kHalf ? n - kHalf : 0; k < n; ++k)
+            {
+                const int q = (pos_ + k) & (kHalf - 1);
+                s.x[q] = s.x[q + kHalf] = X[kHalf + k];
+                s.ve[q] = s.ve[q + kHalf] = VE[kHalf + k];
+                s.vo[q] = s.vo[q + kHalf] = VO[kHalf + k];
+            }
+        }
+        pos_ = (pos_ + n) & (kHalf - 1);
     }
 
 private:
