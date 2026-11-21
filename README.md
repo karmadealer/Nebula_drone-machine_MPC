@@ -42,7 +42,9 @@ in ─┬───────────────────────�
 
 The skin (1.0.1) uses Nebula's design: nebula background, a glass panel with a caption per
 Q-Link column, planet knobs, glowing faders, pads for buttons, segment buttons and value boxes
-(`make_skins.py`, built by `plugins/Nebula/skin_build.py` / `skin_art.py`).
+(`make_skins.py`, built by `plugins/Nebula/skin_build.py` / `skin_art.py`). Since 1.0.2 it
+weighs about 3.3 MB instead of 9.1 MB with the same look (65-frame near-lossless strips, JPEG
+backgrounds; see Nebula's README, Build).
 
 **Program Mode Q-Links** (the 16 most performative controls, parameters 0–15): Output, Dry/Wet,
 Input, Rev Mix, Size, Shimmer, Bloom, Freeze, Dly Mix, Dly Fdbk, Ens Mix, Tape Drive, Evo Depth,
