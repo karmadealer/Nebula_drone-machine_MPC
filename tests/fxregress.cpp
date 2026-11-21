@@ -3,8 +3,9 @@
 //   fxregress.exe <reference.dll> <new.dll>      (the two DLLs must have different file names)
 // Reference = the previous commit built in a temporary git worktree (.sdk-tools copied in).
 // Runs every factory program (by index, so the new build may have more parameters / programs)
-// x Quality Eco / Normal / High x blocks 128 / 37 with the transport stopped, plus per program
-// Normal with the transport playing at 120 BPM (blocks 128 / 37) and with Orbit on while playing.
+// x Quality Eco / Normal / High x blocks 128 / 37 x transport stopped / playing (120 BPM)
+// x Evo Sync Off / On (1.2, Evo Div default), plus per program Orbit on while playing (Normal, 128).
+// Phase 17: Quality x playing and Evo Sync On added (25 runs per program).
 // Input: noise bursts + 220 Hz sine for 8 s, then 3 s of silence (tail). Prints RESULT PASS / FAIL.
 #include <windows.h>
 #include <cmath>
@@ -36,7 +37,7 @@ static int paramIndex(AEffect* e, const char* name)
 }
 
 // Renders one case; returns interleaved L/R output.
-static std::vector<float> render(MainFn fn, int prog, int quality, int block, bool playing, bool orbit,
+static std::vector<float> render(MainFn fn, int prog, int quality, int block, bool playing, bool orbit, bool sync,
                                  const std::vector<float>& inL, const std::vector<float>& inR)
 {
     AEffect* e = fn(host);
@@ -48,6 +49,7 @@ static std::vector<float> render(MainFn fn, int prog, int quality, int block, bo
     e->dispatcher(e, effSetProgram, 0, prog, nullptr, 0);
     e->setParameter(e, paramIndex(e, "Quality"), quality * 0.5f);
     if (orbit) e->setParameter(e, paramIndex(e, "Orbit"), 1.0f);
+    if (sync) e->setParameter(e, paramIndex(e, "Evo Sync"), 1.0f);
     const int n = (int)inL.size();
     std::vector<float> out((size_t)n * 2);
     static float bl[512], br[512];
@@ -96,9 +98,9 @@ int main(int argc, char** argv)
     }
 
     int runs = 0, fails = 0;
-    auto cmp = [&](int p, int q, int blk, bool play, bool orb) {
-        const std::vector<float> a = render(ref, p, q, blk, play, orb, inL, inR);
-        const std::vector<float> b = render(neu, p, q, blk, play, orb, inL, inR);
+    auto cmp = [&](int p, int q, int blk, bool play, bool orb, bool sync) {
+        const std::vector<float> a = render(ref, p, q, blk, play, orb, sync, inL, inR);
+        const std::vector<float> b = render(neu, p, q, blk, play, orb, sync, inL, inR);
         ++runs;
         size_t first = a.size();
         for (size_t i = 0; i < a.size(); ++i)
@@ -112,10 +114,12 @@ int main(int argc, char** argv)
     };
     for (int p = 0; p < progs; ++p)
     {
-        for (int q = 0; q < 3; ++q)
-            for (int blk : {128, 37}) cmp(p, q, blk, false, false);
-        for (int blk : {128, 37}) cmp(p, 1, blk, true, false);
-        cmp(p, 1, 128, true, true);
+        for (int sync = 0; sync < 2; ++sync)
+            for (int q = 0; q < 3; ++q)
+                for (int blk : {128, 37})
+                    for (int play = 0; play < 2; ++play) cmp(p, q, blk, play != 0, false, sync != 0);
+        cmp(p, 1, 128, true, true, false);
+        fflush(stdout);
     }
     printf("%d programs, %d runs, %d differ\nRESULT %s\n", progs, runs, fails, fails ? "FAIL" : "PASS");
     return fails ? 1 : 0;

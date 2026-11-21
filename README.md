@@ -5,9 +5,10 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.2.0 (21 programs, evolution tempo sync). Desktop tests pass (build, validate, host
-simulator, fxtest, fxsynctest, fxregress). 1.0.0 passed the hardware tests on an MPC Live III; the
-1.1 programs and the 1.2 Evo Sync are not yet tested there.**
+**Status: 1.2.1 (21 programs, evolution tempo sync; 1.2.1 = same sound as 1.2.0 with less CPU).
+Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress). 1.0.0 passed
+the hardware tests on an MPC Live III; the 1.1 programs, the 1.2 Evo Sync and 1.2.1 are not yet
+tested there.**
 
 ## Install (Nebula FX and Nebula)
 1. MPC OS **3.10.1 or later**.
@@ -158,17 +159,20 @@ no runaway (RMS 50–60 s within +0.7 dB of 10–20 s; the frozen tail holds wit
 15 s), peak ≤ 0.98.
 
 ## CPU
-Desktop host simulator, % of real time per 128-frame block (the SDK estimates a Cortex-A17
-MPC at ×15–25 of this; Live III / newer models are faster):
-| Case | Desktop | ≈ A17 |
-|---|---|---|
-| Nebula Space (Lush, Normal) | 0.78 % | 12–20 % |
-| Tape Memory (Classic) | 0.55 % | 8–14 % |
-| Everything at max, Lush, High | 1.07 % | 16–27 % |
-| Everything at max, Eco | 0.60 % | 9–15 % |
+Desktop, % of real time of one core per instance (`tests/fxbench.cpp`: block 128, sine + noise
+input, best of 5). The SDK estimates an MPC core at ×15–25 of this (Cortex-A17; the Live III's
+Cortex-A55 is at least as fast):
+| Case (1.2.1) | Eco | Normal | High | ≈ MPC core, Normal |
+|---|---|---|---|---|
+| Nebula Space (Lush) | 0.47 % | 0.59 % | 0.66 % | 9–15 % |
+| Tape Memory (Classic) | 0.47 % | 0.48 % | 0.55 % | 7–12 % |
+| Heaviest program (FX Evolving Drift) | 0.50 % | 0.62 % | 0.69 % | 9–16 % |
+| Everything at max (Lush) | 0.51 % | 0.62 % | 0.69 % | 9–16 % |
+| Mean of the 21 programs | 0.47 % | 0.58 % | 0.64 % | 9–15 % |
 
-On older MPCs use Quality Eco (Classic reverb): the all-max case drops from 1.07 % (Lush, High)
-to 0.60 %.
+1.2.1 needs less CPU than 1.2.0 with exactly the same output (bit for bit, every program and
+Quality mode): mean of the programs −2 % Eco, −17 % Normal, −25 % High (see PROGRESS.md). Eco
+(Classic reverb) is still the cheapest mode; High now costs only ~10 % more than Normal.
 
 ## Latency
 None reported to the host. Quality High adds 31 samples (0.7 ms) on the wet path; the dry path
@@ -187,7 +191,9 @@ zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxtest.cpp -o <tmp>/fx
 zig c++ -O2 -std=c++17 -Iframework -Iplugins/NebulaFX/src plugins/NebulaFX/tests/fxsynctest.cpp -o <tmp>/fxsynctest.exe
 <tmp>/fxsynctest.exe                                                   (plugin built in, ~10 s)
 zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxregress.cpp -o <tmp>/fxregress.exe
-<tmp>/fxregress.exe <reference.dll> <new.dll>                          (~30 s)
+<tmp>/fxregress.exe <reference.dll> <new.dll>                          (~90 s)
+zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxbench.cpp -o <tmp>/fxbench.exe
+<tmp>/fxbench.exe <nebula-fx.dll> [reps] [other.dll]                  (CPU table, ~40 s)
 ```
 (`zig` = `.sdk-tools/zigenv/Lib/site-packages/ziglang/zig.exe` on Windows.) `fxtest` (Windows,
 ~15 s): identity, the 60 s max stress test in all modes, silence after the tail (also after
@@ -198,10 +204,13 @@ every program: Freeze Off, MASTER Dry/Wet ≤ 25 %, Quality kept, levels on nois
 Div layout and defaults, segment = division within 1 sample over 60 s at 90 / 120 / 174 BPM (all
 divisions), blocks 128 / 37 / 512 identical, tempo changes while playing without a jump, stopped
 runs on at the synced rate, locate glides, 120 BPM fallback, Orbit priority, Sync Off ignores Evo
-Div, state round trip, 1.1 projects load Off, program change keeps it. `fxregress`: every program ×
-Quality × blocks 128 / 37 (stopped) + playing + Orbit, bit-identical between two builds; the
-reference is the previous commit built in a temporary `git worktree` with `.sdk-tools` copied in
-(copy its DLL under another file name).
+Div, state round trip, 1.1 projects load Off, program change keeps it. `fxregress` (1.2.1: 525
+runs): every program × Quality × blocks 128 / 37 × stopped / playing × Evo Sync Off / On, + Orbit,
+bit-identical between two builds; the reference is the previous commit built in a temporary
+`git worktree` with `.sdk-tools` copied in (copy its DLL under another file name). For a "same
+sound" change also compare builds made with `-mcpu=x86_64_v3` (FMA, like arm64). `fxbench`:
+CPU of every program and the all-max case in Eco / Normal / High; with a second DLL both are
+timed interleaved and the ratio printed (`FXBENCH_PROGS=-1,0,20` limits the programs).
 
 The touch UI is `skins/` (copied as-is by the build). After changing `ui.json` or parameters:
 build once, run `python plugins/NebulaFX/make_skins.py`, build again.

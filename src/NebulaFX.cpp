@@ -37,6 +37,10 @@
 // per orbit (at least 2). Evo Sync is not part of the programs (like Quality): a program change
 // keeps it. Default Off = bit-exact 1.1.0; projects saved before 1.2 (extra state schema 1) load Off.
 //
+// 1.2.1 CPU (same output bit for bit as 1.2.0): the block runs in segments between control ticks,
+// stage by stage (TapeHi vectorised across time in High), per-tick / per-block coefficient maths
+// cached on bitwise-equal inputs, Lush line LFOs and shifter windows in vectorisable loops.
+//
 // Safety: every feedback path is limited (delay <= 95 % with fbLimit, shimmer <= 45 % and off
 // while frozen, reverb loop gains < 1 except Freeze = lossless with no input), DC blocker on
 // the wet path, stereo-linked limiter at -1.5 dBFS and a final soft clip, non-finite samples
@@ -129,7 +133,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1200;                             // 1.2.0
+        i.version = 1201;                             // 1.2.1
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -257,6 +261,7 @@ public:
     void prepare(double sampleRate, int /*maxBlockSize*/) override
     {
         sr_ = (float)sampleRate;
+        coefValid_ = satValid_ = hiCutValid_ = false;   // 1.2.1 caches: new rate, new filters
         ens_.prepare(sampleRate);
         delay_.prepare(sampleRate);
         reverb_.prepare(sampleRate);
@@ -285,7 +290,7 @@ public:
             lanesInit_ = false;
             for (auto& g : glide_) g = 0.0f;
             hp_.reset(); air_.reset(); satL_.reset(); satR_.reset();
-            ens_.reset(); delay_.reset(); reverb_.reset(); limiter_.reset(); tapeHi_.reset();
+            ens_.reset(); delay_.reset(); reverb_.reset(); limiter_.reset(); tapeHi_.reset(); hiCutValid_ = false;
             dcL_.reset(); dcR_.reset(); tapeDcL_.reset(); tapeDcR_.reset(); wowL_.reset(); wowR_.reset(); dryDL_.reset(); dryDR_.reset();
             hiCur_ = hiT_;
             wowPh_ = flPh_ = 0.0f;
@@ -327,33 +332,82 @@ public:
         const int n = ctx.numFrames;
         blockClock_ = clock_;
 
-        for (int i = 0; i < n; ++i)
+        // 1.2.1 (CPU, same output bit for bit): the block runs in segments that end on the
+        // absolute 128-sample control grid. Within a segment every control value is constant,
+        // so the stages run one after the other over the whole segment (each keeps its own
+        // state and time order, so the result is the same as sample by sample): input + Low Cut
+        // + Air, then the tape (High: TapeHi::processBlock, vectorised across time), then the
+        // rest sample by sample. All inputs of a segment are read before any of its outputs is
+        // written (in-place buffers).
+        for (int i = 0; i < n; )
         {
             // Control tick on the absolute 128-sample grid (block-size independent).
             if ((clock_ % kTick) == 0) { evolveTick(true); fxTick(); setTapeFilters(); }
-            ++clock_;
+            const int m = std::min(n - i, kTick - (int)(clock_ % kTick));
+            clock_ += (uint64_t)m;
+            processSegment(inL ? inL + i : nullptr, inR ? inR + i : nullptr, L + i, R != L ? R + i : nullptr, m);
+            i += m;
+        }
+        if (hiT_ == 0.0f && hiCur_ == 0.0f && hiWasOn_) { tapeHi_.reset(); hiCutValid_ = false; hiWasOn_ = false; }
+        if (hiT_ > 0.0f) hiWasOn_ = true;
+        publish();
+    }
 
-            // Read this frame's input before writing its output (in-place buffers).
-            const float xl = sanitize(inL ? inL[i] : 0.0f), xr = sanitize(inR ? inR[i] : 0.0f);
+    // One run of m (<= kTick) samples between control ticks. R null = mono output (only L).
+    void processSegment(const float* inL, const float* inR, float* L, float* R, int m)
+    {
+        float xL[kTick], xR[kTick], tL[kTick], tR[kTick], hc[kTick];
+
+        // Stage 1: input (sanitised; also the dry signal), Input gain, Low Cut, Air.
+        for (int k = 0; k < m; ++k)
+        {
+            const float xl = sanitize(inL ? inL[k] : 0.0f), xr = sanitize(inR ? inR[k] : 0.0f);
+            xL[k] = xl; xR[k] = xr;
             const float ig = input_.process();
             float l = xl * ig, rr = xr * ig;
-
-            // Low Cut, Air.
             hp_.process(l, rr);
             air_.process(l, rr);
+            tL[k] = l; tR[k] = rr;
+        }
 
-            // Tape (1x, or 2x oversampled in High, crossfaded).
-            const bool hiRun = hiT_ > 0.0f || hiCur_ > 0.0f;
-            if (!hiRun) tape1x(l, rr);
+        // Stage 2: Tape (1x, or 2x oversampled in High, crossfaded). The oversampled stage runs
+        // on the samples where it ran before (hiRun; once off it stays off within a block, as
+        // hiT_ is constant per block), all at once; hc = hiCur_ after each sample (dry path).
+        float hl[kTick], hr[kTick];
+        int nHi = 0;
+        {
+            float c = hiCur_;
+            while (nHi < m && (hiT_ > 0.0f || c > 0.0f))
+            {
+                if (c < hiT_) c = std::min(hiT_, c + hiStep_);
+                else if (c > hiT_) c = std::max(hiT_, c - hiStep_);
+                ++nHi;
+            }
+        }
+        if (nHi > 0)
+        {
+            std::memcpy(hl, tL, sizeof(float) * (size_t)nHi); std::memcpy(hr, tR, sizeof(float) * (size_t)nHi);
+            tapeHi_.processBlock(hl, hr, nHi, pre_, bias_, biasOut_, comp_, satMix_);
+        }
+        for (int k = 0; k < m; ++k)
+        {
+            float l = tL[k], rr = tR[k];
+            if (k >= nHi) tape1x(l, rr);
             else
             {
-                float hl = l, hr = rr;
-                tapeHi_.process(hl, hr, pre_, bias_, biasOut_, comp_, satMix_);
-                if (hiCur_ < 1.0f) { tape1x(l, rr); l += hiCur_ * (hl - l); rr += hiCur_ * (hr - rr); }
-                else { l = hl; rr = hr; }
+                if (hiCur_ < 1.0f) { tape1x(l, rr); l += hiCur_ * (hl[k] - l); rr += hiCur_ * (hr[k] - rr); }
+                else { l = hl[k]; rr = hr[k]; }
                 if (hiCur_ < hiT_) hiCur_ = std::min(hiT_, hiCur_ + hiStep_);
                 else if (hiCur_ > hiT_) hiCur_ = std::max(hiT_, hiCur_ - hiStep_);
             }
+            tL[k] = l; tR[k] = rr; hc[k] = hiCur_;
+        }
+
+        // Stage 3: the rest, sample by sample.
+        for (int k = 0; k < m; ++k)
+        {
+            const float xl = xL[k], xr = xR[k];
+            float l = tL[k], rr = tR[k];
 
             // DC blocker after the tape: its bias makes the saturation asymmetric, and DC inside the
             // long reverb loop would push the loop's feedback limiter into its knee (a frozen tail
@@ -366,9 +420,10 @@ public:
             {
                 wowCur_ += 0.0005f * (wowT_ - wowCur_);
                 if (std::fabs(wowT_ - wowCur_) < 1.0e-5f) wowCur_ = wowT_;
-                const float m = 0.5f * (1.0f + 0.8f * Move::lfo(0, Move::kSine, wowPh_, 0.01f)
-                                              + 0.2f * Move::lfo(1, Move::kSine, flPh_, 0.01f));
-                const float d = 1.0f + wowCur_ * m;
+                // 1.2.1: fastSin01(phase) directly = Move::lfo(kSine) for a phase in [0, 1)
+                // (its double floor() is 0 there, so f == phase): same value, no double maths.
+                const float wm = 0.5f * (1.0f + 0.8f * fastSin01(wowPh_) + 0.2f * fastSin01(flPh_));
+                const float d = 1.0f + wowCur_ * wm;
                 l = wowL_.readLinear(d); rr = wowR_.readLinear(d * 0.97f + 0.03f);
                 wowPh_ += 0.55f / sr_; if (wowPh_ >= 1.0f) wowPh_ -= 1.0f;
                 flPh_ += 6.3f / sr_; if (flPh_ >= 1.0f) flPh_ -= 1.0f;
@@ -389,21 +444,18 @@ public:
             // Dry path: delayed by the oversampled tape's latency while High is on.
             dryDL_.write(xl); dryDR_.write(xr);
             float dl = xl, dr = xr;
-            if (hiCur_ > 0.0f)
+            if (hc[k] > 0.0f)
             {
                 const float ol = dryDL_.readInt(kHiLatency + 1), orr = dryDR_.readInt(kHiLatency + 1);
-                dl += hiCur_ * (ol - dl); dr += hiCur_ * (orr - dr);
+                dl += hc[k] * (ol - dl); dr += hc[k] * (orr - dr);
             }
 
             const float mix = dryWet_.process(), g = output_.process();
             float ol = (dl + (l - dl) * mix) * g, orr = (dr + (rr - dr) * mix) * g;
             limiter_.process(ol, orr);
-            L[i] = safeClip(sanitize(ol));
-            if (R != L) R[i] = safeClip(sanitize(orr));
+            L[k] = safeClip(sanitize(ol));
+            if (R) R[k] = safeClip(sanitize(orr));
         }
-        if (hiT_ == 0.0f && hiCur_ == 0.0f && hiWasOn_) { tapeHi_.reset(); hiWasOn_ = false; }
-        if (hiT_ > 0.0f) hiWasOn_ = true;
-        publish();
     }
 
     // ---- state: the evolution position (live and captured) -------------------------------
@@ -501,11 +553,16 @@ private:
         dlyTarget_ = getBool(kDlySync) ? beatsToSamples(divisionBeats(getInt(kDlyDiv)), bpm, sr_)
                                        : clamp(get(kDlyTime), 10.0f, 2000.0f) * 0.001f * sr_;
 
-        const float segLen = 120.0f * std::pow(60.0f, -clamp(get(kEvoSpeed) * 0.01f, 0.0f, 1.0f));   // s
+        // 1.2.1: per-block pow / exp / sqrt only when their input changed (bitwise; same values).
+        const float segLen = cached(cSegLen_, get(kEvoSpeed),
+                                    [](float v) { return 120.0f * std::pow(60.0f, -clamp(v * 0.01f, 0.0f, 1.0f)); });   // s
         evoStep_ = (double)kTick / ((double)segLen * (double)sr_);
         depth_ = clamp(get(kEvoDepth) * 0.01f, 0.0f, 1.0f);
         lanes_.randomness = clamp(get(kRandomness) * 0.01f, 0.0f, 1.0f);
-        lanes_.setVariation(clamp(get(kVariation) * 0.01f, 0.0f, 1.0f));
+        {
+            const float var = clamp(get(kVariation) * 0.01f, 0.0f, 1.0f);
+            if (!varValid_ || !nebula::sameBits(var, lanes_.variation)) { varValid_ = true; lanes_.setVariation(var); }
+        }
         evoFreeze_ = getBool(kEvoFreeze);
 
         static const int kBars[8] = {4, 8, 12, 16, 24, 32, 48, 64};
@@ -539,9 +596,9 @@ private:
         if (orbit != orbitActive_) forceGlide_ = true;
         orbitActive_ = orbit;
 
-        output_.setTarget(dbToGain(clamp(get(kOutput), -24.0f, 6.0f)));
+        output_.setTarget(cached(cOutGain_, clamp(get(kOutput), -24.0f, 6.0f), [](float v) { return dbToGain(v); }));
         dryWet_.setTarget(clamp(get(kDryWet) * 0.01f, 0.0f, 1.0f));
-        input_.setTarget(dbToGain(clamp(get(kInput), -24.0f, 12.0f)));
+        input_.setTarget(cached(cInGain_, clamp(get(kInput), -24.0f, 12.0f), [](float v) { return dbToGain(v); }));
     }
 
     // One evolution step (every kTick samples). advance = false only in reset().
@@ -632,10 +689,20 @@ private:
         // smear the lossless loop through the fractional reads and the held tail would fade.
         if (freezeT_ == 0.0f && freeze_ == 0.0f) sizeHeld_ = ctl_.size;
         reverb_.set(sizeHeld_, ctl_.pre, ctl_.damp, ctl_.bloom, ctl_.shim, freeze_);
-        revDry_ = std::cos(ctl_.revMix * kHalfPi);
-        revWet_ = std::sin(ctl_.revMix * kHalfPi);
-        hp_.setCoeffs(BiquadCoeffs::highpass(sr_, ctl_.lowCut, 0.7071f));
-        air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, ctl_.airDb));
+        // 1.2.1: the coefficient maths (cos / sin / pow / exp) only when its input changed
+        // (bitwise compare: same input, same coefficients). Low Cut, Rev Mix and Drive are not
+        // evolved, so they are usually computed once; Air moves with the evolution.
+        if (!coefValid_ || !nebula::sameBits(ctl_.revMix, cRevMix_))
+        {
+            cRevMix_ = ctl_.revMix;
+            revDry_ = std::cos(ctl_.revMix * kHalfPi);
+            revWet_ = std::sin(ctl_.revMix * kHalfPi);
+        }
+        if (!coefValid_ || !nebula::sameBits(ctl_.lowCut, cLowCut_))
+        { cLowCut_ = ctl_.lowCut; hp_.setCoeffs(BiquadCoeffs::highpass(sr_, ctl_.lowCut, 0.7071f)); }
+        if (!coefValid_ || !nebula::sameBits(ctl_.airDb, cAirDb_))
+        { cAirDb_ = ctl_.airDb; air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, ctl_.airDb)); }
+        coefValid_ = true;
     }
 
     void setTapeFilters()
@@ -644,8 +711,12 @@ private:
         satMix_ = clamp(dr * 3.0f, 0.0f, 1.0f);
         pre_ = 1.0f + 5.0f * dr; bias_ = 0.15f * dr;
         comp_ = 1.0f / (1.0f + 4.0f * dr); biasOut_ = fastTanh(bias_);
-        satL_.setCutoff(20000.0f - 12000.0f * dr, sr_); satR_.setCutoff(20000.0f - 12000.0f * dr, sr_);
-        if (hiT_ > 0.0f || hiCur_ > 0.0f) tapeHi_.setCutoff(20000.0f - 12000.0f * dr);
+        // 1.2.1: the cutoff exps only when Drive changed (TapeHi::reset() clears its filters,
+        // so its cache is dropped at every reset of the stage).
+        if (!satValid_ || !nebula::sameBits(dr, cSatDr_))
+        { satValid_ = true; cSatDr_ = dr; satL_.setCutoff(20000.0f - 12000.0f * dr, sr_); satR_.setCutoff(20000.0f - 12000.0f * dr, sr_); }
+        if ((hiT_ > 0.0f || hiCur_ > 0.0f) && (!hiCutValid_ || !nebula::sameBits(dr, cHiDr_)))
+        { hiCutValid_ = true; cHiDr_ = dr; tapeHi_.setCutoff(20000.0f - 12000.0f * dr); }
     }
 
     // Final safety clip: exactly linear up to 0.9 (the limiter holds -1.5 dBFS), then a smooth
@@ -732,6 +803,18 @@ private:
     int shimInt_ = 0;
     float dlyTone_ = 3500.0f, dlyTarget_ = 10000.0f;
     float revDry_ = 1.0f, revWet_ = 0.0f, sizeHeld_ = 0.65f;
+    // 1.2.1 caches: f(x) recomputed only when x changed (bitwise compare).
+    struct Cache1 { float x = 0.0f, y = 0.0f; bool valid = false; };
+    template <class F> static float cached(Cache1& c, float x, F f)
+    {
+        if (!c.valid || !nebula::sameBits(x, c.x)) { c.valid = true; c.x = x; c.y = f(x); }
+        return c.y;
+    }
+    Cache1 cSegLen_, cOutGain_, cInGain_;
+    bool varValid_ = false;
+    // 1.2.1 coefficient caches (inputs of the last computation).
+    bool coefValid_ = false, satValid_ = false, hiCutValid_ = false;
+    float cRevMix_ = 0.0f, cLowCut_ = 0.0f, cAirDb_ = 0.0f, cSatDr_ = 0.0f, cHiDr_ = 0.0f;
     Ctl base_, tgt_, ctl_;
     bool ctlInit_ = false;
     float ctlCoef_ = 0.1f;
