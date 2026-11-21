@@ -66,6 +66,13 @@ and clamped to the parameter ranges; feedback limits are unchanged.
 - **Orbit** + **Orbit Len** (4–64 bars): while the MPC transport plays, the evolution and the
   filter LFO follow the song position, looping every Orbit Len bars: the same bar gives the same
   evolution state. Stopped transport: the evolution runs free. Locating or looping glides (~1.5 s).
+- **Orbit Sync** + **Orbit Div** (1.13; ORBIT page, key 5, second page): Orbit Sync On makes
+  one evolution segment last Orbit Div bars (1–16) of the MPC tempo instead of Evo Speed
+  (120 BPM when the MPC reports no tempo), so the sound changes in step with the music, stopped
+  or playing. With Orbit on as well, an orbit holds a whole number of segments (Orbit Len / Orbit
+  Div, at least 2): with Orbit Len 16 and Orbit Div 4 every 4 bars of the song start a segment.
+  Orbit Sync alone does not lock the evolution to the song position (Orbit does), so CAPTURE /
+  RECALL / RE-EVOLVE and Evo Freeze work as before. Off (default) = Evo Speed, as in 1.12.
 - **CAPTURE** (press): stores the evolution moment (seed, generation, evolution clock, filter-LFO
   and wow phases) plus a fingerprint of all sound parameters and the held notes. Saved with the
   project. Its value text reads **Exact** when a recall will reproduce the moment fully, or
@@ -187,7 +194,13 @@ At their defaults the macros change nothing: Phase 1–3 programs sound exactly 
   one while the old one glides out. Nebula cannot send MIDI, so a "comet" can only be
   triggered by incoming notes (pads, sequence) or the button.
 - LFO and Gravity phases are part of CAPTURE / RECALL (exact) and are saved with the project.
-  LFOs run free (not locked to Orbit or tempo). With every Phase 5 parameter at its default the
+- **LFOn Sync** + **LFOn Div** (1.13, LFO page): Sync Off (default) = LFOn Rate in Hz, free
+  running as before. Sync On = one cycle per LFOn Div of the MPC tempo (1/16 … 16/1 whole notes,
+  with dotted D and triplet T values; 4/1 = 4 bars of 4/4; 120 BPM if the MPC reports no tempo).
+  While the transport plays the LFO phase follows the song position (the same bar gives the
+  same LFO value, also for S&H and Smooth); starting, locating or looping glides (~1.5 s, like a
+  RECALL); tempo changes stay smooth. Stopped, the LFO keeps running at the tempo from where it
+  is. The Rate knob is hidden while Sync is on, Div while it is off. With every Phase 5 parameter at its default the
   sound is bit-identical to 1.4.0; projects saved before 1.5.0 load with movement off.
 
 ## Constellation (STARS page, function key 3, second page)
@@ -310,8 +323,8 @@ columns of four, one Q-Link column each.
 | 2 | ENGINE / TEXTURE / FILTER / COLOUR | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright |
 | 3 | HARMONY / STARS | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush) |
-| 5 | EVOLVE / EXPRESS | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
-| 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (shape, rate); one column per slot (Src, Dest, Depth) |
+| 5 | EVOLVE / ORBIT / EXPRESS | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
+| 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth) |
 
 The 16 Q-Links (PERFORM page, and the plugin's Program Mode Q-Links), columns top to bottom:
 Drift, Wow, Evo Speed, Evo Depth · Osc1 Morph, Unison, Cutoff, Resonance · Shimmer, Bloom,
@@ -390,13 +403,16 @@ parameters stay reserved (ids are permanent).
 | 146–148 | Reso Mix / Reso Decay / Reso Bright | 0–100 %, 0.2–12 s, 0–100 % | 0 % (off), 3.0 s, 50 % |
 | 149–151 | MUTATE / Mutate Amt / Mutate Harm | press, 0–100 %, Off/On | -, 40 %, Off |
 | 152–153 | Out L / Out R | reserved (former output meter, 1.12.0); not automatable, unused, text "-" | −60 dB |
+| 154–161 | LFO1–4 Sync / Div (pairs) | Off/On, 1/16, 1/8T, 1/8, 1/8D, 1/4T, 1/4, 1/4D, 1/2T, 1/2, 1/2D, 1/1, 2/1, 4/1, 8/1, 16/1 | Off, 1/1 |
+| 162–163 | Orbit Sync / Orbit Div | Off/On, 1/2/3/4/6/8/12/16 bars | Off, 4 bars |
 
-Delay and Constellation sync follow the MPC tempo (120 BPM when the host reports none).
+Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
+Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 12);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 13);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -503,8 +519,13 @@ are lossless PNG. Sound and parameters are unchanged.
 1.12.4: source code split into several files (see Build), no change at all: same sound in every
 program and Quality mode, same parameters, projects and presets.
 
+1.13.0: tempo sync. LFO1–4 Sync / Div (LFO page) and Orbit Sync / Div (new ORBIT page, key 5).
+All Sync Off (default, every factory program, projects saved before 1.13) = exactly the 1.12.4
+sound. With a synced LFO the result is the same for any block size to within −100 dB (the song
+position is sampled per block), not bit for bit.
+
 ## Not implemented yet
-LFO tempo sync / Orbit lock. MIDI output is not possible on the MPC (the host discards plugin
+MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation
 plays inside Nebula instead of on another track. Stars start on the 32-sample control grid
 (up to 0.7 ms after the exact beat). No preset-name display or level meter on the MAIN page

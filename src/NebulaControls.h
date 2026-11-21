@@ -89,10 +89,24 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // Movement: LFO rates/shapes, matrix slots, Gravity, Flyby settings.
     for (int i = 0; i < Move::kLfos; ++i)
     {
-        const float hz = clamp(get(kLfo1Shape + 2 * i + 1), 0.002f, 5.0f);
         modShape_[i] = clamp(getInt(kLfo1Shape + 2 * i), 0, 5);
-        modInc_[i] = (double)hz * (double)kChunk / (double)sr_;
-        modEdge_[i] = hz * 0.05f;   // ~50 ms soft edges
+        lfoSync_[i] = getBool(kLfo1Sync + 2 * i);
+        if (!lfoSync_[i])
+        {
+            const float hz = clamp(get(kLfo1Shape + 2 * i + 1), 0.002f, 5.0f);
+            modInc_[i] = (double)hz * (double)kChunk / (double)sr_;
+            modEdge_[i] = hz * 0.05f;   // ~50 ms soft edges
+        }
+        else
+        {
+            // 1.13: one cycle = LFO Div of the MPC tempo (120 BPM if none). While the transport
+            // plays, modTick() locks the phase to the song position; stopped, it runs on at
+            // this rate from where it is.
+            lfoBeats_[i] = kLfoDivBeats[clamp(getInt(kLfo1Div + 2 * i), 0, kLfoDivs - 1)];
+            const double hz = bpm / 60.0 / lfoBeats_[i];
+            modInc_[i] = hz * (double)kChunk / (double)sr_;
+            modEdge_[i] = (float)hz * 0.05f;
+        }
     }
     for (int s = 0; s < Move::kSlots; ++s)
     {
@@ -144,6 +158,15 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         const int num = tr.timeSigNumerator > 0 ? tr.timeSigNumerator : 4;
         const int den = tr.timeSigDenominator > 0 ? tr.timeSigDenominator : 4;
         beatsPerBar_ = (double)num * 4.0 / (double)den;
+    }
+    // 1.13 Orbit Sync: one evolution segment = Orbit Div bars of the tempo instead of Evo Speed;
+    // with Orbit on, a whole number of segments per orbit (at least 2, like the free orbit).
+    if (getBool(kOrbSync))
+    {
+        const double bars = (double)kOrbDivBars[clamp(getInt(kOrbDiv), 0, kOrbDivs - 1)];
+        evoStep_ = (double)kChunk * bpm / (60.0 * bars * beatsPerBar_ * (double)sr_);
+        orbitK_ = (int)std::lround((double)orbitBars_ / bars);
+        if (orbitK_ < 2) orbitK_ = 2;
     }
     if (orbit != orbitActive_) forceGlide_ = true;
     orbitActive_ = orbit;

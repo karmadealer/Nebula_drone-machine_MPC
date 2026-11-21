@@ -16,6 +16,7 @@
 //       when nothing is captured)
 //   v7: + u8 1, f64 live Constellation step clock, f64 captured one (steps)
 //   v12: + u8 1, u32 MUTATE press counter
+//   v13: same layout (marks the 1.13 tempo-sync parameters)
 inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
 {
     const char magic[4] = {'N', 'E', 'B', 'X'};
@@ -127,6 +128,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreQual_ = v < 10;
     stagedPreCol_ = v < 11;
     stagedPreMut_ = v < 12;
+    stagedPreSync_ = v < 13;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -164,9 +166,12 @@ inline void Nebula::parameterChanged(int index, float plain)
     }
     if (!inRun || index != kQuality - 1) return;
     const int pr = currentProgram();
-    if (pr < 0 || pr >= (int)colProg_.size()) return;
-    writeRun_.store(-1, std::memory_order_relaxed);   // the Colour writes below are not a run
-    for (int k = 0; k < kNumColour; ++k) set(kVowel + k, colProg_[(size_t)pr][(size_t)k]);
+    writeRun_.store(-1, std::memory_order_relaxed);   // the Colour / Sync writes below are not a run
+    if (pr >= 0 && pr < (int)colProg_.size())
+        for (int k = 0; k < kNumColour; ++k) set(kVowel + k, colProg_[(size_t)pr][(size_t)k]);
+    // 1.13: every program is free-running (its LFO Rates and Evo Speed are the sound): Sync Off.
+    // A state load writes its own Sync values later in the run, so they win.
+    for (int i = kLfo1Sync; i <= kOrbDiv; ++i) set(i, param(i).def);
     // 1.11: resume the run, so the rest of a state load (Quality, Colour, Mutate) still counts
     // as in-order writes and its MUTATE value is never taken for a press.
     writeRun_.store(kQuality, std::memory_order_relaxed);
@@ -392,6 +397,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.11 (schema < 12): Mutate Amt / Harm at default. Never MUTATE itself
     // (writing the button is a press, see parameterChanged); its counter is reset in loadExtraState().
     if (stagedPreMut_) { set(kMutAmt, param(kMutAmt).def); set(kMutHarm, param(kMutHarm).def); }
+    // Projects saved before 1.13 (schema < 13): tempo sync Off (free-running LFOs, Evo Speed).
+    if (stagedPreSync_)
+        for (int i = kLfo1Sync; i <= kOrbDiv; ++i) set(i, param(i).def);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played

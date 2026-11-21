@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 import skin_build  # noqa: E402
 
 # Function keys and their sub-tabs, in ui.json page order.
-GROUPS = [["MAIN", "PERFORM"], ["ENGINE", "TEXTURE", "FILTER", "COLOUR"], ["HARMONY", "STARS"], ["FX", "REVERB"], ["EVOLVE", "EXPRESS"],
+GROUPS = [["MAIN", "PERFORM"], ["ENGINE", "TEXTURE", "FILTER", "COLOUR"], ["HARMONY", "STARS"], ["FX", "REVERB"], ["EVOLVE", "ORBIT", "EXPRESS"],
           ["MOVE", "LFO", "MOD 1-4", "MOD 5-8"]]
 
 # Program Mode Q-Links (knob number: parameter name), laid out like the PERFORM page:
@@ -47,6 +47,7 @@ CAPTIONS = {
     "FX": ["TAPE", "DELAY", "ECHO", "ENSEMBLE"],
     "REVERB": ["ROOM", "SHIMMER", "SEND", "SPACE"],
     "EVOLVE": ["EVOLUTION", "ORBIT", "MOMENT", "MUTATE"],
+    "ORBIT": ["ORBIT", "TEMPO", "", ""],
     "EXPRESS": ["PRESSURE 1", "PRESSURE 2", "WHEEL 1", "WHEEL 2"],
     "MOVE": ["GRAVITY", "FLYBY", "PATH", "TARGET"],
     "LFO": ["LFO 1", "LFO 2", "LFO 3", "LFO 4"],
@@ -56,14 +57,19 @@ CAPTIONS = {
 SUBTITLES = {
     "MAIN": "Space Drone Machine", "PERFORM": "Perform", "ENGINE": "Engine", "TEXTURE": "Texture",
     "FILTER": "Filter", "COLOUR": "Colour", "HARMONY": "Harmony", "STARS": "Constellation",
-    "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution", "EXPRESS": "Expression",
+    "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution", "ORBIT": "Orbit & Tempo", "EXPRESS": "Expression",
     "MOVE": "Movement", "LFO": "LFO", "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8",
 }
+
+# Background seeds: 7 + 13 x page index, except where pinned. 1.13 inserted ORBIT after EVOLVE:
+# the pages after it keep the seeds (and backgrounds) they had before.
+SEEDS = {"MAIN": 7, "STARS": 21, "ORBIT": 215, "EXPRESS": 150, "MOVE": 163, "LFO": 176,
+         "MOD 1-4": 189, "MOD 5-8": 202}
 
 
 def main():
     names = skin_build.build(HERE, os.path.join(HERE, "skins"), GROUPS, CAPTIONS, SUBTITLES,
-                             constellation=("STARS",), program_qlinks=PROGRAM_QLINKS, seeds={"MAIN": 7, "STARS": 21})
+                             constellation=("STARS",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS)
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 

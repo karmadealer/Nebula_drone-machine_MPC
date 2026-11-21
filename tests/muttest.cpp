@@ -273,7 +273,7 @@ int main(int argc, char** argv)
         std::vector<unsigned char> c = a.chunk();
         size_t pos = 0;
         for (size_t i = 0; i + 8 <= c.size(); ++i) if (!std::memcmp(&c[i], "NEBX", 4)) { pos = i + 4; break; }
-        CHECK(pos && c[pos] == 12, "new projects are saved with schema 12");
+        CHECK(pos && c[pos] >= 12, "new projects are saved with schema >= 12");
         c[pos] = 11;
         Inst b; b.set(iAmt, 0.9f); b.set(iHarm, 1.0f); b.load(c); b.render(B * 4, L, R);
         CHECK(std::fabs(b.get(iAmt) - 0.4f) < 1e-6f && b.get(iHarm) == 0.0f ,

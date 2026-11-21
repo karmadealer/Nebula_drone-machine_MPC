@@ -200,6 +200,21 @@
       ]
     },
     {
+      "name": "ORBIT",
+      "controls": [
+        {"param": "Orbit", "widget": "switch"},
+        {"param": "Orbit Sync", "widget": "switch"},
+        "empty",
+        "empty",
+        {"param": "Orbit Len", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Orbit", "choice": "On"}},
+        {"param": "Orbit Div", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Orbit Sync", "choice": "On"}},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "Evo Speed", "widget": "knob", "visibleWhen": {"param": "Orbit Sync", "choice": "Off"}}
+      ]
+    },
+    {
       "name": "EXPRESS",
       "controls": [
         {"param": "Press Dest 1", "widget": "slider", "overlay": "menu"},
@@ -234,10 +249,18 @@
         {"param": "LFO2 Shape", "widget": "slider", "overlay": "menu"},
         {"param": "LFO3 Shape", "widget": "slider", "overlay": "menu"},
         {"param": "LFO4 Shape", "widget": "slider", "overlay": "menu"},
-        {"param": "LFO1 Rate", "widget": "knob"},
-        {"param": "LFO2 Rate", "widget": "knob"},
-        {"param": "LFO3 Rate", "widget": "knob"},
-        {"param": "LFO4 Rate", "widget": "knob"}
+        {"param": "LFO1 Sync", "widget": "switch"},
+        {"param": "LFO2 Sync", "widget": "switch"},
+        {"param": "LFO3 Sync", "widget": "switch"},
+        {"param": "LFO4 Sync", "widget": "switch"},
+        {"param": "LFO1 Rate", "widget": "knob", "visibleWhen": {"param": "LFO1 Sync", "choice": "Off"}},
+        {"param": "LFO2 Rate", "widget": "knob", "visibleWhen": {"param": "LFO2 Sync", "choice": "Off"}},
+        {"param": "LFO3 Rate", "widget": "knob", "visibleWhen": {"param": "LFO3 Sync", "choice": "Off"}},
+        {"param": "LFO4 Rate", "widget": "knob", "visibleWhen": {"param": "LFO4 Sync", "choice": "Off"}},
+        {"param": "LFO1 Div", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "LFO1 Sync", "choice": "On"}},
+        {"param": "LFO2 Div", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "LFO2 Sync", "choice": "On"}},
+        {"param": "LFO3 Div", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "LFO3 Sync", "choice": "On"}},
+        {"param": "LFO4 Div", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "LFO4 Sync", "choice": "On"}}
       ]
     },
     {

@@ -176,6 +176,19 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(mp);
     }
 
+    // 1.13 tempo sync (appended; Sync Off = the free-running 1.12 behaviour, bit-exact).
+    const std::vector<std::string> lfoDivs = {"1/16", "1/8T", "1/8", "1/8D", "1/4T", "1/4", "1/4D",
+                                              "1/2T", "1/2", "1/2D", "1/1", "2/1", "4/1", "8/1", "16/1"};
+    for (int i = 0; i < Move::kLfos; ++i)
+    {
+        const std::string n = std::to_string(i + 1);
+        addParam(boolParam(("lfo" + n + "sync").c_str(), ("LFO" + n + " Sync").c_str(), false));
+        addParam(choiceParam(("lfo" + n + "div").c_str(), ("LFO" + n + " Div").c_str(), lfoDivs, kLfoDivDef));
+    }
+    addParam(boolParam  ("orbsync",   "Orbit Sync",  false));
+    addParam(choiceParam("orbdiv",    "Orbit Div",   {"1 bar", "2 bars", "3 bars", "4 bars", "6 bars",
+                                                      "8 bars", "12 bars", "16 bars"}, kOrbDivDef));
+
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
 

@@ -34,7 +34,9 @@ inline uint32_t Nebula::soundHash() const
         // 1.7 Express routes act only on live pressure / wheel (never captured): performance.
         if (i >= kPrsDst1 && i <= kPrsCurve) continue;
         // 1.11 Mutate controls do not shape the sound (their results are ordinary parameters).
-        if (i >= kMutate) continue;
+        if (i >= kMutate && i < kLfo1Sync) continue;
+        // 1.13 tempo sync: a Div counts only while its Sync is on (the rule below skips defaults).
+        if (i > kLfo1Sync && i <= kOrbDiv && ((i - kLfo1Sync) & 1) && !getBool(i - 1)) continue;
         // 1.8 Rev Mode / Shim Interval: count only when not at default (old captures stay Exact).
         if (i >= kRevMode && get(i) == param(i).def) continue;
         // Phase 3 parameters count only when used, so captures made before them stay Exact.
@@ -162,6 +164,17 @@ inline void Nebula::modTick(bool advance)
         if (recallReq_ && (capValid_ || captureReq_)) { mod_ = modCap_; jump = true; }
         for (int i = 0; i < Move::kLfos; ++i)
         {
+            if (lfoSync_[i] && starSong_ && ppqPerSample_ > 0.0)
+            {
+                // 1.13 tempo sync, transport playing: the phase (in cycles) is the song position
+                // over the division, so the same bar gives the same LFO value whatever the block
+                // size. Start / locate / loop jump: glide like a recall (tempo changes do not).
+                const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+                const double ph = ppq / lfoBeats_[i];
+                if (std::fabs(ph - (mod_.lfo[i] + modInc_[i])) > 0.01) jump = true;
+                mod_.lfo[i] = ph;
+                continue;
+            }
             mod_.lfo[i] += modInc_[i];
             if (mod_.lfo[i] >= 1.0e9) mod_.lfo[i] -= 1.0e9;
         }

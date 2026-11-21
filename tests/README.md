@@ -73,4 +73,18 @@ $Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/muttest.cpp -o <tmp>/mutt
 - qualtest 1.12.2: the "Eco worst case cheaper than Normal" threshold is 20 % (was 30 %): 1.12.2
   made Normal (unison 7) cheaper by more than Eco (unison 3); Eco is cheaper in absolute terms.
 
+- **synctest.exe** (1.13, no argument): tempo sync of LFO1-4 and Orbit. Compiles Nebula.cpp
+  in (private members opened with `#define private public`) and drives it through the VST2 ABI
+  with a host that reports tempo / song position / playing. Checks: params at 154-163 with Sync
+  Off defaults and value texts; at 90 / 120 / 174 BPM and 1/16, 1/8T, 1/4, 4/1 the LFO period =
+  the division within 1 sample over 60 s, playing (phase = song position) and stopped (free at
+  the tempo); blocks 128 / 37 / 512 same phase (< 1e-9 cycles) and output (< 1e-4; not bit for
+  bit: the song position is sampled per block); tempo changes 120->128, 90->174, 174->90 while
+  playing: continuous, no glide, no click; transport start / locate glide, stop keeps running,
+  no host transport = 120 BPM; Orbit Sync stopped (segment = Orbit Div bars) and with Orbit
+  (K = Len / Div); Div ignored by the sound hash while Sync is off; program change = Sync Off;
+  project reload keeps Sync; schema-12 projects load Sync Off. ~10 s.
+  `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/synctest.cpp -o <tmp>/synctest.exe`
+- muttest 1.13: "saved with schema >= 12" (was == 12).
+
 Keep harnesses here; never put build outputs in this folder.

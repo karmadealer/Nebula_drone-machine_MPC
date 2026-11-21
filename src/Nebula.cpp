@@ -134,6 +134,14 @@
 //   a random point of safe ranges (Mutate Amt = distance, Mutate Harm = also the harmony), on the
 //   thread that writes the switch; deterministic from a press counter in the extra state (v12).
 //   Never pressed = bit-exact 1.10. Programs 28-39 (1.11 bank, EXP = Express family) appended.
+//
+// 1.13 TEMPO SYNC (params appended after Out L / Out R): LFOn Sync On = one LFO cycle per LFOn
+//   Div of the MPC tempo (120 BPM if none); while the transport plays the phase is the song
+//   position over the division (modTick, 32-sample grid: block-size independent, the same bar
+//   gives the same value), a start / locate / loop glides like a recall; stopped it runs on at
+//   the tempo from where it is. Orbit Sync On = one evolution segment per Orbit Div bars (instead
+//   of Evo Speed); with Orbit on, a whole number of segments per orbit. Every program sets Sync
+//   Off (parameterChanged). All Off (default) = bit-exact 1.12.4. Schema < 13 loads Sync Off.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -361,6 +369,13 @@ public:
         // and left at their default; nothing reads them.
         kOutL,
         kOutR,
+        // ---- 1.13 Tempo sync (default Off = free-running, bit-exact) ----
+        kLfo1Sync, kLfo1Div,     // LFO n: Off = LFOn Rate in Hz / On = LFOn Div of the MPC tempo
+        kLfo2Sync, kLfo2Div,
+        kLfo3Sync, kLfo3Div,
+        kLfo4Sync, kLfo4Div,
+        kOrbSync,     // Orbit Sync: one evolution segment = Orbit Div bars of the tempo (not Evo Speed)
+        kOrbDiv,      // 1 .. 16 bars
         kNumParams
     };
 
@@ -377,7 +392,8 @@ public:
     // v10: same layout; marks the 1.9 Quality parameter (older projects load Normal).
     // v11: same layout; marks the 1.10 Colour parameters (older projects load Colour off).
     // v12: + u8 1, u32 MUTATE press counter (older projects: 0, Mutate Amt / Harm at default).
-    static constexpr uint32_t kSchemaVersion = 12;
+    // v13: same layout; marks the 1.13 tempo-sync parameters (older projects load Sync Off).
+    static constexpr uint32_t kSchemaVersion = 13;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -385,7 +401,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2204;   // 1.12.4 (1*1000 + 12*100 + 4, monotonic)
+        i.version = 2300;   // 1.13.0 (1*1000 + 13*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -926,6 +942,16 @@ private:
     int modShape_[Move::kLfos] = {}, slotSrc_[Move::kSlots] = {}, slotDst_[Move::kSlots] = {};
     double modInc_[Move::kLfos] = {}, gravInc_ = 0.0;
     float modEdge_[Move::kLfos] = {}, slotAmt_[Move::kSlots] = {}, gravity_ = 0.0f;
+    // 1.13 tempo sync: LFO n synced, its division (quarter notes), Orbit Sync bars per segment.
+    bool lfoSync_[Move::kLfos] = {};
+    double lfoBeats_[Move::kLfos] = {4.0, 4.0, 4.0, 4.0};
+    // LFO Div table (names in NebulaSetup.h), in quarter notes: 1/16 .. 16/1, dotted and triplets.
+    static constexpr int kLfoDivs = 15, kLfoDivDef = 10;   // default 1/1 (one 4/4 bar)
+    static constexpr double kLfoDivBeats[kLfoDivs] = {
+        0.25, 1.0 / 3.0, 0.5, 0.75, 2.0 / 3.0, 1.0, 1.5, 4.0 / 3.0, 2.0, 3.0, 4.0, 8.0, 16.0, 32.0, 64.0};
+    // Orbit Div table: bars of the MPC time signature.
+    static constexpr int kOrbDivs = 8, kOrbDivDef = 3;     // default 4 bars
+    static constexpr int kOrbDivBars[kOrbDivs] = {1, 2, 3, 4, 6, 8, 12, 16};
     float modCur_[kModN] = {}, modOff_[kModN] = {}, modPrev_[kModN] = {};
     float modSlew_ = 0.07f, modSlewCut_ = 0.03f, modCents_ = 0.0f, modDetMul_ = 1.0f, modCut_ = 0.0f, modReso_ = 0.0f;
     float busPan0_ = 0.0f, busPan1_ = 0.0f, busWid0_ = 1.0f, busWid1_ = 1.0f, busGain0_ = 1.0f, busGain1_ = 1.0f;
@@ -948,7 +974,7 @@ private:
     bool stagedPreExpr_ = false;
     bool stagedPreRev_ = false;
     bool stagedPreQual_ = false;
-    bool stagedPreCol_ = false, stagedPreMut_ = false;
+    bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false;
     float polyPress_[128] = {};
     float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f, prsCur_ = 0.0f, whlCur_ = 0.0f;
     float exAmt_[4] = {}, exCoef_ = 0.25f;

@@ -63,6 +63,13 @@ drone **non lo interrompe**: il suono scivola verso quello nuovo.
 Il momento catturato si salva con il progetto. **Orbit** (con il transport in play) lega
 l'evoluzione alla posizione del brano: la stessa battuta dà sempre lo stesso suono.
 
+### Evoluzione a tempo (pagina ORBIT, tasto 5 premuto due volte; 1.13)
+- **Orbit Sync** *On*: ogni segmento dell'evoluzione dura **Orbit Div** battute (1–16) al tempo
+  dell'MPC, invece di seguire Evo Speed (che sparisce dalla pagina). Funziona sia in play sia
+  a sequencer fermo.
+- Con **Orbit** acceso insieme, l'orbita contiene un numero intero di segmenti: Orbit Len 16 e
+  Orbit Div 4 = un nuovo segmento ogni 4 battute del brano.
+
 ## 4. Armonia (pagina HARMONY, tasto 3)
 - **Drone Voices** aggiunge note d'accordo a ogni nota suonata (quinta, ottava, sus, minore, maj7…).
 - **Root** + **Scale** tengono gli accordi nella tonalità. Le note che suoni tu non vengono mai cambiate.
@@ -80,6 +87,13 @@ Ricetta: Drone Voices *Sus2*, Root *A*, Scale *Dorian*, Tuning *Just*, Harm Drif
   così puoi metterlo in sequenza.
 - **LFO 1–4** e **MOD 1–8**: matrice di modulazione per chi vuole andare più a fondo
   (sorgente → destinazione → profondità).
+- **LFOn Sync** (1.13, pagina LFO): *On* = l'LFO va a tempo, un ciclo ogni **LFOn Div** (da 1/16
+  a 16/1, anche puntati *D* e terzine *T*; 4/1 = 4 battute). Con il sequencer in play l'LFO segue
+  la posizione del brano (stessa battuta = stesso valore); da fermo continua al tempo da dove si
+  trova. *Off* = Rate in Hz, come prima. Cambiare preset rimette tutti i Sync su Off.
+
+Ricetta: LFO 1 *Sine*, Sync *On*, Div *2/1*; MOD 1: *LFO 1* → *Cutoff*, Depth 30 %: il filtro
+respira ogni due battute.
 
 ## 6. Constellation: le "stelle" (pagina STARS, tasto 3 premuto due volte)
 Una voce interna che suona note lente e sparse nella tonalità del drone, come stelle che si
