@@ -3443,6 +3443,186 @@
                             "version": 2,
                             "componentData": {
                                 "version": 1,
+                                "name": "meter label",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "SemiBold",
+                                            "height": 13.0
+                                        },
+                                        "colour": "ffd2b6ff",
+                                        "justification": "left verticallyCentred",
+                                        "case": "Original"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "OUT"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "1052 13 60 14"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "meter L name",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "SemiBold",
+                                            "height": 11.0
+                                        },
+                                        "colour": "ffa99fc4",
+                                        "justification": "left verticallyCentred",
+                                        "case": "Original"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "L"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "1052 26 12 11"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "meter L",
+                                "type": "Meter",
+                                "data": {
+                                    "version": 3,
+                                    "direction": "Right",
+                                    "invert": false,
+                                    "inactiveImage": "meter_off.png",
+                                    "peakImage": "meter_on.png",
+                                    "rmsImage": "meter_on.png",
+                                    "peakHandle": "Parameter 152",
+                                    "rmsHandle": "Parameter 152",
+                                    "peakHoldHandle": "Hold/Parameter 152",
+                                    "peakHoldSize": 2,
+                                    "peakHoldColour": "ffffe6f6"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "1068 28 174 7"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "meter R name",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "SemiBold",
+                                            "height": 11.0
+                                        },
+                                        "colour": "ffa99fc4",
+                                        "justification": "left verticallyCentred",
+                                        "case": "Original"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "R"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "1052 37 12 11"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "meter R",
+                                "type": "Meter",
+                                "data": {
+                                    "version": 3,
+                                    "direction": "Right",
+                                    "invert": false,
+                                    "inactiveImage": "meter_off.png",
+                                    "peakImage": "meter_on.png",
+                                    "rmsImage": "meter_on.png",
+                                    "peakHandle": "Parameter 153",
+                                    "rmsHandle": "Parameter 153",
+                                    "peakHoldHandle": "Hold/Parameter 153",
+                                    "peakHoldSize": 2,
+                                    "peakHoldColour": "ffffe6f6"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "1068 39 174 7"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
                                 "name": "subtitle",
                                 "type": "Label",
                                 "data": {

@@ -327,8 +327,12 @@ the NEBULA logo, one glass panel per Q-Link column with a caption (the MPC's foc
 panel), planet knobs (a violet hue per column, a knurled bezel with a pointer notch, an 11-tick
 scale and a satellite on a 270° orbit; the planet brightens with the value), glowing faders, big
 performance pads for buttons, segment buttons for 2-4 way choices and a value box for menus.
-The live visualisers of the mock-up (evolution plotter, output meter, star / held-note lamps)
-are not built yet: they need read-only parameters and are "less tested" widgets.
+1.12 adds the first live visualiser, the OUT meter at the top right of MAIN (L / R, 16 LEDs, last
+three pink, peak hold): an SDK Meter widget ("less tested") fed by the read-only parameters
+Out L / Out R, which process() writes after the output stage (block peak, instant rise, 24 dB/s
+fall; the sound is untouched, regress bit-identical). Their value text is a fixed "Meter" because
+they are live outputs, not settings (the host simulator's state check then accepts them). The
+other visualisers of the mock-up (evolution plotter, star / held-note lamps) are not built yet.
 
 ## Parameters
 | # | Name | Range | Default |
@@ -383,6 +387,7 @@ are not built yet: they need read-only parameters and are "less tested" widgets.
 | 142–145 | Vowel / Vowel Move / Fmt Shift / Formant Mix | A–U (0–100 %), 0–100 %, ±12 st, 0–100 % | A, 0 %, 0 st, 0 % (off) |
 | 146–148 | Reso Mix / Reso Decay / Reso Bright | 0–100 %, 0.2–12 s, 0–100 % | 0 % (off), 3.0 s, 50 % |
 | 149–151 | MUTATE / Mutate Amt / Mutate Harm | press, 0–100 %, Off/On | -, 40 %, Off |
+| 152–153 | Out L / Out R | read-only output peak −60..0 dB for the MAIN meter (text "Meter"; not automatable, not a setting) | −60 dB |
 
 Delay and Constellation sync follow the MPC tempo (120 BPM when the host reports none).
 

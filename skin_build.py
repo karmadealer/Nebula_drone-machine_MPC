@@ -207,7 +207,23 @@ def build_definition(name):
     raise SystemExit("skin_build: no design for component %s" % name)
 
 
-def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None):
+def meter_entries(handles):
+    """OUT meter box on the MAIN page: L / R bars (Meter widget, 'less tested') fed by read-only parameters."""
+    x, y, w, h = art.METER_BOX
+    out = [entry("meter label", "Label", label("Text", VIOLET_HI, 13.0, "left verticallyCentred", "OUT", style="SemiBold"),
+                 bounds(x + 10, y + 1, 60, 14), "No", "Show", "Always")]
+    for k, (ch, handle) in enumerate(zip("LR", handles)):
+        by = y + 16 + k * 11
+        out.append(entry("meter %s name" % ch, "Label", label("Text", MUTED, 11.0, "left verticallyCentred", ch, style="SemiBold"),
+                         bounds(x + 10, by - 2, 12, 11), "No", "Show", "Always"))
+        data = obj(("version", 3), ("direction", "Right"), ("invert", False), ("inactiveImage", "meter_off.png"),
+                   ("peakImage", "meter_on.png"), ("rmsImage", "meter_on.png"), ("peakHandle", handle), ("rmsHandle", handle),
+                   ("peakHoldHandle", "Hold/" + handle), ("peakHoldSize", 2), ("peakHoldColour", "ffffe6f6"))
+        out.append(entry("meter %s" % ch, "Meter", data, bounds(x + 26, by, art.METER_W, art.METER_LED_H), "No", "Show", "Always"))
+    return out
+
+
+def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None, meters=None):
     """Writes TUI.json, Q-Links.json and the PNGs into out_dir (wiped first).
 
     groups: function keys -> page names (sub-tabs), in ui.json page order.
@@ -239,9 +255,15 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         caps = captions.get(page.name, ["", "", "", ""])
         bg = "bg_%s.png" % page.name.lower().replace(" ", "").replace("-", "_")
         comp, qb, rows = tab_component(page, bg, caps, subtitles.get(page.name, page.name), defs_used)
+        meter = (meters or {}).get(page.name)
+        if meter:
+            by_name = {p.name: p for p in params}
+            children = dict(comp)["componentsData"]
+            for e in reversed(meter_entries([by_name[n].handle for n in meter])):
+                children.insert(1, e)
         seed = (seeds or {}).get(page.name, 7 + 13 * ti)
         bg_caps = [caps[c] if rows[c] else "" for c in range(4)]
-        render_page_background(os.path.join(out_dir, bg), seed, bg_caps, rows, page.name in constellation)
+        render_page_background(os.path.join(out_dir, bg), seed, bg_caps, rows, page.name in constellation, bool(meter))
         key, sub = slot[page.name]
         tabs.append(obj(("version", 1), ("tabName", page.name), ("fnKeyIndex", key), ("fnKeySubIndex", sub),
                         ("componentDefinition", comp), ("qlinkBoundsData", qb)))
@@ -278,7 +300,10 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         by_name = {p.name: p.index for p in params}
         set_key(qlinks, "Program Mode Q-Links", Obj(("Q-Link %d" % q, by_name[program_qlinks[q]]) for q in range(1, 17)))
 
-    for img in sorted(gen_ui.referenced_images(tui, set())):
+    used = gen_ui.referenced_images(tui, set())
+    for o in gen_ui_find(tui, "inactiveImage"):   # Meter images (not collected by gen_ui)
+        used.update(v for k, v in o if k in ("inactiveImage", "peakImage", "rmsImage"))
+    for img in sorted(used):
         if not os.path.isfile(os.path.join(out_dir, img)):
             shutil.copy2(os.path.join(cache, img), os.path.join(out_dir, img))
     for fname, data in (("TUI.json", tui), ("Q-Links.json", qlinks)):
@@ -287,9 +312,11 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     return names
 
 
-def render_page_background(path, seed, caps, rows, constellation):
+def render_page_background(path, seed, caps, rows, constellation, meter=False):
     cv = art.Canvas(art.W, art.H)
     art.paint_space(cv, seed, constellation)
+    if meter:
+        art.draw_meter_box(cv)
     draw_panels_rows(cv, caps, rows)
     art.draw_logo(cv, 26, 22)
     art.write_png(path, cv.rows())
