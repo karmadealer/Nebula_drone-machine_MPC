@@ -59,4 +59,18 @@ $Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/muttest.cpp -o <tmp>/mutt
   bank (40 programs, names <= 24 chars in a family, programs 28-39: 30 s finite / unclipped,
   RMS within +-2 dB of Init: prints the loudness / CPU table). Takes ~15 s.
 
+- **regressq.exe `<reference.dll>` `<new.dll>`** (1.12.2): bit-exact check for changes that must
+  not alter the sound in any Quality mode: every program (40) x Eco / Normal / High (set after
+  the program) x blocks 128 / 37, the README worst case x 3 modes x blocks 128 / 37 / 512, and
+  Quality switched while playing (Normal -> High -> Eco -> Normal on program 21). 251 runs,
+  like-for-like (same block size on both sides), ~40 s. Build like regress (`-Iframework`).
+  For the ARM64 build (which fuses a * b + c into one FMA instruction, the x86 baseline does not)
+  also build both DLLs with `-mcpu=x86_64_v3` (FMA) and compare those: a change that reorders
+  arithmetic shows up there even when the plain x86 builds agree.
+- **bench.exe `<nebula.dll>` `[reps]` `[other.dll]`** (1.12.2): CPU of Init, programs 21 / 25 /
+  39 and the worst case in each Quality mode (8 s at block 128, best of reps, default 5); with
+  a second DLL it times both interleaved and prints the ratio. Build like regress.
+- qualtest 1.12.2: the "Eco worst case cheaper than Normal" threshold is 20 % (was 30 %): 1.12.2
+  made Normal (unison 7) cheaper by more than Eco (unison 3); Eco is cheaper in absolute terms.
+
 Keep harnesses here; never put build outputs in this folder.

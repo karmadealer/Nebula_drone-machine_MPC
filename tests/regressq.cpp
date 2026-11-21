@@ -1,0 +1,160 @@
+// 1.12.2 bit-exact check across Quality modes: renders two Nebula builds and compares them
+// sample by sample (memcmp), like-for-like (same block size on both sides, so a program that
+// already differs between block sizes is still compared fairly).
+//   Quality Eco / Normal / High (set after the program) x every factory program (0..numPrograms-1)
+//   x block sizes 128 and 37: 3-note chord, 2 s on + 2 s release.
+//   + the README worst case (8 notes x unison 7, min9 drone voices, Lush, 8 mod slots, Gravity,
+//     Flyby, CONSTELL max density, every FX on) in each Quality x block 128 / 37 / 512, 6 s.
+//   + Quality switched while playing (Normal -> High -> Eco -> Normal) on program 21.
+// Build: zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/regressq.cpp -o <tmp>/regressq.exe
+// Run:   regressq.exe <reference.dll> <new.dll>
+#include <windows.h>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <vector>
+#include "mpc_vst2_abi.h"
+
+static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float) { return op == audioMasterVersion ? 2400 : 0; }
+typedef AEffect* (*MainFn)(audioMasterCallback);
+
+struct Inst
+{
+    AEffect* e;
+    int blk;
+    Inst(MainFn m, int block) : blk(block)
+    {
+        e = m(host);
+        e->dispatcher(e, effOpen, 0, 0, nullptr, 0);
+        e->dispatcher(e, effSetSampleRate, 0, 0, nullptr, 44100.0f);
+        e->dispatcher(e, effSetBlockSize, 0, 512, nullptr, 0);
+        e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
+    }
+    ~Inst() { e->dispatcher(e, effClose, 0, 0, nullptr, 0); }
+    int P(const char* name)
+    {
+        for (int i = 0; i < e->numParams; ++i)
+        {
+            char buf[256] = {};
+            e->dispatcher(e, effGetParamName, i, 0, buf, 0);
+            if (!std::strcmp(buf, name)) return i;
+        }
+        printf("parameter %s not found\n", name); std::exit(2);
+    }
+    void set(const char* n, float v) { e->setParameter(e, P(n), v); }
+    void notes(const unsigned char* nn, int c, bool on, int vel)
+    {
+        VstMidiEvent ev[8] = {}; VstEvent* p[8];
+        for (int i = 0; i < c; ++i)
+        {
+            ev[i].type = kVstMidiType; ev[i].byteSize = sizeof ev[i];
+            ev[i].midiData[0] = (char)(on ? 0x90 : 0x80); ev[i].midiData[1] = (char)nn[i]; ev[i].midiData[2] = (char)vel;
+            p[i] = (VstEvent*)&ev[i];
+        }
+        struct { VstInt32 n; VstIntPtr r; VstEvent* ev[8]; } evs = {c, 0, {}};
+        for (int i = 0; i < c; ++i) evs.ev[i] = p[i];
+        e->dispatcher(e, effProcessEvents, 0, 0, &evs, 0);
+    }
+    void render(int frames, std::vector<float>& out)
+    {
+        float l[512], r[512]; float* o[2] = {l, r}; float* in[2] = {nullptr, nullptr};
+        for (int done = 0; done + blk <= frames; done += blk)
+        {
+            std::memset(l, 0, sizeof l); std::memset(r, 0, sizeof r);
+            e->processReplacing(e, in, o, blk);
+            out.insert(out.end(), l, l + blk); out.insert(out.end(), r, r + blk);
+        }
+    }
+};
+
+static const float kQ[3] = {0.0f, 0.5f, 1.0f};
+static const char* kQName[3] = {"Eco", "Normal", "High"};
+
+static std::vector<float> progRun(MainFn m, int prog, int q, int blk)
+{
+    Inst in(m, blk);
+    in.e->dispatcher(in.e, effSetProgram, 0, prog, nullptr, 0);
+    in.set("Quality", kQ[q]);
+    std::vector<float> out;
+    const unsigned char n[3] = {48, 55, 62};
+    in.notes(n, 3, true, 100);
+    in.render(44100 * 2, out);
+    in.notes(n, 3, false, 100);
+    in.render(44100 * 2, out);
+    return out;
+}
+
+static std::vector<float> worstRun(MainFn m, int q, int blk)
+{
+    Inst in(m, blk);
+    in.e->dispatcher(in.e, effSetProgram, 0, 0, nullptr, 0);
+    in.set("Voices", 1.0f); in.set("Unison", 1.0f);
+    in.set("Drone Voices", 1.0f); in.set("Chord Level", 1.0f);
+    in.set("Rev Mode", 1.0f); in.set("Shimmer", 0.8f); in.set("Bloom", 1.0f);
+    in.set("Tape Drive", 0.6f); in.set("Ensemble", 0.6f); in.set("Dly Mix", 0.4f);
+    in.set("Memory", 0.6f); in.set("Dream", 0.6f);
+    for (int s = 1; s <= 8; ++s)
+    {
+        char n[32];
+        std::snprintf(n, sizeof n, "Mod%d Src", s);   in.set(n, (float)(s % 4 + 1) / 8.0f);
+        std::snprintf(n, sizeof n, "Mod%d Dest", s);  in.set(n, (float)s / 10.0f);
+        std::snprintf(n, sizeof n, "Mod%d Depth", s); in.set(n, 0.85f);
+    }
+    in.set("Gravity", 1.0f);
+    in.set("CONSTELL", 1.0f); in.set("Star Density", 1.0f); in.set("Star Level", 0.8f);
+    in.set("Star Sync", 0.0f); in.set("Star Rate", 0.0f);
+    in.set("Quality", kQ[q]);
+    const unsigned char notes[8] = {36, 43, 48, 52, 55, 60, 64, 67};
+    in.notes(notes, 8, true, 110);
+    in.set("FLYBY", 1.0f);
+    std::vector<float> out;
+    in.render(44100 * 4, out);
+    in.notes(notes, 8, false, 110);
+    in.render(44100 * 2, out);
+    return out;
+}
+
+static std::vector<float> switchRun(MainFn m, int blk)
+{
+    Inst in(m, blk);
+    in.e->dispatcher(in.e, effSetProgram, 0, 21, nullptr, 0);
+    in.set("Tape Drive", 0.7f);
+    std::vector<float> out;
+    const unsigned char n[4] = {45, 52, 57, 64};
+    in.notes(n, 4, true, 90);
+    in.render(44100, out); in.set("Quality", 1.0f);
+    in.render(44100, out); in.set("Quality", 0.0f);
+    in.render(44100, out); in.set("Quality", 0.5f);
+    in.render(44100, out);
+    return out;
+}
+
+static bool same(const std::vector<float>& a, const std::vector<float>& b)
+{ return a.size() == b.size() && !a.empty() && std::memcmp(a.data(), b.data(), a.size() * 4) == 0; }
+
+int main(int argc, char** argv)
+{
+    if (argc < 3) { printf("usage: regressq <reference.dll> <new.dll>\n"); return 2; }
+    MainFn a = (MainFn)GetProcAddress(LoadLibraryA(argv[1]), "VSTPluginMain");
+    MainFn b = (MainFn)GetProcAddress(LoadLibraryA(argv[2]), "VSTPluginMain");
+    if (!a || !b) { printf("cannot load the DLLs\n"); return 2; }
+    int np = 0; { Inst t(a, 128); np = t.e->numPrograms; }
+    int bad = 0, runs = 0;
+    for (int q = 0; q < 3; ++q)
+        for (int blk : {128, 37})
+            for (int p = 0; p < np; ++p)
+            {
+                ++runs;
+                if (!same(progRun(a, p, q, blk), progRun(b, p, q, blk))) { printf("DIFF %s program %d block %d\n", kQName[q], p, blk); ++bad; }
+            }
+    for (int q = 0; q < 3; ++q)
+        for (int blk : {128, 37, 512})
+        {
+            ++runs;
+            if (!same(worstRun(a, q, blk), worstRun(b, q, blk))) { printf("DIFF %s worst case block %d\n", kQName[q], blk); ++bad; }
+        }
+    for (int blk : {128, 37}) { ++runs; if (!same(switchRun(a, blk), switchRun(b, blk))) { printf("DIFF Quality switch block %d\n", blk); ++bad; } }
+    if (bad) printf("RESULT FAIL (%d of %d runs differ)\n", bad, runs);
+    else printf("RESULT PASS: %d runs bit-identical (%d programs x Eco/Normal/High x blocks 128/37, worst case x 3 x 3 blocks, Quality switch)\n", runs, np);
+    return bad;
+}

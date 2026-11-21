@@ -160,6 +160,48 @@
 using namespace mpc::dsp;
 using namespace nebula;
 
+// 1.12.2: the voice low-pass. The same arithmetic as mpc::dsp::SVF (set(), processAll(), the
+// low-pass output, drive 1: voices never set a drive), but the coefficients can be computed
+// once and copied: every voice and both channels get the same cutoff and resonance at a control
+// tick, so the tan() runs once per tick instead of twice per voice. Bit-identical to SVF.
+struct VoiceLPCoeffs { float a1 = 1.0f, a2 = 0.0f, a3 = 0.0f; };
+
+class VoiceLP
+{
+public:
+    void setSampleRate(double sr) { sr_ = (float)sr; nyq_ = 0.49f * sr_; }
+    // = SVF::set() (k is not needed by the low-pass output).
+    VoiceLPCoeffs coeffs(float cutoffHz, float resonance) const
+    {
+        cutoffHz = clamp(cutoffHz, 5.0f, nyq_);
+        resonance = clamp(resonance, 0.0f, 1.0f);
+        const float g = std::tan(kPi * cutoffHz / sr_);
+        const float k = 2.0f - 1.98f * resonance;
+        VoiceLPCoeffs c;
+        c.a1 = 1.0f / (1.0f + g * (g + k));
+        c.a2 = g * c.a1;
+        c.a3 = g * c.a2;
+        return c;
+    }
+    void set(const VoiceLPCoeffs& c) { c_ = c; }
+    void reset() { ic1eq_ = ic2eq_ = 0.0f; }
+    // = SVF::process(x, Lowpass).
+    float process(float x)
+    {
+        const float v3 = x - ic2eq_;
+        const float v1 = c_.a1 * ic1eq_ + c_.a2 * v3;
+        const float v2 = ic2eq_ + c_.a2 * ic1eq_ + c_.a3 * v3;
+        ic1eq_ = 2.0f * v1 - ic1eq_;
+        ic2eq_ = 2.0f * v2 - ic2eq_;
+        return v2;
+    }
+
+private:
+    float sr_ = 44100.0f, nyq_ = 21609.0f;
+    VoiceLPCoeffs c_;
+    float ic1eq_ = 0.0f, ic2eq_ = 0.0f;
+};
+
 class Nebula : public mpc::Plugin
 {
 public:
@@ -339,7 +381,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2201;   // 1.12.1 (1*1000 + 12*100 + 1, monotonic)
+        i.version = 2202;   // 1.12.2 (1*1000 + 12*100 + 2, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -871,10 +913,12 @@ public:
     void prepare(double sampleRate, int /*maxBlockSize*/) override
     {
         sr_ = (float)sampleRate;
+        busCache_ = lpValid_ = false; noiseToneSet_ = -1.0f;   // 1.12.2: rate-dependent caches
         for (auto& v : voices_)
         {
             v.fl.setSampleRate(sampleRate); v.fr.setSampleRate(sampleRate);
             v.env.setSampleRate(sampleRate);
+            v.envAtk = v.envRel = -1.0f;    // coefficients depend on the rate: set() again
         }
         noiseFL_.setSampleRate(sampleRate); noiseFR_.setSampleRate(sampleRate);
         ens_.prepare(sampleRate);
@@ -1240,9 +1284,10 @@ public:
         float* R = ctx.numOutputs > 1 ? ctx.outputs[1] : ctx.outputs[0];
         const int n = ctx.numFrames;
 
-        // Bus EQ: Low Cut, Air.
-        hp_.setCoeffs(BiquadCoeffs::highpass(sr_, lowCut_, 0.7071f));
-        air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, airDb_));
+        // Bus EQ: Low Cut, Air. 1.12.2: coefficients (and the tape / reverb mix values below)
+        // are recomputed only when their input changed (pure functions: same input, same bits).
+        if (!busCache_ || !sameBits(lowCut_, hpHz_)) { hpHz_ = lowCut_; hp_.setCoeffs(BiquadCoeffs::highpass(sr_, lowCut_, 0.7071f)); }
+        if (!busCache_ || !sameBits(airDb_, airDbSet_)) { airDbSet_ = airDb_; air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, airDb_)); }
         if (R != L) { hp_.processBlock(L, R, n); air_.processBlock(L, R, n); }
 
         // 1.10 Colour: formant filter + tuned resonator, before the tape. Skipped entirely while
@@ -1259,8 +1304,18 @@ public:
         const float satMix = clamp(drive_ * 3.0f, 0.0f, 1.0f);
         const float pre = 1.0f + 5.0f * drive_, bias = 0.15f * drive_;
         const float comp = 1.0f / (1.0f + 4.0f * drive_), biasOut = fastTanh(bias);
-        satL_.setCutoff(20000.0f - 12000.0f * drive_, sr_); satR_.setCutoff(20000.0f - 12000.0f * drive_, sr_);
-        const float revDry = std::cos(revMix_ * kHalfPi), revWet = std::sin(revMix_ * kHalfPi);
+        if (!busCache_ || !sameBits(drive_, satDrive_))
+        {
+            satDrive_ = drive_;
+            satL_.setCutoff(20000.0f - 12000.0f * drive_, sr_); satR_.setCutoff(20000.0f - 12000.0f * drive_, sr_);
+        }
+        if (!busCache_ || !sameBits(revMix_, revMixSet_))
+        {
+            revMixSet_ = revMix_;
+            revDry_ = std::cos(revMix_ * kHalfPi); revWet_ = std::sin(revMix_ * kHalfPi);
+        }
+        busCache_ = true;
+        const float revDry = revDry_, revWet = revWet_;
         // 1.9 Quality High: oversampled tape, crossfaded with the 1x stage (Normal / Eco skip it).
         const bool hiRun = hiT_ > 0.0f || hiCur_ > 0.0f;
         if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * drive_);
@@ -1377,6 +1432,7 @@ private:
         float c = 0.0f, cT = 0.0f;       // pitch offset in cents (glides on tuning changes)
         float g = 0.0f, gT = 0.0f;       // gain and its target (0 = fading out / free)
         float a0 = 0.0f, a1 = 0.0f;      // output gain at the start / end of the current chunk
+        float expC = 0.0f, expV = 1.0f;  // 1.12.2: last exp2(c / 1200) and its input (exp2(0) = 1)
     };
 
     struct Voice
@@ -1385,8 +1441,9 @@ private:
         Slot slots[kSlots];
         float tune = 0.0f, tuneT = 0.0f; // tuning offset of the played note in cents
         float subPh = 0.0f, subInc = 0.0f;
-        SVF fl, fr;
+        VoiceLP fl, fr;                  // 1.12.2: SVF low-pass with shared coefficients
         ADSR env;
+        float envAtk = -1.0f, envRel = -1.0f;   // 1.12.2: last env.set() arguments (-1 = none)
         int note = -1;
         float vel = 1.0f, baseHz = 440.0f;
         bool gate = false;       // key (or capture) still down
@@ -1722,7 +1779,7 @@ private:
         if (orbit != orbitActive_) forceGlide_ = true;
         orbitActive_ = orbit;
 
-        for (auto& v : voices_) v.env.set(ampAtk_, 500.0f, 1.0f, v.fadeRel ? holdFade_ : ampRel_);
+        for (auto& v : voices_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
     }
 
     // Mood macros on top of the values readParams() just read. The macros glide (~60 ms, per
@@ -1798,11 +1855,17 @@ private:
         const float lay = clamp(modCur_[Move::kLayer], -1.0f, 1.0f);
         const float l1 = lvl1_ * (1.0f + bal) * std::sqrt(1.0f - lay), l2 = lvl2_ * (1.0f - bal) * std::sqrt(1.0f + lay);
         const float norm = 1.0f / std::sqrt((float)unison_);
+        // 1.12.2: the 14 detune ratios only when the detune or the unison count changed.
+        const bool newRatios = !uniValid_ || !sameBits(det, uniDet_) || unison_ != uniN_;
+        uniValid_ = true; uniDet_ = det; uniN_ = unison_;
         for (int k = 0; k < kMaxUni; ++k)
         {
             const float d = unison_ == 1 ? 0.0f : -1.0f + 2.0f * (float)k / (float)(unison_ - 1);
-            uniR1_[k] = std::exp2(d * det / 1200.0f);
-            uniR2_[k] = std::exp2(-d * det * 0.83f / 1200.0f);
+            if (newRatios)
+            {
+                uniR1_[k] = std::exp2(d * det / 1200.0f);
+                uniR2_[k] = std::exp2(-d * det * 0.83f / 1200.0f);
+            }
             const bool on = k < unison_;
             float gl, gr;
             equalPowerPan(clamp(pan1_ + d * spr, -1.0f, 1.0f), gl, gr);
@@ -2707,7 +2770,7 @@ private:
             assignTones(v, true);    // chord tones start with the note (the amp envelope fades them in)
         }
         else assignTones(v, false);
-        v.env.set(ampAtk_, 500.0f, 1.0f, ampRel_);
+        setEnv(v, ampRel_);
         v.env.noteOn();
         updateVoiceControl(v);
     }
@@ -2715,7 +2778,7 @@ private:
     void releaseVoice(Voice& v, bool fade)
     {
         v.gate = false; v.held = false; v.fadeRel = fade;
-        v.env.set(ampAtk_, 500.0f, 1.0f, fade ? holdFade_ : ampRel_);
+        setEnv(v, fade ? holdFade_ : ampRel_);
         v.env.noteOff();
     }
 
@@ -2762,8 +2825,18 @@ private:
     }
 
     // ---- synthesis ---------------------------------------------------------------
+    // 1.12.2: ADSR::set() (3 exp per call) only when its arguments change; set() is a pure
+    // function of them (decay and sustain are fixed here), so skipping a repeat is exact.
+    void setEnv(Voice& v, float rel)
+    {
+        if (sameBits(ampAtk_, v.envAtk) && sameBits(rel, v.envRel)) return;
+        v.envAtk = ampAtk_; v.envRel = rel;
+        v.env.set(ampAtk_, 500.0f, 1.0f, rel);
+    }
+    float voiceReso() const { return clamp(reso_ + modReso_, 0.0f, 0.9f); }
+
     // Per-voice control: pitch (drift, wow, bend), oscillator increments, filter.
-    void updateVoiceControl(Voice& v)
+    void updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp = nullptr)
     {
         for (int j = 0; j < 2; ++j)
         {
@@ -2787,13 +2860,18 @@ private:
         for (auto& s : v.slots)
         {
             if (s.g <= 0.0f && s.gT <= 0.0f) continue;
-            const float fs = f1 * std::exp2(s.c / 1200.0f) * inv;
+            // exp2 only when the pitch offset moved (it is constant once a tone has glided in).
+            if (!sameBits(s.c, s.expC)) { s.expC = s.c; s.expV = std::exp2(s.c / 1200.0f); }
+            const float fs = f1 * s.expV * inv;
             s.oL.setInc(fs * chordDet_);
             s.oR.setInc(fs / chordDet_);
         }
-        const float reso = clamp(reso_ + modReso_, 0.0f, 0.9f);
-        v.fl.set(cutHz_, reso);
-        v.fr.set(cutHz_, reso);
+        if (lp) { v.fl.set(*lp); v.fr.set(*lp); }   // control tick: computed once for all voices
+        else
+        {
+            const VoiceLPCoeffs c = v.fl.coeffs(cutHz_, voiceReso());
+            v.fl.set(c); v.fr.set(c);
+        }
     }
 
     // Control tick on the absolute 32-sample grid: evolution, smoothing, filter LFO, wow,
@@ -2824,7 +2902,10 @@ private:
         sub_ += c * (subT_ - sub_); noise_ += c * (noiseT_ - noise_);
         cutLog_ += c * (cutLogT_ - cutLog_);
         chordLvl_ += c * (chordLvlT_ - chordLvl_);
-        chordDet_ = std::exp2(det_ * modDetMul_ * 0.3f / 1200.0f);
+        {
+            const float x = det_ * modDetMul_ * 0.3f / 1200.0f;
+            if (!sameBits(x, chordDetX_)) { chordDetX_ = x; chordDet_ = std::exp2(x); }   // exp2(0) = 1 = initial
+        }
         const float w = clamp(spr_, 0.0f, 1.0f);
         slotNear_ = std::sqrt(0.5f + 0.5f * w); slotFar_ = std::sqrt(0.5f - 0.5f * w);
 
@@ -2833,12 +2914,25 @@ private:
         cutHz_ = clamp(std::exp2(cutLog_ + lfo * lfoDepth_ + modCut_), 30.0f, 19000.0f);
         wowCents_ = wowValue(wow_, evo_.wowPh, evo_.flPh) + wowOff_;
 
-        noiseFL_.set(noiseTone_, 0.35f); noiseFR_.set(noiseTone_ * 1.07f, 0.35f);
+        if (!sameBits(noiseTone_, noiseToneSet_))
+        {
+            noiseToneSet_ = noiseTone_;
+            noiseFL_.set(noiseTone_, 0.35f); noiseFR_.set(noiseTone_ * 1.07f, 0.35f);
+        }
         // Noise layer follows the voices that are sounding (level fixed per tick).
         float envSum = 0.0f;
+        bool lpSet = false;
+        VoiceLPCoeffs lp;
         for (auto& v : voices_)
             if (v.env.isActive())
             {
+                if (!lpSet)
+                {
+                    const float reso = voiceReso();
+                    if (!lpValid_ || !sameBits(cutHz_, lpCut_) || !sameBits(reso, lpRes_))
+                    { lpValid_ = true; lpCut_ = cutHz_; lpRes_ = reso; lpC_ = v.fl.coeffs(cutHz_, reso); }
+                    lp = lpC_; lpSet = true;
+                }
                 // Tuning glide and chord-tone crossfades (~1.5 s).
                 v.tune += tuneCoef_ * (v.tuneT - v.tune);
                 for (auto& s : v.slots)
@@ -2851,7 +2945,7 @@ private:
                     s.a0 = s.a1;
                     s.a1 = s.g * chordLvl_ * 0.5f;
                 }
-                updateVoiceControl(v);
+                updateVoiceControl(v, &lp);
                 envSum += v.env.level() * v.vel;
             }
         noiseAmt_ = noise_ * clamp(envSum, 0.0f, 1.5f) * kVoiceGain;
@@ -2885,29 +2979,60 @@ private:
                         const float d = (s.a1 - s.a0) / (float)kChunk;
                         act[na] = &s; g0[na] = s.a0; gd[na] = d; ++na;
                     }
+                // 1.12.2: the chunk is rendered oscillator by oscillator into bl / br (same sums
+                // in the same order per sample as the 1.12.1 sample-by-sample loop: unison 0..n,
+                // then chord tones, then the sub), then the envelope and filter run per sample.
+                // Phases of every oscillator of the voice first (unison osc 1 / osc 2, then the
+                // chord-tone pairs), side by side; then the shapes, oscillator by oscillator.
+                constexpr int kOscs = 2 * kMaxUni + 2 * kSlots;
+                MorphOsc* oscs[kOscs]; int no = 0;
+                for (int k = 0; k < nUni_; ++k) { oscs[no++] = &v.o1[k]; oscs[no++] = &v.o2[k]; }
+                for (int k = 0; k < na; ++k) { oscs[no++] = &act[k]->oL; oscs[no++] = &act[k]->oR; }
+                float ph[kOscs][kChunk];
+                MorphOsc::advance(oscs, no, &ph[0][0], n);
+                float bl[kChunk], br[kChunk], ya[kChunk], yb[kChunk];
+                for (int i = 0; i < n; ++i) { bl[i] = 0.0f; br[i] = 0.0f; }
+                for (int k = 0; k < nUni_; ++k)
+                {
+                    v.o1[k].renderFrom(w1, f1, ph[2 * k], ya, n);
+                    v.o2[k].renderFrom(w2, f2, ph[2 * k + 1], yb, n);
+                    const float gl1 = g1L_[k], gl2 = g2L_[k], gr1 = g1R_[k], gr2 = g2R_[k];
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const float a = ya[i], b = yb[i];
+                        bl[i] += a * gl1 + b * gl2;
+                        br[i] += a * gr1 + b * gr2;
+                    }
+                }
+                const float sn = slotNear_, sf = slotFar_;
+                for (int k = 0; k < na; ++k)
+                {
+                    act[k]->oL.renderFrom(w1, f1, ph[2 * nUni_ + 2 * k], ya, n);
+                    act[k]->oR.renderFrom(w1, f1, ph[2 * nUni_ + 2 * k + 1], yb, n);
+                    const float gk0 = g0[k], gkd = gd[k];
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const float gs = gk0 + gkd * (float)(phase + 1 + i);   // same value however the chunk is split
+                        const float a = ya[i] * gs, b = yb[i] * gs;
+                        bl[i] += a * sn + b * sf;
+                        br[i] += a * sf + b * sn;
+                    }
+                }
+                {
+                    float sp[kChunk];
+                    for (int i = 0; i < n; ++i) { sp[i] = v.subPh; v.subPh += v.subInc; if (v.subPh >= 1.0f) v.subPh -= 1.0f; }
+                    const float sb = sub_;
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const float s = sin01(sp[i]) * sb;
+                        bl[i] += s; br[i] += s;
+                    }
+                }
                 for (int i = 0; i < n; ++i)
                 {
-                    float l = 0.0f, r = 0.0f;
-                    for (int k = 0; k < nUni_; ++k)
-                    {
-                        const float a = v.o1[k].process(w1, f1);
-                        const float b = v.o2[k].process(w2, f2);
-                        l += a * g1L_[k] + b * g2L_[k];
-                        r += a * g1R_[k] + b * g2R_[k];
-                    }
-                    for (int k = 0; k < na; ++k)
-                    {
-                        const float gs = g0[k] + gd[k] * (float)(phase + 1 + i);   // same value however the chunk is split
-                        const float a = act[k]->oL.process(w1, f1) * gs, b = act[k]->oR.process(w1, f1) * gs;
-                        l += a * slotNear_ + b * slotFar_;
-                        r += a * slotFar_ + b * slotNear_;
-                    }
-                    const float s = sin01(v.subPh) * sub_;
-                    v.subPh += v.subInc; if (v.subPh >= 1.0f) v.subPh -= 1.0f;
-                    l += s; r += s;
                     const float g = v.env.process() * v.vel * kVoiceGain;
-                    outL[from + i] += v.fl.process(l, 0) * g;
-                    if (outR != outL) outR[from + i] += v.fr.process(r, 0) * g;
+                    outL[from + i] += v.fl.process(bl[i]) * g;
+                    if (outR != outL) outR[from + i] += v.fr.process(br[i]) * g;
                 }
                 if (!v.env.isActive()) { v.held = false; v.gate = false; v.note = -1; }
             }
@@ -2994,6 +3119,13 @@ private:
     uint16_t scaleMask_ = 0;
     float harmDrift_ = 0.0f, centerCents_ = 0.0f, chordLvl_ = 0.6f, chordLvlT_ = 0.6f;
     float chordDet_ = 1.0f, slotNear_ = 0.9f, slotFar_ = 0.4f, tuneCoef_ = 0.01f, fadeStep_ = 0.0005f;
+    // 1.12.2 caches: the last input of a coefficient computation and its result (see where used).
+    // prepare() invalidates the ones that depend on the sample rate.
+    bool busCache_ = false, uniValid_ = false, lpValid_ = false;
+    float hpHz_ = 0.0f, airDbSet_ = 0.0f, satDrive_ = 0.0f, revMixSet_ = 0.0f, revDry_ = 1.0f, revWet_ = 0.0f;
+    float uniDet_ = 0.0f, chordDetX_ = 0.0f, noiseToneSet_ = -1.0f, lpCut_ = 0.0f, lpRes_ = 0.0f;
+    int uniN_ = 0;
+    VoiceLPCoeffs lpC_;
     float hU_[3] = {1.0f, 0.0f, 0.0f};
     // Mood macros (smoothed Drone, Space, Dream, Memory) and the Memory dust layer.
     float macro_[4] = {0.5f, 0.5f, 0.0f, 0.0f};

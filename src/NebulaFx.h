@@ -30,6 +30,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 
 namespace nebula {
 
@@ -44,6 +46,15 @@ inline float fbLimit(float x, float lim)
     const float e = a - t, room = lim - t;
     const float y = t + e / (1.0f + e / room);
     return x < 0.0f ? -y : y;
+}
+
+// 1.12.2: cache key test for "same input, same result" (bitwise: +0 and -0 differ, as they may
+// in a result).
+inline bool sameBits(float a, float b)
+{
+    uint32_t x, y;
+    std::memcpy(&x, &a, 4); std::memcpy(&y, &b, 4);
+    return x == y;
 }
 
 // Sine of 2*pi*p for p in [0, 2) without floor(): parabola + one refinement (~0.1 % error).
@@ -76,7 +87,137 @@ public:
         return y;
     }
 
+    // 1.12.2: n (<= kMaxRender) samples at once, bit-identical to n calls of process(w0, frac).
+    // The phases advance first (the same sequential adds), then each shape runs in a branch-free
+    // loop the compiler can vectorise (same expressions as shape()); the PolyBLEP samples next
+    // to a step (blep() != 0, a few per period) are then recomputed with the original
+    // expression. Away from a step blep() is exactly 0.0f and x - 0.0f == x, so the result is
+    // the same bit for bit.
+    static constexpr int kMaxRender = 32;
+    void render(int w0, float frac, float* y, int n)
+    {
+        float t[kMaxRender];
+        for (int i = 0; i < n; ++i)
+        {
+            t[i] = phase_;
+            phase_ += inc_;
+            if (phase_ >= 1.0f) phase_ -= 1.0f;
+        }
+        renderFrom(w0, frac, t, y, n);
+    }
+    // The shape half of render(): t = the phases advance() stored for this oscillator.
+    void renderFrom(int w0, float frac, const float* t, float* y, int n) const
+    {
+        shapes(w0, t, y, n);
+        if (frac > 0.001f)
+        {
+            float s1[kMaxRender];
+            shapes((w0 + 1) & 3, t, s1, n);
+            for (int i = 0; i < n; ++i) y[i] += frac * (s1[i] - y[i]);
+        }
+    }
+    // The phase half of render() for m oscillators at once: osc j's phases go to
+    // t[j * kMaxRender + i]. Each oscillator does exactly the adds of process(); four run side by
+    // side so an in-order core (Cortex-A55) overlaps their add -> compare -> wrap chains.
+    static void advance(MorphOsc* const* o, int m, float* t, int n)
+    {
+        int j = 0;
+        for (; j + 4 <= m; j += 4)
+        {
+            float p0 = o[j]->phase_, p1 = o[j + 1]->phase_, p2 = o[j + 2]->phase_, p3 = o[j + 3]->phase_;
+            const float d0 = o[j]->inc_, d1 = o[j + 1]->inc_, d2 = o[j + 2]->inc_, d3 = o[j + 3]->inc_;
+            float* t0 = t + j * kMaxRender; float* t1 = t0 + kMaxRender; float* t2 = t1 + kMaxRender; float* t3 = t2 + kMaxRender;
+            for (int i = 0; i < n; ++i)
+            {
+                t0[i] = p0; t1[i] = p1; t2[i] = p2; t3[i] = p3;
+                p0 += d0; p1 += d1; p2 += d2; p3 += d3;
+                if (p0 >= 1.0f) p0 -= 1.0f;
+                if (p1 >= 1.0f) p1 -= 1.0f;
+                if (p2 >= 1.0f) p2 -= 1.0f;
+                if (p3 >= 1.0f) p3 -= 1.0f;
+            }
+            o[j]->phase_ = p0; o[j + 1]->phase_ = p1; o[j + 2]->phase_ = p2; o[j + 3]->phase_ = p3;
+        }
+        for (; j + 2 <= m; j += 2)
+        {
+            float p0 = o[j]->phase_, p1 = o[j + 1]->phase_;
+            const float d0 = o[j]->inc_, d1 = o[j + 1]->inc_;
+            float* t0 = t + j * kMaxRender; float* t1 = t0 + kMaxRender;
+            for (int i = 0; i < n; ++i)
+            {
+                t0[i] = p0; t1[i] = p1;
+                p0 += d0; p1 += d1;
+                if (p0 >= 1.0f) p0 -= 1.0f;
+                if (p1 >= 1.0f) p1 -= 1.0f;
+            }
+            o[j]->phase_ = p0; o[j + 1]->phase_ = p1;
+        }
+        for (; j < m; ++j)
+        {
+            float p = o[j]->phase_;
+            const float d = o[j]->inc_;
+            float* t0 = t + j * kMaxRender;
+            for (int i = 0; i < n; ++i) { t0[i] = p; p += d; if (p >= 1.0f) p -= 1.0f; }
+            o[j]->phase_ = p;
+        }
+    }
+
 private:
+    void shapes(int w, const float* t, float* y, int n) const
+    {
+        const float dt = inc_, hi = 1.0f - dt;   // blep()'s step zones: t < dt, t > 1 - dt
+        switch (w)
+        {
+            case 0:
+                for (int i = 0; i < n; ++i) y[i] = sin01(t[i]);
+                break;
+            case 1:
+                for (int i = 0; i < n; ++i)
+                {
+                    const float x = t[i];
+                    y[i] = x < 0.25f ? 4.0f * x : (x < 0.75f ? 2.0f - 4.0f * x : 4.0f * x - 4.0f);
+                }
+                break;
+            case 2:
+            {
+                int edge = 0;                        // any sample next to the step in this run?
+                for (int i = 0; i < n; ++i)
+                {
+                    float u = t[i] + 0.5f; if (u >= 1.0f) u -= 1.0f;
+                    y[i] = 2.0f * u - 1.0f;
+                    edge |= (int)(u < dt) | (int)(u > hi);
+                }
+                if (edge)
+                    for (int i = 0; i < n; ++i)
+                    {
+                        float u = t[i] + 0.5f; if (u >= 1.0f) u -= 1.0f;
+                        if (u < dt || u > hi) y[i] = 2.0f * u - 1.0f - blep(u, inc_);
+                    }
+                break;
+            }
+            default:
+            {
+                int edge = 0;
+                for (int i = 0; i < n; ++i)
+                {
+                    const float x = t[i];
+                    float u = x + 0.5f; if (u >= 1.0f) u -= 1.0f;
+                    y[i] = x < 0.5f ? 1.0f : -1.0f;
+                    edge |= (int)(x < dt) | (int)(x > hi) | (int)(u < dt) | (int)(u > hi);
+                }
+                if (edge)
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const float x = t[i];
+                        float u = x + 0.5f; if (u >= 1.0f) u -= 1.0f;
+                        if (x < dt || x > hi || u < dt || u > hi)
+                            y[i] = (x < 0.5f ? 1.0f : -1.0f) + blep(x, inc_) - blep(u, inc_);
+                    }
+                break;
+            }
+        }
+    }
+
     static float blep(float t, float dt)
     {
         if (t < dt) { t /= dt; return t + t - t * t - 1.0f; }
@@ -166,6 +307,7 @@ public:
         hpL_.setCutoff(70.0f, sr); hpR_.setCutoff(70.0f, sr);
         timeCoef_ = onePoleCoeff(250.0f, sr);
         fbCoef_ = onePoleCoeff(5.0f, sr);
+        toneValid_ = false;
     }
     void reset() { dl_[0].reset(); dl_[1].reset(); lpL_.reset(); lpR_.reset(); hpL_.reset(); hpR_.reset(); fbSnap_ = true; }
     void snapTime(float samples) { time_ = samples; }
@@ -176,7 +318,8 @@ public:
         target_ = clamp(samples, 1.0f, (float)(2.0 * sr_));
         fb_ = clamp(fb, 0.0f, 0.95f);
         if (fbSnap_ || !glideFb) { fbCur_ = fb_; fbSnap_ = false; }
-        lpL_.setCutoff(toneHz, sr_); lpR_.setCutoff(toneHz, sr_);
+        // 1.12.2: the tone coefficient (an exp) only when the tone changed.
+        if (!toneValid_ || !sameBits(toneHz, tone_)) { toneValid_ = true; tone_ = toneHz; lpL_.setCutoff(toneHz, sr_); lpR_.setCutoff(toneHz, sr_); }
     }
     void process(float& l, float& r, float mix)
     {
@@ -200,8 +343,8 @@ private:
     OnePoleHP hpL_, hpR_;
     double sr_ = 44100.0;
     float time_ = 1000.0f, target_ = 1000.0f, fb_ = 0.0f, timeCoef_ = 0.001f;
-    float fbCur_ = 0.0f, fbCoef_ = 0.01f;
-    bool fbSnap_ = true;
+    float fbCur_ = 0.0f, fbCoef_ = 0.01f, tone_ = 0.0f;
+    bool fbSnap_ = true, toneValid_ = false;
 };
 
 // ---------------------------------------------------------------------------
@@ -345,6 +488,7 @@ public:
             lap_[i].prepare((int)(la[i] * k));
         }
         lshift_.prepare(sr);
+        gValid_ = dampValid_ = false;
         reset();
     }
     void reset()
@@ -397,11 +541,16 @@ public:
             const float d = len_[i] - lenCur_[i];
             if (std::fabs(d) < 1.0e-3f) { lenCur_[i] = len_[i]; lenInc_[i] = 0.0f; }
             else lenInc_[i] = d * (1.0f / kTick);
-            const float g = std::pow(10.0f, -3.0f * len_[i] / (rt * sr_));
+            // 1.12.2: pow() only when the line length or the decay time changed.
+            if (!gValid_ || !sameBits(len_[i], gLen_[i]) || !sameBits(rt, gRt_))
+            { gLen_[i] = len_[i]; gPow_[i] = std::pow(10.0f, -3.0f * len_[i] / (rt * sr_)); }
+            const float g = gPow_[i];
             gain_[i] = g + (1.0f - g) * freeze;               // freeze: lossless loop
         }
+        gValid_ = true; gRt_ = rt;
         const float fc = 18000.0f * (1.0f - 0.92f * damp);
-        const float a = 1.0f - std::exp(-kTwoPi * fc / sr_);
+        if (!dampValid_ || !sameBits(fc, dampFc_)) { dampValid_ = true; dampFc_ = fc; dampExp_ = 1.0f - std::exp(-kTwoPi * fc / sr_); }
+        const float a = dampExp_;
         dampA_ = a + (1.0f - a) * freeze;
         pdT_ = std::round(clamp(preMs, 0.0f, 250.0f) * 0.001f * sr_) + 1.0f;
         steady_ = pd_ == pdT_;
@@ -424,18 +573,7 @@ public:
             if (std::fabs(pdT_ - pd_) < 0.01f) pd_ = pdT_;
             x[0] = pre_[0].readLinear(pd_); x[1] = pre_[1].readLinear(pd_);
         }
-        const bool bloomOn = bloomMix_ > 0.001f;
-        for (int c = 0; c < 2; ++c)
-        {
-            float v = x[c];
-            for (int i = 0; i < 4; ++i) v = diff_[c][i].process(v, 0.62f);
-            if (bloomOn)
-            {
-                const float b = bloom_[c][1].process(bloom_[c][0].process(v, bloom_g_), bloom_g_);
-                v += bloomMix_ * (b - v);
-            }
-            x[c] = v * inGain_;
-        }
+        diffuse(x);
 
         float o[8];
         const float m0 = sin01(mod_) * modDepth_, m1 = sin01(mod_ + 0.37f) * modDepth_;
@@ -472,6 +610,22 @@ public:
     }
 
 private:
+    // Input diffusion (+ Bloom) of both channels. 1.12.2: left and right side by side (each
+    // channel's allpass chain in its own order), so the two chains overlap on an in-order core.
+    void diffuse(float* x)
+    {
+        float v0 = x[0], v1 = x[1];
+        for (int i = 0; i < 4; ++i) { v0 = diff_[0][i].process(v0, 0.62f); v1 = diff_[1][i].process(v1, 0.62f); }
+        if (bloomMix_ > 0.001f)
+        {
+            const float b0 = bloom_[0][1].process(bloom_[0][0].process(v0, bloom_g_), bloom_g_);
+            const float b1 = bloom_[1][1].process(bloom_[1][0].process(v1, bloom_g_), bloom_g_);
+            v0 += bloomMix_ * (b0 - v0);
+            v1 += bloomMix_ * (b1 - v1);
+        }
+        x[0] = v0 * inGain_; x[1] = v1 * inGain_;
+    }
+
     void resetLush()
     {
         for (auto& a : lap_) a.reset();
@@ -492,18 +646,7 @@ private:
             if (std::fabs(pdT_ - pd_) < 0.01f) pd_ = pdT_;
             x[0] = pre_[0].readLinear(pd_); x[1] = pre_[1].readLinear(pd_);
         }
-        const bool bloomOn = bloomMix_ > 0.001f;
-        for (int c = 0; c < 2; ++c)
-        {
-            float v = x[c];
-            for (int i = 0; i < 4; ++i) v = diff_[c][i].process(v, 0.62f);
-            if (bloomOn)
-            {
-                const float b = bloom_[c][1].process(bloom_[c][0].process(v, bloom_g_), bloom_g_);
-                v += bloomMix_ * (b - v);
-            }
-            x[c] = v * inGain_;
-        }
+        diffuse(x);
 
         const float a = lushCur_;
         lushCur_ += lushInc_;
@@ -555,6 +698,8 @@ private:
     static constexpr float kTick = 128.0f;   // samples between set() calls
     float base_[8] = {}, len_[8] = {}, lenT_[8] = {}, gain_[8] = {}, lp_[8] = {};
     float lenCur_[8] = {}, lenInc_[8] = {};   // per-sample ramp towards len_
+    float gLen_[8] = {}, gPow_[8] = {}, gRt_ = 0.0f, dampFc_ = 0.0f, dampExp_ = 0.0f;   // 1.12.2 caches
+    bool gValid_ = false, dampValid_ = false;
     bool steady_ = false;
     float dampA_ = 1.0f, pd_ = 1.0f, pdT_ = 1.0f, bloom_g_ = 0.5f, bloomMix_ = 0.0f;
     float shim_ = 0.0f, shimFb_ = 0.0f, inGain_ = 1.0f, modDepth_ = 6.0f, mod_ = 0.0f, modInc_ = 0.0f;
@@ -604,31 +749,47 @@ public:
     }
     // Same parameters as the 1x stage (pre gain, bias, bias offset, make-up, mix, LP cutoff).
     void setCutoff(float hz) { for (auto& c : ch_) c.lp.setCutoff(hz, sr2_); }
+    // 1.12.2: left and right run side by side (each channel's sums keep their order: two
+    // independent multiply-add chains overlap on an in-order core instead of running back to
+    // back). Bit-identical to the 1.9 channel-by-channel loop.
     void process(float& l, float& r, float pre, float bias, float biasOut, float comp, float mix)
     {
-        float* io[2] = {&l, &r};
         const int p = pos_;
-        for (int c = 0; c < 2; ++c)
+        Chan& a = ch_[0];
+        Chan& b = ch_[1];
+        // Upsample: even output = 2 * sum h_even * x, odd output = x delayed 15.
+        a.x[p] = a.x[p + kHalf] = l;
+        b.x[p] = b.x[p + kHalf] = r;
+        float ea = 0.0f, eb = 0.0f;
+        const float* xa = a.x + p + 1;                     // oldest .. newest (newest = xa[31])
+        const float* xb = b.x + p + 1;
+        for (int j = 0; j < kHalf; ++j)
         {
-            Chan& s = ch_[c];
-            // Upsample: even output = 2 * sum h_even * x, odd output = x delayed 15.
-            s.x[p] = s.x[p + kHalf] = *io[c];
-            float e = 0.0f;
-            const float* xp = s.x + p + 1;                 // oldest .. newest (newest = xp[31])
-            for (int j = 0; j < kHalf; ++j) e += h_[j] * xp[kHalf - 1 - j];
-            const float u0 = 2.0f * e, u1 = xp[kHalf - 1 - 15];
-            // Saturate both high-rate samples.
-            const float v0 = sat(s, u0, pre, bias, biasOut, comp, mix);
-            const float v1 = sat(s, u1, pre, bias, biasOut, comp, mix);
-            // Downsample: w = sum h_even * v_even + 0.5 * v_odd delayed 16.
-            s.ve[p] = s.ve[p + kHalf] = v0;
-            s.vo[p] = s.vo[p + kHalf] = v1;
-            const float* vp = s.ve + p + 1;
-            float o = 0.0f;
-            for (int j = 0; j < kHalf; ++j) o += h_[j] * vp[kHalf - 1 - j];
-            o += 0.5f * s.vo[p + kHalf - 16];              // centre tap: v_odd 16 inputs ago
-            *io[c] = flushDenormal(o);
+            ea += h_[j] * xa[kHalf - 1 - j];
+            eb += h_[j] * xb[kHalf - 1 - j];
         }
+        const float u0a = 2.0f * ea, u1a = xa[kHalf - 1 - 15];
+        const float u0b = 2.0f * eb, u1b = xb[kHalf - 1 - 15];
+        // Saturate both high-rate samples (per channel in time order: the one-pole has state).
+        const float v0a = sat(a, u0a, pre, bias, biasOut, comp, mix);
+        const float v0b = sat(b, u0b, pre, bias, biasOut, comp, mix);
+        const float v1a = sat(a, u1a, pre, bias, biasOut, comp, mix);
+        const float v1b = sat(b, u1b, pre, bias, biasOut, comp, mix);
+        // Downsample: w = sum h_even * v_even + 0.5 * v_odd delayed 16.
+        a.ve[p] = a.ve[p + kHalf] = v0a; a.vo[p] = a.vo[p + kHalf] = v1a;
+        b.ve[p] = b.ve[p + kHalf] = v0b; b.vo[p] = b.vo[p + kHalf] = v1b;
+        const float* va = a.ve + p + 1;
+        const float* vb = b.ve + p + 1;
+        float oa = 0.0f, ob = 0.0f;
+        for (int j = 0; j < kHalf; ++j)
+        {
+            oa += h_[j] * va[kHalf - 1 - j];
+            ob += h_[j] * vb[kHalf - 1 - j];
+        }
+        oa += 0.5f * a.vo[p + kHalf - 16];                 // centre tap: v_odd 16 inputs ago
+        ob += 0.5f * b.vo[p + kHalf - 16];
+        l = flushDenormal(oa);
+        r = flushDenormal(ob);
         pos_ = (p + 1) & (kHalf - 1);
     }
 

@@ -227,7 +227,10 @@ int main(int argc, char** argv)
         report("worst case Normal", tW[1]); report("worst case Eco", tW[0]); report("worst case High", tW[2]);
         printf("      worst case: Eco %.0f %% less than Normal, High +%.0f %%\n",
                100.0 * (1.0 - tW[0] / tW[1]), 100.0 * (tW[2] / tW[1] - 1.0));
-        CHECK(tW[0] <= 0.7 * tW[1], "Eco worst case >= 30 % cheaper than Normal");
+        // 1.12.2 made the unison oscillators much cheaper in every mode; Normal (unison 7) gained
+        // more than Eco (capped at 3), so the Eco saving relative to Normal fell from ~36 % to
+        // ~26 % while Eco itself got ~35 % cheaper in absolute terms. Threshold 30 % -> 20 %.
+        CHECK(tW[0] <= 0.8 * tW[1], "Eco worst case >= 20 % cheaper than Normal");
         CHECK(tW[2] <= 1.25 * tW[1], "High worst case <= 1.25x Normal");
     }
 

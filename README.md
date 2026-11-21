@@ -262,7 +262,9 @@ Pad pressure and the mod wheel shape the drone while you play.
   < 10) load Normal.
 - **Eco**: at most 3 unison oscillators per osc (the extra ones fade out through the unison
   gain glide) and the Classic reverb even when Rev Mode is Lush (Lush crossfades out in ~100 ms;
-  the Rev Mode value is kept and comes back in Normal / High). Worst case about 37 % cheaper.
+  the Rev Mode value is kept and comes back in Normal / High). Worst case about 26 % cheaper
+  than Normal (37 % before 1.12.2, which made the unison oscillators cheaper in every mode, so
+  Normal gained more than Eco; Eco itself is about 35 % cheaper than in 1.12.1).
   Eco does not change the control rate (the 32-sample grid carries the deterministic evolution
   and the stars, so it stays the same in every mode).
 - **High**: the tape saturation runs at 2× the sample rate (63-tap halfband FIR up and down,
@@ -468,6 +470,30 @@ a mutated sound costs what its settings cost (it never raises Unison, Voices or 
 adds at most 3 mod routes, so typically within ±0.3 % desktop of the sound it came from). The
 1.11 programs measure 1.3–2.2 % desktop in Normal (A17 ≈ 20–56 %; the heaviest, EXP Pressure
 Glow and DRM Velvet Sky, about the level of program 21).
+
+1.12.2: same sound, less CPU. Every Quality mode renders bit-identical output to 1.12.1 (all 40
+programs and the worst case, Eco / Normal / High, blocks 128 / 37 / 512, also checked in a build
+with fused multiply-add as on the ARM64 MPCs; `tests/regressq.cpp`). What changed: each voice
+renders its oscillators chunk by chunk (phases of four oscillators advanced side by side, then
+branch-free shape loops the compiler vectorises for NEON, the rare PolyBLEP samples next to a
+step patched with the original formula), the voice filter coefficients are computed once per
+control tick for all voices, coefficients and envelope rates are recomputed only when their
+input changes, and the reverb input diffusers and the High-mode oversampling filters run left
+and right side by side. `tests/bench.cpp`, desktop, best of 5, 1.12.1 → 1.12.2 (Live III
+estimate = ×15–25):
+
+| Case | Normal | Eco | High |
+|---|---|---|---|
+| Init Nebula | 1.07 → 0.87 % (Live III 13–22 %) | 1.07 → 0.87 % | 1.29 → 1.04 % |
+| Program 21 MOV Tidal Pulse | 1.79 → 1.08 % (16–27 %) | 1.66 → 1.04 % | 2.01 → 1.25 % |
+| Program 39 (heaviest in 1.12.1) | 2.06 → 1.32 % (20–33 %) | 1.54 → 1.00 % | 2.27 → 1.53 % |
+| Program 25 COL (heaviest now: Colour stage) | 2.02 → 1.54 % (23–39 %) | 1.51 → 1.17 % | 2.28 → 1.71 % |
+| Worst case (README above) | 5.12 → 2.80 % (42–70 %) | 3.21 → 2.07 % (31–52 %) | 5.42 → 3.00 % (45–75 %) |
+
+The worst case drops by 45 %, a heavy program by 35–40 %, Init by about 20 % (there the fixed
+cost of the FX bus dominates). Most of the work removed is serial dependency chains, which
+cost the in-order Cortex-A55 more than a desktop core, so the gain on the MPC should be at
+least as large: to be confirmed on the Live III.
 
 ## Not implemented yet
 LFO tempo sync / Orbit lock. MIDI output is not possible on the MPC (the host discards plugin
