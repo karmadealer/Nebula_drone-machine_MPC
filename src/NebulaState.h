@@ -1,0 +1,400 @@
+// Nebula - extra state (save / load, evolution publish / staging), parameterChanged, formatValue.
+//
+// SPDX-License-Identifier: MIT
+//
+// Out-of-line member functions of class Nebula (Nebula.cpp). Not a standalone header:
+// Nebula.cpp includes it after the class definition. Moved verbatim in 1.12.4 (Phase 12).
+#pragma once
+
+// ----- state --------------------------------------------------------------
+// Layout (little endian): "NEBX", u32 schema version,
+//   v2: u8 count, count x {u8 note, u8 velocity}
+//   v3: u8 1, live EvoState {u32 varSeed, u32 gen, f64 t, f32 filtPh, f32 wowPh, f32 flPh},
+//       u8 captured (0/1), [captured EvoState, u32 hash]
+//   v5: + u16 current program (so the preset name comes back with the project)
+//   v6: + u8 1, live ModState {f64 lfo[4], f64 gravity} (cycles), captured ModState (zeros
+//       when nothing is captured)
+//   v7: + u8 1, f64 live Constellation step clock, f64 captured one (steps)
+//   v12: + u8 1, u32 MUTATE press counter
+inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
+{
+    const char magic[4] = {'N', 'E', 'B', 'X'};
+    out.insert(out.end(), magic, magic + 4);
+    put32(out, kSchemaVersion);
+    const uint32_t notes = heldNotesSnap_.load(std::memory_order_acquire);
+    const uint32_t vels = heldVelsSnap_.load(std::memory_order_acquire);
+    uint8_t n[kMaxHeld], vl[kMaxHeld];
+    int count = 0;
+    for (int i = 0; i < kMaxHeld; ++i)
+    {
+        const uint8_t note = (uint8_t)(notes >> (8 * i));
+        if (note == 0xFF) continue;
+        n[count] = note; vl[count] = (uint8_t)(vels >> (8 * i)); ++count;
+    }
+    out.push_back((uint8_t)count);
+    for (int i = 0; i < count; ++i) { out.push_back(n[i]); out.push_back(vl[i]); }
+
+    uint32_t w[kPubWords];
+    readPub(w);
+    out.push_back(1);
+    for (int i = 0; i < 7; ++i) put32(out, w[i]);
+    out.push_back((uint8_t)(w[7] ? 1 : 0));
+    if (w[7]) for (int i = 8; i < kPubMod; ++i) put32(out, w[i]);
+    const int prog = currentProgram();
+    out.push_back((uint8_t)(prog & 0xFF)); out.push_back((uint8_t)(prog >> 8));
+    out.push_back(1);
+    for (int i = kPubMod; i < kPubStar; ++i) put32(out, w[i]);
+    out.push_back(1);
+    for (int i = kPubStar; i < kPubWords; ++i) put32(out, w[i]);
+    out.push_back(1);
+    put32(out, mutCount_.load(std::memory_order_relaxed));
+}
+
+inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
+{
+    if (size < 8 || std::memcmp(data, "NEBX", 4) != 0) return;
+    loadingState_.store(true, std::memory_order_release);
+    const uint32_t v = get32(data + 4);
+    int count = 0;
+    size_t pos = 8;
+    if (v >= 2 && size >= 9)
+    {
+        count = data[8] > kMaxHeld ? kMaxHeld : data[8];
+        if (size < 9 + (size_t)count * 2) count = (int)((size - 9) / 2);
+        for (int i = 0; i < count; ++i)
+        {
+            stagedNotes_[i] = data[9 + 2 * i] & 0x7F;
+            stagedVels_[i] = clamp((int)data[10 + 2 * i], 1, 127);
+        }
+        pos = 9 + (size_t)count * 2;
+    }
+    stagedCount_ = count;
+    uint32_t mutLoaded = 0;
+    stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false; stagedHasStar_ = false;
+    if (v >= 3 && size >= pos + 1 + 28 && data[pos] == 1)
+    {
+        readEvo(data + pos + 1, stagedEvo_);
+        stagedHasEvo_ = true;
+        pos += 1 + 28;
+        if (size >= pos + 1 && data[pos] == 1 && size >= pos + 1 + 32)
+        {
+            readEvo(data + pos + 1, stagedCap_);
+            stagedCapHash_ = get32(data + pos + 1 + 28);
+            stagedCapValid_ = true;
+            pos += 1 + 32;
+        }
+        else pos += 1;
+        // v5: the program the project was using. Select it so the MPC shows its name, then
+        // put back the parameter values just loaded from the chunk (the user's edits win).
+        if (v >= 5 && size >= pos + 2)
+        {
+            const int prog = (int)data[pos] | ((int)data[pos + 1] << 8);
+            if (prog != currentProgram() && prog >= 0 && prog < numPrograms())
+            {
+                float vals[kNumParams];
+                for (int i = 0; i < kNumParams; ++i) vals[i] = getNormalised(i);
+                setProgram(prog);
+                for (int i = 0; i < kNumParams; ++i) setNormalised(i, vals[i]);
+            }
+            pos += 2;
+        }
+        // v6: LFO and Gravity phases, live and captured.
+        if (v >= 6 && size >= pos + 1 + 2 * kModBytes && data[pos] == 1)
+        {
+            readMod(data + pos + 1, stagedMod_);
+            readMod(data + pos + 1 + kModBytes, stagedModCap_);
+            stagedHasMod_ = true;
+            pos += 1 + 2 * kModBytes;
+            // v7: Constellation step clock, live and captured.
+            if (v >= 7 && size >= pos + 17 && data[pos] == 1)
+            {
+                stagedStar_ = readF64(data + pos + 1);
+                stagedStarCap_ = readF64(data + pos + 9);
+                stagedHasStar_ = true;
+                pos += 17;
+                // v12: MUTATE press counter (the next press continues the same sequence).
+                if (v >= 12 && size >= pos + 5 && data[pos] == 1) mutLoaded = get32(data + pos + 1);
+            }
+        }
+    }
+    stagedLegacy_ = v < 3;
+    stagedPreHarm_ = v < 4;
+    stagedPreMood_ = v < 5;
+    stagedPreMove_ = v < 6;
+    stagedPreStar_ = v < 7;
+    stagedPreExpr_ = v < 8;
+    stagedPreRev_ = v < 9;
+    stagedPreQual_ = v < 10;
+    stagedPreCol_ = v < 11;
+    stagedPreMut_ = v < 12;
+    // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
+    mutCount_.store(mutLoaded, std::memory_order_relaxed);
+    lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
+    stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
+    loadingState_.store(false, std::memory_order_release);
+}
+
+// 1.10: the framework's setProgram() writes a program's values in parameter order, 0 to the
+// last value it has (Shim Intvl, just before Quality), synchronously. When such a complete
+// in-order run reaches Shim Intvl, apply the Colour values of the current program (they come
+// after Quality, which a program never changes). A state load writes every parameter in order
+// too: its own Colour values follow and win. No other side effects (parameter 0 is nudged
+// by the host on every load: it only starts a run).
+//
+// 1.11 MUTATE: a write of the MUTATE switch that changes its value and is NOT part of such an
+// in-order run (state load, program restore) is a press: mutate() runs right here, on the
+// thread that wrote the switch (the MPC's UI thread for a touch or a Q-Link). The framework
+// allows set() from any thread (atomics); process() never writes parameters.
+inline void Nebula::parameterChanged(int index, float plain)
+{
+    const int seq = writeRun_.load(std::memory_order_relaxed);
+    if (index == 0) { writeRun_.store(1, std::memory_order_relaxed); return; }
+    const bool inRun = index == seq;
+    writeRun_.store(inRun ? seq + 1 : -1, std::memory_order_relaxed);
+    if (index == kMutate)
+    {
+        const bool on = plain >= 0.5f;
+        const bool was = lastMutBtn_.exchange(on, std::memory_order_relaxed);
+        if (!inRun && on != was && !mutating_.exchange(true, std::memory_order_acquire))
+        {
+            mutate();
+            mutating_.store(false, std::memory_order_release);
+        }
+        return;
+    }
+    if (!inRun || index != kQuality - 1) return;
+    const int pr = currentProgram();
+    if (pr < 0 || pr >= (int)colProg_.size()) return;
+    writeRun_.store(-1, std::memory_order_relaxed);   // the Colour writes below are not a run
+    for (int k = 0; k < kNumColour; ++k) set(kVowel + k, colProg_[(size_t)pr][(size_t)k]);
+    // 1.11: resume the run, so the rest of a state load (Quality, Colour, Mutate) still counts
+    // as in-order writes and its MUTATE value is never taken for a press.
+    writeRun_.store(kQuality, std::memory_order_relaxed);
+}
+
+inline bool Nebula::formatValue(int index, float plain, std::string& out)
+{
+    // 1.12 reserved parameters (former output meter): no value to show.
+    if (index == kOutL || index == kOutR) { out = "-"; return true; }
+    if (index == kHold)
+    {
+        const int n = heldCountSnap_.load(std::memory_order_relaxed);
+        if (plain < 0.5f) out = "Off";
+        else if (n > 0) { out = "Held "; out += (char)('0' + n); }
+        else out = "Armed";
+        return true;
+    }
+    // Button value texts show the recall status once there is something to show
+    // (before that the default Off/On, so tools still see plain switches).
+    if (index == kCapture || index == kRecall)
+    {
+        const int st = statusSnap_.load(std::memory_order_relaxed);
+        if (st == 0) return false;
+        out = index == kRecall ? "Ready" : (st == 1 ? "Exact" : "Approx");
+        return true;
+    }
+    if (index == kReEvolve)
+    {
+        const uint32_t g = genSnap_.load(std::memory_order_relaxed);
+        if (g == 0) return false;
+        out = "Gen "; out += std::to_string(g % 1000u);
+        return true;
+    }
+    if (index == kLfo1Rate || index == kLfo2Rate || index == kLfo3Rate || index == kLfo4Rate
+        || index == kGravRate)
+    {
+        // Slow rates read better as a period: "0.25 Hz", "40 s", "6.5 min".
+        const float sec = index == kGravRate ? plain : 1.0f / std::max(plain, 1.0e-4f);
+        char b[16];
+        if (index != kGravRate && plain >= 0.1f) std::snprintf(b, sizeof b, "%.2f Hz", plain);
+        else if (sec < 60.0f) std::snprintf(b, sizeof b, "%.0f s", sec);
+        else std::snprintf(b, sizeof b, "%.1f min", sec / 60.0f);
+        out = b;
+        return true;
+    }
+    if (index == kFlyNote)
+    {
+        static const char* names[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+        const int n = clamp((int)std::lround(plain), 0, 127);
+        out = names[n % 12]; out += std::to_string(n / 12 - 2);   // MPC naming: note 36 = C1
+        return true;
+    }
+    if (index == kVowel)
+    {
+        // "A", "E", ... at the vowels, "A-E 40" in between (40 % of the way to E).
+        static const char v[5] = {'A', 'E', 'I', 'O', 'U'};
+        const float p = clamp(plain * 0.04f, 0.0f, 4.0f);
+        const int i = std::min(3, (int)p);
+        const int pct = (int)std::lround((p - (float)i) * 100.0f);
+        if (pct <= 2) out = std::string(1, v[i]);
+        else if (pct >= 98) out = std::string(1, v[i + 1]);
+        else { out = std::string(1, v[i]) + "-" + v[i + 1] + " " + std::to_string(pct); }
+        return true;
+    }
+    if (index == kStarRange)
+    {
+        out = std::to_string((int)std::lround(plain)); out += " oct";
+        return true;
+    }
+    if (index == kOsc1Oct || index == kOsc2Oct || index == kChordOct || index == kStarOct)
+    {
+        const int o = (int)std::lround(plain);
+        out = o > 0 ? "+" : ""; out += std::to_string(o); out += " oct";
+        return true;
+    }
+    return false;
+}
+
+// Snapshot of the evolution state for saveExtraState() (seqlock: audio writes, UI reads).
+inline void Nebula::publishEvo()
+{
+    uint32_t w[kPubWords];
+    packEvo(evo_, w);
+    w[7] = capValid_ ? 1u : 0u;
+    packEvo(cap_, w + 8);
+    w[15] = capHash_;
+    packMod(mod_, w + kPubMod);
+    packMod(modCap_, w + kPubMod + 10);
+    packF64(star_.pos, w + kPubStar);
+    packF64(starCap_.pos, w + kPubStar + 2);
+    const uint32_t s = pubSeq_.load(std::memory_order_relaxed);
+    pubSeq_.store(s + 1, std::memory_order_relaxed);
+    std::atomic_thread_fence(std::memory_order_release);
+    for (int i = 0; i < kPubWords; ++i) pub_[i].store(w[i], std::memory_order_relaxed);
+    pubSeq_.store(s + 2, std::memory_order_release);
+    genSnap_.store(evo_.gen, std::memory_order_relaxed);
+}
+
+inline void Nebula::readPub(uint32_t* w) const
+{
+    for (int tries = 0; tries < 10000; ++tries)
+    {
+        const uint32_t s1 = pubSeq_.load(std::memory_order_acquire);
+        if (s1 & 1u) continue;
+        for (int i = 0; i < kPubWords; ++i) w[i] = pub_[i].load(std::memory_order_relaxed);
+        std::atomic_thread_fence(std::memory_order_acquire);
+        if (pubSeq_.load(std::memory_order_relaxed) == s1) return;
+    }
+}
+
+inline void Nebula::packEvo(const EvoState& e, uint32_t* w)
+{
+    uint64_t t; std::memcpy(&t, &e.t, 8);
+    w[0] = e.varSeed; w[1] = e.gen; w[2] = (uint32_t)t; w[3] = (uint32_t)(t >> 32);
+    std::memcpy(&w[4], &e.filtPh, 4); std::memcpy(&w[5], &e.wowPh, 4); std::memcpy(&w[6], &e.flPh, 4);
+}
+
+inline void Nebula::packMod(const ModState& m, uint32_t* w)
+{
+    for (int i = 0; i < 5; ++i)
+    {
+        const double d = i < Move::kLfos ? m.lfo[i] : m.grav;
+        uint64_t b; std::memcpy(&b, &d, 8);
+        w[2 * i] = (uint32_t)b; w[2 * i + 1] = (uint32_t)(b >> 32);
+    }
+}
+
+inline void Nebula::packF64(double d, uint32_t* w)
+{
+    uint64_t b; std::memcpy(&b, &d, 8);
+    w[0] = (uint32_t)b; w[1] = (uint32_t)(b >> 32);
+}
+
+inline double Nebula::readF64(const uint8_t* p)
+{
+    const uint64_t b = (uint64_t)get32(p) | ((uint64_t)get32(p + 4) << 32);
+    double d; std::memcpy(&d, &b, 8);
+    return (std::isfinite(d) && std::fabs(d) < 1.0e12) ? d : 0.0;
+}
+
+inline void Nebula::readMod(const uint8_t* p, ModState& m)
+{
+    for (int i = 0; i < 5; ++i)
+    {
+        const uint64_t b = (uint64_t)get32(p + 8 * i) | ((uint64_t)get32(p + 8 * i + 4) << 32);
+        double d; std::memcpy(&d, &b, 8);
+        if (!std::isfinite(d) || d < 0.0 || d > 1.0e9) d = 0.0;
+        (i < Move::kLfos ? m.lfo[i] : m.grav) = d;
+    }
+}
+
+inline void Nebula::put32(std::vector<uint8_t>& out, uint32_t v)
+{
+    for (int b = 0; b < 4; ++b) out.push_back((uint8_t)(v >> (8 * b)));
+}
+
+inline uint32_t Nebula::get32(const uint8_t* p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+inline float Nebula::getF(const uint8_t* p, float lo, float hi)
+{
+    const uint32_t b = get32(p);
+    float f; std::memcpy(&f, &b, 4);
+    return std::isfinite(f) ? clamp(f, lo, hi) : lo;
+}
+
+inline void Nebula::readEvo(const uint8_t* p, EvoState& e)
+{
+    e.varSeed = get32(p); e.gen = get32(p + 4);
+    const uint64_t t = (uint64_t)get32(p + 8) | ((uint64_t)get32(p + 12) << 32);
+    std::memcpy(&e.t, &t, 8);
+    if (!std::isfinite(e.t) || e.t < 0.0 || e.t > 1.0e12) e.t = 0.0;
+    e.filtPh = getF(p + 16, 0.0f, 0.999999f);
+    e.wowPh = getF(p + 20, 0.0f, 0.999999f);
+    e.flPh = getF(p + 24, 0.0f, 0.999999f);
+    if (e.gen == 0) e.varSeed = kBaseSeed;
+}
+
+// Adopt a loaded state (audio thread, from reset()). v1/v2 projects predate evolution:
+// Evo Depth goes to 0 so they sound as they did.
+inline void Nebula::adoptEvoState()
+{
+    if (stagedHasEvo_)
+    {
+        evo_ = stagedEvo_;
+        capValid_ = stagedCapValid_;
+        if (capValid_) { cap_ = stagedCap_; capHash_ = stagedCapHash_; }
+    }
+    else
+    {
+        evo_ = EvoState();
+        capValid_ = false;
+        if (stagedLegacy_) set(kEvoDepth, 0.0f);
+    }
+    // Projects saved before Phase 3 (schema < 4) have no harmony parameters: make them neutral.
+    if (stagedPreHarm_)
+        for (int i = kDroneVox; i < kMutate; ++i) set(i, param(i).def);
+    // Projects saved before Phase 4 (schema < 5): mood macros neutral.
+    if (stagedPreMood_)
+        for (int i = kDrone; i < kMutate; ++i) set(i, param(i).def);
+    // Projects saved before Phase 5 (schema < 6): movement neutral, phases from zero.
+    if (stagedPreMove_)
+        for (int i = kLfo1Shape; i < kMutate; ++i) set(i, param(i).def);
+    if (stagedHasMod_) { mod_ = stagedMod_; modCap_ = stagedModCap_; }
+    else { mod_ = ModState(); modCap_ = ModState(); }
+    // Projects saved before Phase 6 (schema < 7): Constellation off, clock from zero.
+    if (stagedPreStar_)
+        for (int i = kStarOn; i < kMutate; ++i) set(i, param(i).def);
+    // Projects saved before 1.7 (schema < 8): Express routes neutral.
+    if (stagedPreExpr_)
+        for (int i = kPrsDst1; i < kMutate; ++i) set(i, param(i).def);
+    // Projects saved before 1.8 (schema < 9): Rev Mode Classic, Shim Interval +12.
+    if (stagedPreRev_)
+        for (int i = kRevMode; i < kMutate; ++i) set(i, param(i).def);
+    // Projects saved before 1.9 (schema < 10): Quality Normal.
+    if (stagedPreQual_)
+        for (int i = kQuality; i < kMutate; ++i) set(i, param(i).def);
+    // Projects saved before 1.10 (schema < 11): Colour off.
+    if (stagedPreCol_)
+        for (int i = kVowel; i < kMutate; ++i) set(i, param(i).def);
+    // Projects saved before 1.11 (schema < 12): Mutate Amt / Harm at default. Never MUTATE itself
+    // (writing the button is a press, see parameterChanged); its counter is reset in loadExtraState().
+    if (stagedPreMut_) { set(kMutAmt, param(kMutAmt).def); set(kMutHarm, param(kMutHarm).def); }
+    if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
+    else { star_ = StarState(); starCap_ = StarState(); }
+    starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
+    lastFlyBtn_ = getBool(kFlyBtn);
+    forceGlide_ = true;
+}

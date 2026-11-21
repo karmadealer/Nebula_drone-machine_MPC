@@ -1,0 +1,539 @@
+// Nebula - evolution engine, movement (LFOs, Gravity, Flyby), Constellation stars, harmony.
+//
+// SPDX-License-Identifier: MIT
+//
+// Out-of-line member functions of class Nebula (Nebula.cpp). Not a standalone header:
+// Nebula.cpp includes it after the class definition. Moved verbatim in 1.12.4 (Phase 12).
+#pragma once
+
+// ---- evolution engine (lane math in NebulaEvolve.h) ---------------------------
+// Edge-triggered CAPTURE / RECALL / RE-EVOLVE (every press acts) and the recall status.
+inline void Nebula::handleEvoControls()
+{
+    const bool c = getBool(kCapture), r = getBool(kRecall), e = getBool(kReEvolve);
+    if (c != lastCapBtn_) { lastCapBtn_ = c; captureReq_ = true; }
+    if (r != lastRecBtn_) { lastRecBtn_ = r; recallReq_ = true; }
+    if (e != lastReEvoBtn_) { lastReEvoBtn_ = e; reEvolveReq_ = true; }
+    const bool f = getBool(kFlyBtn);
+    if (f != lastFlyBtn_) { lastFlyBtn_ = f; if (flySrc_ != 1) flyReq_ = true; }
+    curHash_ = soundHash();
+    const int status = !capValid_ ? 0 : (curHash_ == capHash_ ? 1 : 2);
+    statusSnap_.store(status, std::memory_order_relaxed);
+}
+
+// Hash of everything that shapes the sound (parameters except performance switches,
+// plus the held notes): equal hash at recall time = fully reproducible.
+inline uint32_t Nebula::soundHash() const
+{
+    uint32_t h = 2166136261u;
+    for (int i = 0; i < kNumParams; ++i)
+    {
+        if (i == kHold || i == kReleaseBtn || i == kHoldMode || i == kEvoFreeze
+            || i == kCapture || i == kRecall || i == kReEvolve
+            || i == kFlyBtn || i == kFlySrc || i == kFlyNote) continue;
+        // 1.7 Express routes act only on live pressure / wheel (never captured): performance.
+        if (i >= kPrsDst1 && i <= kPrsCurve) continue;
+        // 1.11 Mutate controls do not shape the sound (their results are ordinary parameters).
+        if (i >= kMutate) continue;
+        // 1.8 Rev Mode / Shim Interval: count only when not at default (old captures stay Exact).
+        if (i >= kRevMode && get(i) == param(i).def) continue;
+        // Phase 3 parameters count only when used, so captures made before them stay Exact.
+        if (i >= kDroneVox && i < kLfo1Shape && get(i) == param(i).def) continue;
+        // Phase 5 parameters: "at default" with a tolerance, because a log parameter reset to
+        // its default (old projects) does not round-trip bit-exactly through normalised.
+        if (i >= kLfo1Shape && std::fabs(get(i) - param(i).def) <= 1.0e-4f * std::max(1.0f, std::fabs(param(i).def))) continue;
+        const float v = getNormalised(i);
+        uint32_t b; std::memcpy(&b, &v, 4);
+        h = (h ^ b) * 16777619u;
+    }
+    int notes[kMaxHeld], c = 0;
+    for (const auto& v : voices_)
+        if (v.held && v.env.isActive() && c < kMaxHeld) notes[c++] = v.note;
+    for (int i = 1; i < c; ++i)
+        for (int j = i; j > 0 && notes[j - 1] > notes[j]; --j) std::swap(notes[j - 1], notes[j]);
+    for (int i = 0; i < c; ++i) h = (h ^ (uint32_t)(notes[i] + 1)) * 16777619u;
+    return h;
+}
+
+inline float Nebula::wowValue(float wow, float wowPh, float flPh)
+{
+    return wow * (14.0f * fastSin01(wowPh) + 2.5f * fastSin01(flPh));
+}
+
+// One evolution step on the 32-sample grid. advance = false only in reset().
+inline void Nebula::evolveTick(bool advance)
+{
+    bool jump = forceGlide_;
+    forceGlide_ = false;
+    if (advance)
+    {
+        if (captureReq_)
+        {
+            captureReq_ = false;
+            cap_ = evo_; capHash_ = curHash_; capValid_ = true;
+            statusSnap_.store(1, std::memory_order_relaxed);
+        }
+        if (recallReq_)
+        {
+            recallReq_ = false;
+            if (capValid_)
+            {
+                // Phases jump to the captured ones; offsets keep the outputs continuous.
+                lfoOff_ += fastSin01(evo_.filtPh) - fastSin01(cap_.filtPh);
+                wowOff_ += wowValue(wow_, evo_.wowPh, evo_.flPh) - wowValue(wow_, cap_.wowPh, cap_.flPh);
+                evo_ = cap_;
+                jump = true;
+            }
+        }
+        if (reEvolveReq_)
+        {
+            reEvolveReq_ = false;
+            ++evo_.gen;
+            evo_.varSeed = EvoLanes::nextSeed(evo_.varSeed, evo_.gen);
+            jump = true;
+        }
+        if (!evoFreeze_)
+        {
+            if (orbitActive_)
+            {
+                const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+                const double cyc = ppq / (beatsPerBar_ * (double)orbitBars_);
+                evo_.t = (cyc - std::floor(cyc)) * (double)orbitK_;
+            }
+            else evo_.t += evoStep_;
+        }
+        if (orbitActive_)
+        {
+            // Orbit: the filter LFO phase also follows the song position within the orbit.
+            const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+            const double len = beatsPerBar_ * (double)orbitBars_;
+            const double sec = (ppq - std::floor(ppq / len) * len) / (ppqPerSample_ * (double)sr_);
+            const double cyc = sec * (double)lfoInc_ * (double)sr_ / (double)kChunk;
+            const float ph = (float)(cyc - std::floor(cyc));
+            float expect = evo_.filtPh + lfoInc_; if (expect >= 1.0f) expect -= 1.0f;
+            float dph = std::fabs(ph - expect); if (dph > 0.5f) dph = 1.0f - dph;
+            if (dph > 1.0e-3f) lfoOff_ += fastSin01(evo_.filtPh) - fastSin01(ph);   // locate / wrap: glide
+            evo_.filtPh = ph < 1.0f ? ph : 0.0f;
+        }
+        else { evo_.filtPh += lfoInc_; if (evo_.filtPh >= 1.0f) evo_.filtPh -= 1.0f; }
+        evo_.wowPh += 0.55f * (float)kChunk / sr_; if (evo_.wowPh >= 1.0f) evo_.wowPh -= 1.0f;
+        evo_.flPh += 6.3f * (float)kChunk / sr_; if (evo_.flPh >= 1.0f) evo_.flPh -= 1.0f;
+        lfoOff_ *= glideDecay_; if (std::fabs(lfoOff_) < 1.0e-6f) lfoOff_ = 0.0f;
+        wowOff_ *= glideDecay_; if (std::fabs(wowOff_) < 1.0e-5f) wowOff_ = 0.0f;
+    }
+    const int K = orbitActive_ ? orbitK_ : 0;
+    if (K != lastK_) { jump = true; lastK_ = K; }
+    lanes_.varSeed = evo_.varSeed; lanes_.gen = evo_.gen;
+    for (int l = 0; l < kLanes; ++l)
+    {
+        const float raw = lanes_.raw(l, evo_.t, K);
+        if (!lanesInit_) prevRaw_[l] = raw;
+        float g = glide_[l] * glideDecay_;
+        const float d = raw - prevRaw_[l];
+        // Natural motion is < 0.003 per tick; anything bigger is a jump: glide over it.
+        if (jump || std::fabs(d) > 0.006f) g -= d;
+        if (std::fabs(g) < 1.0e-6f) g = 0.0f;
+        glide_[l] = g;
+        prevRaw_[l] = raw;
+        lane_[l] = clamp(raw + g, -1.0f, 1.0f);
+    }
+    lanesInit_ = true;
+
+    // Targets that follow the lanes (smoothed again at chunk rate in controlTick).
+    const float dep = depth_, harm = depth_ * (1.0f - stab_), mov = depth_ * movement_;
+    cutLogT_ = clamp(cutLogBase_ + lane_[0] * 1.25f * dep, 4.9f, 14.2f);
+    pos1T_ = wave1_ + clamp(morph1_ + lane_[1] * 0.6f * dep, 0.0f, 1.0f);
+    pos2T_ = wave2_ + clamp(morph2_ + lane_[2] * 0.6f * dep, 0.0f, 1.0f);
+    cents1T_ = cents1Base_;
+    cents2T_ = cents2Base_ + lane_[5] * 9.0f * harm;
+    noiseT_ = noiseBase_ * clamp(1.0f + 0.6f * lane_[7] * mov, 0.0f, 2.0f);
+}
+
+// ---- movement (shape math in NebulaMove.h) --------------------------------------------
+// Mod matrix, Gravity and Flyby on the 32-sample grid. advance = false only in reset(): the
+// destinations are computed from the current phases and the slews snap to them.
+// Runs before evolveTick(), which clears the CAPTURE / RECALL requests and forceGlide_.
+inline void Nebula::modTick(bool advance)
+{
+    bool jump = forceGlide_;                      // state load
+    if (advance)
+    {
+        if (captureReq_) modCap_ = mod_;
+        if (recallReq_ && (capValid_ || captureReq_)) { mod_ = modCap_; jump = true; }
+        for (int i = 0; i < Move::kLfos; ++i)
+        {
+            mod_.lfo[i] += modInc_[i];
+            if (mod_.lfo[i] >= 1.0e9) mod_.lfo[i] -= 1.0e9;
+        }
+        mod_.grav += gravInc_;
+        if (mod_.grav >= 1.0e9) mod_.grav -= 1.0e9;
+        flyTick();
+    }
+
+    float src[Move::kSources];
+    src[0] = 0.0f;
+    for (int i = 0; i < Move::kLfos; ++i) src[1 + i] = Move::lfo(i, modShape_[i], mod_.lfo[i], modEdge_[i]);
+    Move::gravity(mod_.grav, src + 1 + Move::kLfos);
+    float raw[kModN] = {};
+    for (int s = 0; s < Move::kSlots; ++s)
+        if (slotSrc_[s] != 0 && slotDst_[s] != 0 && slotAmt_[s] != 0.0f)
+            raw[slotDst_[s]] += src[slotSrc_[s]] * slotAmt_[s];
+    // Express (1.7): live pressure / wheel, smoothed (Press Glide). Unipolar 0..1 sources.
+    if (advance)
+    {
+        prsCur_ += exCoef_ * (pressureTarget() - prsCur_);
+        whlCur_ += exCoef_ * (wheelT_ - whlCur_);
+        if (prsCur_ < 1.0e-6f) prsCur_ = 0.0f;
+        if (whlCur_ < 1.0e-6f) whlCur_ = 0.0f;
+    }
+    for (int r = 0; r < 4; ++r)
+    {
+        const float v = r < 2 ? prsCur_ : whlCur_;
+        if (exDst_[r] != 0 && exAmt_[r] != 0.0f && v != 0.0f) raw[exDst_[r]] += v * exAmt_[r];
+    }
+    if (gravity_ > 0.0f)
+    {
+        // Built-in Gravity routing: planet 1 -> cutoff + detune, 2 -> pan + width,
+        // 3 (slowest) -> reverb send + shimmer.
+        const float* g = src + 1 + Move::kLfos;
+        raw[Move::kCutoff] += g[0] * 0.25f * gravity_;
+        raw[Move::kDetune] += g[0] * 0.2f * gravity_;
+        raw[Move::kPan] += g[1] * 0.35f * gravity_;
+        raw[Move::kWidth] += g[1] * 0.25f * gravity_;
+        raw[Move::kRevSend] += g[2] * 0.3f * gravity_;
+        raw[Move::kShimmer] += g[2] * 0.3f * gravity_;
+    }
+    // Flyby (a cut pass glides out through flyOff_).
+    raw[Move::kPitch] += (fly_.cents + flyOff_[0]) * (1.0f / 200.0f);
+    raw[Move::kPan] += fly_.pan + flyOff_[1];
+    raw[kModGain] += fly_.swell + flyOff_[2];
+    raw[Move::kRevSend] += (fly_.rev + flyOff_[3]) * 2.0f;
+
+    // Recall / state load: glide over the phase jump (~1.5 s); then a ~10 ms slew.
+    for (int k = 1; k < kModN; ++k)
+    {
+        float o = modOff_[k] * glideDecay_;
+        if (jump && modInit_) o += modPrev_[k] - raw[k];
+        if (std::fabs(o) < 1.0e-6f) o = 0.0f;
+        modOff_[k] = o;
+        modPrev_[k] = raw[k];
+        const float t = raw[k] + o;
+        const float sl = k == Move::kCutoff ? modSlewCut_ : modSlew_;
+        float c = advance ? modCur_[k] + sl * (t - modCur_[k]) : t;
+        if (std::fabs(t - c) < 1.0e-6f) c = t;
+        modCur_[k] = c;
+    }
+    modInit_ = true;
+
+    modCents_ = clamp(modCur_[Move::kPitch] * 200.0f, -1200.0f, 1200.0f);
+    modDetMul_ = modCur_[Move::kDetune] != 0.0f ? std::exp2(clamp(modCur_[Move::kDetune] * 1.5f, -3.0f, 3.0f)) : 1.0f;
+    // Cutoff: also rate-limited (0.05 oct per 32 samples, 6 oct in ~0.1 s), because the voice
+    // filters are retuned once per 32-sample chunk and big steps there would click.
+    const float cutT = clamp(modCur_[Move::kCutoff] * 3.0f, -6.0f, 6.0f);
+    modCut_ = advance ? clamp(cutT, modCut_ - 0.05f, modCut_ + 0.05f) : cutT;
+    modReso_ = modCur_[Move::kReso] * 0.5f;
+    busPan0_ = busPan1_; busWid0_ = busWid1_; busGain0_ = busGain1_;
+    busPan1_ = clamp(modCur_[Move::kPan], -1.0f, 1.0f);
+    busWid1_ = clamp(1.0f + modCur_[Move::kWidth], 0.0f, 2.0f);
+    busGain1_ = clamp(1.0f + modCur_[kModGain], 0.1f, 2.0f);
+    if (!advance) { busPan0_ = busPan1_; busWid0_ = busWid1_; busGain0_ = busGain1_; }
+}
+
+// Flyby pass: progress on the 32-sample grid; settings are taken at the trigger.
+inline void Nebula::flyTick()
+{
+    for (auto& o : flyOff_) { o *= flyDecay_; if (std::fabs(o) < 1.0e-6f) o = 0.0f; }
+    if (flyReq_)
+    {
+        flyReq_ = false;
+        if (flyOn_)
+        {
+            flyOff_[0] += fly_.cents; flyOff_[1] += fly_.pan;
+            flyOff_[2] += fly_.swell; flyOff_[3] += fly_.rev;
+        }
+        const float sp = clamp(get(kFlySpeed) * 0.01f, 0.0f, 1.0f);
+        const float di = clamp(get(kFlyDist) * 0.01f, 0.0f, 1.0f);
+        const float dur = 30.0f * std::pow(0.1f, sp);           // 30 s .. 3 s
+        flyInc_ = (float)kChunk / (dur * sr_);
+        flyP_ = 0.0f;
+        flyOn_ = true;
+        flyD_ = 0.12f + 0.88f * di;
+        flyDist01_ = di;
+        flyBeta_ = 0.025f + 0.1f * sp;                         // up to ~2 semitones
+        switch (clamp(getInt(kFlyDir), 0, 3))
+        {
+            case 0: flyDir_ = 1.0f; break;
+            case 1: flyDir_ = -1.0f; break;
+            case 2: flyDir_ = (flyCount_ & 1u) ? -1.0f : 1.0f; break;
+            default: flyDir_ = (EvoLanes::mix32(flyCount_ * 0x9E3779B9u + 0x464C59u) & 1u) ? -1.0f : 1.0f; break;
+        }
+        ++flyCount_;
+    }
+    if (flyOn_)
+    {
+        flyP_ += flyInc_;
+        if (flyP_ >= 1.0f) { flyOn_ = false; flyP_ = 0.0f; }
+    }
+    fly_ = flyOn_ ? Move::flyby(flyP_, flyD_, flyBeta_, flyDir_, flyDist01_) : Move::Fly();
+}
+
+// ---- Constellation (voice and step math in NebulaStars.h) ------------------------------
+// Step clock and star triggers on the 32-sample grid. Runs before evolveTick(), which
+// clears the CAPTURE / RECALL requests. Touches no audio and no shared state, so with
+// CONSTELL off and no star ringing the output is exactly that of Phase 5.
+inline void Nebula::starTick()
+{
+    if (captureReq_) starCap_ = star_;
+    if (recallReq_ && (capValid_ || captureReq_))
+    {
+        star_ = starCap_;
+        starLast_ = (int64_t)std::floor(star_.pos);   // the recalled step has already played
+    }
+    const double stepSmp = std::max(starSec_ * (double)sr_, (double)kChunk);
+    const int src = (orbitActive_ || (starSync_ && starSong_)) && ppqPerSample_ > 0.0 ? (orbitActive_ ? 2 : 1) : 0;
+    if (src != 0)
+    {
+        // From the song position: the same bar (or orbit position) plays the same stars.
+        // The tiny offset keeps a step boundary that falls exactly on a 32-sample tick on
+        // the same side whatever the host's block size (the position is summed per block).
+        const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+        if (src == 2)
+        {
+            const double len = beatsPerBar_ * (double)orbitBars_;
+            const double in = ppq - std::floor(ppq / len) * len;
+            star_.pos = (starSync_ ? in / starBeats_ : in / (ppqPerSample_ * stepSmp)) + 1.0e-7;
+        }
+        else star_.pos = ppq / starBeats_ + 1.0e-7;
+    }
+    else
+    {
+        star_.pos += (double)kChunk / stepSmp;
+        if (star_.pos >= 1.0e11) star_.pos -= 1.0e11;
+    }
+    const int64_t k = (int64_t)std::floor(star_.pos);
+    if (src != starSrc_)
+    {
+        // The clock now follows the song (play pressed, Orbit on): a step that has just
+        // begun (play from a bar start) still plays; one already under way waits.
+        if (src != 0)
+        {
+            const double chunkSteps = src == 2 && !starSync_ ? (double)kChunk / stepSmp
+                                                             : (double)kChunk * ppqPerSample_ / starBeats_;
+            starLast_ = (star_.pos - (double)k) < 1.5 * chunkSteps ? k - 1 : k;
+        }
+        starSrc_ = src;
+    }
+    if (k != starLast_)
+    {
+        starLast_ = k;
+        if (starOn_) starTrigger(k);
+    }
+
+    // Level: ~30 ms glide, then a linear ramp across the chunk in the render.
+    starLvl_ += ctrlCoef_ * (starLvlT_ - starLvl_);
+    if (std::fabs(starLvlT_ - starLvl_) < 1.0e-7f) starLvl_ = starLvlT_;
+    starA0_ = starA1_; starA1_ = starLvl_;
+    // Ringing stars follow the drone's common pitch movement (wow, bend, pitch mod, Doppler).
+    bool any = false;
+    float mul = 0.0f;
+    for (auto& v : stars_)
+    {
+        if (!v.on) continue;
+        if (!any) { mul = std::exp2((wowCents_ + bendCents_ + modCents_) / 1200.0f) / sr_; any = true; }
+        v.inc = clamp(v.hz * mul, 0.0f, 0.12f);   // modulator runs at 3x: stays below Nyquist
+    }
+    starsActive_ = any;
+}
+
+// Step k: fire with probability Star Density; note, velocity and pan from (seed, k).
+inline void Nebula::starTrigger(int64_t k)
+{
+    float u[5];
+    Stars::step(Stars::seed(evo_.varSeed), k, u);
+    if (u[0] >= starDens_) return;
+    // Stars shine only while the drone has a note on; they take its pitch classes.
+    uint16_t mask = 0;
+    bool drone = false;
+    for (const auto& v : voices_)
+        if (v.env.isActive() && (v.gate || v.held) && v.note >= 0)
+        {
+            drone = true;
+            mask |= (uint16_t)(1u << Harmony::pc(v.note));
+            for (const auto& sl : v.slots)
+                if (sl.gT > 0.0f) mask |= (uint16_t)(1u << Harmony::pc(v.note + sl.off));
+        }
+    if (!drone) return;
+    if (!starChord_ && scaleMask_ != 0)
+    {
+        mask = 0;
+        for (int p = 0; p < 12; ++p)
+            if (Harmony::inScale(scaleMask_, root_, p)) mask |= (uint16_t)(1u << p);
+    }
+    const int base = 60 + root_ + 12 * starOct_;
+    int cand[Stars::kMaxCand], nc = 0;
+    for (int n = base; n <= base + 12 * starRange_ && nc < Stars::kMaxCand; ++n)
+        if (n >= 12 && n <= 120 && ((mask >> Harmony::pc(n)) & 1u)) cand[nc++] = n;
+    if (nc == 0) return;
+    const int note = cand[std::min(nc - 1, (int)(0.5f * (u[1] + u[2]) * (float)nc))];   // favours the middle
+    const float cents = tuning_ != 0 ? centerCents_ + Harmony::justDev(note - centerPc_) : 0.0f;
+
+    // Four notes at most: a fifth steals the quietest (25 ms fade-out), never cuts it.
+    int live = 0, quiet = -1;
+    float qa = 1.0e9f;
+    for (int i = 0; i < Stars::kPool; ++i)
+    {
+        const Stars::Voice& v = stars_[i];
+        if (!v.on || v.dying) continue;
+        ++live;
+        const float a = v.amp + (v.atkLeft > 0 ? 1.0f : 0.0f);
+        if (a < qa) { qa = a; quiet = i; }
+    }
+    if (live >= Stars::kLive && quiet >= 0)
+    {
+        Stars::Voice& q = stars_[quiet];
+        q.dying = true;
+        q.dec = starKill_;
+        if (q.atkLeft > 0) q.atkLeft = 0;
+    }
+    int slot = -1;
+    for (int i = 0; i < Stars::kPool; ++i) if (!stars_[i].on) { slot = i; break; }
+    if (slot < 0) return;
+
+    Stars::Voice& v = stars_[slot];
+    v = Stars::Voice();
+    v.on = true;
+    v.hz = 440.0f * std::exp2(((float)(note - 69) * 100.0f + cents) / 1200.0f);
+    const float vel = 0.55f + 0.45f * u[3];
+    const float pan = (2.0f * u[4] - 1.0f) * starWidth_;
+    v.gL = vel * std::sqrt(0.5f * (1.0f - pan));
+    v.gR = vel * std::sqrt(0.5f * (1.0f + pan));
+    const float atkMs = 30.0f - 25.0f * starTone_;             // soft (30 ms) .. struck (5 ms)
+    v.atkLeft = std::max(1, (int)(atkMs * 0.001f * sr_));
+    v.atkStep = 1.0f / (float)v.atkLeft;
+    v.dec = std::exp(-6.9078f / (starLen_ * sr_));             // -60 dB after Star Length
+    v.idx = (0.03f + 0.45f * starTone_) * (0.6f + 0.4f * vel); // brightness (cycles of PM)
+    v.idxDec = std::exp(-2.3026f / (std::max(0.05f, 0.3f * starLen_) * sr_));   // -20 dB at 30 %
+}
+
+// Stars into the synth bus (before the movement stage and the FX). The level ramps by
+// absolute position in the chunk, so a split chunk renders the same samples.
+inline void Nebula::renderStars(float* outL, float* outR, int from, int n, int phase)
+{
+    const float d = (starA1_ - starA0_) / (float)kChunk;
+    bool any = false;
+    for (auto& v : stars_)
+    {
+        if (!v.on) continue;
+        for (int i = 0; i < n; ++i)
+        {
+            const float s = Stars::tick(v) * (starA0_ + d * (float)(phase + 1 + i));
+            outL[from + i] += s * v.gL;
+            if (outR != outL) outR[from + i] += s * v.gR;
+            if (!v.on) break;
+        }
+        any = any || v.on;
+    }
+    starsActive_ = any;
+}
+
+// ---- harmony (tables in NebulaHarmony.h) -------------------------------------------
+// Harmony step on the 128-sample grid: the step's random numbers come from the evolution
+// clock (seeded like the lanes), then every sounding voice updates its chord-tone slots.
+inline void Nebula::harmonyTick()
+{
+    const double tt = evo_.t / kHarmSeg;
+    const int64_t j = (int64_t)std::floor(tt);
+    auto u = [&](int lane) { return clamp(0.5f * (lanes_.seedRnd(lane, j) + 1.0f), 0.0f, 0.9999f); };
+    hU_[0] = u(8); hU_[1] = u(9); hU_[2] = u(10);
+    for (auto& v : voices_) if (v.env.isActive()) assignTones(v, false);
+}
+
+// 1.10 Colour: the sounding pitch classes (strongest first) and the vowel motion, on the
+// 128-sample grid. Pitch = note + oscillator offset + tuning (Just / Cosmic) + chord-tone
+// offsets + pitch bend / mod-matrix pitch; weights = envelope x velocity x level.
+inline void Nebula::colourSnapshot(Colour::Tick& t)
+{
+    t.vowelMod = vowelMove_ * 2.0f * lane_[4];
+    float pc[24], w[24]; int m = 0;
+    auto add = [&](float cents, float wt)
+    {
+        if (wt <= 1.0e-4f) return;
+        const float p = cents - 1200.0f * std::floor(cents / 1200.0f);
+        for (int i = 0; i < m; ++i)
+        {
+            float d = std::fabs(p - pc[i]); d = std::min(d, 1200.0f - d);
+            if (d < 15.0f) { w[i] += wt; return; }
+        }
+        if (m < 24) { pc[m] = p; w[m] = wt; ++m; }
+    };
+    const float common = bendCents_ + modCents_;
+    for (const auto& v : voices_)
+    {
+        if (!v.env.isActive() || v.note < 0) continue;
+        const float vw = v.env.level() * v.vel;
+        const float b = 100.0f * (float)v.note + v.tuneT + common;
+        add(b + cents1Base_, vw * (0.25f + lvl1_));
+        add(b + cents2Base_, vw * lvl2_);
+        for (const auto& s : v.slots)
+            if (s.gT > 0.0f) add(b + cents1Base_ + s.cT, vw * s.gT * chordLvlT_);
+    }
+    // Strongest first (stable: equal weights keep their order).
+    int idx[24];
+    for (int i = 0; i < m; ++i) idx[i] = i;
+    for (int i = 1; i < m; ++i)
+        for (int j = i; j > 0 && w[idx[j - 1]] < w[idx[j]]; --j) std::swap(idx[j - 1], idx[j]);
+    t.n = std::min(m, Colour::kCombs);
+    for (int i = 0; i < t.n; ++i) t.pc[i] = pc[idx[i]];
+}
+
+// Target tone set of a voice -> slots: common tones stay, new ones fade in, others fade out.
+inline void Nebula::assignTones(Voice& v, bool snapNow)
+{
+    int t[Harmony::kMaxTones + 1];
+    const int n = Harmony::tones(v.note, chordIdx_, voicing_, chordOct_, scaleMask_, root_,
+                                 harmDrift_, stab_, hU_[0], hU_[1], hU_[2], t);
+    const float gain = n > 0 ? 1.0f / std::sqrt((float)n) : 0.0f;
+    const bool just = tuning_ != 0;
+    v.tuneT = just ? centerCents_ + Harmony::justDev(v.note - centerPc_) : 0.0f;
+    bool keep[kSlots] = {};
+    bool placed[Harmony::kMaxTones + 1] = {};
+    for (int i = 0; i < n; ++i)
+        for (int k = 0; k < kSlots; ++k)
+        {
+            Slot& s = v.slots[k];
+            if (keep[k] || s.gT <= 0.0f || s.off != t[i]) continue;
+            keep[k] = true; placed[i] = true;
+            s.gT = gain;
+            s.cT = 100.0f * (float)t[i] + (just ? Harmony::justDev(t[i]) : 0.0f);
+            break;
+        }
+    for (int k = 0; k < kSlots; ++k) if (!keep[k]) v.slots[k].gT = 0.0f;
+    for (int i = 0; i < n; ++i)
+    {
+        if (placed[i]) continue;
+        // Only a silent slot is taken (never cut a fading tone); otherwise the tone waits
+        // for the next harmony tick.
+        int best = -1;
+        for (int k = 0; k < kSlots; ++k)
+            if (!keep[k] && v.slots[k].g <= 0.0f) { best = k; break; }
+        if (best < 0) break;
+        Slot& s = v.slots[best];
+        keep[best] = true;
+        s.off = t[i];
+        s.cT = s.c = 100.0f * (float)t[i] + (just ? Harmony::justDev(t[i]) : 0.0f);
+        s.gT = gain;
+        s.g = snapNow ? gain : 0.0f;
+        s.a0 = s.a1 = s.g * chordLvl_ * 0.5f;
+        const uint32_t h = EvoLanes::mix32((uint32_t)(v.note * 131 + t[i] + 64) ^ (orderCounter_ * 0x9E3779B9u));
+        s.oL.setPhase((float)(h >> 8) * (1.0f / 16777216.0f));
+        s.oR.setPhase((float)(EvoLanes::mix32(h) >> 8) * (1.0f / 16777216.0f));
+    }
+    if (snapNow) v.tune = v.tuneT;
+}
+
+inline void Nebula::snapControls()
+{
+    for (int k = 0; k < kMaxUni; ++k) { g1L_[k] = g1LT_[k]; g1R_[k] = g1RT_[k]; g2L_[k] = g2LT_[k]; g2R_[k] = g2RT_[k]; }
+    pos1_ = pos1T_; pos2_ = pos2T_; cents1_ = cents1T_; cents2_ = cents2T_; chordLvl_ = chordLvlT_;
+    sub_ = subT_; noise_ = noiseT_; cutLog_ = cutLogT_;
+}

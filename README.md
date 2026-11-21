@@ -500,6 +500,9 @@ least as large: to be confirmed on the Live III.
 of the bipolar knobs) and are stored near-lossless, page backgrounds are JPEG, small images
 are lossless PNG. Sound and parameters are unchanged.
 
+1.12.4: source code split into several files (see Build), no change at all: same sound in every
+program and Quality mode, same parameters, projects and presets.
+
 ## Not implemented yet
 LFO tempo sync / Orbit lock. MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation
@@ -512,6 +515,20 @@ plays inside Nebula instead of on another track. Stars start on the 32-sample co
 python tools/build.py plugins/Nebula
 .sdk-tools/host_sim plugins/Nebula/build/native/nebula.dll test --wav plugins/Nebula/build/test.wav
 ```
+Source files (`plugins/Nebula/src/`; the build compiles `Nebula.cpp`, which includes the rest):
+- `Nebula.cpp`: signal-flow comment, the `Nebula` class (parameter enum, member data, function
+  declarations), `prepare()`, `reset()`, `process()`; includes the member-function headers below.
+- `NebulaSetup.h`: constructor (every parameter in `addParam()` order, factory programs), MUTATE.
+- `NebulaState.h`: extra state save / load, evolution publish / staging, `parameterChanged()`,
+  `formatValue()`.
+- `NebulaControls.h`: per-block parameter read, mood macros, unison layout, FX tick.
+- `NebulaModulation.h`: evolution engine, movement (LFOs, Gravity, Flyby), Constellation, harmony.
+- `NebulaVoices.h`: Hold system, MIDI / Express, voice allocation, synthesis and render.
+- Standalone DSP headers: `NebulaFx.h` (bus effects, reverbs, TapeHi), `NebulaEvolve.h`,
+  `NebulaMove.h` (also used by Nebula FX through `../../Nebula/src/`), `NebulaHarmony.h`,
+  `NebulaStars.h`, `NebulaColour.h`.
+The five member-function headers are not standalone: `Nebula.cpp` includes them after the class.
+
 The touch UI is `skins/` (copied as-is by the build). After changing `ui.json` or parameters:
 build once (writes `build/params.json`), run `python plugins/Nebula/make_skins.py`, build again.
 `make_skins.py` reads `ui.json` through the SDK's `tools/gen_ui.py`, then `skin_build.py` lays the
