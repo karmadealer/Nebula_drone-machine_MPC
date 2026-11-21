@@ -309,9 +309,12 @@ public:
         kMutate,      // MUTATE: every press moves the sound to a new variation (see mutate())
         kMutAmt,      // distance of a mutation from the current sound (0 = nothing changes)
         kMutHarm,     // Mutate Harm: also Root / Scale / Tuning / chord (off = harmony kept)
-        // ---- 1.12 output meter (read-only, not automatable, never in programs or the sound) ----
-        kOutL,        // Out L: left output peak, -60..0 dB, written by process() for the MAIN-page meter
-        kOutR,        // Out R: right output peak
+        // ---- 1.12 reserved (read-only, not automatable, never in programs or the sound) ----
+        // Out L / Out R fed an output meter in 1.12.0; the MPC does not redraw a skin widget from
+        // a value the plugin changes itself, so 1.12.1 removed the meter. Kept (ids are permanent)
+        // and left at their default; nothing reads them.
+        kOutL,
+        kOutR,
         kNumParams
     };
 
@@ -336,7 +339,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2200;   // 1.12.0 (1*1000 + 12*100, monotonic)
+        i.version = 2201;   // 1.12.1 (1*1000 + 12*100 + 1, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -504,8 +507,7 @@ public:
         addParam(boolParam  ("mutate",    "MUTATE",      false));
         addParam(floatParam ("mutamt",    "Mutate Amt",  0.0f, 100.0f, 40.0f, "%", 0));
         addParam(boolParam  ("mutharm",   "Mutate Harm", false));
-        // 1.12 read-only meter parameters: process() stores them directly (no parameterChanged,
-        // no host notification), so they never count as a user edit, a MUTATE press or automation.
+        // 1.12 reserved parameters (former output meter, see the enum): not automatable, unused.
         static const char* const kMeterIds[2][2] = { { "outl", "Out L" }, { "outr", "Out R" } };
         for (const auto& m : kMeterIds)
         {
@@ -1146,9 +1148,8 @@ public:
 
     bool formatValue(int index, float plain, std::string& out) override
     {
-        // 1.12 meter parameters are live outputs, not settings: a fixed text, so lists and state
-        // checks see a constant value text (the MAIN-page meter widget draws the level itself).
-        if (index == kOutL || index == kOutR) { out = "Meter"; return true; }
+        // 1.12 reserved parameters (former output meter): no value to show.
+        if (index == kOutL || index == kOutR) { out = "-"; return true; }
         if (index == kHold)
         {
             const int n = heldCountSnap_.load(std::memory_order_relaxed);
@@ -1327,27 +1328,7 @@ public:
             if (R != L) R[i] = softClip(r);
         }
         if (hiRun && hiCur_ == 0.0f && hiT_ == 0.0f) tapeHi_.reset();   // left High: start clean next time
-        updateMeter(L, R, ctx.numFrames, ctx.sampleRate);
         publishEvo();
-    }
-
-    // 1.12 output meter: block peak per channel in dB, instant rise, falls 24 dB/s, -60..0 dB.
-    // Reads the finished output only (the sound is untouched); one log10 per channel per block.
-    void updateMeter(const float* L, const float* R, int n, double sr)
-    {
-        float pk[2] = { 0.0f, 0.0f };
-        for (int i = 0; i < n; ++i)
-        {
-            pk[0] = std::fmax(pk[0], std::fabs(L[i]));
-            pk[1] = std::fmax(pk[1], std::fabs(R[i]));
-        }
-        const float fall = 24.0f * (float)n / (float)(sr > 0.0 ? sr : 44100.0);
-        for (int c = 0; c < 2; ++c)
-        {
-            const float db = pk[c] > 1.0e-3f ? 20.0f * std::log10(pk[c]) : -60.0f;
-            meterDb_[c] = std::fmin(0.0f, std::fmax(-60.0f, std::fmax(db, meterDb_[c] - fall)));
-            values_[(size_t)(kOutL + c)]->store((meterDb_[c] + 60.0f) * (1.0f / 60.0f), std::memory_order_relaxed);
-        }
     }
 
 private:
@@ -3052,7 +3033,6 @@ private:
     static constexpr int kNumColour = kResoBright + 1 - kVowel;   // 1.11: Mutate params are not program values
     std::vector<std::array<float, kNumColour>> colProg_;   // Colour values of each factory program
     std::atomic<int> writeRun_{-1};
-    float meterDb_[2] = { -60.0f, -60.0f };   // 1.12 output meter state (audio thread only)
     std::atomic<uint32_t> mutCount_{0};                    // 1.11: MUTATE presses (extra state v12)
     std::atomic<bool> lastMutBtn_{false}, mutating_{false};                        // in-order parameter writes seen (see parameterChanged)
     int quality_ = kQNormal;

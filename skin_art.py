@@ -10,7 +10,6 @@ in the exact pixel sizes the skin draws them (the MPC never scales film strips o
     pad_on.png / pad_off.png   256 x 108                  performance pads (bool switches)
     seg<n>_on/off.png          (256 - 4(n-1)) / n x 64    segment buttons for 2/3/4-way choices
     list_box.png               256 x 62                   box behind a menu parameter's value
-    meter_off.png / meter_on.png  174 x 7                 16-LED output meter bar, unlit / lit (Meter widget)
 
 Used by make_skins.py (Nebula) and plugins/NebulaFX/make_skins.py. Standard library + numpy.
 """
@@ -552,31 +551,6 @@ def render_list_box(path):
     write_png(path, cv.rows())
 
 
-METER_BOX = (1042, 12, 212, 40)     # x, y, w, h in the tab (MAIN page, right of the logo)
-METER_LEDS, METER_LED_W, METER_LED_H, METER_GAP = 16, 9, 7, 2
-METER_W = METER_LEDS * (METER_LED_W + METER_GAP) - METER_GAP
-
-
-def render_meter(path, on):
-    """One meter bar: 16 LEDs; lit = violet with glow, the last 3 pink (near 0 dB)."""
-    cv = Canvas(METER_W, METER_LED_H)
-    for i in range(METER_LEDS):
-        x = i * (METER_LED_W + METER_GAP)
-        led = cov(sd_rrect(cv, x, 0, METER_LED_W, METER_LED_H, 1.5))
-        if on:
-            cv.over(hexrgb("ff9ee0" if i >= 13 else "b07dff"), led)
-        else:
-            cv.over(hexrgb("a46bff"), led * 0.13)
-    write_png(path, cv.rows())
-
-
-def draw_meter_box(cv):
-    x, y, w, h = METER_BOX
-    sd = sd_rrect(cv, x, y, w, h, 8)
-    cv.over(hexrgb("0a0616"), cov(sd) * 0.7)
-    cv.over(hexrgb("bea0ff"), cov(np.abs(sd) - 0.5) * 0.22)
-
-
 def render_common(out_dir, quiet=False):
     """Everything except page backgrounds. Skips files that already exist (delete the dir to re-render)."""
     os.makedirs(out_dir, exist_ok=True)
@@ -586,8 +560,7 @@ def render_common(out_dir, quiet=False):
             jobs.append(("planet_%s%d.png" % ("b" if b else "u", c), lambda p, c=c, b=b: render_planet(p, c, b)))
     jobs += [("fader_u.png", lambda p: render_fader(p, False)), ("fader_b.png", lambda p: render_fader(p, True)),
              ("pad_on.png", lambda p: render_pad(p, True)), ("pad_off.png", lambda p: render_pad(p, False)),
-             ("list_box.png", render_list_box),
-             ("meter_on.png", lambda p: render_meter(p, True)), ("meter_off.png", lambda p: render_meter(p, False))]
+             ("list_box.png", render_list_box)]
     for n in (2, 3, 4):
         for on in (True, False):
             jobs.append(("seg%d_%s.png" % (n, "on" if on else "off"), lambda p, n=n, on=on: render_segment(p, n, on)))

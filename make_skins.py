@@ -63,8 +63,7 @@ SUBTITLES = {
 
 def main():
     names = skin_build.build(HERE, os.path.join(HERE, "skins"), GROUPS, CAPTIONS, SUBTITLES,
-                             constellation=("STARS",), program_qlinks=PROGRAM_QLINKS, seeds={"MAIN": 7, "STARS": 21},
-                             meters={"MAIN": ("Out L", "Out R")})
+                             constellation=("STARS",), program_qlinks=PROGRAM_QLINKS, seeds={"MAIN": 7, "STARS": 21})
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 
