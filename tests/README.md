@@ -93,3 +93,24 @@ Keep harnesses here; never put build outputs in this folder.
   does a frozen tail fade at high Tape Drive? 10 cases x Normal / High x Drive 0 / 100 (Rev Mix
   100, Freeze 25 s): fade over 15 s, tape share (Drive 100 - Drive 0), DC share of the reverb loop.
   RESULT FAIL if the tape share exceeds 1 dB in any case. ~10 s.
+
+- **soaktest.exe `<nebula.dll | nebula-fx.dll>` `[quick|full]` `[sr=<Hz>]` `[prog=<n>]` `[q=<0..2>]` `[verbose]`**
+  (Phase 18, both plugins: the mode comes from the DLL). Endurance test in simulated time, random
+  blocks 32..512. Per case: 60 s base program (Nebula: drone C2+G2 held + a note every 2-6 s;
+  FX: drum loop), then chaos (tempo 60-180 BPM, transport start / stop / locate, program changes,
+  toggles of every switch incl. Freeze / HOLD / CAPTURE / RECALL / RE-EVOLVE / MUTATE / FLYBY,
+  choice switches except Quality, slow ramps of every float parameter over its whole range;
+  Nebula: pressure + CC1; FX input drum loop / noise / sine / silence), the last 2 min with the
+  base restored, then a silent tail (notes off / no input). Checks: finite, peak <= +6 dBFS,
+  |DC| per 10 s window <= 0.01, block-boundary click rate (2nd-difference outliers vs the rest of
+  the signal; detector self-test at start), loudness last 50 s vs 20-60 s within -12..+6 dB and
+  above -60 dBFS, CPU per 10 s window flat (no 2 windows > 3x the median, tail <= 3x: denormals;
+  the framework sets FTZ / DAZ in process()), and a state check at T/2 (chunk saved, loaded into
+  two fresh instances: round-trips byte for byte, 20 s bit-identical, same chunk after; the
+  running instance loads it too, which keeps its tails by design).
+  `quick` (default, routine use): 3 cases, 5 min + 1 min tail, ~25 s Nebula / ~15 s FX.
+  `full` (phase acceptance): 5 programs (Nebula 0, 21, 25, 31, 39; FX 0, 6, 9, 15, 20) x Eco /
+  Normal / High x 44100 / 48000 / 96000 Hz, 10 min + 2 min tail = 45 cases per plugin; split over
+  processes with `sr=` (one per rate: ~6 min Nebula, ~3 min FX on 12 cores, run in parallel).
+  `$Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/soaktest.cpp -o <tmp>/soaktest.exe`
+  It found the 1.13.1 state fix (a save right after a load returned the pre-load extra state).

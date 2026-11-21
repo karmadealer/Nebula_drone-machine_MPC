@@ -524,6 +524,12 @@ All Sync Off (default, every factory program, projects saved before 1.13) = exac
 sound. With a synced LFO the result is the same for any block size to within −100 dB (the song
 position is sampled per block), not bit for bit.
 
+1.13.1: fix found by the endurance test (Phase 18): saving the project (or a preset) right
+after loading one, before the next audio block, saved the previous evolution / capture / HOLD
+notes instead of the loaded ones (an MPC that does not process an idle track could hit this).
+The loaded state is now saved back unchanged until the audio thread applies it, as Nebula FX
+already did. No change to the sound: every program and Quality mode bit-identical to 1.13.0.
+
 ## Not implemented yet
 MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation

@@ -19,6 +19,12 @@
 //   v13: same layout (marks the 1.13 tempo-sync parameters)
 inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
 {
+    // 1.13.1: loaded but not yet applied by the audio thread: save what was loaded (as Nebula FX).
+    if (loadedPending_.load(std::memory_order_acquire))
+    {
+        out.insert(out.end(), loadedExtra_.begin(), loadedExtra_.end());
+        return;
+    }
     const char magic[4] = {'N', 'E', 'B', 'X'};
     out.insert(out.end(), magic, magic + 4);
     put32(out, kSchemaVersion);
@@ -132,6 +138,8 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
+    loadedExtra_.assign(data, data + size);
+    loadedPending_.store(true, std::memory_order_release);
     stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
     loadingState_.store(false, std::memory_order_release);
 }

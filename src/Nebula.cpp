@@ -401,7 +401,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2300;   // 1.13.0 (1*1000 + 13*100 + 0, monotonic)
+        i.version = 2301;   // 1.13.1 (1*1000 + 13*100 + 1, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -524,6 +524,8 @@ public:
             publishHeld();
         }
         publishEvo();
+        // 1.13.1: the loaded state is now live; saveExtraState() reads the published snapshot again.
+        if (newState && stagedSeq_.load(std::memory_order_acquire) == seq) loadedPending_.store(false, std::memory_order_release);
     }
 
     // Defined in NebulaState.h.
@@ -925,6 +927,10 @@ private:
     std::atomic<uint32_t> stagedSeq_{0};
     std::atomic<bool> loadingState_{false};
     uint32_t adoptedSeq_ = 0;
+    // 1.13.1: extra state loaded but not yet adopted by the audio thread (reset()): a save in
+    // between returns these bytes, not the stale published snapshot. UI / host thread only.
+    std::vector<uint8_t> loadedExtra_;
+    std::atomic<bool> loadedPending_{false};
     int stagedNotes_[kMaxHeld] = {}, stagedVels_[kMaxHeld] = {}, stagedCount_ = 0;
     // Evolution snapshot (seqlock) and status for the value texts; staged evolution state.
     std::atomic<uint32_t> pubSeq_{0};
