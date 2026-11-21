@@ -202,8 +202,14 @@ Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni,
    Shimmer / Bloom** lo spazio, **Freeze** (interruttore) congela la coda; **Evo Depth / Speed**
    lo fanno respirare da solo. Gli effetti non ricevono MIDI: si suona tutto con i Q-Link.
 4. Pagina **EVOLVE**: **CAPTURE / RECALL / RE-EVOLVE** e **Orbit** come in Nebula.
-5. Otto preset: *Nebula Space, Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory, Echo Drift,
-   Fifth Cathedral, Dark Abyss*. Su MPC più vecchi: **Quality → Eco** (pagina TAPE).
+5. 21 preset. I primi otto: *Nebula Space, Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory,
+   Echo Drift, Fifth Cathedral, Dark Abyss*. Dalla 1.1.0 altri tredici, divisi per uso:
+   **DRUMS** (*Room Glue, Tape Crush, Shimmer Gate*), **VOX** (*Plate, Slapback, Halo*),
+   **SYNTH** (*Wide Ensemble, Dub Delay, Frozen Pad*), **MASTER** (*Subtle Air, Wide Tape*: Dry/Wet
+   al massimo 25 %, per il bus Master) e **FX** (*Infinite Freeze, Evolving Drift*). Hanno tutti più o
+   meno lo stesso volume, quindi si possono provare uno dopo l'altro. *SYNTH Frozen Pad* e
+   *FX Infinite Freeze* partono con Freeze spento: premi **Freeze** per congelare la coda.
+   Su MPC più vecchi: **Quality → Eco** (pagina TAPE).
 
 ## Consigli
 - Se l'MPC fatica (soprattutto i modelli più vecchi), metti **Quality** su *Eco* e abbassa
