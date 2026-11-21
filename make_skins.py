@@ -22,7 +22,7 @@ CAPTIONS = {
     "SPACE": ["REVERB", "SHIMMER", "HOLD", ""],
     "ECHO": ["DELAY", "TIME", "ENSEMBLE", ""],
     "TAPE": ["TAPE", "TONE", "QUALITY", ""],
-    "EVOLVE": ["EVOLUTION", "MOMENT", "ORBIT", ""],
+    "EVOLVE": ["EVOLUTION", "MOMENT", "ORBIT", "TEMPO"],
 }
 SUBTITLES = {"MAIN": "FX - Space Effect", "SPACE": "FX - Shimmer Reverb", "ECHO": "FX - Delay and Ensemble",
              "TAPE": "FX - Tape and Tone", "EVOLVE": "FX - Evolution"}

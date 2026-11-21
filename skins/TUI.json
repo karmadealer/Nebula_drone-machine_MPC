@@ -2086,6 +2086,25 @@
                     "Normal",
                     "High"
                 ]
+            },
+            {
+                "key": "Parameter 36",
+                "value": [
+                    "Off",
+                    "On"
+                ]
+            },
+            {
+                "key": "Parameter 37",
+                "value": [
+                    "1/2 bar",
+                    "1 bar",
+                    "2 bars",
+                    "4 bars",
+                    "8 bars",
+                    "16 bars",
+                    "32 bars"
+                ]
             }
         ],
         "info": {
@@ -4788,6 +4807,44 @@
                             "version": 2,
                             "componentData": {
                                 "version": 1,
+                                "name": "caption 3",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "SemiBold",
+                                            "height": 15.0
+                                        },
+                                        "colour": "ffd2b6ff",
+                                        "justification": "horizontallyCentred verticallyCentred",
+                                        "case": "Upper Case"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "TEMPO"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "980 59 70 22"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
                                 "name": "Evo Depth",
                                 "type": "knobUni0",
                                 "data": {
@@ -4875,6 +4932,35 @@
                             "version": 2,
                             "componentData": {
                                 "version": 1,
+                                "name": "Evo Sync",
+                                "type": "toggle",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 36"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "962 70 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
                                 "name": "Evo Speed",
                                 "type": "knobUni0",
                                 "data": {
@@ -4892,12 +4978,15 @@
                                 ]
                             },
                             "bounds": {
-                                "version": 1,
+                                "version": 2,
                                 "acceptsHWFocus": "Yes",
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "26 203 292 133"
+                                "bounds": "26 203 292 133",
+                                "additionalInvalidatingHandles": [
+                                    "IndexedEnabling/0/2/Parameter 36"
+                                ]
                             }
                         },
                         {
@@ -4956,6 +5045,38 @@
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
                                 "bounds": "650 203 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Evo Div",
+                                "type": "sliderWithFocusMenu",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 37"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 2,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "962 203 292 133",
+                                "additionalInvalidatingHandles": [
+                                    "IndexedEnabling/1/2/Parameter 36"
+                                ]
                             }
                         },
                         {
@@ -5079,7 +5200,8 @@
                 "qlinkBoundsData": [
                     "26 70 292 532",
                     "338 70 292 532",
-                    "650 70 292 266"
+                    "650 70 292 266",
+                    "962 70 292 266"
                 ]
             }
         ]

@@ -1,7 +1,7 @@
 {
   "name": "Nebula FX",
   "manufacturer": "KD",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "format": "vst2",
   "kind": "effect",
   "uid": "KAE4",
@@ -10,7 +10,7 @@
   "category": "Effect",
   "file32": "VST/nebula-fx-arm32.so",
   "file64": "VST/nebula-fx-arm64.so",
-  "description": "Nebula FX: the Nebula space as an insert effect - tape, ensemble, delay, shimmer reverb (Classic/Lush) with Freeze, and the Nebula evolution engine (Capture/Recall/Re-Evolve, Orbit).",
+  "description": "Nebula FX: the Nebula space as an insert effect - tape, ensemble, delay, shimmer reverb (Classic/Lush) with Freeze, and the Nebula evolution engine (Capture/Recall/Re-Evolve, Orbit, tempo sync).",
   "author": "KD",
   "url": "",
   "license": "MIT"

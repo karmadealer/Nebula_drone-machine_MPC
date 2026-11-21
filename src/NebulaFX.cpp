@@ -27,6 +27,16 @@
 // song position while the MPC plays; Evo Freeze stops the evolution clock. Every jump glides
 // (~1.5 s). The evolution state is saved with the project (extra state).
 //
+// 1.2 EVO SYNC (params appended after Quality): Evo Sync On = one evolution segment per Evo Div
+// bars of the MPC tempo (120 BPM if none) instead of Evo Speed. While the MPC plays, the
+// evolution time IS the song position over the division (same bar = same evolution, whatever
+// the block size; start / locate / loop glide, tempo changes are continuous); stopped, it runs
+// on at the synced rate from where it is. RECALL / RE-EVOLVE still change the variation; while
+// playing synced the position follows the song (as with Orbit). Orbit, when on and playing,
+// keeps priority: it wraps the evolution into Orbit Len bars, with Orbit Len / Evo Div segments
+// per orbit (at least 2). Evo Sync is not part of the programs (like Quality): a program change
+// keeps it. Default Off = bit-exact 1.1.0; projects saved before 1.2 (extra state schema 1) load Off.
+//
 // Safety: every feedback path is limited (delay <= 95 % with fbLimit, shimmer <= 45 % and off
 // while frozen, reverb loop gains < 1 except Freeze = lossless with no input), DC blocker on
 // the wet path, stereo-linked limiter at -1.5 dBFS and a final soft clip, non-finite samples
@@ -106,6 +116,9 @@ public:
         kRecall,      // every press: return to the stored position
         kReEvolve,    // every press: new variation of the evolution path
         kQuality,     // Eco / Normal / High
+        // ---- 1.2 evolution tempo sync (not in programs; default Off = free-running, bit-exact) ----
+        kEvoSync,     // Off = Evo Speed / On = one segment per Evo Div bars of the MPC tempo
+        kEvoDiv,      // segment length in bars when synced
         kNumParams
     };
     static constexpr int kNumProg = kCapture;   // programs set indices 0 .. kEvoFreeze
@@ -116,7 +129,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1100;                             // 1.1.0
+        i.version = 1200;                             // 1.2.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -164,6 +177,9 @@ public:
         addParam(boolParam  ("recall",   "RECALL",      false));
         addParam(boolParam  ("reevolve", "RE-EVOLVE",   false));
         addParam(choiceParam("quality",  "Quality",     {"Eco", "Normal", "High"}, kQNormal));
+        addParam(boolParam  ("evosync",  "Evo Sync",    false));
+        addParam(choiceParam("evodiv",   "Evo Div",     {"1/2 bar", "1 bar", "2 bars", "4 bars", "8 bars",
+                                                         "16 bars", "32 bars"}, 5));   // 16 bars ~ Evo Speed 30 %
         if (numParams() != kNumParams) mpc::log("Nebula FX: parameter count mismatch");
 
         // Factory programs: indices 0 .. kEvoFreeze only, so a program change never presses
@@ -391,7 +407,7 @@ public:
     }
 
     // ---- state: the evolution position (live and captured) -------------------------------
-    // Extra state: "NFX" u8 schema(1) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
+    // Extra state: "NFX" u8 schema(2; 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
     //              captured {f64 t, u32 seed, u32 gen}   (little endian, 37 bytes)
     void saveExtraState(std::vector<uint8_t>& out) override
     {
@@ -409,6 +425,13 @@ public:
     }
     void loadExtraState(const uint8_t* d, size_t size) override
     {
+        // Projects saved before 1.2 (schema < 2) have no Evo Sync / Evo Div: free-running (Off).
+        // (Missing ids in the framework chunk would otherwise keep the instance's current values.)
+        if (size < 4 || d[0] != 'N' || d[1] != 'F' || d[2] != 'X' || d[3] < 2)
+        {
+            set(kEvoSync, param(kEvoSync).def);
+            set(kEvoDiv, param(kEvoDiv).def);
+        }
         if (size < 37 || d[0] != 'N' || d[1] != 'F' || d[2] != 'X' || d[3] < 1) return;
         uint32_t w[9];
         for (int i = 0; i < 4; ++i) w[i] = getU32(d + 4 + 4 * i);
@@ -426,7 +449,7 @@ public:
 private:
     static constexpr int kTick = 128;          // control interval (absolute sample grid)
     static constexpr int kHiLatency = 31;      // TapeHi latency in samples
-    static constexpr uint8_t kSchema = 1;
+    static constexpr uint8_t kSchema = 2;   // 2 = 1.2 (Evo Sync params exist)
     static constexpr int kPubWords = 9;
     enum Quality { kQEco = 0, kQNormal, kQHigh };
 
@@ -490,6 +513,7 @@ private:
         orbitK_ = (int)std::lround((double)orbitBars_ * 2.0 / (double)segLen);   // 2 s = one bar at 120 BPM
         if (orbitK_ < 2) orbitK_ = 2;
         bool orbit = false;
+        evoSongLock_ = false;
         if (ctx)
         {
             const mpc::Transport& tr = ctx->transport;
@@ -499,6 +523,18 @@ private:
             const int num = tr.timeSigNumerator > 0 ? tr.timeSigNumerator : 4;
             const int den = tr.timeSigDenominator > 0 ? tr.timeSigDenominator : 4;
             beatsPerBar_ = (double)num * 4.0 / (double)den;
+            evoSongLock_ = tr.valid && tr.playing && tr.ppqValid;
+        }
+        // 1.2 Evo Sync: one segment = Evo Div bars of the tempo instead of Evo Speed; with Orbit,
+        // a whole number of segments per orbit (at least 2, like the free orbit). Off: untouched.
+        evoSync_ = getBool(kEvoSync);
+        if (evoSync_)
+        {
+            static const double kDivBars[7] = {0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0};
+            evoSegBeats_ = kDivBars[clamp(getInt(kEvoDiv), 0, 6)] * beatsPerBar_;
+            evoStep_ = (double)kTick * bpm / (60.0 * evoSegBeats_ * (double)sr_);
+            orbitK_ = (int)std::lround((double)orbitBars_ * beatsPerBar_ / evoSegBeats_);
+            if (orbitK_ < 2) orbitK_ = 2;
         }
         if (orbit != orbitActive_) forceGlide_ = true;
         orbitActive_ = orbit;
@@ -531,6 +567,15 @@ private:
                     const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
                     const double cyc = ppq / (beatsPerBar_ * (double)orbitBars_);
                     evo_.t = (cyc - std::floor(cyc)) * (double)orbitK_;
+                }
+                else if (evoSync_ && evoSongLock_ && ppqPerSample_ > 0.0)
+                {
+                    // 1.2 Evo Sync, transport playing: evolution time = song position / segment
+                    // (deterministic, block-size independent). Start / locate / loop: glide.
+                    const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+                    const double t = ppq / evoSegBeats_;
+                    if (std::fabs(t - (evo_.t + evoStep_)) > 0.01) jump = true;
+                    evo_.t = t;
                 }
                 else evo_.t += evoStep_;
             }
@@ -700,6 +745,8 @@ private:
     float depth_ = 0.35f, glideDecay_ = 0.999f;
     double evoStep_ = 0.0;
     bool orbitActive_ = false;
+    bool evoSync_ = false, evoSongLock_ = false;   // 1.2: Evo Sync on / transport playing with ppq
+    double evoSegBeats_ = 64.0;                   // 1.2: synced segment length in quarter notes
     int orbitBars_ = 8, orbitK_ = 2, lastK_ = 0;
     double blockPpq_ = 0.0, ppqPerSample_ = 0.0, beatsPerBar_ = 4.0;
     bool lastCap_ = false, lastRec_ = false, lastReEvo_ = false;

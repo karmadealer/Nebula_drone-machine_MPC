@@ -2,10 +2,12 @@
 
 The Nebula space as an insert effect for any MPC track, by KD: tape, ensemble, delay and the
 shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone machine, moved
-slowly by Nebula's evolution engine (Evo Depth / Speed, Orbit, CAPTURE / RECALL / RE-EVOLVE).
+slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
+RECALL / RE-EVOLVE).
 
-**Status: 1.1.0 (21 programs). Desktop tests pass (build, validate, host simulator, fxtest).
-1.0.0 passed the hardware tests on an MPC Live III; the 1.1 programs are not yet tested there.**
+**Status: 1.2.0 (21 programs, evolution tempo sync). Desktop tests pass (build, validate, host
+simulator, fxtest, fxsynctest, fxregress). 1.0.0 passed the hardware tests on an MPC Live III; the
+1.1 programs and the 1.2 Evo Sync are not yet tested there.**
 
 ## Install (Nebula FX and Nebula)
 1. MPC OS **3.10.1 or later**.
@@ -38,7 +40,7 @@ in ─┬───────────────────────�
 | SPACE | Rev Mix · Size · Rev Pre · Rev Damp / Shimmer · Bloom · Shim Intvl (Lush) · Rev Mode / Freeze · Width |
 | ECHO | Dly Mix · Dly Fdbk · Dly Tone / Dly Sync · Dly Div (sync) or Dly Time (free) / Ens Mix · Ens Depth |
 | TAPE | Tape Drive · Wow · Input · Output / Low Cut · Air · Width · Dry/Wet / Quality |
-| EVOLVE | Evo Depth · Evo Speed · Randomness · Variation / CAPTURE · RECALL · RE-EVOLVE · Evo Freeze / Orbit · Orbit Len |
+| EVOLVE | Evo Depth · Evo Speed (Sync Off) · Randomness · Variation / CAPTURE · RECALL · RE-EVOLVE · Evo Freeze / Orbit · Orbit Len / Evo Sync · Evo Div (Sync On) |
 
 The skin (1.0.1) uses Nebula's design: nebula background, a glass panel with a caption per
 Q-Link column, planet knobs, glowing faders, pads for buttons, segment buttons and value boxes
@@ -89,6 +91,8 @@ Evo Speed, Air, Low Cut.
 | 33 | RECALL | button | | every press glides back to the stored position |
 | 34 | RE-EVOLVE | button | | every press starts a new variation |
 | 35 | Quality | Eco/Normal/High | Normal | Eco = Classic reverb; High = 2× oversampled tape |
+| 36 | Evo Sync | Off/On | Off | 1.2: evolution segment = Evo Div bars of the MPC tempo (instead of Evo Speed) |
+| 37 | Evo Div | 1/2 bar … 32 bars | 16 bars | 1.2: synced segment length (1/2, 1, 2, 4, 8, 16, 32 bars) |
 
 Parameter ids and order are permanent (projects store them); new ones will be appended.
 
@@ -101,6 +105,17 @@ RECALL / RE-EVOLVE work as in Nebula (every press acts, jumps glide over ~1.5 s)
 change or a project load is never a press. The live and captured evolution positions are saved
 with the project. While Freeze is on, the reverb size is held (moving line lengths would smear
 the frozen tail); knob turns of Size apply when Freeze is released.
+
+**Evo Sync (1.2).** Off (default) = Evo Speed, exactly as 1.1 (bit-identical). On = one evolution
+segment lasts Evo Div bars of the MPC tempo (120 BPM if the host gives none). While the sequencer
+plays, the evolution position *is* the song position divided by Evo Div: the same bar always gives
+the same evolution, whatever the block size; play from the start, locate or a loop jump glide
+there (~1.5 s); tempo changes are continuous. When stopped it keeps running at the synced rate
+from where it is. RE-EVOLVE / RECALL still change the variation, but while playing synced the
+position follows the song (as with Orbit). **Orbit keeps priority**: with Orbit on and the MPC
+playing, the evolution wraps every Orbit Len bars, made of Orbit Len / Evo Div segments (at least
+2). Evo Sync / Evo Div are not part of the programs (like Quality): a program change keeps them.
+Projects saved before 1.2 load with Evo Sync Off.
 
 ## Programs (21)
 **1.0 (0–7):** Nebula Space (init), Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory, Echo
@@ -125,7 +140,7 @@ Drift, Fifth Cathedral (+7 shimmer), Dark Abyss (−12 shimmer). Unchanged in 1.
 | 20 | FX Evolving Drift | Evo Depth 70 %, Randomness 80 %, half-note echo, +7 shimmer, wow |
 
 Programs set parameters 0–31: they never press CAPTURE / RECALL / RE-EVOLVE and keep the
-instance's Quality; every program starts with Freeze off (the "frozen" programs are set up so
+instance's Quality and Evo Sync / Evo Div; every program starts with Freeze off (the "frozen" programs are set up so
 that pressing Freeze holds a big tail). MASTER programs keep Dry/Wet ≤ 25 %.
 
 **Levels.** The new programs are level-matched with Output trims (−6.5 … +1.7 dB) to Nebula Space
@@ -169,13 +184,24 @@ python tools/build.py plugins/NebulaFX
 .sdk-tools/host_sim plugins/NebulaFX/build/native/nebula-fx.dll test --wav plugins/NebulaFX/build/test.wav
 zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxtest.cpp -o <tmp>/fxtest.exe
 <tmp>/fxtest.exe plugins/NebulaFX/build/native/nebula-fx.dll          (add "levels" for section 7 only)
+zig c++ -O2 -std=c++17 -Iframework -Iplugins/NebulaFX/src plugins/NebulaFX/tests/fxsynctest.cpp -o <tmp>/fxsynctest.exe
+<tmp>/fxsynctest.exe                                                   (plugin built in, ~10 s)
+zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxregress.cpp -o <tmp>/fxregress.exe
+<tmp>/fxregress.exe <reference.dll> <new.dll>                          (~30 s)
 ```
 (`zig` = `.sdk-tools/zigenv/Lib/site-packages/ziglang/zig.exe` on Windows.) `fxtest` (Windows,
 ~15 s): identity, the 60 s max stress test in all modes, silence after the tail (also after
 Freeze), Dry/Wet 0 % bit-transparent, block 128 vs 37 bit-identical on all programs, no click on
 Freeze / Rev Mode / Quality / Shim Intvl / RE-EVOLVE / RECALL, evolution state save / load, and for
 every program: Freeze Off, MASTER Dry/Wet ≤ 25 %, Quality kept, levels on noise / drum loop / sine
-(new programs ±1.5 dB of Nebula Space) and the CPU table (~40 s in all).
+(new programs ±1.5 dB of Nebula Space) and the CPU table (~40 s in all). `fxsynctest`: Evo Sync /
+Div layout and defaults, segment = division within 1 sample over 60 s at 90 / 120 / 174 BPM (all
+divisions), blocks 128 / 37 / 512 identical, tempo changes while playing without a jump, stopped
+runs on at the synced rate, locate glides, 120 BPM fallback, Orbit priority, Sync Off ignores Evo
+Div, state round trip, 1.1 projects load Off, program change keeps it. `fxregress`: every program ×
+Quality × blocks 128 / 37 (stopped) + playing + Orbit, bit-identical between two builds; the
+reference is the previous commit built in a temporary `git worktree` with `.sdk-tools` copied in
+(copy its DLL under another file name).
 
 The touch UI is `skins/` (copied as-is by the build). After changing `ui.json` or parameters:
 build once, run `python plugins/NebulaFX/make_skins.py`, build again.
