@@ -4,8 +4,8 @@ The Nebula space as an insert effect for any MPC track, by KD: tape, ensemble, d
 shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone machine, moved
 slowly by Nebula's evolution engine (Evo Depth / Speed, Orbit, CAPTURE / RECALL / RE-EVOLVE).
 
-**Status: 1.0.0. Desktop tests pass (build, validate, host simulator, fxtest); not yet tested
-on MPC hardware.**
+**Status: 1.1.0 (21 programs). Desktop tests pass (build, validate, host simulator, fxtest).
+1.0.0 passed the hardware tests on an MPC Live III; the 1.1 programs are not yet tested there.**
 
 ## Install (Nebula FX and Nebula)
 1. MPC OS **3.10.1 or later**.
@@ -102,11 +102,36 @@ change or a project load is never a press. The live and captured evolution posit
 with the project. While Freeze is on, the reverb size is held (moving line lengths would smear
 the frozen tail); knob turns of Size apply when Freeze is released.
 
-## Programs (8)
-Nebula Space (init), Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory, Echo Drift, Fifth
-Cathedral (+7 shimmer), Dark Abyss (−12 shimmer). Programs set parameters 0–31: they never press
-CAPTURE / RECALL / RE-EVOLVE and keep the instance's Quality; every program starts with Freeze
-off. Levels (pink-ish noise, RMS) are within ±1.8 dB of Nebula Space.
+## Programs (21)
+**1.0 (0–7):** Nebula Space (init), Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory, Echo
+Drift, Fifth Cathedral (+7 shimmer), Dark Abyss (−12 shimmer). Unchanged in 1.1.0 (bit-identical).
+
+**1.1 sound bank (8–20), by use:**
+
+| # | Program | What it is for |
+|---|---------|----------------|
+| 8 | DRUMS Room Glue | short dark room (Size 22 %, 30 % wet) that glues a kit |
+| 9 | DRUMS Tape Crush | tape drive 60 % + wow, small room: dirty, compressed drums |
+| 10 | DRUMS Shimmer Gate | short shimmer space (Size 30 %, pre-delay 40 ms), no bloom: "gated-ish" sparkle |
+| 11 | VOX Plate | bright plate-like Lush space, 30 ms pre-delay, Low Cut 90 Hz |
+| 12 | VOX Slapback | 110 ms free single echo, a touch of tape, small room |
+| 13 | VOX Halo | +12 shimmer halo, 80 ms pre-delay, quarter-note echo |
+| 14 | SYNTH Wide Ensemble | strong ensemble, Width 140 %, medium space |
+| 15 | SYNTH Dub Delay | dark 1/4 echo, feedback 75 %, tape + wow |
+| 16 | SYNTH Frozen Pad | Size 100 %, Bloom 90 %: an endless pad tail (press **Freeze** to hold it) |
+| 17 | MASTER Subtle Air | 15 % wet: air shelf + small space, Low Cut 200 Hz on the wet path |
+| 18 | MASTER Wide Tape | 25 % wet: light tape, ensemble, Width 130 % |
+| 19 | FX Infinite Freeze | 85 % wet, +19 shimmer, Bloom 100 %: made to be frozen (press **Freeze**) |
+| 20 | FX Evolving Drift | Evo Depth 70 %, Randomness 80 %, half-note echo, +7 shimmer, wow |
+
+Programs set parameters 0–31: they never press CAPTURE / RECALL / RE-EVOLVE and keep the
+instance's Quality; every program starts with Freeze off (the "frozen" programs are set up so
+that pressing Freeze holds a big tail). MASTER programs keep Dry/Wet ≤ 25 %.
+
+**Levels.** The new programs are level-matched with Output trims (−6.5 … +1.7 dB) to Nebula Space
+within ±1.5 dB (RMS, 5–20 s) on three test signals: pink-ish noise, a synthetic drum loop
+(120 BPM) and a 220 Hz sine (fxtest section 7). The 1.0 programs were not changed, so their
+spread stays as before (up to ±3.5 dB on the drum loop: long reverbs fill the gaps between hits).
 
 ## Safety
 Delay feedback ≤ 95 % through a soft limiter; shimmer loop gain ≤ 45 % and off while frozen;
@@ -143,13 +168,14 @@ meter (the SDK has no meter widget). Hardware behaviour not yet verified (see PR
 python tools/build.py plugins/NebulaFX
 .sdk-tools/host_sim plugins/NebulaFX/build/native/nebula-fx.dll test --wav plugins/NebulaFX/build/test.wav
 zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxtest.cpp -o <tmp>/fxtest.exe
-<tmp>/fxtest.exe plugins/NebulaFX/build/native/nebula-fx.dll
+<tmp>/fxtest.exe plugins/NebulaFX/build/native/nebula-fx.dll          (add "levels" for section 7 only)
 ```
 (`zig` = `.sdk-tools/zigenv/Lib/site-packages/ziglang/zig.exe` on Windows.) `fxtest` (Windows,
 ~15 s): identity, the 60 s max stress test in all modes, silence after the tail (also after
 Freeze), Dry/Wet 0 % bit-transparent, block 128 vs 37 bit-identical on all programs, no click on
-Freeze / Rev Mode / Quality / Shim Intvl / RE-EVOLVE / RECALL, evolution state save / load, program
-levels and the CPU table.
+Freeze / Rev Mode / Quality / Shim Intvl / RE-EVOLVE / RECALL, evolution state save / load, and for
+every program: Freeze Off, MASTER Dry/Wet ≤ 25 %, Quality kept, levels on noise / drum loop / sine
+(new programs ±1.5 dB of Nebula Space) and the CPU table (~40 s in all).
 
 The touch UI is `skins/` (copied as-is by the build). After changing `ui.json` or parameters:
 build once, run `python plugins/NebulaFX/make_skins.py`, build again.

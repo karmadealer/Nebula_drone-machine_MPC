@@ -1,6 +1,6 @@
-// fxtest.cpp - Nebula FX 1.0 checks on the desktop build (no MPC needed). Windows, VST2 ABI.
+// fxtest.cpp - Nebula FX 1.1 checks on the desktop build (no MPC needed). Windows, VST2 ABI.
 //   zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxtest.cpp -o <tmp>/fxtest.exe
-//   fxtest.exe plugins/NebulaFX/build/native/nebula-fx.dll
+//   fxtest.exe plugins/NebulaFX/build/native/nebula-fx.dll [levels]   (levels = section 7 only)
 // Finds parameters by name. Prints RESULT PASS / FAIL.
 #include <windows.h>
 #include <algorithm>
@@ -91,6 +91,7 @@ static float peak(const std::vector<float>& x, int a, int b)
 static bool finite(const std::vector<float>& x) { for (float v : x) if (!std::isfinite(v)) return false; return true; }
 static double db(double x) { return 20.0 * std::log10(x > 1e-12 ? x : 1e-12); }
 static const int SR = 44100;
+static const int kProgs = 21;   // 8 (1.0) + 13 (1.1 sound bank)
 
 // Max second difference (click detector) in [a, b).
 static float d2(const std::vector<float>& x, int a, int b)
@@ -113,10 +114,11 @@ int main(int argc, char** argv)
     if (argc < 2) { printf("usage: fxtest nebula-fx.dll\n"); return 2; }
     gMain = (MainFn)GetProcAddress(LoadLibraryA(argv[1]), "VSTPluginMain");
     if (!gMain) { printf("cannot load %s\n", argv[1]); return 2; }
+    if (argc > 2 && std::strcmp(argv[2], "levels") == 0) goto levels;   // only section 7 (tuning)
 
     {   // Identity.
         Fx f;
-        check(f.e->numParams == 36 && f.e->numPrograms == 8, "36 params, 8 programs (%d, %d)", f.e->numParams, f.e->numPrograms);
+        check(f.e->numParams == 36 && f.e->numPrograms == kProgs, "36 params, %d programs (%d, %d)", kProgs, f.e->numParams, f.e->numPrograms);
         check(f.e->uniqueID == (('K' << 24) | ('A' << 16) | ('E' << 8) | '4') && !(f.e->flags & effFlagsIsSynth),
               "uid KAE4, effect");
         check(f.idx("Output") == 0 && f.idx("Quality") == 35, "Output = param 0, Quality = 35");
@@ -186,14 +188,14 @@ int main(int argc, char** argv)
     {
         std::vector<float> nl, nr; makeNoise(nl, nr, 8 * SR, 0.3f);
         int bad = 0;
-        for (int p = 0; p < 8; ++p)
+        for (int p = 0; p < kProgs; ++p)
         {
             std::vector<float> a(nl.size()), b(nl.size()), c(nl.size()), d(nl.size());
             { Fx f(p); f.setN("Evo Speed", 1); f.setN("Evo Depth", 1); f.run(nl.data(), nr.data(), a.data(), b.data(), (int)nl.size(), 128); }
             { Fx f(p); f.setN("Evo Speed", 1); f.setN("Evo Depth", 1); f.run(nl.data(), nr.data(), c.data(), d.data(), (int)nl.size(), 37); }
             if (std::memcmp(a.data(), c.data(), a.size() * 4) || std::memcmp(b.data(), d.data(), b.size() * 4)) { printf("      program %d differs\n", p); ++bad; }
         }
-        check(bad == 0, "block size 128 vs 37 bit-identical on all 8 programs (Evo Depth / Speed 100)");
+        check(bad == 0, "block size 128 vs 37 bit-identical on all programs (Evo Depth / Speed 100)");
     }
 
     // 5. No clicks on Freeze on / off, Rev Mode, Quality switches, RECALL / RE-EVOLVE (220 Hz sine).
@@ -257,30 +259,94 @@ int main(int argc, char** argv)
         check(y[16] == 1, "state: loading a chunk with RE-EVOLVE on and a program change are not presses (gen %u, expected 1)", (unsigned)y[16]);
     }
 
-    // 7. Program levels and CPU (pink-ish noise 0.25, 20 s, RMS 5-20 s), plus worst cases.
+levels:
+    // 7. Program levels and CPU, every program, three signals (20 s each, RMS 5-20 s):
+    //    pink-ish noise 0.25, a synthetic drum loop (kick / snare / hats, 120 BPM) and a 220 Hz
+    //    sine 0.25. Programs 0-7 (1.0) keep their 3 dB check on noise; programs 8.. (1.1) must be
+    //    within 1.5 dB of program 0 on every signal. Also: every program sets Freeze Off, MASTER
+    //    programs keep Dry/Wet <= 25 %, and a program change keeps Quality.
     {
-        std::vector<float> nl, nr; makeNoise(nl, nr, 20 * SR, 0.25f);
-        float b0 = 0, b1 = 0;   // pinkish: two one-pole low-passes mixed
-        for (int i = 0; i < (int)nl.size(); ++i) { b0 = 0.97f * b0 + 0.03f * nl[i]; b1 = 0.6f * b1 + 0.4f * nl[i]; nl[i] = 2.0f * b0 + 0.5f * b1; nr[i] = nl[i] * 0.9f + 0.1f * nr[i]; }
-        const double inRms = rms(nl, 5 * SR, 20 * SR);
-        printf("INFO  program | dB vs input | peak | CPU %% real time (desktop, block 128)\n");
-        double initDb = 0;
-        for (int p = 0; p < 10; ++p)
+        const int N = 20 * SR;
+        std::vector<float> sig[3][2];
+        makeNoise(sig[0][0], sig[0][1], N, 0.25f);
         {
-            Fx f(p < 8 ? p : 0);
-            if (p == 8) { maxSettings(f, 1, 0, 2, 0); f.setV("Input", 0, -24, 12); }   // worst: Lush + High + all on
-            if (p == 9) { maxSettings(f, 1, 0, 0, 0); f.setV("Input", 0, -24, 12); }   // same in Eco
-            std::vector<float> l(nl.size()), r(nl.size());
-            const auto t0 = std::chrono::steady_clock::now();
-            f.run(nl.data(), nr.data(), l.data(), r.data(), (int)nl.size());
-            const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-            char nm[64] = {}; f.e->dispatcher(f.e, effGetProgramName, 0, 0, nm, 0);
-            const double lv = db(rms(l, 5 * SR, 20 * SR) / inRms);
-            if (p == 0) initDb = lv;
-            printf("INFO  %d %-18s %+5.1f  %.2f  %.2f %%\n", p, p == 8 ? "worst (Lush High)" : (p == 9 ? "worst (Eco)" : nm),
-                   lv, std::max(peak(l, 0, 20 * SR), peak(r, 0, 20 * SR)), 100.0 * sec / 20.0);
-            if (p < 8) check(finite(l) && std::fabs(lv - initDb) <= 3.0, "program %d level within 3 dB of program 0 (%+.1f dB)", p, lv - initDb);
+            std::vector<float>& nl = sig[0][0]; std::vector<float>& nr = sig[0][1];
+            float b0 = 0, b1 = 0;   // pinkish: two one-pole low-passes mixed
+            for (int i = 0; i < N; ++i) { b0 = 0.97f * b0 + 0.03f * nl[i]; b1 = 0.6f * b1 + 0.4f * nl[i]; nl[i] = 2.0f * b0 + 0.5f * b1; nr[i] = nl[i] * 0.9f + 0.1f * nr[i]; }
         }
+        {   // Drum loop: 16th grid at 120 BPM; kick on 1/3 (and the "and" of 3), snare on 2/4, hats on 8ths.
+            std::vector<float>& l = sig[1][0]; std::vector<float>& r = sig[1][1];
+            l.assign(N, 0.0f); r.assign(N, 0.0f);
+            const int step = SR / 8;   // a 16th at 120 BPM
+            float hp = 0, prev = 0;
+            for (int s16 = 0; s16 * step < N; ++s16)
+            {
+                const int k = s16 % 16, t0 = s16 * step;
+                const bool kick = k == 0 || k == 8 || k == 10, snare = k == 4 || k == 12, hat = (k % 2) == 0;
+                double ph = 0;
+                for (int i = 0; i < step && t0 + i < N; ++i)
+                {
+                    const float t = (float)i / SR;
+                    float v = 0;
+                    if (kick) { ph += 2.0 * 3.14159265 * (50.0 + 90.0 * std::exp(-t * 30.0)) / SR; v += 0.7f * std::exp(-t * 9.0f) * (float)std::sin(ph); }
+                    const float n = noise();
+                    if (snare) v += std::exp(-t * 18.0f) * (0.35f * n + 0.25f * (float)std::sin(2.0 * 3.14159265 * 185.0 * t));
+                    hp = 0.5f * (hp + n - prev); prev = n;   // crude high-pass for the hats
+                    if (hat) v += 0.25f * std::exp(-t * 60.0f) * hp;
+                    l[t0 + i] = v; r[t0 + i] = v;
+                }
+            }
+        }
+        sig[2][0].resize(N); sig[2][1].resize(N);
+        for (int i = 0; i < N; ++i) sig[2][0][i] = sig[2][1][i] = 0.25f * (float)std::sin(2.0 * 3.14159265 * 220.0 * i / SR);
+        const char* sigName[3] = {"noise", "drums", "sine"};
+        double inRms[3];
+        for (int s = 0; s < 3; ++s) inRms[s] = rms(sig[s][0], 5 * SR, N);
+
+        printf("INFO  program | dB vs input: noise drums sine | dB vs prog 0: noise drums sine | peak | CPU %% (desktop, block 128, noise)\n");
+        double ref[3] = {0, 0, 0};
+        for (int p = 0; p < kProgs + 2; ++p)
+        {
+            const bool worst = p >= kProgs;
+            double lv[3], pk = 0, cpu = 0; bool fin = true;
+            char nm[64] = {};
+            for (int s = 0; s < 3; ++s)
+            {
+                Fx f(worst ? 0 : p);
+                if (p == kProgs)     { maxSettings(f, 1, 0, 2, 0); f.setV("Input", 0, -24, 12); }   // worst: Lush + High + all on
+                if (p == kProgs + 1) { maxSettings(f, 1, 0, 0, 0); f.setV("Input", 0, -24, 12); }   // same in Eco
+                if (s == 0 && !worst)
+                {
+                    f.e->dispatcher(f.e, effGetProgramName, 0, 0, nm, 0);
+                    check(f.e->getParameter(f.e, f.idx("Freeze")) < 0.5f, "program %d (%s) sets Freeze Off", p, nm);
+                    if (std::strncmp(nm, "MASTER", 6) == 0)
+                        check(f.e->getParameter(f.e, f.idx("Dry/Wet")) <= 0.25f + 1e-6f, "program %d (%s) Dry/Wet <= 25 %%", p, nm);
+                }
+                std::vector<float> l(N), r(N);
+                const auto t0 = std::chrono::steady_clock::now();
+                f.run(sig[s][0].data(), sig[s][1].data(), l.data(), r.data(), N);
+                if (s == 0) cpu = 100.0 * std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() / 20.0;
+                lv[s] = db(std::sqrt(0.5 * (rms(l, 5 * SR, N) * rms(l, 5 * SR, N) + rms(r, 5 * SR, N) * rms(r, 5 * SR, N))) / inRms[s]);
+                pk = std::max(pk, (double)std::max(peak(l, 0, N), peak(r, 0, N)));
+                fin = fin && finite(l) && finite(r);
+            }
+            if (p == 0) for (int s = 0; s < 3; ++s) ref[s] = lv[s];
+            printf("INFO  %2d %-20s %+5.1f %+5.1f %+5.1f | %+5.1f %+5.1f %+5.1f | %.2f | %.2f %%\n", p,
+                   p == kProgs ? "worst (Lush High)" : (p == kProgs + 1 ? "worst (Eco)" : nm),
+                   lv[0], lv[1], lv[2], lv[0] - ref[0], lv[1] - ref[1], lv[2] - ref[2], pk, cpu);
+            if (worst) { check(fin && pk <= 1.0, "%s finite, peak <= 1", p == kProgs ? "worst (Lush High)" : "worst (Eco)"); continue; }
+            if (p < 8) check(fin && std::fabs(lv[0] - ref[0]) <= 3.0, "program %d level within 3 dB of program 0 on noise (%+.1f dB)", p, lv[0] - ref[0]);
+            else
+                for (int s = 0; s < 3; ++s)
+                    check(fin && pk <= 1.0 && std::fabs(lv[s] - ref[s]) <= 1.5, "program %d level within 1.5 dB of program 0 on %s (%+.1f dB)", p, sigName[s], lv[s] - ref[s]);
+        }
+    }
+
+    {   // A program change keeps Quality (programs stop before CAPTURE / RECALL / RE-EVOLVE / Quality).
+        Fx f; f.setC("Quality", 2, 3);
+        int bad = 0;
+        for (int p = 0; p < kProgs; ++p) { f.e->dispatcher(f.e, effSetProgram, 0, p, nullptr, 0); if (f.e->getParameter(f.e, f.idx("Quality")) < 0.99f) ++bad; }
+        check(bad == 0, "every program change keeps Quality High");
     }
 
     printf(gFail ? "RESULT FAIL (%d)\n" : "RESULT PASS\n", gFail);

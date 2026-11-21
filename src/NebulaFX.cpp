@@ -116,7 +116,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1002;                             // 1.0.2
+        i.version = 1100;                             // 1.1.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -188,6 +188,54 @@ public:
         prog("Dark Abyss",   {{kDryWet, 60}, {kShimInt, 3}, {kShimmer, 45}, {kRevDamp, 70}, {kAir, 0},
                               {kLowCut, 30}, {kSize, 85}, {kDrive, 25}, {kRevMix, 70}, {kEnsMix, 20},
                               {kOutput, -1.0f}});
+
+        // 1.1.0 sound bank: programs 8.. by use (DRUMS / VOX / SYNTH / MASTER / FX). Appended only:
+        // programs 0-7 above are unchanged. Output trims level-match each one to "Nebula Space"
+        // (fxtest: drum loop, pink noise, 220 Hz sine within +-1.5 dB). MASTER keeps Dry/Wet <= 25 %.
+        //   DRUMS: short spaces that glue a kit without washing it out.
+        prog("DRUMS Room Glue",   {{kDryWet, 30}, {kRevMix, 55}, {kSize, 22}, {kShimmer, 0}, {kBloom, 10},
+                                   {kRevPre, 8}, {kRevDamp, 50}, {kDlyMix, 0}, {kEnsMix, 0}, {kDrive, 20},
+                                   {kAir, 20}, {kLowCut, 90}, {kEvoDepth, 10}, {kWidth, 110}, {kOutput, 1.0f}});
+        prog("DRUMS Tape Crush",  {{kDryWet, 50}, {kInput, 0}, {kDrive, 60}, {kWow, 12}, {kRevMix, 30},
+                                   {kSize, 18}, {kShimmer, 0}, {kBloom, 0}, {kRevDamp, 70}, {kDlyMix, 0},
+                                   {kEnsMix, 0}, {kAir, 0}, {kLowCut, 50}, {kEvoDepth, 10}, {kOutput, 1.7f}});
+        prog("DRUMS Shimmer Gate",{{kDryWet, 40}, {kRevMix, 60}, {kSize, 30}, {kShimmer, 50}, {kBloom, 0},
+                                   {kRevPre, 40}, {kRevDamp, 30}, {kLowCut, 120}, {kAir, 40}, {kDlyMix, 0},
+                                   {kEnsMix, 10}, {kEvoDepth, 20}, {kOutput, 1.7f}});
+        //   VOX: plate-like, slapback, halo.
+        prog("VOX Plate",         {{kDryWet, 35}, {kRevMix, 60}, {kSize, 45}, {kShimmer, 0}, {kBloom, 20},
+                                   {kRevPre, 30}, {kRevDamp, 25}, {kAir, 40}, {kLowCut, 90}, {kDlyMix, 8},
+                                   {kEnsMix, 15}, {kDrive, 5}, {kEvoDepth, 15}, {kOutput, 1.5f}});
+        prog("VOX Slapback",      {{kDryWet, 40}, {kDlyMix, 50}, {kDlyFb, 15}, {kDlySync, 0}, {kDlyTime, 110},
+                                   {kDlyTone, 4000}, {kRevMix, 25}, {kSize, 30}, {kShimmer, 0}, {kBloom, 0},
+                                   {kDrive, 20}, {kWow, 10}, {kEnsMix, 0}, {kLowCut, 70}, {kEvoDepth, 10}, {kOutput, 2.0f}});
+        prog("VOX Halo",          {{kDryWet, 45}, {kRevMix, 65}, {kSize, 75}, {kShimmer, 40}, {kBloom, 50},
+                                   {kRevPre, 80}, {kLowCut, 100}, {kAir, 45}, {kDlyMix, 25}, {kDlyDiv, 10},
+                                   {kEnsMix, 25}, {kEvoDepth, 30}, {kOutput, 1.5f}});
+        //   SYNTH: wide ensemble, dub delay, frozen pad (press Freeze to hold it).
+        prog("SYNTH Wide Ensemble",{{kDryWet, 60}, {kEnsMix, 80}, {kEnsDepth, 70}, {kWidth, 140}, {kRevMix, 35},
+                                   {kSize, 50}, {kShimmer, 0}, {kBloom, 30}, {kDlyMix, 10}, {kAir, 30},
+                                   {kEvoDepth, 40}, {kEvoSpeed, 25}});
+        prog("SYNTH Dub Delay",   {{kDryWet, 50}, {kDlyMix, 60}, {kDlyFb, 75}, {kDlyDiv, 10}, {kDlyTone, 1500},
+                                   {kDrive, 35}, {kWow, 20}, {kRevMix, 30}, {kSize, 60}, {kShimmer, 0},
+                                   {kLowCut, 40}, {kAir, 0}, {kEvoDepth, 45}, {kEnsMix, 10}, {kOutput, 1.5f}});
+        prog("SYNTH Frozen Pad",  {{kDryWet, 75}, {kRevMix, 85}, {kSize, 100}, {kShimmer, 25}, {kBloom, 90},
+                                   {kRevDamp, 45}, {kRevPre, 50}, {kEnsMix, 40}, {kEvoDepth, 35},
+                                   {kEvoSpeed, 15}, {kDlyMix, 5}, {kOutput, -5.3f}});
+        //   MASTER: subtle, mostly dry (Dry/Wet <= 25 %).
+        prog("MASTER Subtle Air", {{kDryWet, 15}, {kAir, 60}, {kRevMix, 20}, {kSize, 30}, {kShimmer, 0},
+                                   {kBloom, 10}, {kDlyMix, 0}, {kEnsMix, 0}, {kDrive, 5}, {kLowCut, 200},
+                                   {kEvoDepth, 5}, {kWidth, 110}, {kOutput, 0.4f}});
+        prog("MASTER Wide Tape",  {{kDryWet, 25}, {kDrive, 35}, {kWow, 5}, {kWidth, 130}, {kEnsMix, 30},
+                                   {kEnsDepth, 25}, {kRevMix, 15}, {kSize, 25}, {kShimmer, 0}, {kBloom, 0},
+                                   {kDlyMix, 0}, {kAir, 25}, {kLowCut, 80}, {kEvoDepth, 5}, {kOutput, 1.0f}});
+        //   FX: made to be frozen / to drift.
+        prog("FX Infinite Freeze",{{kDryWet, 85}, {kRevMix, 100}, {kSize, 100}, {kShimmer, 40}, {kShimInt, 2},
+                                   {kBloom, 100}, {kRevPre, 0}, {kRevDamp, 40}, {kDlyMix, 0}, {kEnsMix, 30},
+                                   {kEvoDepth, 50}, {kAir, 35}, {kOutput, -6.5f}});
+        prog("FX Evolving Drift", {{kDryWet, 60}, {kEvoDepth, 70}, {kEvoSpeed, 60}, {kRandomness, 80},
+                                   {kVariation, 70}, {kDlyMix, 10}, {kDlyFb, 35}, {kDlyDiv, 13}, {kWow, 20},
+                                   {kEnsMix, 40}, {kShimmer, 20}, {kShimInt, 1}, {kRevMix, 50}, {kSize, 70}, {kOutput, -0.5f}});
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
