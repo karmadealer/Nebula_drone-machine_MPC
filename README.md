@@ -40,6 +40,10 @@ in ─┬───────────────────────�
 | TAPE | Tape Drive · Wow · Input · Output / Low Cut · Air · Width · Dry/Wet / Quality |
 | EVOLVE | Evo Depth · Evo Speed · Randomness · Variation / CAPTURE · RECALL · RE-EVOLVE · Evo Freeze / Orbit · Orbit Len |
 
+The skin (1.0.1) uses Nebula's design: nebula background, a glass panel with a caption per
+Q-Link column, planet knobs, glowing faders, pads for buttons, segment buttons and value boxes
+(`make_skins.py`, built by `plugins/Nebula/skin_build.py` / `skin_art.py`).
+
 **Program Mode Q-Links** (the 16 most performative controls, parameters 0–15): Output, Dry/Wet,
 Input, Rev Mix, Size, Shimmer, Bloom, Freeze, Dly Mix, Dly Fdbk, Ens Mix, Tape Drive, Evo Depth,
 Evo Speed, Air, Low Cut.
@@ -144,6 +148,9 @@ zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxtest.cpp -o <tmp>/fx
 Freeze), Dry/Wet 0 % bit-transparent, block 128 vs 37 bit-identical on all programs, no click on
 Freeze / Rev Mode / Quality / Shim Intvl / RE-EVOLVE / RECALL, evolution state save / load, program
 levels and the CPU table.
+
+The touch UI is `skins/` (copied as-is by the build). After changing `ui.json` or parameters:
+build once, run `python plugins/NebulaFX/make_skins.py`, build again.
 
 The source includes Nebula's DSP headers from `plugins/Nebula/src` (relative include), so build
 it from this repository with the zig toolchain. Changes to those headers must keep Nebula

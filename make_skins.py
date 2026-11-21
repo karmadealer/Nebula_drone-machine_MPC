@@ -1,0 +1,38 @@
+"""make_skins.py - Nebula FX's Plugin Skins in Nebula's "Proposta A" design.
+
+Reuses plugins/Nebula/skin_build.py and skin_art.py (nebula background, glass panel per Q-Link
+column, planet knobs, pads, segments). One page per function key; Program Mode Q-Links stay the
+first 16 parameters (Output ... Low Cut, chosen in the code for that).
+
+After changing ui.json or parameters:
+    python tools/build.py plugins/NebulaFX        (writes build/params.json)
+    python plugins/NebulaFX/make_skins.py         (regenerates plugins/NebulaFX/skins/)
+    python tools/build.py plugins/NebulaFX        (copies skins/ into the plugin folder)
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "Nebula"))
+import skin_build  # noqa: E402
+
+GROUPS = [["MAIN"], ["SPACE"], ["ECHO"], ["TAPE"], ["EVOLVE"]]
+CAPTIONS = {
+    "MAIN": ["SPACE", "COLOUR", "ECHO", "CONTROL"],
+    "SPACE": ["REVERB", "SHIMMER", "HOLD", ""],
+    "ECHO": ["DELAY", "TIME", "ENSEMBLE", ""],
+    "TAPE": ["TAPE", "TONE", "QUALITY", ""],
+    "EVOLVE": ["EVOLUTION", "MOMENT", "ORBIT", ""],
+}
+SUBTITLES = {"MAIN": "FX - Space Effect", "SPACE": "FX - Shimmer Reverb", "ECHO": "FX - Delay and Ensemble",
+             "TAPE": "FX - Tape and Tone", "EVOLVE": "FX - Evolution"}
+
+
+def main():
+    names = skin_build.build(HERE, os.path.join(HERE, "skins"), GROUPS, CAPTIONS, SUBTITLES,
+                             seeds={"MAIN": 33, "SPACE": 21, "ECHO": 47, "TAPE": 59, "EVOLVE": 71}, constellation=("SPACE",))
+    print("make_skins: wrote %s (%d pages)" % (os.path.join(HERE, "skins"), len(names)))
+
+
+if __name__ == "__main__":
+    main()
