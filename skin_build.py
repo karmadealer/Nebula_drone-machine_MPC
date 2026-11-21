@@ -4,7 +4,7 @@ Shared by plugins/Nebula/make_skins.py and plugins/NebulaFX/make_skins.py. ui.js
 source of which parameter sits where (reading order, 4 x 4, Q-Link columns); this module replaces
 the generator's grid and kit graphics with the agreed design:
 
-  * each page: a nebula background PNG (skin_art.render_background) with one glass panel per
+  * each page: a nebula background JPEG (skin_art.render_background) with one glass panel per
     Q-Link column that has controls, column captions, the NEBULA logo and a subtitle;
   * columns 292 px wide at x = 26 / 338 / 650 / 962, rows 133 px high from y = 70;
   * knobs = planet film strips (one violet hue per column), faders = glowing track + cap,
@@ -237,7 +237,7 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     images = set()
     for ti, page in enumerate(pages):
         caps = captions.get(page.name, ["", "", "", ""])
-        bg = "bg_%s.png" % page.name.lower().replace(" ", "").replace("-", "_")
+        bg = "bg_%s.jpg" % page.name.lower().replace(" ", "").replace("-", "_")
         comp, qb, rows = tab_component(page, bg, caps, subtitles.get(page.name, page.name), defs_used)
         seed = (seeds or {}).get(page.name, 7 + 13 * ti)
         bg_caps = [caps[c] if rows[c] else "" for c in range(4)]
@@ -292,7 +292,7 @@ def render_page_background(path, seed, caps, rows, constellation):
     art.paint_space(cv, seed, constellation)
     draw_panels_rows(cv, caps, rows)
     art.draw_logo(cv, 26, 22)
-    art.write_png(path, cv.rows())
+    art.write_image(path, cv.rows())
 
 
 def draw_panels_rows(cv, caps, rows):

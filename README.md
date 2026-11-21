@@ -495,6 +495,11 @@ cost of the FX bus dominates). Most of the work removed is serial dependency cha
 cost the in-order Cortex-A55 more than a desktop core, so the gain on the MPC should be at
 least as large: to be confirmed on the Live III.
 
+1.12.3: lighter skin, same look and layout. The touch-screen images went from about 20 MB to
+6.9 MB: knob and fader strips have 65 frames instead of 101 (frame 32 is still the exact centre
+of the bipolar knobs) and are stored near-lossless, page backgrounds are JPEG, small images
+are lossless PNG. Sound and parameters are unchanged.
+
 ## Not implemented yet
 LFO tempo sync / Orbit lock. MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation
@@ -513,8 +518,11 @@ build once (writes `build/params.json`), run `python plugins/Nebula/make_skins.p
 pages out in the Nebula design (artwork rendered by `skin_art.py` with numpy, cached in
 `build/skin_art/`; delete that folder after changing `skin_art.py`), puts them on function keys /
 sub-tabs and sets the Program Mode Q-Links (both documented in `docs/ui-reference.md`). The skin
-is about 20 MB (eight 101-frame planet strips, one background per page). Nebula FX uses the same
-modules (`plugins/NebulaFX/make_skins.py`).
+is about 6.9 MB (1.12.3; it was about 20 MB): eight 65-frame planet strips (about 0.6 MB each,
+written near-lossless, every channel within 2/255) and one JPEG background per page (about 85 KB,
+quality 90); `skin_codec.py` writes them with numpy alone. The look is the same as 1.12.2; the
+strips decode to 36 % less memory on the MPC. Nebula FX uses the same modules
+(`plugins/NebulaFX/make_skins.py`, skin about 3.3 MB).
 
 ## Printing the drone
 Internal WAV export is not planned. On the MPC use the track menu Bounce to Sample /

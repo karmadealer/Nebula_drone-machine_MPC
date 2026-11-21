@@ -3,7 +3,7 @@
 Ports plugins/Nebula/design/index.html (the browser mock-up agreed with the user) to PNGs
 in the exact pixel sizes the skin draws them (the MPC never scales film strips or buttons):
 
-    bg_<page>.png              1280 x 628   nebula, four glass panels, NEBULA logo (per page seed)
+    bg_<page>.jpg              1280 x 628   nebula, four glass panels, NEBULA logo (per page seed)
     planet_<u|b><c>.png        108 x 108, FRAMES frames   planet knob (classic bezel + satellite),
                                                           c = column 0-3 (four violet hues), u/b = uni/bipolar
     fader_u.png / fader_b.png  256 x 44, FRAMES frames    glowing track + cap
@@ -12,20 +12,27 @@ in the exact pixel sizes the skin draws them (the MPC never scales film strips o
     list_box.png               256 x 62                   box behind a menu parameter's value
 
 Used by make_skins.py (Nebula) and plugins/NebulaFX/make_skins.py. Standard library + numpy.
+
+Weight (1.12.3): the film strips have 65 frames (an odd count, so frame 32 is the exact centre of the
+bipolar strips) and are written near-lossless (every channel within 2/255, skin_codec.py); the opaque
+page backgrounds are JPEG quality 90; the small images are lossless PNG. The look is unchanged; the
+skin went from about 20 MB to under 8 MB (Nebula), and the strips decode to 36 % less RAM.
 """
 import math
 import os
-import struct
-import zlib
 
 import numpy as np
+
+import skin_codec
 
 W, H = 1280, 628
 COL_X = [26, 338, 650, 962]
 COL_W = 292
 PANEL_Y, PANEL_H = 70, 532
 CELL_H = 133
-FRAMES = 101
+FRAMES = 65          # odd: frame (FRAMES - 1) / 2 is the exact centre of a bipolar strip
+STRIP_NEAR = 2       # film strips: near-lossless, each channel within 2 / 255 (skin_codec.write_png)
+BG_QUALITY = 90      # page backgrounds: JPEG quality
 KNOB = 108
 FADER_W, FADER_H = 256, 44
 PAD_W, PAD_H = 256, 108
@@ -73,20 +80,17 @@ class Canvas:
         return (out * 255 + 0.5).astype(np.uint8)
 
 
-def write_png(path, rgba):
-    """rgba: (h, w, 4) uint8."""
-    h, w = rgba.shape[:2]
-    raw = b"".join(b"\x00" + rgba[y].tobytes() for y in range(h))
+def write_png(path, rgba, near=0):
+    """rgba: (h, w, 4) uint8. near > 0: near-lossless (see skin_codec)."""
+    skin_codec.write_png(path, rgba, near)
 
-    def chunk(tag, data):
-        c = struct.pack(">I", len(data)) + tag + data
-        return c + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
 
-    with open(path, "wb") as f:
-        f.write(b"\x89PNG\r\n\x1a\n")
-        f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)))
-        f.write(chunk(b"IDAT", zlib.compress(raw, 9)))
-        f.write(chunk(b"IEND", b""))
+def write_image(path, rgba):
+    """.jpg / .jpeg -> JPEG (opaque images only, alpha dropped), anything else -> lossless PNG."""
+    if path.lower().endswith((".jpg", ".jpeg")):
+        skin_codec.write_jpeg(path, rgba[..., :3], BG_QUALITY)
+    else:
+        write_png(path, rgba)
 
 
 def hexrgb(s):
@@ -356,7 +360,7 @@ def render_background(path, seed, captions, constellation=False, logo=True):
     draw_panels(cv, captions)
     if logo:
         draw_logo(cv, 26, 22)
-    write_png(path, cv.rows())
+    write_image(path, cv.rows())
 
 
 # --------------------------------------------------------------------------------------------
@@ -464,7 +468,7 @@ def render_planet(path, col, bipolar):
     hue = HUES[col]
     bands = planet_bands(1000 + col * 77)
     frames = [planet_frame(i / (FRAMES - 1), hue, bands, bipolar) for i in range(FRAMES)]
-    write_png(path, np.concatenate(frames, axis=0))
+    write_png(path, np.concatenate(frames, axis=0), STRIP_NEAR)
 
 
 # --------------------------------------------------------------------------------------------
@@ -494,7 +498,7 @@ def fader_frame(pct, bipolar):
 
 def render_fader(path, bipolar):
     frames = [fader_frame(i / (FRAMES - 1), bipolar) for i in range(FRAMES)]
-    write_png(path, np.concatenate(frames, axis=0))
+    write_png(path, np.concatenate(frames, axis=0), STRIP_NEAR)
 
 
 def render_pad(path, on):

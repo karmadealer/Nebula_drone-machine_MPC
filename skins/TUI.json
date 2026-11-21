@@ -85,7 +85,7 @@
                                         "version": 2,
                                         "knobType": "FilmStrip",
                                         "filmStrip": "planet_u0.png",
-                                        "numFrames": 101,
+                                        "numFrames": 65,
                                         "invert": false,
                                         "handleName": "Data"
                                     }
@@ -260,7 +260,7 @@
                                         "version": 2,
                                         "knobType": "FilmStrip",
                                         "filmStrip": "planet_u1.png",
-                                        "numFrames": 101,
+                                        "numFrames": 65,
                                         "invert": false,
                                         "handleName": "Data"
                                     }
@@ -1058,7 +1058,7 @@
                                         "version": 3,
                                         "knobType": "FilmStrip",
                                         "filmStrip": "fader_u.png",
-                                        "numFrames": 101,
+                                        "numFrames": 65,
                                         "invert": false,
                                         "dragOrientation": "Horizontal",
                                         "handleName": "Data"
@@ -1160,7 +1160,7 @@
                                         "version": 2,
                                         "knobType": "FilmStrip",
                                         "filmStrip": "planet_u2.png",
-                                        "numFrames": 101,
+                                        "numFrames": 65,
                                         "invert": false,
                                         "handleName": "Data"
                                     }
@@ -1335,7 +1335,7 @@
                                         "version": 2,
                                         "knobType": "FilmStrip",
                                         "filmStrip": "planet_u3.png",
-                                        "numFrames": 101,
+                                        "numFrames": 65,
                                         "invert": false,
                                         "handleName": "Data"
                                     }
@@ -1510,7 +1510,7 @@
                                         "version": 2,
                                         "knobType": "FilmStrip",
                                         "filmStrip": "planet_b1.png",
-                                        "numFrames": 101,
+                                        "numFrames": 65,
                                         "invert": false,
                                         "handleName": "Data"
                                     }
@@ -1685,7 +1685,7 @@
                                         "version": 2,
                                         "knobType": "FilmStrip",
                                         "filmStrip": "planet_b3.png",
-                                        "numFrames": 101,
+                                        "numFrames": 65,
                                         "invert": false,
                                         "handleName": "Data"
                                     }
@@ -1860,7 +1860,7 @@
                                         "version": 2,
                                         "knobType": "FilmStrip",
                                         "filmStrip": "planet_b0.png",
-                                        "numFrames": 101,
+                                        "numFrames": 65,
                                         "invert": false,
                                         "handleName": "Data"
                                     }
@@ -2035,7 +2035,7 @@
                                         "version": 2,
                                         "knobType": "FilmStrip",
                                         "filmStrip": "planet_b2.png",
-                                        "numFrames": 101,
+                                        "numFrames": 65,
                                         "invert": false,
                                         "handleName": "Data"
                                     }
@@ -3423,7 +3423,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_main.png"
+                                    "image": "bg_main.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -4364,7 +4364,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_perform.png"
+                                    "image": "bg_perform.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -5077,7 +5077,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_engine.png"
+                                    "image": "bg_engine.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -6065,7 +6065,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_texture.png"
+                                    "image": "bg_texture.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -6805,7 +6805,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_filter.png"
+                                    "image": "bg_filter.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -7286,7 +7286,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_colour.png"
+                                    "image": "bg_colour.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -7660,7 +7660,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_harmony.png"
+                                    "image": "bg_harmony.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -8430,7 +8430,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_stars.png"
+                                    "image": "bg_stars.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -9301,7 +9301,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_fx.png"
+                                    "image": "bg_fx.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -9817,7 +9817,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_reverb.png"
+                                    "image": "bg_reverb.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -10599,7 +10599,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_evolve.png"
+                                    "image": "bg_evolve.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -11315,7 +11315,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_express.png"
+                                    "image": "bg_express.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -11968,7 +11968,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_move.png"
+                                    "image": "bg_move.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -12715,7 +12715,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_lfo.png"
+                                    "image": "bg_lfo.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -13196,7 +13196,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_mod1_4.png"
+                                    "image": "bg_mod1_4.jpg"
                                 }
                             },
                             "handle remapping": {
@@ -13793,7 +13793,7 @@
                                     "version": 2,
                                     "imageType": "Regular",
                                     "colour": "0",
-                                    "image": "bg_mod5_8.png"
+                                    "image": "bg_mod5_8.jpg"
                                 }
                             },
                             "handle remapping": {
