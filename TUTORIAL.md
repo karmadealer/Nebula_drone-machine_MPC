@@ -201,7 +201,12 @@ Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni,
 3. Pagina **MAIN**: **Dry/Wet** dosa l'effetto (0 % = segnale intatto), **Rev Mix / Size /
    Shimmer / Bloom** lo spazio, **Freeze** (interruttore) congela la coda; **Evo Depth / Speed**
    lo fanno respirare da solo. Gli effetti non ricevono MIDI: si suona tutto con i Q-Link.
-4. Pagina **EVOLVE**: **CAPTURE / RECALL / RE-EVOLVE** e **Orbit** come in Nebula.
+4. Pagina **EVOLVE**: **CAPTURE / RECALL / RE-EVOLVE** e **Orbit** come in Nebula. Dalla 1.2.0, nella
+   quarta colonna (**TEMPO**), **Evo Sync** aggancia l'evoluzione al tempo dell'MPC: al posto di
+   Evo Speed compare **Evo Div**, la durata di un "passo" dell'evoluzione in battute (da 1/2 a 32;
+   16 battute è vicino al suono di default). Mentre il sequencer suona l'evoluzione segue la
+   posizione del brano (stessa battuta = stesso suono); da fermo continua alla stessa velocità.
+   Se è acceso anche **Orbit**, comanda Orbit (il giro dura Orbit Len). Il preset non cambia Evo Sync.
 5. 21 preset. I primi otto: *Nebula Space, Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory,
    Echo Drift, Fifth Cathedral, Dark Abyss*. Dalla 1.1.0 altri tredici, divisi per uso:
    **DRUMS** (*Room Glue, Tape Crush, Shimmer Gate*), **VOX** (*Plate, Slapback, Halo*),
