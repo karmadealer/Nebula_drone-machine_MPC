@@ -1,0 +1,572 @@
+"""skin_art.py - Nebula's "Proposta A" artwork for the MPC skin, rendered with numpy.
+
+Ports plugins/Nebula/design/index.html (the browser mock-up agreed with the user) to PNGs
+in the exact pixel sizes the skin draws them (the MPC never scales film strips or buttons):
+
+    bg_<page>.png              1280 x 628   nebula, four glass panels, NEBULA logo (per page seed)
+    planet_<u|b><c>.png        108 x 108, FRAMES frames   planet knob (classic bezel + satellite),
+                                                          c = column 0-3 (four violet hues), u/b = uni/bipolar
+    fader_u.png / fader_b.png  256 x 44, FRAMES frames    glowing track + cap
+    pad_on.png / pad_off.png   256 x 108                  performance pads (bool switches)
+    seg<n>_on/off.png          (256 - 4(n-1)) / n x 64    segment buttons for 2/3/4-way choices
+    list_box.png               256 x 62                   box behind a menu parameter's value
+
+Used by make_skins.py (Nebula) and plugins/NebulaFX/make_skins.py. Standard library + numpy.
+"""
+import math
+import os
+import struct
+import zlib
+
+import numpy as np
+
+W, H = 1280, 628
+COL_X = [26, 338, 650, 962]
+COL_W = 292
+PANEL_Y, PANEL_H = 70, 532
+CELL_H = 133
+FRAMES = 101
+KNOB = 108
+FADER_W, FADER_H = 256, 44
+PAD_W, PAD_H = 256, 108
+SEG_H = 64
+LIST_W, LIST_H = 256, 62
+HUES = [254, 262, 270, 278]
+
+
+def seg_width(n):
+    return (256 - 4 * (n - 1)) // n
+
+
+# --------------------------------------------------------------------------------------------
+# Canvas: premultiplied float RGBA
+# --------------------------------------------------------------------------------------------
+class Canvas:
+    def __init__(self, w, h, colour=None):
+        self.w, self.h = w, h
+        self.px = np.zeros((h, w, 4), np.float32)
+        if colour is not None:
+            r, g, b, a = colour
+            self.px[...] = (r * a, g * a, b * a, a)
+        ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+        self.x, self.y = xs + 0.5, ys + 0.5
+
+    def over(self, rgb, alpha):
+        """Paint colour rgb (h,w,3 or 3) with coverage*alpha (h,w) over the canvas."""
+        a = np.clip(alpha, 0, 1)[..., None]
+        rgb = np.asarray(rgb, np.float32)
+        self.px[..., :3] = rgb * a + self.px[..., :3] * (1 - a)
+        self.px[..., 3:] = a + self.px[..., 3:] * (1 - a)
+
+    def add(self, rgb, alpha):
+        """Additive light ('lighter')."""
+        a = np.clip(alpha, 0, None)[..., None]
+        self.px[..., :3] += np.asarray(rgb, np.float32) * a
+        self.px[..., 3:] = np.clip(self.px[..., 3:] + a, 0, 1)
+        self.px[..., :3] = np.minimum(self.px[..., :3], 1.0)
+
+    def rows(self):
+        p = self.px
+        a = np.clip(p[..., 3:], 0, 1)
+        rgb = np.where(a > 1e-6, p[..., :3] / np.maximum(a, 1e-6), 0)
+        out = np.concatenate([np.clip(rgb, 0, 1), a], axis=2)
+        return (out * 255 + 0.5).astype(np.uint8)
+
+
+def write_png(path, rgba):
+    """rgba: (h, w, 4) uint8."""
+    h, w = rgba.shape[:2]
+    raw = b"".join(b"\x00" + rgba[y].tobytes() for y in range(h))
+
+    def chunk(tag, data):
+        c = struct.pack(">I", len(data)) + tag + data
+        return c + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n")
+        f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)))
+        f.write(chunk(b"IDAT", zlib.compress(raw, 9)))
+        f.write(chunk(b"IEND", b""))
+
+
+def hexrgb(s):
+    s = s.lstrip("#")
+    return np.array([int(s[i:i + 2], 16) / 255.0 for i in (0, 2, 4)], np.float32)
+
+
+def hsl(h, s, l):
+    h = (h % 360) / 360.0
+    s, l = s / 100.0, l / 100.0
+    q = l * (1 + s) if l < 0.5 else l + s - l * s
+    p = 2 * l - q
+
+    def f(t):
+        t %= 1.0
+        if t < 1 / 6:
+            return p + (q - p) * 6 * t
+        if t < 1 / 2:
+            return q
+        if t < 2 / 3:
+            return p + (q - p) * (2 / 3 - t) * 6
+        return p
+
+    return np.array([f(h + 1 / 3), f(h), f(h - 1 / 3)], np.float32)
+
+
+def cov(sd, soft=1.0):
+    """Coverage from a signed distance (negative inside), ~1 px anti-aliasing."""
+    return np.clip(0.5 - sd / soft, 0, 1)
+
+
+def sd_circle(cv, cx, cy, r):
+    return np.hypot(cv.x - cx, cv.y - cy) - r
+
+
+def sd_rrect(cv, x, y, w, h, r):
+    cx, cy = x + w / 2, y + h / 2
+    qx = np.abs(cv.x - cx) - (w / 2 - r)
+    qy = np.abs(cv.y - cy) - (h / 2 - r)
+    return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+
+
+def sd_segment(cv, x1, y1, x2, y2):
+    dx, dy = x2 - x1, y2 - y1
+    L2 = dx * dx + dy * dy or 1e-9
+    t = np.clip(((cv.x - x1) * dx + (cv.y - y1) * dy) / L2, 0, 1)
+    return np.hypot(cv.x - (x1 + t * dx), cv.y - (y1 + t * dy))
+
+
+def ang_in(theta, a_from, a_to):
+    """theta inside the clockwise (screen) arc a_from -> a_to, degrees, a_to > a_from."""
+    d = (np.degrees(theta) - a_from) % 360.0
+    return d <= (a_to - a_from)
+
+
+def sd_arc(cv, cx, cy, r, a_from, a_to):
+    """Distance to a circular arc (screen angles, degrees, clockwise from +x)."""
+    th = np.arctan2(cv.y - cy, cv.x - cx)
+    d_ring = np.abs(np.hypot(cv.x - cx, cv.y - cy) - r)
+    p1 = (cx + r * math.cos(math.radians(a_from)), cy + r * math.sin(math.radians(a_from)))
+    p2 = (cx + r * math.cos(math.radians(a_to)), cy + r * math.sin(math.radians(a_to)))
+    d_end = np.minimum(np.hypot(cv.x - p1[0], cv.y - p1[1]), np.hypot(cv.x - p2[0], cv.y - p2[1]))
+    return np.where(ang_in(th, a_from, a_to), d_ring, d_end)
+
+
+def blur(a, sigma):
+    """Separable gaussian blur of a 2-D array."""
+    if sigma <= 0:
+        return a
+    rad = int(math.ceil(sigma * 3))
+    k = np.exp(-0.5 * (np.arange(-rad, rad + 1) / sigma) ** 2).astype(np.float32)
+    k /= k.sum()
+    pad = np.pad(a, ((rad, rad), (rad, rad)), mode="constant")
+    tmp = np.zeros_like(pad)
+    for i, kv in enumerate(k):
+        tmp[:, rad:-rad] += kv * pad[:, i:i + pad.shape[1] - 2 * rad]
+    out = np.zeros_like(a)
+    for i, kv in enumerate(k):
+        out += kv * tmp[i:i + a.shape[0], rad:-rad]
+    return out
+
+
+def radial(cv, cx, cy, r, stops):
+    """Radial gradient -> (rgb (h,w,3), alpha (h,w)); stops: [(t, rgb, alpha)]."""
+    t = np.clip(np.hypot(cv.x - cx, cv.y - cy) / r, 0, 1)
+    return gradient(t, stops)
+
+
+def gradient(t, stops):
+    ts = [s[0] for s in stops]
+    rgb = np.zeros(t.shape + (3,), np.float32)
+    al = np.zeros(t.shape, np.float32)
+    for c in range(3):
+        rgb[..., c] = np.interp(t, ts, [float(s[1][c]) for s in stops])
+    al[...] = np.interp(t, ts, [s[2] for s in stops])
+    return rgb, al
+
+
+class Rng:
+    def __init__(self, seed):
+        self.s = seed & 0xFFFFFFFF
+
+    def __call__(self):
+        self.s = (self.s * 1664525 + 1013904223) & 0xFFFFFFFF
+        return self.s / 4294967296.0
+
+
+# --------------------------------------------------------------------------------------------
+# Page background: nebula + glass panels + logo
+# --------------------------------------------------------------------------------------------
+LOGO_STROKES = {
+    # glyph box 20 x 26 (y down); ("s", x1, y1, x2, y2) segment, ("a", cx, cy, r, from, to) arc
+    "N": [("s", 0, 26, 0, 0), ("s", 0, 0, 18, 26), ("s", 18, 26, 18, 0)],
+    "E": [("s", 0, 0, 0, 26), ("s", 0, 0, 16, 0), ("s", 0, 13, 13, 13), ("s", 0, 26, 16, 26)],
+    "B": [("s", 0, 0, 0, 26), ("s", 0, 0, 10, 0), ("a", 10, 6.5, 6.5, -90, 90), ("s", 10, 13, 0, 13),
+          ("s", 0, 13, 11, 13), ("a", 11, 19.5, 6.5, -90, 90), ("s", 11, 26, 0, 26)],
+    "U": [("s", 0, 0, 0, 17), ("a", 9, 17, 9, 0, 180), ("s", 18, 17, 18, 0)],
+    "L": [("s", 0, 0, 0, 26), ("s", 0, 26, 15, 26)],
+    "A": [("s", 0, 26, 10, 0), ("s", 10, 0, 20, 26), ("s", 4, 17, 16, 17)],
+}
+LOGO_ADV = {"N": 18, "E": 16, "B": 17.5, "U": 18, "L": 15, "A": 20}
+
+
+def logo_width(spacing=13):
+    return sum(LOGO_ADV[c] for c in "NEBULA") + spacing * 5 + 6
+
+
+def draw_logo(cv, x0, y0, spacing=13):
+    """NEBULA wordmark, 26 px caps, nebula gradient fill, violet halo, tilted orbit and a star on the A."""
+    sd = np.full((cv.h, cv.w), 1e9, np.float32)
+    x = x0 + 3
+    a_pos = None
+    for ch in "NEBULA":
+        for st in LOGO_STROKES[ch]:
+            if st[0] == "s":
+                _, x1, y1, x2, y2 = st
+                d = sd_segment(cv, x + x1, y0 + y1, x + x2, y0 + y2)
+            else:
+                _, cx, cy, r, a1, a2 = st
+                if a1 < 0:
+                    a1, a2 = a1 + 360, a2 + 360
+                d = sd_arc(cv, x + cx, y0 + cy, r, a1, a2) if a2 - a1 < 360 else None
+            sd = np.minimum(sd, d)
+        if ch == "A":
+            a_pos = (x + 10, y0)
+        x += LOGO_ADV[ch] + spacing
+    ink = cov(sd - 2.4)
+    total = x - spacing - x0
+    # orbit: tilted ellipse, back half before the letters
+    ecx, ecy, erx, ery, tilt = x0 + total / 2, y0 + 15, total / 2 + 22, 8.0, math.radians(-5)
+    dx, dy = cv.x - ecx, cv.y - ecy
+    u = dx * math.cos(tilt) + dy * math.sin(tilt)
+    v = -dx * math.sin(tilt) + dy * math.cos(tilt)
+    rr = np.sqrt((u / erx) ** 2 + (v / ery) ** 2)
+    ring = np.clip(1.2 - np.abs(rr - 1) * erx / 1.0, 0, 1)
+    fade = np.clip(1 - np.abs(u) / erx, 0, 1) ** 0.6
+    t_ring = np.clip((u + erx) / (2 * erx), 0, 1)
+    ring_rgb, _ = gradient(t_ring, [(0, hexrgb("7d4dff"), 1), (0.35, hexrgb("cdb1ff"), 1), (0.8, hexrgb("ff9ee0"), 1), (1, hexrgb("ff9ee0"), 1)])
+    back = ring * fade * (v < 0)
+    front = ring * fade * (v >= 0)
+    cv.over(ring_rgb, back * 0.45)
+    # halo
+    glow = blur(ink, 6.0)
+    cv.add(hexrgb("9b5cff"), np.clip(glow * 1.6, 0, 0.95))
+    t = np.clip((cv.x - x0) / max(total, 1) + (cv.y - y0) / 26 * 0.15, 0, 1)
+    fill_rgb, _ = gradient(t, [(0, hexrgb("ffffff"), 1), (0.3, hexrgb("e2ccff"), 1), (0.62, hexrgb("b07dff"), 1), (1, hexrgb("ff8fd8"), 1)])
+    cv.over(fill_rgb, ink)
+    cv.over(ring_rgb, front * 0.95 * (1 - ink * 0.6))
+    if a_pos:
+        sx, sy = a_pos[0], a_pos[1] - 5
+        star = np.maximum(cov(np.abs(cv.y - sy) * 3 + np.abs(cv.x - sx) * 0.35 - 3.2),
+                          cov(np.abs(cv.x - sx) * 3 + np.abs(cv.y - sy) * 0.35 - 3.2))
+        cv.add(hexrgb("ffffff"), star)
+        cv.add(hexrgb("d2b6ff"), np.exp(-np.hypot(cv.x - sx, cv.y - sy) ** 2 / 30) * 0.8)
+    return total
+
+
+def paint_space(cv, seed, constellation=False):
+    r = Rng(seed)
+    cv.over(hexrgb("05030b"), np.ones((cv.h, cv.w), np.float32))
+    blobs = [(cv.w * 0.18, cv.h * 0.30, 420, "7837dc", 0.55), (cv.w * 0.62, cv.h * 0.62, 520, "a046e6", 0.45),
+             (cv.w * 0.88, cv.h * 0.18, 330, "3c5adc", 0.40), (cv.w * 0.42, cv.h * 0.95, 380, "d250be", 0.30),
+             (cv.w * 0.05, cv.h * 0.92, 300, "4628a0", 0.45)]
+    for x, y, rad, col, al in blobs:
+        for _ in range(6):
+            gx = x + (r() - 0.5) * rad * 0.6
+            gy = y + (r() - 0.5) * rad * 0.4
+            gr = rad * (0.4 + r() * 0.6)
+            t = np.clip(np.hypot(cv.x - gx, cv.y - gy) / gr, 0, 1)
+            cv.add(hexrgb(col), al * (1 - t) * 0.55)
+    # dust filaments
+    dust = np.zeros((cv.h, cv.w), np.float32)
+    for _ in range(2600):
+        x = r() * cv.w
+        y = cv.h * (0.25 + 0.5 * r()) + math.sin(x / 140) * 90 * r()
+        a = r() * 0.05
+        xi, yi = int(x), int(y)
+        if 0 <= yi < cv.h - 1 and 0 <= xi < cv.w - 1:
+            dust[yi:yi + 2, xi:xi + 2] += a
+    cv.add(hexrgb("d2b4ff"), blur(dust, 1.0) * 1.5)
+    # stars
+    stars = np.zeros((cv.h, cv.w), np.float32)
+    halo = np.zeros((cv.h, cv.w), np.float32)
+    for _ in range(900):
+        x, y = r() * cv.w, r() * cv.h
+        big = r() >= 0.97
+        s = (r() * 2.2 + 1.2) if big else (r() * 1.3 + 0.3)
+        a = 0.35 + r() * 0.65
+        xi, yi = int(x), int(y)
+        if not (2 <= xi < cv.w - 3 and 2 <= yi < cv.h - 3):
+            continue
+        rad = int(math.ceil(s)) + 1
+        yy, xx = np.mgrid[yi - rad:yi + rad + 1, xi - rad:xi + rad + 1]
+        ok = (yy >= 0) & (yy < cv.h) & (xx >= 0) & (xx < cv.w)
+        d = np.hypot(xx + 0.5 - x, yy + 0.5 - y)
+        c = np.clip(s + 0.5 - d, 0, 1) * a
+        stars[yy[ok], xx[ok]] = np.maximum(stars[yy[ok], xx[ok]], c[ok])
+        if s > 2:
+            halo[yi, xi] += 0.45 * s * s
+    cv.add(hexrgb("d2b4ff"), blur(halo, 6.0) * 2.0)
+    cv.over(hexrgb("fff4ff"), stars)
+    if constellation:
+        pts = [(120, 470), (260, 405), (395, 450), (540, 330), (700, 380), (820, 250), (980, 300), (1150, 190), (1210, 360)]
+        line = np.zeros((cv.h, cv.w), np.float32)
+        path = pts + [(980, 300)]
+        for (x1, y1), (x2, y2) in zip(path[:-1], path[1:]):
+            d = sd_segment(cv, x1, y1, x2, y2)
+            # dashes: 4 on, 6 off along the segment
+            L = math.hypot(x2 - x1, y2 - y1)
+            tt = ((cv.x - x1) * (x2 - x1) + (cv.y - y1) * (y2 - y1)) / max(L, 1)
+            dash = (np.mod(tt, 10) < 4)
+            line = np.maximum(line, cov(d - 0.75) * dash)
+        cv.over(hexrgb("d2b4ff"), line * 0.28)
+        for x, y in pts:
+            g_rgb, g_a = radial(cv, x, y, 26, [(0, hexrgb("f0e1ff"), 0.95), (0.15, hexrgb("be96ff"), 0.55), (1, hexrgb("000000"), 0)])
+            cv.add(g_rgb, g_a)
+            cross = np.maximum(cov(sd_segment(cv, x - 9, y, x + 9, y) - 0.6), cov(sd_segment(cv, x, y - 9, x, y + 9) - 0.6))
+            cv.over(hexrgb("ffffff"), cross * 0.5)
+    # vignette
+    t = np.clip((np.hypot(cv.x - cv.w / 2, cv.y - cv.h / 2) - cv.h * 0.3) / (cv.w * 0.75 - cv.h * 0.3), 0, 1)
+    cv.over(hexrgb("000000"), t * 0.65)
+
+
+def draw_panels(cv, captions):
+    glass = hexrgb("140c28")
+    for c, x in enumerate(COL_X):
+        sd = sd_rrect(cv, x, PANEL_Y, COL_W, PANEL_H, 18)
+        inside = cov(sd)
+        cv.over(glass, inside * 0.55)
+        # inner top highlight
+        cv.over(hexrgb("ffffff"), cov(np.abs(sd + 1.5) - 0.5) * (cv.y < PANEL_Y + 20) * 0.06)
+        cv.over(hexrgb("bea0ff"), cov(np.abs(sd) - 0.5) * 0.22)
+        cap = captions[c] if c < len(captions) else ""
+        if cap:
+            w = cap_width(cap)
+            pill = cov(sd_rrect(cv, x + 18, PANEL_Y - 11, w, 22, 4))
+            cv.over(hexrgb("120a24"), pill)
+
+
+def cap_width(text):
+    return int(len(text) * 10.5 + 18)
+
+
+def render_background(path, seed, captions, constellation=False, logo=True):
+    cv = Canvas(W, H)
+    paint_space(cv, seed, constellation)
+    draw_panels(cv, captions)
+    if logo:
+        draw_logo(cv, 26, 22)
+    write_png(path, cv.rows())
+
+
+# --------------------------------------------------------------------------------------------
+# Planet knob
+# --------------------------------------------------------------------------------------------
+def planet_frame(pct, hue, bands, bipolar):
+    size = KNOB
+    cv = Canvas(size, size)
+    cx = cy = size / 2
+    R, pr, bz, a0, span = size / 2 - 10, 28.0, 7.0, 135.0, 270.0
+    p = abs(pct - 0.5) * 2 if bipolar else pct
+    v = a0 + span * pct
+    start = a0 + span / 2 if bipolar else a0
+    # atmosphere
+    t = np.clip(np.hypot(cv.x - cx, cv.y - cy) / (pr + 12 + 6 * p), 0, 1)
+    atm = np.interp(t, [0, 0.55, 1], [0.55 * p + 0.05, 0.55 * p + 0.05, 0])
+    cv.add(hsl(hue, 90, 66), atm * (np.hypot(cv.x - cx, cv.y - cy) > pr - 1))
+    # scale ticks
+    for i in range(11):
+        a = a0 + span * i / 10
+        major = i in (0, 5, 10)
+        ar = math.radians(a)
+        x1, y1 = cx + 49 * math.cos(ar), cy + 49 * math.sin(ar)
+        r2 = 54.5 if major else 52.5
+        x2, y2 = cx + r2 * math.cos(ar), cy + r2 * math.sin(ar)
+        on = (min(start, v) - 0.1 <= a <= max(start, v) + 0.1) if bipolar else a <= v + 0.1
+        d = sd_segment(cv, x1, y1, x2, y2)
+        c = cov(d - (1.0 if major else 0.65))
+        if on:
+            cv.over(hsl(hue, 95, 82), c * (0.55 + 0.45 * p))
+        else:
+            cv.over(np.array([0.86, 0.82, 0.94], np.float32), c * 0.28)
+    # dashed orbit
+    th = np.degrees(np.arctan2(cv.y - cy, cv.x - cx))
+    d_orbit = sd_arc(cv, cx, cy, R, a0, a0 + span)
+    dash = np.mod((th - a0) % 360 * math.pi / 180 * R, 7) < 2
+    cv.over(np.array([0.86, 0.78, 1.0], np.float32), cov(d_orbit - 0.75) * dash * 0.18)
+    # shadow
+    sh = np.clip(1 - np.hypot((cv.x - cx) / (pr + 4), (cv.y - (cy + pr + bz - 1)) / 5), 0, 1)
+    cv.over(np.zeros(3, np.float32), blur(sh, 2.0) * 0.55)
+    # bezel
+    bez = cov(sd_circle(cv, cx, cy, pr + bz))
+    tb = np.clip((cv.y - (cy - pr - bz)) / (2 * (pr + bz)), 0, 1)
+    brgb, _ = gradient(tb, [(0, hexrgb("5a4f72"), 1), (0.5, hexrgb("2a2238"), 1), (1, hexrgb("120d1c"), 1)])
+    cv.over(brgb, bez)
+    cv.over(np.array([0.78, 0.72, 0.92], np.float32), cov(np.abs(sd_circle(cv, cx, cy, pr + bz)) - 0.5) * 0.35)
+    # knurl
+    kn = np.zeros((size, size), np.float32)
+    for i in range(44):
+        a = math.radians(i * 360 / 44)
+        x1, y1 = cx + (pr + 1.5) * math.cos(a), cy + (pr + 1.5) * math.sin(a)
+        x2, y2 = cx + (pr + bz - 0.8) * math.cos(a), cy + (pr + bz - 0.8) * math.sin(a)
+        kn = np.maximum(kn, cov(sd_segment(cv, x1, y1, x2, y2) - 0.55) * (0.07 if i % 2 else 0.16))
+    cv.over(np.ones(3, np.float32), kn)
+    # pointer notch
+    vr = math.radians(v)
+    n1 = (cx + (pr + 0.5) * math.cos(vr), cy + (pr + 0.5) * math.sin(vr))
+    n2 = (cx + (pr + bz + 0.5) * math.cos(vr), cy + (pr + bz + 0.5) * math.sin(vr))
+    cv.over(hsl(hue, 100, 80 + 15 * p), cov(sd_segment(cv, n1[0], n1[1], n2[0], n2[1]) - 1.5))
+    # lit orbit trail
+    if abs(v - start) > 0.5:
+        lo, hi = min(start, v), max(start, v)
+        d = sd_arc(cv, cx, cy, R, lo, hi)
+        cv.add(hsl(hue, 95, 72), blur(cov(d - 2.5), 3.0) * (0.35 + 0.6 * p))
+        cv.over(hsl(hue, 100, 88), cov(d - 0.9) * (0.5 + 0.5 * p))
+    # planet body
+    body = cov(sd_circle(cv, cx, cy, pr))
+    hx, hy = cx - pr + 0.36 * 2 * pr, cy - pr + 0.32 * 2 * pr
+    tb = np.clip(np.hypot(cv.x - hx, cv.y - hy) / (0.75 * 2 * pr), 0, 1)
+    prgb, _ = gradient(tb, [(0, hsl(hue - 10, 90, 62 + 28 * p), 1), (0.35, hsl(hue, 55 + 35 * p, 30 + 42 * p), 1),
+                            (1, hsl(hue + 8, 50 + 30 * p, 7 + 16 * p), 1)])
+    cv.over(prgb, body)
+    # bands, rotating with the value
+    turn = math.radians(-18 + span * pct)
+    dx, dy = cv.x - cx, cv.y - cy
+    yr = -dx * math.sin(turn) + dy * math.cos(turn)
+    xr = dx * math.cos(turn) + dy * math.sin(turn)
+    for by, bh in bands:
+        e = np.sqrt((xr / (pr * 1.3)) ** 2 + ((yr - by) / bh) ** 2)
+        cv.over(hsl(hue + 20, 70, 70 + 20 * p), cov((e - 1) * bh) * body * (0.07 + 0.1 * p))
+    # terminator shade
+    ts = np.clip(((cv.x - (cx - pr)) + (cv.y - (cy - pr))) / (4 * pr), 0, 1)
+    shade = np.clip((ts - 0.45) / 0.55, 0, 1) * 0.65
+    cv.over(np.zeros(3, np.float32), shade * body)
+    cv.over(hsl(hue, 90, 80), cov(np.abs(sd_circle(cv, cx, cy, pr)) - 0.6) * (0.25 + 0.45 * p))
+    # satellite
+    sx, sy = cx + R * math.cos(vr), cy + R * math.sin(vr)
+    cv.add(np.array([0.92, 0.88, 1.0], np.float32), blur(cov(sd_circle(cv, sx, sy, 11)), 3.0) * 0.28)
+    cv.over(np.ones(3, np.float32), cov(sd_circle(cv, sx, sy, 5.2)))
+    cv.over(np.array([0.95, 0.93, 1.0], np.float32), cov(sd_circle(cv, sx - 1.6, sy - 1.6, 1.8)))
+    return cv.rows()
+
+
+def planet_bands(seed):
+    r = Rng(seed)
+    pr = 28.0
+    out = []
+    for i in range(4):
+        y = -pr + (i + 0.5 + (r() - 0.5) * 0.6) * (2 * pr / 4)
+        out.append((y, 2 + r() * 5))
+    return out
+
+
+def render_planet(path, col, bipolar):
+    hue = HUES[col]
+    bands = planet_bands(1000 + col * 77)
+    frames = [planet_frame(i / (FRAMES - 1), hue, bands, bipolar) for i in range(FRAMES)]
+    write_png(path, np.concatenate(frames, axis=0))
+
+
+# --------------------------------------------------------------------------------------------
+# Fader, pads, segments, list box
+# --------------------------------------------------------------------------------------------
+def fader_frame(pct, bipolar):
+    cv = Canvas(FADER_W, FADER_H)
+    cy = FADER_H / 2
+    x0, x1 = 13.0, FADER_W - 13.0
+    track = sd_rrect(cv, 6, cy - 7, FADER_W - 12, 14, 7)
+    cv.over(np.ones(3, np.float32), cov(track) * 0.08)
+    cv.over(hexrgb("a46bff"), cov(np.abs(track) - 0.5) * 0.35)
+    xc = x0 + (x1 - x0) * pct
+    lo, hi = ((min(xc, (x0 + x1) / 2), max(xc, (x0 + x1) / 2)) if bipolar else (6.0, xc))
+    if hi - lo > 0.5:
+        fill = cov(sd_rrect(cv, lo, cy - 7, max(hi - lo, 1), 14, 7)) * cov(track)
+        frgb, _ = gradient(np.clip((cv.x - 6) / (FADER_W - 12), 0, 1), [(0, hexrgb("4b2a8f"), 1), (1, hexrgb("b17cff"), 1)])
+        cv.add(hexrgb("a46bff"), blur(fill, 4.0) * 0.8)
+        cv.over(frgb, fill)
+    cap = sd_rrect(cv, xc - 13, cy - 20, 26, 40, 7)
+    cv.add(hexrgb("c8aaff"), blur(cov(cap), 4.0) * 0.6)
+    crgb, _ = gradient(np.clip((cv.y - (cy - 20)) / 40, 0, 1), [(0, hexrgb("f4efff"), 1), (1, hexrgb("b9a7e0"), 1)])
+    cv.over(crgb, cov(cap))
+    cv.over(hexrgb("6b5a92"), cov(sd_segment(cv, xc, cy - 11, xc, cy + 11) - 0.8) * 0.7)
+    return cv.rows()
+
+
+def render_fader(path, bipolar):
+    frames = [fader_frame(i / (FRAMES - 1), bipolar) for i in range(FRAMES)]
+    write_png(path, np.concatenate(frames, axis=0))
+
+
+def render_pad(path, on):
+    cv = Canvas(PAD_W, PAD_H)
+    m = 5.0
+    x, y, w, h = m, m, PAD_W - 2 * m, PAD_H - 2 * m
+    sd = sd_rrect(cv, x, y, w, h, 14)
+    inside = cov(sd)
+    if on:
+        cv.add(hexrgb("a46bff"), blur(inside, 4.0) * 0.95 * (1 - inside))
+        g_rgb, _ = gradient(np.clip(np.hypot((cv.x - (x + w / 2)) / (w * 0.9), (cv.y - (y + h * 0.4)) / (h * 0.8)), 0, 1),
+                            [(0, hexrgb("c79bff"), 1), (0.45, hexrgb("8a4dff"), 1), (1, hexrgb("4b1fa8"), 1)])
+        cv.over(g_rgb, inside)
+        rim = cov(-sd - 0) * np.clip(1 + sd / 12, 0, 1)
+        cv.add(np.ones(3, np.float32), rim * 0.35 * inside)
+        cv.over(hexrgb("e9dcff"), cov(np.abs(sd + 1) - 1))
+    else:
+        t = np.clip(np.hypot((cv.x - (x + w / 2)) / (w * 1.2), (cv.y - y) / (h * 0.9)), 0, 1)
+        g_rgb, g_a = gradient(t, [(0, hexrgb("50328c"), 0.45), (1, hexrgb("0e081c"), 0.92)])
+        top = np.clip(1 - t, 0, 1)
+        base = hexrgb("0e081c")
+        cv.over(base, inside * 0.92)
+        cv.over(hexrgb("50328c"), inside * top * 0.45)
+        cv.over(np.zeros(3, np.float32), cov(-sd - 0) * np.clip(1 + sd / 10, 0, 1) * inside * 0.6)
+        cv.over(hexrgb("a46bff"), cov(np.abs(sd + 1) - 1) * 0.45)
+    write_png(path, cv.rows())
+
+
+def render_segment(path, n, on):
+    w = seg_width(n)
+    cv = Canvas(w, SEG_H)
+    sd = sd_rrect(cv, 1, 1, w - 2, SEG_H - 2, 12)
+    inside = cov(sd)
+    if on:
+        g_rgb, _ = gradient(np.clip(cv.y / SEG_H, 0, 1), [(0, hexrgb("9a63ff"), 1), (1, hexrgb("5a2bbf"), 1)])
+        cv.over(g_rgb, inside)
+        cv.add(np.ones(3, np.float32), cov(-sd) * np.clip(1 + sd / 10, 0, 1) * inside * 0.3)
+        cv.over(hexrgb("e9dcff"), cov(np.abs(sd + 1) - 1) * 0.8)
+    else:
+        cv.over(hexrgb("0e081c"), inside * 0.85)
+        cv.over(hexrgb("a46bff"), cov(np.abs(sd + 1) - 1) * 0.45)
+    write_png(path, cv.rows())
+
+
+def render_list_box(path):
+    cv = Canvas(LIST_W, LIST_H)
+    sd = sd_rrect(cv, 1, 1, LIST_W - 2, LIST_H - 2, 12)
+    cv.over(hexrgb("0e081c"), cov(sd) * 0.85)
+    cv.over(hexrgb("a46bff"), cov(np.abs(sd + 1) - 1) * 0.45)
+    # menu chevron
+    cx, cy = LIST_W - 26, LIST_H / 2 + 2
+    d = np.minimum(sd_segment(cv, cx - 7, cy - 4, cx, cy + 3), sd_segment(cv, cx, cy + 3, cx + 7, cy - 4))
+    cv.over(hexrgb("d2b6ff"), cov(d - 1.2))
+    write_png(path, cv.rows())
+
+
+def render_common(out_dir, quiet=False):
+    """Everything except page backgrounds. Skips files that already exist (delete the dir to re-render)."""
+    os.makedirs(out_dir, exist_ok=True)
+    jobs = []
+    for c in range(4):
+        for b in (False, True):
+            jobs.append(("planet_%s%d.png" % ("b" if b else "u", c), lambda p, c=c, b=b: render_planet(p, c, b)))
+    jobs += [("fader_u.png", lambda p: render_fader(p, False)), ("fader_b.png", lambda p: render_fader(p, True)),
+             ("pad_on.png", lambda p: render_pad(p, True)), ("pad_off.png", lambda p: render_pad(p, False)),
+             ("list_box.png", render_list_box)]
+    for n in (2, 3, 4):
+        for on in (True, False):
+            jobs.append(("seg%d_%s.png" % (n, "on" if on else "off"), lambda p, n=n, on=on: render_segment(p, n, on)))
+    for name, fn in jobs:
+        path = os.path.join(out_dir, name)
+        if not os.path.isfile(path):
+            if not quiet:
+                print("skin_art: rendering", name)
+            fn(path)
