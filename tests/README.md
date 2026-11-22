@@ -93,6 +93,9 @@ Keep harnesses here; never put build outputs in this folder.
   does a frozen tail fade at high Tape Drive? 10 cases x Normal / High x Drive 0 / 100 (Rev Mix
   100, Freeze 25 s): fade over 15 s, tape share (Drive 100 - Drive 0), DC share of the reverb loop.
   RESULT FAIL if the tape share exceeds 1 dB in any case. ~10 s.
+  Phase 19: ABY Sunken Choir's Drive-0 "fade" (-1.7 dB) is a slow beat of the lossless frozen
+  loop (output swings 0..-3 dB over ~45 s while the loop energy stays flat) plus the loop safety
+  limiter on its hot loop in the first seconds; the 15 s window lands on a trough. Not a bug.
 
 - **soaktest.exe `<nebula.dll | nebula-fx.dll>` `[quick|full]` `[sr=<Hz>]` `[prog=<n>]` `[q=<0..2>]` `[verbose]`**
   (Phase 18, both plugins: the mode comes from the DLL). Endurance test in simulated time, random

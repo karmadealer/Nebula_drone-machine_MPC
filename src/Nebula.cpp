@@ -401,7 +401,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2302;   // 1.13.2 (1*1000 + 13*100 + 2, monotonic)
+        i.version = 2303;   // 1.13.3 (1*1000 + 13*100 + 3, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -489,6 +489,7 @@ public:
             dcL_.reset(); dcR_.reset();
             freeze_ = freezeT_;
             fxTick(fxMod_);
+            ensJump_.update(ensDepthCur_, 0.0f, true);
             master_.snap(dbToGain(get(kMaster)));
             delay_.snapTime(dlyTarget_);
             lastHold_ = getBool(kHold);
@@ -561,9 +562,38 @@ public:
 
         // Bus EQ: Low Cut, Air. 1.12.2: coefficients (and the tape / reverb mix values below)
         // are recomputed only when their input changed (pure functions: same input, same bits).
-        if (!busCache_ || !sameBits(lowCut_, hpHz_)) { hpHz_ = lowCut_; hp_.setCoeffs(BiquadCoeffs::highpass(sr_, lowCut_, 0.7071f)); }
-        if (!busCache_ || !sameBits(airDb_, airDbSet_)) { airDbSet_ = airDb_; air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, airDb_)); }
-        if (R != L) { hp_.processBlock(L, R, n); air_.processBlock(L, R, n); }
+        // 1.13.3 (Phase 19): a jump of Low Cut (> 0.166 oct, 5 % of its range) or Air (> 0.4 dB,
+        // 5 % of 0..8 dB) ramps over 128 samples (coefficients per 16-sample piece: Low Cut in
+        // octaves, Air in dB) instead of stepping at the block boundary. Smaller per-block moves
+        // (macro glides) take the unchanged path below, so factory sound stays bit-identical.
+        const bool lcRamp = lcJump_.update(std::log2(lowCut_), 0.166f, mixSnap_);
+        const bool airRamp = airJump_.update(airDb_, 0.4f, mixSnap_);
+        if (!lcRamp && (!busCache_ || !sameBits(lowCut_, hpHz_))) { hpHz_ = lowCut_; hp_.setCoeffs(BiquadCoeffs::highpass(sr_, lowCut_, 0.7071f)); }
+        if (!airRamp && (!busCache_ || !sameBits(airDb_, airDbSet_))) { airDbSet_ = airDb_; air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, airDb_)); }
+        if (!lcRamp && !airRamp) { if (R != L) { hp_.processBlock(L, R, n); air_.processBlock(L, R, n); } }
+        else
+        {
+            int o = 0;
+            while (o < n && (lcJump_.left > 0 || airJump_.left > 0))
+            {
+                const int m = std::min(kEqPiece, n - o);
+                if (lcJump_.left > 0)
+                {
+                    lcJump_.advance(m);   // the last piece lands exactly on the target's coefficients
+                    hpHz_ = lcJump_.left > 0 ? std::exp2(lcJump_.cur) : lowCut_;
+                    hp_.setCoeffs(BiquadCoeffs::highpass(sr_, hpHz_, 0.7071f));
+                }
+                if (airJump_.left > 0)
+                {
+                    airJump_.advance(m);
+                    airDbSet_ = airJump_.left > 0 ? airJump_.cur : airDb_;
+                    air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, airDbSet_));
+                }
+                if (R != L) { hp_.processBlock(L + o, R + o, m); air_.processBlock(L + o, R + o, m); }
+                o += m;
+            }
+            if (o < n && R != L) { hp_.processBlock(L + o, R + o, n - o); air_.processBlock(L + o, R + o, n - o); }
+        }
 
         // 1.10 Colour: formant filter + tuned resonator, before the tape. Skipped entirely while
         // both mixes are 0 (default): the legacy path is untouched.
@@ -576,10 +606,15 @@ public:
                 colour_.process(L[i], R[i], ph);
             }
 
-        const float satMix = clamp(drive_ * 3.0f, 0.0f, 1.0f);
-        const float pre = 1.0f + 5.0f * drive_, bias = 0.15f * drive_;
-        const float comp = 1.0f / (1.0f + 4.0f * drive_), biasOut = fastTanh(bias);
-        if (!busCache_ || !sameBits(drive_, satDrive_))
+        // 1.13.3 (Phase 19): a Tape Drive jump > 0.05 ramps over 128 samples (gains per sample,
+        // tape low-pass cutoffs per 16 samples); smaller moves step per block as before.
+        const bool drvRamp = drvJump_.update(drive_, 0.05f, mixSnap_);
+        const float drv0 = drvRamp ? drvJump_.cur : drive_;
+        if (drvRamp) satDrive_ = -1.0f;   // tape cutoffs are mid-ramp: recompute once it ends
+        float satMix = clamp(drv0 * 3.0f, 0.0f, 1.0f);
+        float pre = 1.0f + 5.0f * drv0, bias = 0.15f * drv0;
+        float comp = 1.0f / (1.0f + 4.0f * drv0), biasOut = fastTanh(bias);
+        if (!drvRamp && (!busCache_ || !sameBits(drive_, satDrive_)))
         {
             satDrive_ = drive_;
             satL_.setCutoff(20000.0f - 12000.0f * drive_, sr_); satR_.setCutoff(20000.0f - 12000.0f * drive_, sr_);
@@ -608,7 +643,7 @@ public:
         float dlyMix = mixCur_[0], ensMix = mixCur_[1], revDry = mixCur_[2], revWet = mixCur_[3];
         // 1.9 Quality High: oversampled tape, crossfaded with the 1x stage (Normal / Eco skip it).
         const bool hiRun = hiT_ > 0.0f || hiCur_ > 0.0f;
-        if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * drive_);
+        if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * drv0);
 
         for (int i = 0; i < n; ++i)
         {
@@ -618,6 +653,24 @@ public:
             {
                 revSend0_ = revSend1_;
                 fxTick(fxRing_[(c / kFxTick) & (kRing - 1)]);   // sets revSend1_
+                // 1.13.3: an Ens Depth jump > 0.05 (knob, program change) glides over the next
+                // 128 samples (the ensemble delay times stepped); evolution moves stay per tick.
+                ensJump_.update(ensDepthCur_, 0.05f, false);
+            }
+
+            if (drvRamp && drvJump_.left > 0)
+            {
+                drvJump_.advance(1);   // the last step uses drive_ itself: same values as the block path
+                const float d = drvJump_.left > 0 ? drvJump_.cur : drive_;
+                satMix = clamp(d * 3.0f, 0.0f, 1.0f);
+                pre = 1.0f + 5.0f * d; bias = 0.15f * d;
+                comp = 1.0f / (1.0f + 4.0f * d); biasOut = fastTanh(bias);
+                if ((drvJump_.left & (kEqPiece - 1)) == 0)
+                {
+                    satL_.setCutoff(20000.0f - 12000.0f * d, sr_); satR_.setCutoff(20000.0f - 12000.0f * d, sr_);
+                    if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * d);
+                    if (drvJump_.left == 0) satDrive_ = drive_;
+                }
             }
 
             float l = L[i], r = R[i];
@@ -655,7 +708,8 @@ public:
                     if (mixLeft_[k] > 0) mixCur_[k] = --mixLeft_[k] == 0 ? mixTgt_[k] : mixCur_[k] + mixStep_[k];
                 dlyMix = mixCur_[0]; ensMix = mixCur_[1]; revDry = mixCur_[2]; revWet = mixCur_[3];
             }
-            ens_.process(l, r, ensMix, ensDepthCur_);
+            if (ensJump_.left > 0) ensJump_.advance(1);
+            ens_.process(l, r, ensMix, ensJump_.cur);
             delay_.process(l, r, dlyMix);
             float wl, wr;
             // Reverb send modulation (mod matrix, Gravity, Flyby): gain into the reverb, ramped
@@ -989,6 +1043,28 @@ private:
     float mixCur_[4] = {0.0f, 0.0f, 1.0f, 0.0f}, mixTgt_[4] = {0.0f, 0.0f, 1.0f, 0.0f}, mixStep_[4] = {};
     int mixLeft_[4] = {};
     bool mixSnap_ = true;
+    // 1.13.3 (Phase 19): jump ramps of Low Cut (log2 Hz), Air (dB), Tape Drive and Ens Depth (0..1).
+    // update(): a move > thr starts (or retargets) a 128-sample linear ramp; a smaller one (or a
+    // snap after reset) jumps there at once, exactly as before. advance(k): k samples on.
+    struct JumpRamp
+    {
+        float cur = 0.0f, tgt = 0.0f, step = 0.0f;
+        int left = 0;
+        bool update(float t, float thr, bool snap)
+        {
+            if (snap || std::fabs(t - cur) <= thr) { cur = t; left = 0; }
+            else if (left == 0 || t != tgt) { step = (t - cur) * (1.0f / kFxTick); left = kFxTick; }
+            tgt = t;
+            return left > 0;
+        }
+        void advance(int k)
+        {
+            if (k >= left) { left = 0; cur = tgt; }
+            else { left -= k; cur += step * (float)k; }
+        }
+    };
+    static constexpr int kEqPiece = 16;        // samples per coefficient update during a ramp
+    JumpRamp lcJump_, airJump_, drvJump_, ensJump_;
     int flySrc_ = 0, flyNote_ = 36;
     uint32_t flyCount_ = 0;
     bool flyOn_ = false, flyReq_ = false, lastFlyBtn_ = false;

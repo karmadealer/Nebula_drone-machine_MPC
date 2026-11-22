@@ -535,6 +535,16 @@ program change, automation) stepped the mix at a block boundary (a small click);
 than 5 % now ramps over 128 samples (3 ms). Slower moves are applied as before, so every
 factory program and Quality mode is still bit-identical to 1.13.0 / 1.13.1.
 
+1.13.3: audio polish. The same jump ramp now covers Air (> 0.4 dB), Low Cut (> 1/6 octave),
+Tape Drive (> 5 %) and Ens Depth (> 5 %): a fast knob turn or a program change glides over
+128 samples instead of stepping (Air and Tape Drive jumps clicked faintly before). Slower moves
+are applied as before: every factory program and Quality mode bit-identical to 1.13.2.
+Known, by design: a Space macro jump still moves the reverb mix in per-block steps of up to 5 %
+while the macro glides (~60 ms). Freeze note: a frozen tail is held losslessly, but its level
+can swell and dip slowly by a dB or two (a beat between the frozen reverb's resonances, most
+audible on ABY Sunken Choir with its −12 shimmer), and a very hot loop is trimmed by the
+feedback safety limiter in the first seconds.
+
 ## Not implemented yet
 MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation
