@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings and 1.19 Grain / Strings modulation — version 1.19.0 (there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings and 1.19 Grain / Strings modulation — version 1.19.1 (1.19.1: same sound, faster strings; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -425,6 +425,9 @@ before 1.18.0 (data schema < 17) load the strings off.
   and stays A. Not in MUTATE (a mutation never turns the strings on). Since 1.19 Str Mix /
   Decay / Bright are mod-matrix / Express destinations (Str ..., see Movement).
 - Deterministic and block-size independent (settings change on the 128-sample grid).
+- 1.19.1 (Phase 27, shared with Nebula FX 1.7): the strings loop runs string by string over each
+  128-sample segment (state in registers, ramp tests hoisted): same output bit for bit (regressq vs
+  1.19.0, plain and FMA builds), worst-case strings about a quarter cheaper on the desktop.
 
 ## Program Morph (MORPH page, function key 1, third page; 1.14)
 **Morph Target** picks a factory program (B); **Morph** (0–100 %) moves the sound from your

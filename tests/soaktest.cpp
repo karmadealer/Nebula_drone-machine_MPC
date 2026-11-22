@@ -12,6 +12,8 @@
 // Nebula >= 1.18: + Strings cases (program 45 SYM Glass Harp: 3 octaves of sympathetic strings on,
 //        the chaos ramps / switches the Str params like every other): full + 45 x Eco / Normal / High
 //        x 3 rates (72 cases), quick + 45 Normal 44.1k (6).
+// FX >= 1.7: + Strings cases (program 30 SYNTH Sympathy, 3 octaves; Root / Scale / Str params are
+//        switched by the chaos too): full + 30 x Eco / Normal / High x 3 rates (72), quick + 30 Normal 44.1k (6).
 // sr= / prog= / q= keep only the matching cases (to split a full run over several processes).
 //
 // One case (simulated time, not wall clock; random block sizes 32..512, 120 BPM 4/4 transport):
@@ -547,6 +549,10 @@ int main(int argc, char** argv)
         if (gSynth && probeProgs > 45)
             for (double sr : {44100.0, 48000.0, 96000.0})
                 for (int q = 0; q < 3; ++q) cases.push_back({45, q, sr});
+        // FX 1.7: + Strings cases (30 SYNTH Sympathy, 3 Oct) when the DLL has them.
+        if (!gSynth && probeProgs > 30)
+            for (double sr : {44100.0, 48000.0, 96000.0})
+                for (int q = 0; q < 3; ++q) cases.push_back({30, q, sr});
     }
     else
     {
@@ -554,6 +560,7 @@ int main(int argc, char** argv)
         if (nProgs > 5) cases.push_back({progs[5], 1, 44100.0});   // Grain case
         if (gFrzMode >= 0) cases.push_back({0, 1, 44100.0, true});   // Spectral Freeze case
         if (gSynth && probeProgs > 45) cases.push_back({45, 1, 44100.0});   // Strings case (1.18)
+        if (!gSynth && probeProgs > 30) cases.push_back({30, 1, 44100.0});  // Strings case (FX 1.7)
     }
     // Click detector self-test: a -26 dBFS 110 Hz sine in random blocks; a 0.01 step (-40 dBFS)
     // at the start of 10 blocks must be found there, the clean signal must give none.

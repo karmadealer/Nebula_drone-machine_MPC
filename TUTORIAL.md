@@ -337,7 +337,7 @@ Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni,
    16 battute è vicino al suono di default). Mentre il sequencer suona l'evoluzione segue la
    posizione del brano (stessa battuta = stesso suono); da fermo continua alla stessa velocità.
    Se è acceso anche **Orbit**, comanda Orbit (il giro dura Orbit Len). Il preset non cambia Evo Sync.
-5. 25 preset. I primi otto: *Nebula Space, Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory,
+5. 31 preset (dalla 1.7.0; i nuovi sono descritti ai punti 7 e 9). I primi otto: *Nebula Space, Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory,
    Echo Drift, Fifth Cathedral, Dark Abyss*. Dalla 1.1.0 altri tredici, divisi per uso:
    **DRUMS** (*Room Glue, Tape Crush, Shimmer Gate*), **VOX** (*Plate, Slapback, Halo*),
    **SYNTH** (*Wide Ensemble, Dub Delay, Frozen Pad*), **MASTER** (*Subtle Air, Wide Tape*: Dry/Wet
@@ -380,6 +380,25 @@ Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni,
    e lo strato congelato si spegne come una coda (lunga quanto **Size**). Non cambia con i preset;
    i progetti vecchi si aprono in Classic. CPU: circa +17 % sul preset più pesante mentre è
    congelato (≈ +2–3 % di un core dell'MPC), zero quando non lo è.
+9. **Strings** (dalla 1.7.0; premi il tasto funzione **6** una seconda volta → pagina **STRINGS**):
+   le stesse corde simpatiche di Nebula (vedi 6j), ma eccitate da quello che entra nell'effetto:
+   batteria, voce o synth fanno risuonare le corde intonate nella tua tonalità, che continuano a
+   suonare dopo il colpo. Stanno dopo Grain e prima del tape, quindi suonano dentro delay e riverbero.
+   Colonna **KEY**: **Root** e **Scale** (menu) = la tonalità del brano (*Free* = tonica, 2ª, 4ª, 5ª,
+   senza terza: va bene sia in maggiore sia in minore). Non fanno parte dei preset: impostale una
+   volta, un cambio di preset le tiene (come Quality). Colonna **STRINGS**: **Str Range** (1 / 2 / 3
+   ottave dal Do3 in su), **Str Decay** (quanto suonano, 1–30 s), **Str Bright** (scuro … brillante),
+   **Str Mix** (fader: 0 % = spento, suono identico alla 1.6). Colonna **SPACE**: **Str Spread**
+   (larghezza stereo) e **Str Detune** (leggera stonatura per corda: battimenti lenti).
+   Cambiare Root / Scale mentre le corde suonano non fa click: le corde spostate sfumano e ripartono
+   sulla nota nuova. Tre preset nuovi (28–30): *DRUMS Ringing Strings* (i colpi fanno cantare le
+   corde nella tonalità), *VOX String Halo* (un alone d'arpa intorno alla voce), *SYNTH Sympathy*
+   (pad e accordi che fioriscono in un letto di corde, 3 ottave). Gli altri preset spengono le corde;
+   i progetti vecchi si aprono con le corde spente. Con il Morph scivolano Str Mix / Decay / Bright /
+   Spread / Detune; Str Range, Root e Scale restano i tuoi. Morph Target ora elenca 31 preset.
+   Corde per Quality: Eco 6, Normal 10, High 16; solo intonazione Equal (in Nebula FX non c'è la
+   pagina HARMONY). CPU: nel caso peggiore (Mix 100, Decay 30 s, 3 ottave) circa +18 % sul preset più
+   pesante in Normal (≈ +1,5–2,5 % di un core dell'MPC).
 
 ## Consigli
 - Se l'MPC fatica (soprattutto i modelli più vecchi), metti **Quality** su *Eco* e abbassa

@@ -335,29 +335,53 @@ private:
         s.ink = kIn * std::sqrt(std::max(0.0f, 1.0f - gT * gT));
     }
 
+    // 1.7 (FX Phase 27, CPU; same output bit for bit as 1.18): string by string over the segment
+    // (state in registers, the in / out ramp tests hoisted while both are settled), each sample's
+    // wet sum still accumulated over the strings in the same order (wl[i] = 0 + s0 + s1 + ...).
+    template <bool Ramp>
+    void runString(Str& s, float* b, const float* xs, float* wl, float* wr, int m) const
+    {
+        const float at = s.at, lpb = s.lpb, g = s.g, ink = s.ink, gl = s.gl, gr = s.gr;
+        float tx = s.tx, ty = s.ty, dx = s.dx, dy = s.dy, lp = s.lp, in = s.in, out = s.out;
+        const float inT = s.inT, outT = s.outT;
+        const int di = s.di, msk = mask_;
+        int w = w_;
+        for (int i = 0; i < m; ++i)
+        {
+            const float v = b[(w - di) & msk];
+            const float t = at * (v - ty) + tx; tx = v; ty = t;                    // tuning allpass
+            const float d = kDisp * (t - dy) + dx; dx = t; dy = d;                 // dispersion
+            lp += lpb * (d - lp) + 1.0e-20f;                                       // loss low-pass
+            const float y = g * lp + xs[i] * ink * in;
+            b[w] = y;
+            if (Ramp)
+            {
+                if (in != inT) in = in < inT ? std::min(inT, in + inStep_) : std::max(inT, in - inStep_);
+                if (out != outT) out = out < outT ? std::min(outT, out + outStep_) : std::max(outT, out - outStep_);
+            }
+            const float o = y * out;
+            wl[i] += o * gl; wr[i] += o * gr;
+            w = (w + 1) & msk;
+        }
+        s.tx = tx; s.ty = ty; s.dx = dx; s.dy = dy; s.lp = lp; s.in = in; s.out = out;
+    }
+
     void segment(float* L, float* R, int m)
     {
         float* const base = buf_.data();
+        float xs[kTick], sl[kTick], sr[kTick];
+        for (int i = 0; i < m; ++i) { xs[i] = 0.5f * (L[i] + R[i]); sl[i] = 0.0f; sr[i] = 0.0f; }
+        for (int j = 0; j < nAct_; ++j)
+        {
+            Str& s = S_[act_[j]];
+            float* b = base + (size_t)act_[j] * (size_t)len_;
+            if (s.in == s.inT && s.out == s.outT) runString<false>(s, b, xs, sl, sr, m);
+            else runString<true>(s, b, xs, sl, sr, m);
+        }
+        w_ = (w_ + m) & mask_;
         for (int i = 0; i < m; ++i)
         {
-            const float x = 0.5f * (L[i] + R[i]);
-            float wl = 0.0f, wr = 0.0f;
-            for (int j = 0; j < nAct_; ++j)
-            {
-                Str& s = S_[act_[j]];
-                float* b = base + (size_t)act_[j] * (size_t)len_;
-                const float v = b[(w_ - s.di) & mask_];
-                const float t = s.at * (v - s.ty) + s.tx; s.tx = v; s.ty = t;          // tuning allpass
-                const float d = kDisp * (t - s.dy) + s.dx; s.dx = t; s.dy = d;         // dispersion
-                s.lp += s.lpb * (d - s.lp) + 1.0e-20f;                                 // loss low-pass
-                const float y = s.g * s.lp + x * s.ink * s.in;
-                b[w_] = y;
-                if (s.in != s.inT) s.in = s.in < s.inT ? std::min(s.inT, s.in + inStep_) : std::max(s.inT, s.in - inStep_);
-                if (s.out != s.outT) s.out = s.out < s.outT ? std::min(s.outT, s.out + outStep_) : std::max(s.outT, s.out - outStep_);
-                const float o = y * s.out;
-                wl += o * s.gl; wr += o * s.gr;
-            }
-            w_ = (w_ + 1) & mask_;
+            float wl = sl[i], wr = sr[i];
             wl = mpc::dsp::fastTanh(wl * 0.5f) * 2.0f;
             wr = mpc::dsp::fastTanh(wr * 0.5f) * 2.0f;
             if (left_ > 0)
