@@ -113,4 +113,11 @@ Keep harnesses here; never put build outputs in this folder.
   Normal / High x 44100 / 48000 / 96000 Hz, 10 min + 2 min tail = 45 cases per plugin; split over
   processes with `sr=` (one per rate: ~6 min Nebula, ~3 min FX on 12 cores, run in parallel).
   `$Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/soaktest.cpp -o <tmp>/soaktest.exe`
-  It found the 1.13.1 state fix (a save right after a load returned the pre-load extra state).
+  Click criterion: per case at most 10 + 3 x the expected share (gross steps), and over all the
+  cases of one run at most 1.5 x expected (outliers cluster in resonant / modulated passages, so
+  small per-case counts are not Poisson). `verbose` prints every 10 s window, every parameter
+  ramp and the time of each block-boundary outlier.
+  Findings: 1.13.1 (a save right after a load returned the pre-load extra state) and 1.13.2 (a
+  Dly Mix / Ensemble / Rev Mix jump stepped the mix at the block boundary; found by ramping one
+  float parameter at a time from its program value in random blocks and counting the
+  boundary outliers, Dly Mix 3.5 vs 0.5 expected -> 1 vs 0.4 after the fix).

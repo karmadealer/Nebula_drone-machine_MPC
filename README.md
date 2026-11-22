@@ -530,6 +530,11 @@ notes instead of the loaded ones (an MPC that does not process an idle track cou
 The loaded state is now saved back unchanged until the audio thread applies it, as Nebula FX
 already did. No change to the sound: every program and Quality mode bit-identical to 1.13.0.
 
+1.13.2: second endurance-test fix: a jump of Dly Mix, Ensemble or Rev Mix (fast knob turn,
+program change, automation) stepped the mix at a block boundary (a small click); a jump larger
+than 5 % now ramps over 128 samples (3 ms). Slower moves are applied as before, so every
+factory program and Quality mode is still bit-identical to 1.13.0 / 1.13.1.
+
 ## Not implemented yet
 MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation

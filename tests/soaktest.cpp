@@ -25,7 +25,9 @@
 //   dc          |mean| of every 10 s window of L and R <= 0.01 (-40 dBFS);
 //   clicks      second-difference outliers (|d2| > 10 x running RMS of d2 and > 0.005) at the
 //               first two samples of a block, blocks with a discrete event excluded, must not be
-//               more frequent than elsewhere (<= max(5, 3 x expected share));
+//               more frequent than elsewhere: per case <= 10 + 3 x expected share (gross steps),
+//               and over all cases of the run <= 1.5 x expected (outliers cluster in resonant /
+//               modulated passages, so small per-case counts are not Poisson; Phase 18 calibration);
 //   loudness    last vs first window within -12..+6 dB and last window above -60 dBFS;
 //   cpu         % of real time per 10 s window: no two consecutive windows > 3 x the median of
 //               the run, tail windows <= 3 x the median of the final phase (denormal check);
@@ -179,7 +181,7 @@ struct Result
 {
     bool finite = true, statePass = true; double peak = 0, dc = 0, firstDb = -200, lastDb = -200;
     int64_t bOut = 0, bSamples = 0, out = 0, samples = 0, evOut = 0;
-    double cpuMed = 0, cpuMax = 0, tailRatio = 0; bool cpuSpike = false;
+    double cpuMed = 0, cpuMax = 0, tailRatio = 0, expect = 0; bool cpuSpike = false;
     std::string why;
 };
 
@@ -461,7 +463,8 @@ static Result runCase(const Case& cs, double T, double tail, bool verbose)
     if (!res.finite) res.why += "NaN/Inf; ";
     if (res.peak > 1.995) res.why += "peak > +6 dBFS; ";
     if (res.dc > 0.01) res.why += "DC; ";
-    if ((double)res.bOut > std::max(5.0, 3.0 * expect)) res.why += "clicks at block boundaries; ";
+    res.expect = expect;
+    if ((double)res.bOut > 10.0 + 3.0 * expect) res.why += "clicks at block boundaries; ";
     if (res.lastDb - res.firstDb < -12.0 || res.lastDb - res.firstDb > 6.0 || res.lastDb < -60.0) res.why += "loudness drift; ";
     if (res.cpuSpike) res.why += "CPU not flat; ";
     printf("%-4d %-6s %6.0f  %7.2f %8.4f %7.1f %7.1f %5lld/%-6.1f %4lld %6.2f %6.2f %5.2f  %-4s  %s %s\n",
@@ -534,13 +537,19 @@ int main(int argc, char** argv)
     }
     const double T = full ? 600.0 : 300.0, tail = full ? 120.0 : 60.0;
     printf("prog Q          sr  peakdB    maxDC  firstdB  lastdB  bnd/expect  ev  cpu%%med  max%%  tail  state result\n");
-    int fails = 0, run = 0;
+    int fails = 0, run = 0; int64_t sumB = 0; double sumE = 0.0;
     for (const Case& c : cases)
     {
         if ((fSr > 0 && c.sr != fSr) || (fProg >= 0 && c.prog != fProg) || (fQ >= 0 && c.q != fQ)) continue;
         ++run;
-        if (!runCase(c, T, tail, verbose).why.empty()) ++fails;
+        const Result r = runCase(c, T, tail, verbose);
+        if (!r.why.empty()) ++fails;
+        sumB += r.bOut; sumE += r.expect;
     }
+    const bool aggOk = sumE < 20.0 || (double)sumB <= 1.5 * sumE;
+    printf("block-boundary outliers over all cases: %lld vs %.1f expected (ratio %.2f, limit 1.5): %s\n",
+           (long long)sumB, sumE, sumE > 0 ? sumB / sumE : 0.0, aggOk ? "ok" : "FAIL");
+    if (!aggOk) ++fails;
     printf("%d cases, %d fail\nRESULT %s\n", run, fails, fails || !run ? "FAIL" : "PASS");
     return fails || !run ? 1 : 0;
 }

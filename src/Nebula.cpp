@@ -401,7 +401,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2301;   // 1.13.1 (1*1000 + 13*100 + 1, monotonic)
+        i.version = 2302;   // 1.13.2 (1*1000 + 13*100 + 2, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -470,6 +470,7 @@ public:
             modInit_ = false;
             for (auto& o : modOff_) o = 0.0f;
             revSend0_ = revSend1_ = 1.0f; lastFbMod_ = 0.0f;
+            mixSnap_ = true;
             for (auto& sv : stars_) sv = Stars::Voice();
             starLast_ = (int64_t)std::floor(star_.pos);
             starSrc_ = 0;
@@ -589,7 +590,22 @@ public:
             revDry_ = std::cos(revMix_ * kHalfPi); revWet_ = std::sin(revMix_ * kHalfPi);
         }
         busCache_ = true;
-        const float revDry = revDry_, revWet = revWet_;
+        // 1.13.2: a jump (> 0.05) of the delay / ensemble mix or the reverb dry / wet gain (knob
+        // jump, program change, automation) ramps over 128 samples instead of stepping at the
+        // block boundary. Smaller per-block moves (evolution, macros) apply at once, as before
+        // (every factory program and Quality mode stays bit-identical to 1.13.1).
+        const float mixT[4] = {dlyMix_, ensMix_, revDry_, revWet_};
+        bool mixRamp = false;
+        for (int k = 0; k < 4; ++k)
+        {
+            if (mixSnap_ || std::fabs(mixT[k] - mixCur_[k]) <= 0.05f) { mixCur_[k] = mixT[k]; mixLeft_[k] = 0; }
+            else if (mixLeft_[k] == 0 || mixT[k] != mixTgt_[k])
+            { mixStep_[k] = (mixT[k] - mixCur_[k]) * (1.0f / kFxTick); mixLeft_[k] = kFxTick; }
+            mixTgt_[k] = mixT[k];
+            mixRamp = mixRamp || mixLeft_[k] > 0;
+        }
+        mixSnap_ = false;
+        float dlyMix = mixCur_[0], ensMix = mixCur_[1], revDry = mixCur_[2], revWet = mixCur_[3];
         // 1.9 Quality High: oversampled tape, crossfaded with the 1x stage (Normal / Eco skip it).
         const bool hiRun = hiT_ > 0.0f || hiCur_ > 0.0f;
         if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * drive_);
@@ -633,8 +649,14 @@ public:
                 if (hiCur_ < hiT_) hiCur_ = std::min(hiT_, hiCur_ + hiStep_);
                 else if (hiCur_ > hiT_) hiCur_ = std::max(hiT_, hiCur_ - hiStep_);
             }
-            ens_.process(l, r, ensMix_, ensDepthCur_);
-            delay_.process(l, r, dlyMix_);
+            if (mixRamp)
+            {
+                for (int k = 0; k < 4; ++k)
+                    if (mixLeft_[k] > 0) mixCur_[k] = --mixLeft_[k] == 0 ? mixTgt_[k] : mixCur_[k] + mixStep_[k];
+                dlyMix = mixCur_[0]; ensMix = mixCur_[1]; revDry = mixCur_[2]; revWet = mixCur_[3];
+            }
+            ens_.process(l, r, ensMix, ensDepthCur_);
+            delay_.process(l, r, dlyMix);
             float wl, wr;
             // Reverb send modulation (mod matrix, Gravity, Flyby): gain into the reverb, ramped
             // sample by sample between FX ticks; the reverb itself smooths it into a swell.
@@ -963,6 +985,10 @@ private:
     float busPan0_ = 0.0f, busPan1_ = 0.0f, busWid0_ = 1.0f, busWid1_ = 1.0f, busGain0_ = 1.0f, busGain1_ = 1.0f;
     float lastFbMod_ = 0.0f;
     float revSend0_ = 1.0f, revSend1_ = 1.0f;   // reverb send gain at the previous / current FX tick
+    // 1.13.2: delay mix, ensemble mix, reverb dry, reverb wet: value used, target, ramp step / samples left.
+    float mixCur_[4] = {0.0f, 0.0f, 1.0f, 0.0f}, mixTgt_[4] = {0.0f, 0.0f, 1.0f, 0.0f}, mixStep_[4] = {};
+    int mixLeft_[4] = {};
+    bool mixSnap_ = true;
     int flySrc_ = 0, flyNote_ = 36;
     uint32_t flyCount_ = 0;
     bool flyOn_ = false, flyReq_ = false, lastFlyBtn_ = false;
