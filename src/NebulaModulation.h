@@ -37,6 +37,8 @@ inline uint32_t Nebula::soundHash() const
         if (i >= kMutate && i < kLfo1Sync) continue;
         // 1.13 tempo sync: a Div counts only while its Sync is on (the rule below skips defaults).
         if (i > kLfo1Sync && i <= kOrbDiv && ((i - kLfo1Sync) & 1) && !getBool(i - 1)) continue;
+        // 1.14 Morph: the target counts only while Morph is above 0 (Morph itself: rule below).
+        if (i == kMorphTgt && get(kMorph) == 0.0f) continue;
         // 1.8 Rev Mode / Shim Interval: count only when not at default (old captures stay Exact).
         if (i >= kRevMode && get(i) == param(i).def) continue;
         // Phase 3 parameters count only when used, so captures made before them stay Exact.
@@ -264,8 +266,8 @@ inline void Nebula::flyTick()
             flyOff_[0] += fly_.cents; flyOff_[1] += fly_.pan;
             flyOff_[2] += fly_.swell; flyOff_[3] += fly_.rev;
         }
-        const float sp = clamp(get(kFlySpeed) * 0.01f, 0.0f, 1.0f);
-        const float di = clamp(get(kFlyDist) * 0.01f, 0.0f, 1.0f);
+        const float sp = clamp(pv(kFlySpeed) * 0.01f, 0.0f, 1.0f);
+        const float di = clamp(pv(kFlyDist) * 0.01f, 0.0f, 1.0f);
         const float dur = 30.0f * std::pow(0.1f, sp);           // 30 s .. 3 s
         flyInc_ = (float)kChunk / (dur * sr_);
         flyP_ = 0.0f;

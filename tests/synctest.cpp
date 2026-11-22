@@ -117,8 +117,8 @@ int main()
         Inst in;
         const int s1 = P(in, "LFO1 Sync"), d1 = P(in, "LFO1 Div"), s4 = P(in, "LFO4 Sync"), d4 = P(in, "LFO4 Div");
         const int os = P(in, "Orbit Sync"), od = P(in, "Orbit Div");
-        CHECK(s1 == 154 && d1 == 155 && s4 == 160 && d4 == 161 && os == 162 && od == 163 && in.e->numParams == 164,
-              "sync params appended at 154-163 after Out R (153)");
+        CHECK(s1 == 154 && d1 == 155 && s4 == 160 && d4 == 161 && os == 162 && od == 163 && in.e->numParams >= 164,
+              "sync params appended at 154-163 after Out R (153; 1.14: more may follow)");
         bool def = true;
         for (int k = 0; k < 4; ++k)
             def = def && in.n->get(s1 + 2 * k) == 0.0f && in.n->getInt(d1 + 2 * k) == Nebula::kLfoDivDef;
@@ -339,7 +339,7 @@ int main()
         for (size_t i = 0; i + 8 <= c.size(); ++i)
             if (!std::memcmp(&c[i], "NEBX", 4)) { at = i + 4; found = true; }
         const uint32_t ver = found ? (uint32_t)c[at] | ((uint32_t)c[at + 1] << 8) : 0;
-        CHECK(found && ver == 13, "extra state schema 13");
+        CHECK(found && ver >= 13, "extra state schema >= 13");
         if (found) { c[at] = 12; c[at + 1] = 0; }
         Inst o; o.set(iS1, 1.0f); o.set(iOS, 1.0f); o.load(c); o.render(128);
         bool legacy = true;

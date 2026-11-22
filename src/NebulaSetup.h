@@ -189,7 +189,6 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(choiceParam("orbdiv",    "Orbit Div",   {"1 bar", "2 bars", "3 bars", "4 bars", "6 bars",
                                                       "8 bars", "12 bars", "16 bars"}, kOrbDivDef));
 
-    if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread
 
     // Programs: defaults plus overrides. Program 0 and 1 keep their Phase 0 names.
@@ -538,6 +537,33 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kWhlDst1, 7}, {kWhlAmt1, 60}, {kWhlDst2, 8}, {kWhlAmt2, 50},
                           {kPrsGlide, 800},
                           {kResoMix, 25}, {kResoDecay, 4.0f}, {kResoBright, 70}});
+
+    // 1.14 Program Morph (appended after the programs were defined: the target choices are their
+    // names). Not program values: a program change keeps Morph and its target.
+    addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
+    addParam(floatParam ("morph",     "Morph",       0.0f, 100.0f, 0.0f, "%", 0));
+    if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
+
+    // B = what selecting the program sets: its values before Quality + its Colour values (the
+    // 1.13 Sync params are discrete). Morphed: every continuous (Float) parameter a program sets.
+    // Not morphed (stay A): waves, octaves, semitones, Unison, Voices, HOLD / Hold Mode / RELEASE,
+    // Dly Sync / Div, Freeze, Evo Freeze, Orbit / Orbit Len, the buttons, harmony choices (Drone
+    // Voices, Voicing, Chord Oct, Root, Scale, Tuning, Planet), LFO shapes, mod sources /
+    // destinations, Fly Dir / Source / Note, CONSTELL, Star Sync / Div / Notes / Range / Oct,
+    // Express destinations, Press Curve, Rev Mode, Shim Intvl, Quality, Mutate, Out L / R,
+    // LFO / Orbit Sync and Div, Morph Target / Morph. Mod-matrix and Express depths are routed:
+    // they morph to B's depth only where A and B share the route, else they fade out.
+    morph_.init(*this, kNumParams, (int)progVals_.size());
+    for (int g = 0; g < (int)progVals_.size(); ++g)
+    {
+        for (int i = 0; i < kQuality; ++i) morph_.setValue(*this, g, i, progVals_[(size_t)g][(size_t)i]);
+        for (int k = 0; k < kNumColour; ++k) morph_.setValue(*this, g, kVowel + k, colProg_[(size_t)g][(size_t)k]);
+    }
+    for (int i = 0; i < kNumParams; ++i)
+        if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour)) && param(i).kind == mpc::Param::Kind::Float)
+            morph_.morphParam(i);
+    for (int s = 0; s < Move::kSlots; ++s) morph_.route(*this, kM1Src + 3 * s + 2, kM1Src + 3 * s, kM1Src + 3 * s + 1);
+    for (int r = 0; r < 4; ++r) morph_.route(*this, kPrsDst1 + 2 * r + 1, kPrsDst1 + 2 * r, -1);
 }
 
 // ---- helpers -------------------------------------------------------------
@@ -565,6 +591,8 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     }
     addProgram(name, v);
     colProg_.push_back(col);
+    progNames_.push_back(name);
+    progVals_.push_back(v);
 }
 
 // ---- 1.11 MUTATE -------------------------------------------------------------------

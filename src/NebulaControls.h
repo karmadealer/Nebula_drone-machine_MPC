@@ -18,68 +18,68 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     if (quality_ == kQEco && unison_ > kEcoUni) unison_ = kEcoUni;
     hiT_ = quality_ == kQHigh ? 1.0f : 0.0f;
     // 1.10 Colour (stage skipped while both mixes are 0).
-    colour_.fmMixT = clamp(get(kFmtMix) * 0.01f, 0.0f, 1.0f);
-    colour_.vowelT = clamp(get(kVowel) * 0.04f, 0.0f, 4.0f);
-    colour_.shiftT = clamp(get(kFmtShift), -12.0f, 12.0f);
-    colour_.rsMixT = clamp(get(kResoMix) * 0.01f, 0.0f, 1.0f);
-    colour_.decayS = clamp(get(kResoDecay), 0.2f, 12.0f);
-    colour_.bright = clamp(get(kResoBright) * 0.01f, 0.0f, 1.0f);
+    colour_.fmMixT = clamp(pv(kFmtMix) * 0.01f, 0.0f, 1.0f);
+    colour_.vowelT = clamp(pv(kVowel) * 0.04f, 0.0f, 4.0f);
+    colour_.shiftT = clamp(pv(kFmtShift), -12.0f, 12.0f);
+    colour_.rsMixT = clamp(pv(kResoMix) * 0.01f, 0.0f, 1.0f);
+    colour_.decayS = clamp(pv(kResoDecay), 0.2f, 12.0f);
+    colour_.bright = clamp(pv(kResoBright) * 0.01f, 0.0f, 1.0f);
     colour_.eco = quality_ == kQEco;
-    vowelMove_ = clamp(get(kVowelMove) * 0.01f, 0.0f, 1.0f);
-    wave1_ = (float)getInt(kOsc1Wave); morph1_ = get(kOsc1Morph) * 0.01f;
-    wave2_ = (float)getInt(kOsc2Wave); morph2_ = get(kOsc2Morph) * 0.01f;
-    cents1Base_ = getInt(kOsc1Oct) * 1200.0f + getInt(kOsc1Semi) * 100.0f + get(kOsc1Fine);
-    cents2Base_ = getInt(kOsc2Oct) * 1200.0f + getInt(kOsc2Semi) * 100.0f + get(kOsc2Fine);
-    subT_ = get(kSubLevel) * 0.01f * 0.8f;
-    noiseBase_ = get(kNoiseLevel) * 0.01f * 0.5f;
-    noiseTone_ = clamp(get(kNoiseTone), 200.0f, 8000.0f);
-    cutLogBase_ = std::log2(clamp(get(kCutoff), 40.0f, 18000.0f));
-    reso_ = clamp(get(kReso) * 0.01f, 0.0f, 0.9f);
-    lfoDepth_ = get(kLfoDepth) * 0.01f * 1.5f;   // octaves
-    lfoInc_ = clamp(get(kLfoRate), 0.01f, 2.0f) * (float)kChunk / sr_;
-    drift_ = get(kDrift) * 0.01f;
-    wow_ = get(kWow) * 0.01f;
-    ampAtk_ = get(kAttack); ampRel_ = get(kRelease); holdFade_ = get(kHoldFade);
-    lowCut_ = clamp(get(kLowCut), 20.0f, 200.0f);
-    airDb_ = get(kAir) * 0.01f * 8.0f;
-    drive_ = get(kDrive) * 0.01f;
-    ensMix_ = get(kEnsMix) * 0.01f; ensDepthBase_ = get(kEnsDepth) * 0.01f;
-    dlyMix_ = get(kDlyMix) * 0.01f;
-    revMix_ = clamp(get(kRevMix) * 0.01f, 0.0f, 1.0f);
-    master_.setTarget(dbToGain(get(kMaster)));
-    det_ = get(kDetune); spr_ = get(kSpread) * 0.01f;
-    pan1_ = get(kOsc1Pan) * 0.01f; pan2_ = get(kOsc2Pan) * 0.01f;
-    lvl1_ = get(kOsc1Level) * 0.01f; lvl2_ = get(kOsc2Level) * 0.01f;
+    vowelMove_ = clamp(pv(kVowelMove) * 0.01f, 0.0f, 1.0f);
+    wave1_ = (float)getInt(kOsc1Wave); morph1_ = pv(kOsc1Morph) * 0.01f;
+    wave2_ = (float)getInt(kOsc2Wave); morph2_ = pv(kOsc2Morph) * 0.01f;
+    cents1Base_ = getInt(kOsc1Oct) * 1200.0f + getInt(kOsc1Semi) * 100.0f + pv(kOsc1Fine);
+    cents2Base_ = getInt(kOsc2Oct) * 1200.0f + getInt(kOsc2Semi) * 100.0f + pv(kOsc2Fine);
+    subT_ = pv(kSubLevel) * 0.01f * 0.8f;
+    noiseBase_ = pv(kNoiseLevel) * 0.01f * 0.5f;
+    noiseTone_ = clamp(pv(kNoiseTone), 200.0f, 8000.0f);
+    cutLogBase_ = std::log2(clamp(pv(kCutoff), 40.0f, 18000.0f));
+    reso_ = clamp(pv(kReso) * 0.01f, 0.0f, 0.9f);
+    lfoDepth_ = pv(kLfoDepth) * 0.01f * 1.5f;   // octaves
+    lfoInc_ = clamp(pv(kLfoRate), 0.01f, 2.0f) * (float)kChunk / sr_;
+    drift_ = pv(kDrift) * 0.01f;
+    wow_ = pv(kWow) * 0.01f;
+    ampAtk_ = pv(kAttack); ampRel_ = pv(kRelease); holdFade_ = pv(kHoldFade);
+    lowCut_ = clamp(pv(kLowCut), 20.0f, 200.0f);
+    airDb_ = pv(kAir) * 0.01f * 8.0f;
+    drive_ = pv(kDrive) * 0.01f;
+    ensMix_ = pv(kEnsMix) * 0.01f; ensDepthBase_ = pv(kEnsDepth) * 0.01f;
+    dlyMix_ = pv(kDlyMix) * 0.01f;
+    revMix_ = clamp(pv(kRevMix) * 0.01f, 0.0f, 1.0f);
+    master_.setTarget(dbToGain(pv(kMaster)));
+    det_ = pv(kDetune); spr_ = pv(kSpread) * 0.01f;
+    pan1_ = pv(kOsc1Pan) * 0.01f; pan2_ = pv(kOsc2Pan) * 0.01f;
+    lvl1_ = pv(kOsc1Level) * 0.01f; lvl2_ = pv(kOsc2Level) * 0.01f;
 
     // Delay time: synced to the MPC tempo (120 BPM if none) or free.
     double bpm = 120.0;
     if (ctx && ctx->transport.tempoValid && ctx->transport.bpm > 1.0) bpm = ctx->transport.bpm;
     dlyTarget_ = getBool(kDlySync) ? beatsToSamples(divisionBeats(getInt(kDlyDiv)), bpm, sr_)
-                                   : get(kDlyTime) * 0.001f * sr_;
-    dlyFb_ = get(kDlyFb) * 0.01f; dlyTone_ = get(kDlyTone);
+                                   : pv(kDlyTime) * 0.001f * sr_;
+    dlyFb_ = pv(kDlyFb) * 0.01f; dlyTone_ = pv(kDlyTone);
     freezeT_ = getBool(kFreeze) ? 1.0f : 0.0f;
-    revSize_ = get(kRevSize) * 0.01f; revPre_ = get(kRevPre); revDamp_ = get(kRevDamp) * 0.01f;
-    bloomBase_ = get(kBloom) * 0.01f; shimBase_ = get(kShimmer) * 0.01f;
+    revSize_ = pv(kRevSize) * 0.01f; revPre_ = pv(kRevPre); revDamp_ = pv(kRevDamp) * 0.01f;
+    bloomBase_ = pv(kBloom) * 0.01f; shimBase_ = pv(kShimmer) * 0.01f;
     revLush_ = getInt(kRevMode) == 1 && quality_ != kQEco; shimInt_ = getInt(kShimInt);
 
     // Evolution macros.
-    const float segLen = 120.0f * std::pow(60.0f, -clamp(get(kEvoSpeed) * 0.01f, 0.0f, 1.0f));   // s
+    const float segLen = 120.0f * std::pow(60.0f, -clamp(pv(kEvoSpeed) * 0.01f, 0.0f, 1.0f));   // s
     evoStep_ = (double)kChunk / ((double)segLen * (double)sr_);
-    depth_ = clamp(get(kEvoDepth) * 0.01f, 0.0f, 1.0f);
-    lanes_.randomness = clamp(get(kRandomness) * 0.01f, 0.0f, 1.0f);
-    stab_ = clamp(get(kStability) * 0.01f, 0.0f, 1.0f);
-    movement_ = clamp(get(kMovement) * 0.01f, 0.0f, 1.0f);
-    lanes_.setVariation(clamp(get(kVariation) * 0.01f, 0.0f, 1.0f));
+    depth_ = clamp(pv(kEvoDepth) * 0.01f, 0.0f, 1.0f);
+    lanes_.randomness = clamp(pv(kRandomness) * 0.01f, 0.0f, 1.0f);
+    stab_ = clamp(pv(kStability) * 0.01f, 0.0f, 1.0f);
+    movement_ = clamp(pv(kMovement) * 0.01f, 0.0f, 1.0f);
+    lanes_.setVariation(clamp(pv(kVariation) * 0.01f, 0.0f, 1.0f));
     evoFreeze_ = getBool(kEvoFreeze);
 
     // Harmony & tuning.
     chordIdx_ = clamp(getInt(kDroneVox), 0, Harmony::kNumChords - 1);
     voicing_ = clamp(getInt(kVoicing), 0, 2);
     chordOct_ = clamp(getInt(kChordOct), -1, 1);
-    chordLvlT_ = clamp(get(kChordLvl) * 0.01f, 0.0f, 1.0f);
+    chordLvlT_ = clamp(pv(kChordLvl) * 0.01f, 0.0f, 1.0f);
     root_ = clamp(getInt(kRoot), 0, 11);
     scaleMask_ = Harmony::scaleMask(getInt(kScale));
-    harmDrift_ = clamp(get(kHarmDrift) * 0.01f, 0.0f, 1.0f);
+    harmDrift_ = clamp(pv(kHarmDrift) * 0.01f, 0.0f, 1.0f);
     tuning_ = clamp(getInt(kTuning), 0, 2);
     if (tuning_ == 2) Harmony::planet(getInt(kPlanet), centerPc_, centerCents_);
     else { centerPc_ = root_; centerCents_ = 0.0f; }
@@ -93,7 +93,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         lfoSync_[i] = getBool(kLfo1Sync + 2 * i);
         if (!lfoSync_[i])
         {
-            const float hz = clamp(get(kLfo1Shape + 2 * i + 1), 0.002f, 5.0f);
+            const float hz = clamp(pv(kLfo1Shape + 2 * i + 1), 0.002f, 5.0f);
             modInc_[i] = (double)hz * (double)kChunk / (double)sr_;
             modEdge_[i] = hz * 0.05f;   // ~50 ms soft edges
         }
@@ -112,10 +112,10 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     {
         slotSrc_[s] = clamp(getInt(kM1Src + 3 * s), 0, Move::kSources - 1);
         slotDst_[s] = clamp(getInt(kM1Src + 3 * s + 1), 0, Move::kNumDest - 1);
-        slotAmt_[s] = clamp(get(kM1Src + 3 * s + 2) * 0.01f, -1.0f, 1.0f);
+        slotAmt_[s] = clamp(pv(kM1Src + 3 * s + 2) * 0.01f, -1.0f, 1.0f);
     }
-    gravity_ = clamp(get(kGravity) * 0.01f, 0.0f, 1.0f);
-    gravInc_ = (double)kChunk / ((double)clamp(get(kGravRate), 5.0f, 300.0f) * (double)sr_);
+    gravity_ = clamp(pv(kGravity) * 0.01f, 0.0f, 1.0f);
+    gravInc_ = (double)kChunk / ((double)clamp(pv(kGravRate), 5.0f, 300.0f) * (double)sr_);
     flySrc_ = clamp(getInt(kFlySrc), 0, 2);
     flyNote_ = clamp(getInt(kFlyNote), 0, 127);
 
@@ -123,24 +123,24 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     for (int r = 0; r < 4; ++r)
     {
         exDst_[r] = clamp(getInt(kPrsDst1 + 2 * r), 0, Move::kNumDest - 1);
-        exAmt_[r] = clamp(get(kPrsDst1 + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
+        exAmt_[r] = clamp(pv(kPrsDst1 + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
     }
-    exCoef_ = 1.0f - std::exp(-(float)kChunk / (clamp(get(kPrsGlide), 10.0f, 3000.0f) * 0.001f * sr_));
+    exCoef_ = 1.0f - std::exp(-(float)kChunk / (clamp(pv(kPrsGlide), 10.0f, 3000.0f) * 0.001f * sr_));
     prsCurve_ = clamp(getInt(kPrsCurve), 0, 2);
 
     // Constellation.
     starOn_ = getBool(kStarOn);
-    starLvlT_ = clamp(get(kStarLvl) * 0.01f, 0.0f, 1.0f) * kStarGain;
-    starDens_ = clamp(get(kStarDens) * 0.01f, 0.0f, 1.0f);
-    starLen_ = clamp(get(kStarLen), 0.2f, 12.0f);
+    starLvlT_ = clamp(pv(kStarLvl) * 0.01f, 0.0f, 1.0f) * kStarGain;
+    starDens_ = clamp(pv(kStarDens) * 0.01f, 0.0f, 1.0f);
+    starLen_ = clamp(pv(kStarLen), 0.2f, 12.0f);
     starSync_ = getInt(kStarSync) == 1;
     starBeats_ = (double)divisionBeats(clamp(getInt(kStarDiv), 0, 16));
-    starSec_ = starSync_ ? starBeats_ * 60.0 / bpm : (double)clamp(get(kStarRate), 0.25f, 30.0f);
+    starSec_ = starSync_ ? starBeats_ * 60.0 / bpm : (double)clamp(pv(kStarRate), 0.25f, 30.0f);
     starChord_ = getInt(kStarMode) == 1;
     starRange_ = clamp(getInt(kStarRange), 1, 4);
     starOct_ = clamp(getInt(kStarOct), -2, 2);
-    starTone_ = clamp(get(kStarTone) * 0.01f, 0.0f, 1.0f);
-    starWidth_ = clamp(get(kStarWidth) * 0.01f, 0.0f, 1.0f);
+    starTone_ = clamp(pv(kStarTone) * 0.01f, 0.0f, 1.0f);
+    starWidth_ = clamp(pv(kStarWidth) * 0.01f, 0.0f, 1.0f);
 
     // Orbit: evolution clock from the song position while the transport plays.
     static const int kBars[8] = {4, 8, 12, 16, 24, 32, 48, 64};
@@ -179,7 +179,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
 // leaves them at default renders bit-identically to Phase 3.
 inline void Nebula::applyMacros(int frames)
 {
-    const float t[4] = {get(kDrone) * 0.01f, get(kSpace) * 0.01f, get(kDream) * 0.01f, get(kMemory) * 0.01f};
+    const float t[4] = {pv(kDrone) * 0.01f, pv(kSpace) * 0.01f, pv(kDream) * 0.01f, pv(kMemory) * 0.01f};
     const float k = frames > 0 ? 1.0f - std::exp(-(float)frames / (0.06f * sr_)) : 1.0f;
     for (int i = 0; i < 4; ++i)
     {

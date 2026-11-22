@@ -87,6 +87,24 @@ $Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/muttest.cpp -o <tmp>/mutt
   `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/synctest.cpp -o <tmp>/synctest.exe`
 - muttest 1.13: "saved with schema >= 12" (was == 12).
 
+- **morphtest.exe `<nebula.dll | nebula-fx.dll>` `[<previous version's dll>]`** (Phase 20, both
+  plugins; the mode comes from the DLL, parameters by name). Program Morph checks: (1) Morph
+  Target / Morph are the last two parameters, the target choices are the program names, Morph
+  default 0, a program change keeps both; (2) Morph 0 with any target = bit-identical; (3) Morph
+  100 % = the target program with A's discrete settings (routed depths whose route differs set
+  to 0): Nebula 9 pairs, FX 7 pairs, Eco / Normal / High, max diff <= 1e-5 (measured: all
+  bit-identical); (4) Morph jumps every 0.4-3 s (incl. 0 / 100 %) + Morph Target
+  changes, random blocks 32..512, 40 s x 4 cases: block-boundary click outliers (soaktest's
+  detector) <= 10 + 3 x expected per case, <= 1.5 x expected + 5 overall; (5) constant Morph 60 %:
+  blocks 128 / 37 / 512 bit-identical; a Morph sweep sent at multiples of 512 samples with blocks
+  128 / 64 / 512: FX bit-identical, Nebula RMS envelope (50 ms) within 1 dB or 1.5 x a "manual
+  morph" of the same knobs (its Mood macros smooth per block); (6) project round trip: chunk ->
+  two fresh instances (loaded before resume, like the MPC) render identically and differ from the
+  same project at Morph 0, the chunk round-trips; with the previous version's DLL its project
+  loads Morph 0 into an instance that had Morph 50 and sounds as with that version; (7) the
+  engine's CPU: Morph 50 % vs the same mid-point settings by hand <= 1.10x. ~2 min Nebula, ~1 min FX.
+  `$Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/morphtest.cpp -o <tmp>/morphtest.exe`
+
 Keep harnesses here; never put build outputs in this folder.
 
 - **freezetest.exe** (Phase 14, Nebula 1.13.0, no argument, built like synctest: Nebula.cpp compiled in):

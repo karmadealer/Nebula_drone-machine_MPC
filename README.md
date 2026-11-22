@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) and 1.11 MUTATE + sound bank — version 1.11.0. Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync and 1.14 Program Morph — version 1.14.0. Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze, a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -313,13 +313,41 @@ before 1.10.0 (data schema < 11) load Colour off.
   every existing destination and invalidate saved captures). Vowel Move is the built-in motion.
 - Selecting a program sets its Colour (the older programs turn it off); Quality is still kept.
 
+## Program Morph (MORPH page, function key 1, third page; 1.14)
+**Morph Target** picks a factory program (B); **Morph** (0–100 %) moves the sound from your
+current settings (A: the values on screen) towards it. Morph never writes parameters: the knobs
+keep showing A, so you can keep editing A while morphing, and automating Morph is smooth.
+- Every continuous parameter is morphed in its own domain (Cutoff, times and rates in log space,
+  levels and % linearly), including Master, the moods / macros, Colour, Star and Fly settings.
+  Discrete settings are **not** morphed and stay A: waves, octaves / semitones, Unison, Voices,
+  HOLD / Hold Mode, Dly Sync / Div, Freeze, Evo Freeze, Orbit / Orbit Len, harmony choices
+  (Drone Voices, Voicing, Chord Oct, Root, Scale, Tuning, Planet), LFO shapes, mod sources /
+  destinations, Fly Dir / Source / Note, CONSTELL and the star switches / divisions, Express
+  destinations, Press Curve, Rev Mode, Shim Intvl, Quality, MUTATE, the Sync switches / divisions.
+- Mod-matrix and Express depths morph to B's depth only where A and B use the same source and
+  destination; otherwise A's depth fades to 0 (B's route is not there: no "phantom" routing).
+- At 100 % the sound equals selecting the target program with A's discrete settings (measured
+  bit-identical). Morph 0 = exactly 1.13.3 (every program and Quality bit for bit).
+- Smooth: Morph glides on the 128-sample grid (0 → 100 % in 0.5 s, so a fast Q-Link turn never
+  clicks); a new Morph Target while morphing crossfades in 0.5 s. With Morph still, the sound
+  does not depend on the MPC's block size; while it glides Nebula runs the block in 128-sample
+  pieces so the glide lands on the same samples too (the Mood macros still smooth per block, as
+  for any knob).
+- Morph and Morph Target are not part of the programs: a program change keeps them (only A
+  changes). They are saved with the project; projects saved before 1.14 load Morph 0.
+- CPU: the morphed values are computed once per block (or 128-sample piece), about +1–2 % of
+  Nebula's own load while Morph is above 0 (desktop measurement). A morphed sound can of course
+  cost more than A if B turns on something A had off (Colour, Lush, more stars).
+- Not a Program Mode Q-Link: the 16 Program Mode Q-Links stay as they were (adding Morph would
+  have moved them). Morph is on the MORPH page (Q-Link 13; Morph Target on Q-Link 9).
+
 ## Pages and Q-Links
 Six function keys; press a key again for its next page (sub-tabs). Every page is laid out in
 columns of four, one Q-Link column each.
 
 | Key | Pages | Contents |
 |---|---|---|
-| 1 | MAIN / PERFORM | MAIN: Drone, Space, Shimmer, Evo Depth · Dream, Memory, Variation, Master · HOLD, RELEASE, Hold Mode, Freeze · Evo Freeze, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below |
+| 1 | MAIN / PERFORM / MORPH | MAIN: Drone, Space, Shimmer, Evo Depth · Dream, Memory, Variation, Master · HOLD, RELEASE, Hold Mode, Freeze · Evo Freeze, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below. MORPH (1.14): Morph, Morph Target |
 | 2 | ENGINE / TEXTURE / FILTER / COLOUR | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright |
 | 3 | HARMONY / STARS | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush) |
@@ -405,6 +433,7 @@ parameters stay reserved (ids are permanent).
 | 152–153 | Out L / Out R | reserved (former output meter, 1.12.0); not automatable, unused, text "-" | −60 dB |
 | 154–161 | LFO1–4 Sync / Div (pairs) | Off/On, 1/16, 1/8T, 1/8, 1/8D, 1/4T, 1/4, 1/4D, 1/2T, 1/2, 1/2D, 1/1, 2/1, 4/1, 8/1, 16/1 | Off, 1/1 |
 | 162–163 | Orbit Sync / Orbit Div | Off/On, 1/2/3/4/6/8/12/16 bars | Off, 4 bars |
+| 164–165 | Morph Target / Morph | the 40 program names, 0–100 % | Init Nebula, 0 % (off) |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -544,6 +573,10 @@ while the macro glides (~60 ms). Freeze note: a frozen tail is held losslessly, 
 can swell and dip slowly by a dB or two (a beat between the frozen reverb's resonances, most
 audible on ABY Sunken Choir with its −12 shimmer), and a very hot loop is trimmed by the
 feedback safety limiter in the first seconds.
+
+1.14.0: Program Morph (see "Program Morph"): Morph Target + Morph appended at 164–165, extra
+state schema 14 (older projects load Morph 0). Morph 0 renders every program and Quality mode
+bit-identically to 1.13.3 (regressq 251 runs plain + FMA, regress 25 × 2).
 
 ## Not implemented yet
 MIDI output is not possible on the MPC (the host discards plugin

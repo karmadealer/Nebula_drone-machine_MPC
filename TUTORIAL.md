@@ -181,6 +181,27 @@ con la rotella: **EXP Breath Pad** (si apre e "respira" con la pressione), **EXP
 (coro che si gonfia), **EXP Wind Organ** (organo d'aria: solo una pressione decisa lo apre),
 **EXP Pressure Glow** (la pressione accende lo shimmer). Tutti hanno lo stesso volume di Init.
 
+## 6g. Morph: scivolare verso un altro preset (pagina MORPH, tasto 1 premuto tre volte; 1.14)
+Il Morph porta il tuo suono, un po' alla volta, verso un preset di fabbrica, senza cambiare preset.
+1. Premi il tasto funzione 1 tre volte (MAIN → PERFORM → **MORPH**).
+2. **Morph Target** (Q-Link 9, menu): scegli il preset di arrivo, per esempio *ABY Sunken Choir*.
+3. Gira **Morph** (Q-Link 13): 0 % = il tuo suono, 100 % = il preset scelto. A metà strada hai un
+   ibrido dei due: filtro, inviluppi, effetti, mood, colore, livelli scivolano insieme.
+4. Le manopole continuano a mostrare **il tuo** suono (A): puoi modificarlo anche mentre il Morph
+   è a metà. Il Morph non scrive nessun parametro.
+- Restano sempre i tuoi (non si "morphano"): forme d'onda, ottave e semitoni, Unison, Voices,
+  HOLD e Hold Mode, accordi / tonalità / scala / accordatura, Freeze, Orbit, forme degli LFO e
+  sorgenti / destinazioni della matrice, interruttori delle stelle, Rev Mode, Quality. Una
+  profondità della matrice o di Express si muove verso quella del preset solo se la rotta
+  (sorgente e destinazione) è la stessa; altrimenti si spegne piano piano.
+- Niente click: il Morph scivola (da 0 a 100 % in mezzo secondo) anche se giri il Q-Link di
+  colpo, e cambiare Morph Target mentre sei a metà fa una dissolvenza di mezzo secondo.
+- Cambiare preset tiene Morph e Morph Target (cambia solo il punto di partenza A). Morph e
+  Morph Target si salvano col progetto; i progetti vecchi si riaprono con Morph a 0.
+- Il Morph non è nei 16 Q-Link della modalità Program (quelli restano come prima).
+- Idea: automatizza **Morph** nel sequencer per far "viaggiare" il drone da un preset all'altro
+  in 16 o 32 battute.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.
@@ -215,6 +236,10 @@ Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni,
    meno lo stesso volume, quindi si possono provare uno dopo l'altro. *SYNTH Frozen Pad* e
    *FX Infinite Freeze* partono con Freeze spento: premi **Freeze** per congelare la coda.
    Su MPC più vecchi: **Quality → Eco** (pagina TAPE).
+6. **Morph** (dalla 1.3.0; premi il tasto MAIN una seconda volta → pagina **MORPH**): **Morph
+   Target** sceglie un preset, **Morph** porta l'effetto dalle tue impostazioni (0 %) a quel preset
+   (100 %), senza click e senza cambiare le manopole. Come in Nebula: Freeze, Rev Mode, Shim Intvl,
+   Dly Sync / Div, Orbit, Quality ed Evo Sync restano i tuoi; un cambio di preset tiene il Morph.
 
 ## Consigli
 - Se l'MPC fatica (soprattutto i modelli più vecchi), metti **Quality** su *Eco* e abbassa

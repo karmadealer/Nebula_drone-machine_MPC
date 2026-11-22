@@ -142,6 +142,13 @@
 //   the tempo from where it is. Orbit Sync On = one evolution segment per Orbit Div bars (instead
 //   of Evo Speed); with Orbit on, a whole number of segments per orbit. Every program sets Sync
 //   Off (parameterChanged). All Off (default) = bit-exact 1.12.4. Schema < 13 loads Sync Off.
+//
+// 1.14 PROGRAM MORPH (NebulaMorph.h; params appended after Orbit Div): Morph Target = a factory
+//   program (B), Morph = 0..100 % from the knob values (A, never written) towards it. Readers of
+//   continuous parameters use pv() (= get() while Morph is 0: bit-exact 1.13.3); discrete ones
+//   stay A. Morph glides on the 128 grid (0.5 s full range; a target change crossfades); while it
+//   moves, process() runs the block in pieces that end on that grid. Not program values (a
+//   program change keeps them). Schema < 14 loads Morph 0.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -159,6 +166,7 @@
 #include "NebulaMove.h"
 #include "NebulaStars.h"
 #include "NebulaColour.h"
+#include "NebulaMorph.h"
 
 #include <algorithm>
 #include <array>
@@ -376,6 +384,9 @@ public:
         kLfo4Sync, kLfo4Div,
         kOrbSync,     // Orbit Sync: one evolution segment = Orbit Div bars of the tempo (not Evo Speed)
         kOrbDiv,      // 1 .. 16 bars
+        // ---- 1.14 Program Morph (not in programs; Morph 0 = bit-exact 1.13.3) ----
+        kMorphTgt,    // factory program to morph towards (B)
+        kMorph,       // % of the way from the current settings (A) to the target program (B)
         kNumParams
     };
 
@@ -393,7 +404,8 @@ public:
     // v11: same layout; marks the 1.10 Colour parameters (older projects load Colour off).
     // v12: + u8 1, u32 MUTATE press counter (older projects: 0, Mutate Amt / Harm at default).
     // v13: same layout; marks the 1.13 tempo-sync parameters (older projects load Sync Off).
-    static constexpr uint32_t kSchemaVersion = 13;
+    // v14: same layout; marks the 1.14 Morph parameters (older projects load Morph 0).
+    static constexpr uint32_t kSchemaVersion = 14;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -401,7 +413,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2303;   // 1.13.3 (1*1000 + 13*100 + 3, monotonic)
+        i.version = 2400;   // 1.14.0 (1*1000 + 14*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -442,6 +454,7 @@ public:
         modSlewCut_ = 1.0f - std::exp(-(float)kChunk / (0.030f * sr_));  // ~30 ms for the cutoff
         flyDecay_ = std::exp(-(float)kChunk / (0.4f * sr_));            // ~0.4 s glide-out of a cut pass
         starKill_ = std::exp(-6.9078f / (0.025f * sr_));                // stolen star: -60 dB in 25 ms
+        morph_.prepare(sr_, kFxTick);
         hardResetPending_ = true;
         reset();
     }
@@ -461,6 +474,7 @@ public:
             for (auto& v : voices_) { v.env.reset(); v.fl.reset(); v.fr.reset(); v.note = -1; v.gate = v.held = false; }
             std::memset(keyDown_, 0, sizeof(keyDown_)); keysDown_ = 0;
             clock_ = 0;
+            morph_.snap(get(kMorph) * 0.01f, getInt(kMorphTgt), clock_);   // 1.14: no glide on open
             readParams(nullptr);   // targets first, so the FX resets below start at them
             lanesInit_ = false;
             for (auto& g : glide_) g = 0.0f;
@@ -490,7 +504,7 @@ public:
             freeze_ = freezeT_;
             fxTick(fxMod_);
             ensJump_.update(ensDepthCur_, 0.0f, true);
-            master_.snap(dbToGain(get(kMaster)));
+            master_.snap(dbToGain(pv(kMaster)));
             delay_.snapTime(dlyTarget_);
             lastHold_ = getBool(kHold);
             lastMode_ = getInt(kHoldMode);
@@ -542,6 +556,46 @@ public:
     // ----- audio --------------------------------------------------------------
     void process(mpc::ProcessContext& ctx) override
     {
+        // 1.14: while Morph glides (or its target crossfades) the block runs in pieces that end
+        // on the absolute 128-sample grid, so the morphed values change at the same samples
+        // whatever the host's block size (every parameter is read once per piece). Otherwise
+        // (Morph still): the whole block at once, the 1.13.3 path (bit-exact at Morph 0).
+        if (!morph_.moving(get(kMorph) * 0.01f, getInt(kMorphTgt)) || ctx.numFrames <= kFxTick - (int)(clock_ % kFxTick))
+        { processBlock(ctx); return; }
+        const int n = ctx.numFrames;
+        const double ppqPerSample = ctx.transport.tempoValid && ctx.transport.bpm > 1.0 ? ctx.transport.bpm / 60.0 / ctx.sampleRate : 0.0;
+        int e = 0;
+        for (int o = 0; o < n; )
+        {
+            const int m = std::min(n - o, kFxTick - (int)(clock_ % kFxTick));
+            mpc::ProcessContext sub = ctx;
+            float* outs[2] = {ctx.outputs[0] + o, ctx.numOutputs > 1 ? ctx.outputs[1] + o : ctx.outputs[0] + o};
+            sub.outputs = outs;
+            sub.inputs = nullptr; sub.numInputs = 0;   // instrument: no audio input
+            sub.numFrames = m;
+            int k = 0;
+            while (e < ctx.numMidiEvents && (ctx.midi[e].sampleOffset < o + m || o + m >= n) && k < kMaxMidiEvents)
+            {
+                subMidi_[k] = ctx.midi[e];
+                subMidi_[k].sampleOffset = std::max(0, std::min(m - 1, ctx.midi[e].sampleOffset - o));
+                ++k; ++e;
+            }
+            sub.midi = subMidi_; sub.numMidiEvents = k;
+            if (o > 0)
+            {
+                sub.transport.samplePos = ctx.transport.samplePos + (double)o;
+                if (ctx.transport.ppqValid) sub.transport.ppqPos = ctx.transport.ppqPos + (double)o * ppqPerSample;
+            }
+            processBlock(sub);
+            o += m;
+        }
+    }
+
+    // One block, or one piece of a block while Morph moves (see process()).
+    void processBlock(mpc::ProcessContext& ctx)
+    {
+        // 1.14: the Morph amount / target follow their parameters on the 128-sample grid.
+        morph_.advance(*this, get(kMorph) * 0.01f, getInt(kMorphTgt), clock_);
         readParams(&ctx);
         handleHoldControls(ctx);
         handleEvoControls();
@@ -1082,7 +1136,15 @@ private:
     bool stagedPreExpr_ = false;
     bool stagedPreRev_ = false;
     bool stagedPreQual_ = false;
-    bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false;
+    bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
+    // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
+    std::vector<std::string> progNames_;
+    std::vector<std::vector<float>> progVals_;
+    ProgramMorph morph_;
+    mpc::MidiEvent subMidi_[kMaxMidiEvents];   // MIDI of one piece of a block (process())
+    // A continuous parameter as the engine uses it: the knob value (A) while Morph is 0 (get()
+    // itself: bit-exact 1.13.3), else morphed towards the target program (B).
+    float pv(int i) const { return morph_.active() ? morph_.value(*this, i) : get(i); }
     float polyPress_[128] = {};
     float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f, prsCur_ = 0.0f, whlCur_ = 0.0f;
     float exAmt_[4] = {}, exCoef_ = 0.25f;

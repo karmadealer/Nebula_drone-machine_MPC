@@ -135,6 +135,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreCol_ = v < 11;
     stagedPreMut_ = v < 12;
     stagedPreSync_ = v < 13;
+    stagedPreMorph_ = v < 14;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -408,6 +409,8 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.13 (schema < 13): tempo sync Off (free-running LFOs, Evo Speed).
     if (stagedPreSync_)
         for (int i = kLfo1Sync; i <= kOrbDiv; ++i) set(i, param(i).def);
+    // Projects saved before 1.14 (schema < 14): Morph 0 (target at default).
+    if (stagedPreMorph_) { set(kMorphTgt, param(kMorphTgt).def); set(kMorph, param(kMorph).def); }
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
