@@ -5,13 +5,13 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.6.0 (28 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
-Spectral Freeze, 1.6 Evo Grain; Morph 0, Grain Mix 0, Freeze Mode Classic and Evo Grain Off = the
-1.2.1 sound bit for bit).
+**Status: 1.7.0 (31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
+Spectral Freeze, 1.6 Evo Grain, 1.7 sympathetic Strings; Morph 0, Grain Mix 0, Freeze Mode Classic,
+Evo Grain Off and Str Mix 0 = the 1.2.1 sound bit for bit).
 Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress, fxgraintest,
-morphtest, spectest, fxevotest, soaktest). 1.0.0 passed the hardware tests on an MPC Live III; the 1.1
-programs, 1.2 Evo Sync, 1.2.1, 1.3 Morph, 1.4 Grain, 1.5 Spectral Freeze and 1.6 Evo Grain are not yet tested
-there.**
+morphtest, spectest, fxevotest, fxstringtest, soaktest). 1.0.0 passed the hardware tests on an MPC
+Live III; the 1.1 programs, 1.2 Evo Sync, 1.2.1, 1.3 Morph, 1.4 Grain, 1.5 Spectral Freeze, 1.6 Evo
+Grain and 1.7 Strings are not yet tested there.**
 
 ## Install (Nebula FX and Nebula)
 1. MPC OS **3.10.1 or later**.
@@ -28,7 +28,8 @@ the Q-Links, the touch screen or track automation. Freeze is a latch switch.
 ## Signal flow
 ```
 in ─┬──────────────────────────────────────────────────────────── dry ──┐
-    └─ Input → Low Cut → Air → Grain → Tape → DC block → Wow → Ensemble  │
+    └─ Input → Low Cut → Air → Grain → Strings → Tape → DC block → Wow   │
+       → Ensemble                                                        │
        → Delay                                                           │
        → Shimmer reverb (Classic/Lush + Freeze) → Width → DC block ─ wet ─┴─ Dry/Wet
                                          → Output → limiter (−1.5 dBFS) → safety clip
@@ -41,8 +42,10 @@ in ─┬───────────────────────�
   the grain cloud then goes through tape, wow, ensemble, delay and reverb like your input, so the
   space blurs it into a cloud. Grain Mix is a dry / cloud balance inside the chain (Dry/Wet still
   blends with your untouched input).
+- **Strings** (1.7) come right after Grain, before the tape: the strings ring into tape, wow,
+  ensemble, delay and the reverb (the space), so the reverb lengthens and softens them.
 
-## Pages and Q-Links (7 pages on 6 function keys)
+## Pages and Q-Links (8 pages on 6 function keys)
 | Page | Columns (Q-Link groups of four, top to bottom) |
 |---|---|
 | MAIN | Rev Mix · Size · Bloom · Freeze / Shimmer · Air · Low Cut · Tape Drive / Dly Mix · Dly Fdbk · Ens Mix · Input / Evo Depth · Evo Speed · Dry/Wet · Output |
@@ -52,6 +55,7 @@ in ─┬───────────────────────�
 | TAPE | Tape Drive · Wow · Input · Output / Low Cut · Air · Width · Dry/Wet / Quality |
 | EVOLVE | Evo Depth · Evo Speed (Sync Off) · Randomness · Variation / CAPTURE · RECALL · RE-EVOLVE · Evo Freeze / Orbit · Orbit Len / Evo Sync · Evo Div (Sync On) |
 | GRAIN (1.4: function key 6) | CLOUD: Grain Size · Grain Dens · Grain Spray · Grain Mix (fader) / PLAY: Grain Pitch (menu) · Reverse · Grain Spread · Grain Freeze / EVOLVE (1.6): Evo Grain |
+| STRINGS (1.7: press function key 6 again) | STRINGS: Str Range (1 / 2 / 3 Oct) · Str Decay · Str Bright · Str Mix (fader) / SPACE: Str Spread · Str Detune / KEY: Root (menu) · Scale (menu) |
 
 The skin (1.0.1) uses Nebula's design: nebula background, a glass panel with a caption per
 Q-Link column, planet knobs, glowing faders, pads for buttons, segment buttons and value boxes
@@ -116,6 +120,14 @@ Evo Speed, Air, Low Cut.
 | 47 | Grain Freeze | Off/On | Off | 1.4: stop recording; the cloud keeps playing what it holds |
 | 48 | Freeze Mode | Classic / Spectral | Classic | 1.5: what Freeze does (see Spectral Freeze) |
 | 49 | Evo Grain | Off/On | Off | 1.6: the evolution moves Grain Mix / Spray (see Grain) |
+| 50 | Root | C … B | C | 1.7: key of the strings (not a program value: a program change keeps it) |
+| 51 | Scale | Free / Minor / Dorian / Phrygian / Lydian / Min Pent | Free | 1.7: scale of the strings (Free = root, 2nd, 4th, 5th; not a program value) |
+| 52 | Str Mix | 0–100 % | 0 % | 1.7: dry / strings balance; 0 = off |
+| 53 | Str Decay | 1–30 s | 8 s | 1.7: ring time (T60) of each string at its pitch |
+| 54 | Str Bright | 0–100 % | 50 % | 1.7: dark (upper partials die fast) … bright |
+| 55 | Str Spread | 0–100 % | 70 % | 1.7: stereo width of the bank (low strings left, high right) |
+| 56 | Str Range | 1 / 2 / 3 Oct | 2 Oct | 1.7: octaves of strings from the root in octave 3 |
+| 57 | Str Detune | 0–100 % | 15 % | 1.7: fixed mistuning per string, up to ±12 ct (slow beating) |
 
 Parameter ids and order are permanent (projects store them); new ones will be appended.
 
@@ -130,7 +142,8 @@ parameters, so the knobs keep showing A and stay editable while morphing.
   Variation. Not morphed (stay A): Freeze, Rev Mode, Shim Intvl, Dly Sync, Dly Div, Orbit, Orbit
   Len, Evo Freeze, the buttons, Quality, Evo Sync, Evo Div. 1.4: Grain Mix / Size / Dens / Spray
   / Spread / Reverse morph; Grain Pitch and Grain Freeze stay A. 1.5: Freeze Mode stays A. 1.6: Evo
-  Grain stays A.
+  Grain stays A. 1.7: Str Mix / Decay / Bright / Spread / Detune morph; Str Range, Root and Scale
+  stay A.
 - Morph glides (0 → 100 % in 0.5 s) and is applied on the 128-sample control grid, so a fast
   Q-Link turn never clicks and the output does not depend on the MPC's block size (bit for bit);
   a new Morph Target while morphing crossfades in 0.5 s.
@@ -169,6 +182,33 @@ src/NebulaGrain.h`, shared, not copied): same parameters, ids and ranges.
   before 1.6 load Off. Not morphed (discrete).
 - CPU: worst case (Size 500 ms, Dens 40, Random pitch) on the heaviest program ×1.21 in Normal
   (+0.13 % desktop ≈ +2–3 % of an MPC core), ×1.17 Eco, ×1.20 High (table under CPU).
+
+## Strings (1.7, STRINGS page = function key 6 pressed again)
+A bank of sympathetic strings tuned to a key: whatever comes in excites them, and the notes of the
+input that meet a string make it ring and keep ringing after the input stops, like the free
+strings of a sitar or of a piano with the sustain pedal down. The engine is Nebula 1.18's
+(`plugins/Nebula/src/NebulaStrings.h`, shared, not copied): same parameters, ids and ranges.
+- **Str Mix** 0 % = off (the stage is skipped: exactly the 1.6 sound). Out = dry × (1 − 0.3 × Mix)
+  + strings × Mix (ramped over 128 samples: no click).
+- **Root / Scale** set the key (Equal temperament): the strings sit on the notes of the scale (Free
+  = root, 2nd, 4th, 5th: no third, fits major and minor) from the root in octave 3 (C3–B3) upwards
+  over **Str Range** (1–3 octaves) plus the root on top. FX has no Harmony page, so these two
+  live on the STRINGS page; they are the key of your song, not part of a program (a program change
+  keeps them, like Quality). Changing them while the strings ring fades the moved strings out
+  (60 ms) and starts them on the new notes: no click, no pitch glide through old content.
+- **Str Decay** (1–30 s, ring time at the string's pitch), **Str Bright** (how long the upper
+  partials last), **Str Spread** (stereo width), **Str Detune** (fixed per-string mistuning up to
+  ±12 ct: a slow beating against the input).
+- Strings by Quality: Eco 6, Normal 10, High 16 (Nebula Normal 12: the FX chain is lighter, so 12
+  would cost more than the 20 % budget on the heaviest program; the 10 most consonant notes are
+  kept: root, fifth, fourth, … lower octaves first). Delay lines are allocated in prepare(); settings
+  latch on the 128-sample control grid (same output whatever the MPC's block size).
+- Programs 28–30 use it (below). A program change sets the Str values of the program (Str Mix 0 for
+  0–27). Projects saved before 1.7 load Strings off (Root C, Scale Free). Not moved by the
+  evolution, not a Program Mode Q-Link (those stay parameters 0–15).
+- Tested (fxstringtest): every string of three Root / Scale / Range sets rings within 0.01 ct of
+  its note; Str Mix 0 bit-neutral; 40 s at every maximum below the limiter; block sizes
+  bit-identical; no clicks at Mix / Root / Scale / Range jumps.
 
 ## Spectral Freeze (1.5, SPACE page, HOLD column)
 **Freeze Mode** (under Width, in the HOLD column with Freeze) chooses what Freeze does:
@@ -210,7 +250,7 @@ playing, the evolution wraps every Orbit Len bars, made of Orbit Len / Evo Div s
 2). Evo Sync / Evo Div are not part of the programs (like Quality): a program change keeps them.
 Projects saved before 1.2 load with Evo Sync Off.
 
-## Programs (28)
+## Programs (31)
 **1.0 (0–7):** Nebula Space (init), Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory, Echo
 Drift, Fifth Cathedral (+7 shimmer), Dark Abyss (−12 shimmer). Unchanged in 1.1.0 (bit-identical).
 
@@ -249,15 +289,25 @@ Drift, Fifth Cathedral (+7 shimmer), Dark Abyss (−12 shimmer). Unchanged in 1.
 | 26 | VOX Drifting Grains | 180 ms grains a fifth up (+7), Evo Depth 60 %: a harmony cloud that drifts in and out of the voice |
 | 27 | FX Grain Tides | 360 ms grains an octave down, half reversed, Evo Depth 85 %, Randomness 60 %: slow dark tides |
 
+**1.7 Strings programs (28–30)** (sympathetic strings in the key you set with Root / Scale on the
+STRINGS page; the program keeps your key):
+
+| # | Program | What it is for |
+|---|---------|----------------|
+| 28 | DRUMS Ringing Strings | Str Mix 55 %, Decay 5 s, bright, 2 Oct, small room: hits make the strings ring in key |
+| 29 | VOX String Halo | Str Mix 45 %, Decay 12 s, 2 Oct, Lush halo: a soft harp-like halo around the voice |
+| 30 | SYNTH Sympathy | Str Mix 60 %, Decay 20 s, dark, 3 Oct, Detune 30 %: pads and chords bloom into a ringing bed |
+
 Programs set parameters 0–31: they never press CAPTURE / RECALL / RE-EVOLVE and keep the
 instance's Quality and Evo Sync / Evo Div; every program starts with Freeze off (the "frozen" programs are set up so
 that pressing Freeze holds a big tail). MASTER programs keep Dry/Wet ≤ 25 %. 1.4: Grain values come
 with the program (Grain Mix 0 for 0–20), Grain Freeze always starts Off. 1.6: Evo Grain comes with the
-program too (Off for 0–24). Morph Target lists 28 programs: an automation lane of Morph Target
-recorded with 1.5 (25 choices, normalised) may land on a neighbouring program; saved projects keep
+program too (Off for 0–24). 1.7: Str values come with the program too (Str Mix 0 for 0–27); Root /
+Scale do not. Morph Target lists 31 programs: an automation lane of Morph Target recorded with an
+older version (fewer choices, normalised) may land on a neighbouring program; saved projects keep
 their target.
 
-**Levels.** The 1.1, 1.4 and 1.6 programs are level-matched with Output trims (−6.5 … +1.7 dB) to Nebula Space
+**Levels.** The 1.1, 1.4, 1.6 and 1.7 programs are level-matched with Output trims (−6.5 … +1.7 dB) to Nebula Space
 within ±1.5 dB (RMS, 5–20 s) on three test signals: pink-ish noise, a synthetic drum loop
 (120 BPM) and a 220 Hz sine (fxtest section 7). The 1.0 programs were not changed, so their
 spread stays as before (up to ±3.5 dB on the drum loop: long reverbs fill the gaps between hits).
@@ -296,6 +346,17 @@ Cortex-A55 is at least as fast):
 | Freeze off | 0.53 % | 0.65 % | 0.73 % |
 | Spectral frozen | 0.63 % (×1.18) | 0.76 % (×1.17, budget ×1.20) | 0.84 % (×1.15) |
 
+1.7 Strings on the heaviest program (FX Evolving Drift; `fxstringtest`, best of 5, desktop %):
+| Case (1.7) | Eco (6 strings) | Normal (10) | High (16) |
+|---|---|---|---|
+| Strings off (= 1.6) | 0.46 % | 0.56 % | 0.66 % |
+| Worst-case Strings (Mix 100, Decay 30 s, 3 Oct, Detune 100) | 0.52 % (×1.13) | 0.66 % (×1.18, budget ×1.20) | 0.80 % (×1.21) |
+| Strings programs 28 / 29 / 30 (Normal) | | 0.57 / 0.62 / 0.63 % | |
+
+Worst-case strings add about 0.1 % of a desktop core (≈ +1.5–2.5 % of an MPC core); 1.7 also made
+the shared strings loop about a quarter cheaper (string by string, same output bit for bit), which
+Nebula 1.19.1 gets too.
+
 1.2.1 needs less CPU than 1.2.0 with exactly the same output (bit for bit, every program and
 Quality mode): mean of the programs −2 % Eco, −17 % Normal, −25 % High (see PROGRESS.md). Eco
 (Classic reverb) is still the cheapest mode; High now costs only ~10 % more than Normal.
@@ -306,7 +367,9 @@ is delayed by the same amount while High is on, so Dry/Wet stays phase-aligned.
 
 ## Not implemented
 Nebula's synth engine, moods, mod matrix, Constellation and Colour (instrument only). The
-evolution lanes move only Grain Mix / Spray, and only with Evo Grain On (1.6). No input
+evolution lanes move only Grain Mix / Spray, and only with Evo Grain On (1.6); they do not move
+the Strings (1.7). Strings: Equal temperament only (Nebula's Just / Cosmic tuning needs its Harmony
+page). No input
 meter (the SDK has no meter widget). Hardware behaviour not yet verified (see PROGRESS.md).
 
 ## Build and test
@@ -330,6 +393,13 @@ after the input stops, state round trip, schema-3 and real 1.3 projects load Gra
 change applies / removes Grain and keeps Quality, Morph (continuous Grain params morph, Pitch
 stays A) and the CPU table (worst case ≤ 1.25× in Normal). `soaktest` (shared, see
 `plugins/Nebula/tests/README.md`) adds program 21 as a Grain case for FX 1.4.
+`fxstringtest` (1.7: `zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src -Iplugins/NebulaFX/src
+plugins/NebulaFX/tests/fxstringtest.cpp`, run `[<1.6 dll> new=<1.7 dll>] [cpu]`, ~2 min; NebulaFX.cpp
+is compiled in): identity (50–57), Str Mix 0 bit-neutral, tuning of every string (soloed) within
+0.5 ct, level, ring-out after the input, 40 s extremes, blocks 128 / 37 / 512 / random bit-identical
+(also while morphing), no clicks at Mix / Root / Scale / Range jumps, state, schema-6 and real 1.6
+projects load Strings off, programs / Root / Scale / Quality across program changes, Morph and the
+CPU table (worst case ≤ 1.20× in Normal). `soaktest` adds program 30 as a Strings case for FX 1.7.
 `spectest` (1.5, shared with Nebula: `plugins/Nebula/tests/spectest.cpp <nebula-fx.dll>
 [<previous version's dll>]`, ~1.5 min) checks Spectral Freeze; `soaktest` adds Spectral cases
 (program 6 x Eco / Normal / High x 3 rates in `full`, Init Normal in `quick`).

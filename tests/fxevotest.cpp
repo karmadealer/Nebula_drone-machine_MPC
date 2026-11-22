@@ -110,10 +110,10 @@ int main()
     // layout
     {
         Inst in;
-        check(kEG == 49 && in.e->numParams == 50 && in.name(kEG) == "Evo Grain" && in.fx->get(kEG) == 0.0f,
-              "Evo Grain appended at 49 (after Freeze Mode), 50 params, default Off (%s)", in.text(kEG).c_str());
+        check(kEG == 49 && in.e->numParams >= 50 && in.name(kEG) == "Evo Grain" && in.fx->get(kEG) == 0.0f,
+              "Evo Grain appended at 49 (after Freeze Mode), >= 50 params (1.7: 58), default Off (%s)", in.text(kEG).c_str());
         const VstIntPtr ver = in.e->dispatcher(in.e, effGetVendorVersion, 0, 0, nullptr, 0);
-        check(ver == 1600 && NebulaFX::kSchema == 6, "version %d = 1.6.0, extra state schema 6", (int)ver);
+        check(ver >= 1600 && NebulaFX::kSchema >= 6, "version %d >= 1.6.0, extra state schema %d >= 6", (int)ver, (int)NebulaFX::kSchema);
     }
     // movement: Off still, On moves within the documented range, Depth 0 still, Grain Mix 0 stays off
     {
@@ -158,11 +158,11 @@ int main()
     // programs
     {
         Inst in;
-        bool ok = in.e->numPrograms == 28;
-        for (int p = 0; p < in.e->numPrograms; ++p) { in.prog(p); ok = ok && (in.fx->get(kEG) >= 0.5f) == (p >= 25); }
+        bool ok = in.e->numPrograms >= 28;   // 1.7: + 3 Strings programs (Evo Grain Off)
+        for (int p = 0; p < in.e->numPrograms; ++p) { in.prog(p); ok = ok && (in.fx->get(kEG) >= 0.5f) == (p >= 25 && p < 28); }
         in.prog(26); in.prog(3);
-        check(ok && in.fx->get(kEG) == 0.0f, "28 programs: 0-24 Evo Grain Off, 25-27 On; a program change sets it");
-        check(in.fx->progNames_.size() == 28 && in.fx->param(NebulaFX::kMorphTgt).choices.size() == 28, "Morph Target lists 28 programs");
+        check(ok && in.fx->get(kEG) == 0.0f, ">= 28 programs: 0-24 and 28.. Evo Grain Off, 25-27 On; a program change sets it");
+        check(in.fx->param(NebulaFX::kMorphTgt).choices.size() == in.fx->progNames_.size() && in.fx->progNames_.size() >= 28, "Morph Target lists every program (%d)", (int)in.fx->progNames_.size());
         check(in.fx->param(kEG).kind != mpc::Param::Kind::Float, "Evo Grain is discrete (not morphed)");
     }
     // block sizes

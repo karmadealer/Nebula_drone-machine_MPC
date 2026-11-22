@@ -12,6 +12,7 @@
 //   in --+-------------------------------------------------------------- dry ---+
 //        |                                                                      |
 //        +-> Input gain -> Low Cut (HP 20-500 Hz) -> Air (5 kHz shelf)          |
+//            -> [Grain] -> [Strings]                                              |
 //            -> Tape (drive; Quality High = 2x oversampled) -> DC blocker      |
 //            -> Wow (short modulated delay) -> Ensemble                         |
 //            -> Delay (sync / free, filtered feedback)                          |
@@ -75,6 +76,16 @@
 // (programs 0-24 Off, 25-27 On; applied with the Grain values); not morphed (discrete).
 // Schema < 6 (projects before 1.6) loads Off.
 //
+// 1.7 STRINGS (../../Nebula/src/NebulaStrings.h, Nebula 1.18's SympStrings, shared not forked; Root,
+// Scale and the six Str params appended after Evo Grain, same ids / ranges as Nebula): a bank of
+// sympathetic strings (Karplus-Strong loops, Eco 6 / Normal 10 / High 16) excited by the effect
+// input after Input / Low Cut / Air / Grain and before the tape, so the strings ring into tape, wow,
+// ensemble, delay and reverb (the space). Tuned to Root / Scale (Equal temperament; Free = root,
+// 2nd, 4th, 5th) from octave 3 over Str Range. Str Mix 0 (default, every 1.0-1.6 program) = stage
+// skipped: bit-exact 1.6.0. Str values are program values (strProg_, applied with the Grain ones);
+// Root / Scale are NOT (the song key: a program change keeps it, like Quality). Morph: Str Mix /
+// Decay / Bright / Spread / Detune morph; Str Range / Root / Scale stay A. Schema < 7 loads off.
+//
 // Safety: every feedback path is limited (delay <= 95 % with fbLimit, shimmer <= 45 % and off
 // while frozen, reverb loop gains < 1 except Freeze = lossless with no input), DC blocker on
 // the wet path, stereo-linked limiter at -1.5 dBFS and a final soft clip, non-finite samples
@@ -98,6 +109,7 @@
 #include "../../Nebula/src/NebulaMorph.h"
 #include "../../Nebula/src/NebulaGrain.h"
 #include "../../Nebula/src/NebulaSpectral.h"
+#include "../../Nebula/src/NebulaStrings.h"
 
 #include <algorithm>
 #include <array>
@@ -178,6 +190,15 @@ public:
         kFreezeMode,  // Freeze Mode: Classic (reverb loop) / Spectral (random-phase resynthesis)
         // ---- 1.6 (program value via evoGrainProg_; default Off = bit-exact 1.5) ----
         kEvoGrain,    // the evolution moves Grain Mix / Spray
+        // ---- 1.7 Strings (Str values via strProg_; Root / Scale not in programs; Str Mix 0 = off) ----
+        kRoot,        // key of the strings: C .. B (not a program value)
+        kScale,       // Free / Minor / Dorian / Phrygian / Lydian / Min Pent (not a program value)
+        kStrMix,      // % dry / strings balance (0 = off)
+        kStrDecay,    // s T60 of each string at its pitch, 1-30
+        kStrBright,   // % loss low-pass: dark .. bright
+        kStrSpread,   // % stereo spread of the bank
+        kStrRange,    // 1 / 2 / 3 octaves of strings from the root in octave 3
+        kStrDetune,   // % fixed per-string mistuning, up to +-12 ct
         kNumParams
     };
     static constexpr int kNumProg = kCapture;   // programs set indices 0 .. kEvoFreeze
@@ -188,7 +209,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1600;                             // 1.6.0
+        i.version = 1700;                             // 1.7.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -346,6 +367,22 @@ public:
                                    {kEvoSpeed, 45}, {kRandomness, 60},
                                    {kGrainMix, 55}, {kGrainSize, 360}, {kGrainDens, 8}, {kGrainPitch, 3},
                                    {kGrainSpray, 55}, {kGrainSprd, 80}, {kGrainRev, 50}, {kEvoGrain, 1}, {kOutput, -3.0f}});
+        // 1.7 Strings programs (28..): sympathetic strings in the key set by Root / Scale (kept across
+        // program changes); level-matched like the 1.1 bank (fxtest section 7).
+        prog("DRUMS Ringing Strings", {{kDryWet, 40}, {kRevMix, 45}, {kSize, 35}, {kShimmer, 0}, {kBloom, 15},
+                                   {kRevPre, 15}, {kRevDamp, 45}, {kDlyMix, 0}, {kEnsMix, 10}, {kDrive, 15},
+                                   {kLowCut, 70}, {kAir, 30}, {kEvoDepth, 15}, {kWidth, 115},
+                                   {kStrMix, 55}, {kStrDecay, 5.0f}, {kStrBright, 75}, {kStrSpread, 90}, {kStrRange, 1},
+                                   {kStrDetune, 10}, {kOutput, 1.4f}});
+        prog("VOX String Halo",   {{kDryWet, 45}, {kRevMix, 60}, {kSize, 70}, {kShimmer, 15}, {kBloom, 50},
+                                   {kRevPre, 60}, {kLowCut, 110}, {kAir, 40}, {kDlyMix, 10}, {kEnsMix, 30},
+                                   {kEvoDepth, 30},
+                                   {kStrMix, 45}, {kStrDecay, 12.0f}, {kStrBright, 60}, {kStrSpread, 80}, {kStrRange, 1},
+                                   {kStrDetune, 20}, {kOutput, 2.0f}});
+        prog("SYNTH Sympathy",    {{kDryWet, 65}, {kRevMix, 55}, {kSize, 75}, {kShimmer, 10}, {kBloom, 55},
+                                   {kRevPre, 40}, {kEnsMix, 35}, {kDlyMix, 10}, {kEvoDepth, 35}, {kEvoSpeed, 20},
+                                   {kStrMix, 60}, {kStrDecay, 20.0f}, {kStrBright, 40}, {kStrSpread, 70}, {kStrRange, 2},
+                                   {kStrDetune, 30}, {kOutput, 0.0f}});
 
         // 1.3 Program Morph (appended after the programs were defined: the target choices are
         // their names). Not program values: a program change keeps Morph and its target.
@@ -364,15 +401,29 @@ public:
         addParam(choiceParam("freezemode", "Freeze Mode", {"Classic", "Spectral"}, 0));
         // 1.6 Evo Grain (appended; Off = bit-exact 1.5). Program value (evoGrainProg_), not morphed.
         addParam(boolParam  ("evograin",  "Evo Grain",   false));
+        // 1.7 Strings (appended; same ids / ranges / choice lists as Nebula 1.18). Defaults = kStrDef:
+        // Str Mix 0 = off (bit-exact 1.6). Root / Scale: the key, not program values.
+        addParam(choiceParam("root",      "Root",        {"C", "C#", "D", "D#", "E", "F", "F#", "G",
+                                                          "G#", "A", "A#", "B"}, 0));
+        addParam(choiceParam("scale",     "Scale",       {"Free", "Minor", "Dorian", "Phrygian",
+                                                          "Lydian", "Min Pent"}, 0));
+        addParam(floatParam ("strmix",    "Str Mix",     0.0f, 100.0f, kStrDef[0], "%", 0));
+        addParam(logParam   ("strdecay",  "Str Decay",   1.0f, 30.0f, kStrDef[1], "s", 1));
+        addParam(floatParam ("strbright", "Str Bright",  0.0f, 100.0f, kStrDef[2], "%", 0));
+        addParam(floatParam ("strspread", "Str Spread",  0.0f, 100.0f, kStrDef[3], "%", 0));
+        addParam(choiceParam("strrange",  "Str Range",   {"1 Oct", "2 Oct", "3 Oct"}, (int)kStrDef[4]));
+        addParam(floatParam ("strdetune", "Str Detune",  0.0f, 100.0f, kStrDef[5], "%", 0));
         if (numParams() != kNumParams) mpc::log("Nebula FX: parameter count mismatch");
         // Morphed: every continuous parameter a program sets. Not morphed (stay A): Freeze,
         // Rev Mode, Shim Intvl, Dly Sync, Dly Div, Orbit, Orbit Len, Evo Freeze, the buttons,
-        // Quality, Evo Sync, Evo Div, the Morph parameters themselves, Grain Pitch, Grain Freeze.
+        // Quality, Evo Sync, Evo Div, the Morph parameters themselves, Grain Pitch, Grain Freeze,
+        // Evo Grain, Root, Scale, Str Range (1.7).
         morph_.init(*this, kNumParams, (int)progVals_.size());
         for (int g = 0; g < (int)progVals_.size(); ++g)
         {
             for (int i = 0; i < kNumProg; ++i) morph_.setValue(*this, g, i, progVals_[(size_t)g][(size_t)i]);
             for (int k = 0; k < kNumGrain; ++k) morph_.setValue(*this, g, kGrainMix + k, grainProg_[(size_t)g][(size_t)k]);
+            for (int k = 0; k < kNumStr; ++k) morph_.setValue(*this, g, kStrMix + k, strProg_[(size_t)g][(size_t)k]);
         }
         for (int i = 0; i < kNumParams; ++i)
             if ((i < kNumProg || i >= kGrainMix) && param(i).kind == mpc::Param::Kind::Float) morph_.morphParam(i);
@@ -399,6 +450,7 @@ public:
         morph_.prepare(sr_, kTick);
         grain_.prepare(sr_);   // 1.4: ring buffer allocated here (never in process())
         spec_.prepare(sr_);    // 1.5: FFT / overlap-add buffers allocated here
+        strings_.prepare(sr_); // 1.7: string delay lines allocated here
         hard_ = true;
     }
 
@@ -428,6 +480,7 @@ public:
             input_.snap(dbToGain(pv(kInput)));
             grain_.reset(); grain_.snap(clock_);   // 1.4: a project opens with its Grain Mix (no ramp)
             spec_.reset();
+            strings_.reset(); strings_.snap(clock_);   // 1.7: a project opens with its Str Mix (no ramp)
         }
         // A project load: the staged evolution state replaces the live one (lanes glide).
         if (stagePending_.exchange(false, std::memory_order_acquire))
@@ -517,6 +570,10 @@ public:
         // its ramp are 0: the 1.3 path, bit-exact). The segment never crosses a 128 tick, so the
         // stage latches its settings on the same grid as the FX controls.
         if (grain_.needsRun()) grain_.process(tL, tR, m, c0);
+
+        // Stage 1c (1.7): sympathetic strings, in place (skipped while Str Mix and its ramp are 0:
+        // the 1.6 path, bit-exact). They ring into tape, ensemble, delay and reverb.
+        if (strings_.needsRun()) strings_.process(tL, tR, m, c0);
 
         // Stage 2: Tape (1x, or 2x oversampled in High, crossfaded). The oversampled stage runs
         // on the samples where it ran before (hiRun; once off it stays off within a block, as
@@ -625,11 +682,12 @@ public:
         {
             for (int k = 0; k < kNumGrain; ++k) set(kGrainMix + k, grainProg_[(size_t)pr][(size_t)k]);
             set(kEvoGrain, evoGrainProg_[(size_t)pr]);   // 1.6
+            for (int k = 0; k < kNumStr; ++k) set(kStrMix + k, strProg_[(size_t)pr][(size_t)k]);   // 1.7
         }
     }
 
     // ---- state: the evolution position (live and captured) -------------------------------
-    // Extra state: "NFX" u8 schema(6; 5 = before 1.6, 4 = before 1.5, 3 = before 1.4, 2 = before 1.3, 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
+    // Extra state: "NFX" u8 schema(7; 6 = before 1.7, 5 = before 1.6, 4 = before 1.5, 3 = before 1.4, 2 = before 1.3, 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
     //              captured {f64 t, u32 seed, u32 gen}   (little endian, 37 bytes)
     void saveExtraState(std::vector<uint8_t>& out) override
     {
@@ -668,6 +726,9 @@ public:
         if (!nfx || d[3] < 5) set(kFreezeMode, param(kFreezeMode).def);
         // Projects saved before 1.6 (schema < 6) have no Evo Grain: Off.
         if (!nfx || d[3] < 6) set(kEvoGrain, param(kEvoGrain).def);
+        // Projects saved before 1.7 (schema < 7) have no Strings: off (Root C, Scale Free, Str defaults).
+        if (!nfx || d[3] < 7)
+            for (int i = kRoot; i <= kStrDetune; ++i) set(i, param(i).def);
         if (size < 37 || d[0] != 'N' || d[1] != 'F' || d[2] != 'X' || d[3] < 1) return;
         uint32_t w[9];
         for (int i = 0; i < 4; ++i) w[i] = getU32(d + 4 + 4 * i);
@@ -685,7 +746,7 @@ public:
 private:
     static constexpr int kTick = 128;          // control interval (absolute sample grid)
     static constexpr int kHiLatency = 31;      // TapeHi latency in samples
-    static constexpr uint8_t kSchema = 6;   // 2 = 1.2 (Evo Sync params exist), 3 = 1.3 (Morph), 4 = 1.4 (Grain), 5 = 1.5 (Freeze Mode), 6 = 1.6 (Evo Grain)
+    static constexpr uint8_t kSchema = 7;   // 2 = 1.2 (Evo Sync params exist), 3 = 1.3 (Morph), 4 = 1.4 (Grain), 5 = 1.5 (Freeze Mode), 6 = 1.6 (Evo Grain), 7 = 1.7 (Strings)
     static constexpr int kPubWords = 9;
     enum Quality { kQEco = 0, kQNormal, kQHigh };
 
@@ -706,16 +767,20 @@ private:
         std::array<float, kNumGrain> grn;   // 1.4: Grain values (params added after the programs)
         for (int k = 0; k < kNumGrain; ++k) grn[(size_t)k] = kGrainDef[k];
         float eg = 0.0f;                    // 1.6 Evo Grain (Off unless the program sets it)
+        std::array<float, kNumStr> str;     // 1.7: Strings values (defaults: off)
+        for (int k = 0; k < kNumStr; ++k) str[(size_t)k] = kStrDef[k];
         for (const auto& p : ov)
         {
             if (p.first < kNumProg) v[(size_t)p.first] = p.second;
             else if (p.first >= kGrainMix && p.first < kGrainMix + kNumGrain) grn[(size_t)(p.first - kGrainMix)] = p.second;
             else if (p.first == kEvoGrain) eg = p.second;
+            else if (p.first >= kStrMix && p.first < kStrMix + kNumStr) str[(size_t)(p.first - kStrMix)] = p.second;
         }
         progNames_.push_back(name);
         progVals_.push_back(v);
         grainProg_.push_back(grn);
         evoGrainProg_.push_back(eg);
+        strProg_.push_back(str);
         addProgram(name, v);
     }
 
@@ -767,6 +832,23 @@ private:
         grain_.poolT = quality_ == kQEco ? nebula::GrainCloud::kPoolEco
                      : (quality_ == kQHigh ? nebula::GrainCloud::kPoolHigh : nebula::GrainCloud::kPoolNormal);
         grain_.seedT = evo_.varSeed;
+
+        // 1.7 Strings targets (latched by the stage on its 128 grid). Equal temperament: the tonic
+        // of the (unused) Just / Cosmic retune is the root itself.
+        strings_.mixT = clamp(pv(kStrMix) * 0.01f, 0.0f, 1.0f);
+        strings_.decayT = clamp(pv(kStrDecay), 1.0f, 30.0f);
+        strings_.brightT = clamp(pv(kStrBright) * 0.01f, 0.0f, 1.0f);
+        strings_.spreadT = clamp(pv(kStrSpread) * 0.01f, 0.0f, 1.0f);
+        strings_.rangeT = clamp(getInt(kStrRange), 0, 2);
+        strings_.detuneT = clamp(pv(kStrDetune) * 0.01f, 0.0f, 1.0f);
+        // Strings per Quality: Eco 6 / Normal 10 / High 16 (Nebula Normal 12: the FX chain is lighter,
+        // so 12 strings would cost > 20 % of the heaviest FX program; the 10 most consonant are kept).
+        strings_.countT = quality_ == kQEco ? nebula::SympStrings::kEco
+                        : (quality_ == kQHigh ? nebula::SympStrings::kHigh : kStrNormal);
+        strings_.rootT = clamp(getInt(kRoot), 0, 11);
+        strings_.maskT = nebula::Harmony::scaleMask(clamp(getInt(kScale), 0, 5));
+        strings_.tuningT = 0;
+        strings_.centerPcT = strings_.rootT; strings_.centerCentsT = 0.0f;
 
         double bpm = 120.0;
         if (ctx && ctx->transport.tempoValid && ctx->transport.bpm > 1.0) bpm = ctx->transport.bpm;
@@ -1079,6 +1161,13 @@ private:
     float grainMixBase_ = 0.0f, grainSprayBase_ = 0.2f;
     bool evoGrain_ = false;
     std::atomic<int> writeRun_{-1};
+
+    // 1.7 Strings: the stage (shared with Nebula 1.18) and the Str values of each program.
+    static constexpr int kNumStr = kStrDetune + 1 - kStrMix;
+    static constexpr int kStrNormal = 10;   // strings in Quality Normal (Nebula: 12)
+    static constexpr float kStrDef[kNumStr] = {0.0f, 8.0f, 50.0f, 70.0f, 1.0f, 15.0f};   // = Nebula's
+    nebula::SympStrings strings_;
+    std::vector<std::array<float, kNumStr>> strProg_;
 
     // UI-thread state load -> audio-thread reset().
     Staged stage_;

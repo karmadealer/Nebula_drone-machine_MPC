@@ -324,13 +324,14 @@ int main(int argc, char** argv)
         {
             f.e->dispatcher(f.e, effSetProgram, 0, p, nullptr, 0);
             const bool g = f.getN("Grain Mix") > 0.0f;
-            if (p >= 21) on += g ? 1 : 0; else off += g ? 0 : 1;
+            if (p >= 21 && p < 28) on += g ? 1 : 0; else off += g ? 0 : 1;   // 1.7: 28.. = Strings programs (Grain off)
             frz += f.getN("Grain Freeze") < 0.5f ? 1 : 0;
             q += f.getN("Quality") > 0.99f ? 1 : 0;
             if (p == 0) { f.setV("Grain Mix", 80, 0, 100); f.setN("Grain Freeze", 1); }   // a later program must clear these
         }
         const int np = f.e->numPrograms;
-        check(on == np - 21 && off == 21, "programs 21-%d set Grain on, programs 0-20 set Grain off (%d / %d)", np - 1, on, off);
+        const int ng = std::min(np, 28) - 21;
+        check(on == ng && off == np - ng, "programs 21-%d set Grain on, the others (0-20, 28..) Grain off (%d / %d)", 20 + ng, on, off);
         check(frz == np && q == np, "every program starts Grain Freeze Off and keeps Quality High");
         // A single Q-Link write of Evo Freeze is not a program change (no Grain write).
         f.e->dispatcher(f.e, effSetProgram, 0, 0, nullptr, 0);

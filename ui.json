@@ -139,6 +139,27 @@
         "empty",
         "empty"
       ]
+    },
+    {
+      "name": "STRINGS",
+      "controls": [
+        {"param": "Str Range", "widget": "switch"},
+        {"param": "Str Spread", "widget": "knob"},
+        {"param": "Root", "widget": "slider", "overlay": "menu"},
+        "empty",
+        {"param": "Str Decay", "widget": "knob"},
+        {"param": "Str Detune", "widget": "knob"},
+        {"param": "Scale", "widget": "slider", "overlay": "menu"},
+        "empty",
+        {"param": "Str Bright", "widget": "knob"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "Str Mix", "widget": "fader"},
+        "empty",
+        "empty",
+        "empty"
+      ]
     }
   ]
 }
