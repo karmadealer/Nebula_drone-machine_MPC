@@ -59,6 +59,15 @@
 // Grain. Morph: Grain Mix / Size / Dens / Spray / Spread / Reverse morph; Pitch / Freeze stay A.
 // Schema < 4 (projects before 1.4) loads Grain off.
 //
+// 1.5 SPECTRAL FREEZE (../../Nebula/src/NebulaSpectral.h, shared with Nebula 1.16; Freeze Mode
+// appended after Grain Freeze): Classic = the reverb freeze (default, bit-exact 1.4.0). Spectral =
+// Freeze captures the magnitude spectrum of the reverb's wet output (0.37 s) and resynthesises it
+// endlessly with random phases (STFT overlap-add): no loop, no slow beat, no fade. The live reverb
+// keeps running underneath (the input keeps entering it); the spectral layer glides in over 0.6 s;
+// Freeze off glides the live reverb back while the spectral layer decays like a tail (Size decay
+// time). Not a program value (a program change keeps it), not morphed; zero cost unless frozen in
+// Spectral. Schema < 5 (projects before 1.5) loads Classic.
+//
 // Safety: every feedback path is limited (delay <= 95 % with fbLimit, shimmer <= 45 % and off
 // while frozen, reverb loop gains < 1 except Freeze = lossless with no input), DC blocker on
 // the wet path, stereo-linked limiter at -1.5 dBFS and a final soft clip, non-finite samples
@@ -81,6 +90,7 @@
 #include "../../Nebula/src/NebulaMove.h"
 #include "../../Nebula/src/NebulaMorph.h"
 #include "../../Nebula/src/NebulaGrain.h"
+#include "../../Nebula/src/NebulaSpectral.h"
 
 #include <algorithm>
 #include <array>
@@ -157,6 +167,8 @@ public:
         kGrainSprd,   // % Grain Spread: random stereo position of each grain
         kGrainRev,    // % Reverse: share of grains played backwards
         kGrainFrz,    // Grain Freeze: stop recording, the cloud plays what it holds
+        // ---- 1.5 Spectral Freeze (not in programs; default Classic = bit-exact 1.4) ----
+        kFreezeMode,  // Freeze Mode: Classic (reverb loop) / Spectral (random-phase resynthesis)
         kNumParams
     };
     static constexpr int kNumProg = kCapture;   // programs set indices 0 .. kEvoFreeze
@@ -167,7 +179,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1400;                             // 1.4.0
+        i.version = 1500;                             // 1.5.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -324,6 +336,8 @@ public:
         addParam(floatParam ("grainsprd", "Grain Spread", 0.0f, 100.0f, kGrainDef[5], "%", 0));
         addParam(floatParam ("grainrev",  "Reverse",     0.0f, 100.0f, kGrainDef[6], "%", 0));
         addParam(boolParam  ("grainfrz",  "Grain Freeze", kGrainDef[7] != 0.0f));
+        // 1.5 Freeze Mode (appended after Grain; not a program value, like Quality).
+        addParam(choiceParam("freezemode", "Freeze Mode", {"Classic", "Spectral"}, 0));
         if (numParams() != kNumParams) mpc::log("Nebula FX: parameter count mismatch");
         // Morphed: every continuous parameter a program sets. Not morphed (stay A): Freeze,
         // Rev Mode, Shim Intvl, Dly Sync, Dly Div, Orbit, Orbit Len, Evo Freeze, the buttons,
@@ -358,6 +372,7 @@ public:
         output_.setTime(30.0f, sampleRate); dryWet_.setTime(30.0f, sampleRate); input_.setTime(30.0f, sampleRate);
         morph_.prepare(sr_, kTick);
         grain_.prepare(sr_);   // 1.4: ring buffer allocated here (never in process())
+        spec_.prepare(sr_);    // 1.5: FFT / overlap-add buffers allocated here
         hard_ = true;
     }
 
@@ -386,6 +401,7 @@ public:
             dryWet_.snap(clamp(pv(kDryWet) * 0.01f, 0.0f, 1.0f));
             input_.snap(dbToGain(pv(kInput)));
             grain_.reset(); grain_.snap(clock_);   // 1.4: a project opens with its Grain Mix (no ramp)
+            spec_.reset();
         }
         // A project load: the staged evolution state replaces the live one (lanes glide).
         if (stagePending_.exchange(false, std::memory_order_acquire))
@@ -438,6 +454,8 @@ public:
                 if (was || morph_.active()) readParams(&ctx);
                 evolveTick(true); fxTick(); setTapeFilters();
                 grain_.seedT = evo_.varSeed;   // 1.4: a RE-EVOLVE reaches the grains on this tick
+                // 1.5 Spectral Freeze: Freeze (Mode Spectral) latched on the same grid.
+                spec_.tick(specOn_, quality_ == kQEco, 1.2f + 28.0f * sizeHeld_ * sizeHeld_);
 
             }
             const int m = std::min(n - i, kTick - (int)(clock_ % kTick));
@@ -537,6 +555,7 @@ public:
             delay_.process(l, rr, ctl_.dlyMix);
             float wl, wr;
             reverb_.process(l, rr, wl, wr);
+            if (spec_.needsRun()) spec_.process(wl, wr);   // 1.5: Spectral Freeze (idle: skipped)
             l = l * revDry_ + wl * revWet_;
             rr = rr * revDry_ + wr * revWet_;
 
@@ -581,7 +600,7 @@ public:
     }
 
     // ---- state: the evolution position (live and captured) -------------------------------
-    // Extra state: "NFX" u8 schema(4; 3 = before 1.4, 2 = before 1.3, 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
+    // Extra state: "NFX" u8 schema(5; 4 = before 1.5, 3 = before 1.4, 2 = before 1.3, 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
     //              captured {f64 t, u32 seed, u32 gen}   (little endian, 37 bytes)
     void saveExtraState(std::vector<uint8_t>& out) override
     {
@@ -616,6 +635,8 @@ public:
         // Projects saved before 1.4 (schema < 4) have no Grain: Grain off (every Grain param default).
         if (!nfx || d[3] < 4)
             for (int i = kGrainMix; i < kNumParams; ++i) set(i, param(i).def);
+        // Projects saved before 1.5 (schema < 5) have no Freeze Mode: Classic.
+        if (!nfx || d[3] < 5) set(kFreezeMode, param(kFreezeMode).def);
         if (size < 37 || d[0] != 'N' || d[1] != 'F' || d[2] != 'X' || d[3] < 1) return;
         uint32_t w[9];
         for (int i = 0; i < 4; ++i) w[i] = getU32(d + 4 + 4 * i);
@@ -633,7 +654,7 @@ public:
 private:
     static constexpr int kTick = 128;          // control interval (absolute sample grid)
     static constexpr int kHiLatency = 31;      // TapeHi latency in samples
-    static constexpr uint8_t kSchema = 4;   // 2 = 1.2 (Evo Sync params exist), 3 = 1.3 (Morph), 4 = 1.4 (Grain)
+    static constexpr uint8_t kSchema = 5;   // 2 = 1.2 (Evo Sync params exist), 3 = 1.3 (Morph), 4 = 1.4 (Grain), 5 = 1.5 (Freeze Mode)
     static constexpr int kPubWords = 9;
     enum Quality { kQEco = 0, kQNormal, kQHigh };
 
@@ -656,7 +677,7 @@ private:
         for (const auto& p : ov)
         {
             if (p.first < kNumProg) v[(size_t)p.first] = p.second;
-            else if (p.first >= kGrainMix && p.first < kNumParams) grn[(size_t)(p.first - kGrainMix)] = p.second;
+            else if (p.first >= kGrainMix && p.first < kGrainMix + kNumGrain) grn[(size_t)(p.first - kGrainMix)] = p.second;
         }
         progNames_.push_back(name);
         progVals_.push_back(v);
@@ -687,7 +708,11 @@ private:
         base_.pre = clamp(pv(kRevPre), 0.0f, 250.0f);
         base_.damp = clamp(pv(kRevDamp) * 0.01f, 0.0f, 1.0f);
         base_.width = clamp(pv(kWidth) * 0.01f, 0.0f, 1.5f);
-        freezeT_ = getBool(kFreeze) ? 1.0f : 0.0f;
+        // 1.5: Freeze Mode Classic = the reverb loop freeze; Spectral = NebulaSpectral.h (the
+        // reverb then runs unfrozen underneath).
+        const bool spectral = getInt(kFreezeMode) == 1;
+        freezeT_ = getBool(kFreeze) && !spectral ? 1.0f : 0.0f;
+        specOn_ = getBool(kFreeze) && spectral;
         revLush_ = getInt(kRevMode) == 1 && quality_ != kQEco;
         shimInt_ = clamp(getInt(kShimInt), 0, 3);
         dlyTone_ = clamp(pv(kDlyTone), 500.0f, 12000.0f);
@@ -1001,7 +1026,9 @@ private:
     int morphSel_ = 0;
 
     // 1.4 Grain: the stage (shared with Nebula), program values, in-order write detector.
-    static constexpr int kNumGrain = kNumParams - kGrainMix;
+    static constexpr int kNumGrain = kGrainFrz + 1 - kGrainMix;
+    nebula::SpectralFreeze spec_;   // 1.5 Spectral Freeze
+    bool specOn_ = false;           // Freeze on with Freeze Mode Spectral
     static constexpr float kGrainDef[kNumGrain] = {0.0f, 120.0f, 12.0f, 0.0f, 20.0f, 60.0f, 0.0f, 0.0f};   // = Nebula's
     nebula::GrainCloud grain_;
     std::vector<std::array<float, kNumGrain>> grainProg_;

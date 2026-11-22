@@ -169,7 +169,7 @@ int main(int argc, char** argv)
 
     {   // 1. Identity.
         Fx f;
-        check(f.e->numParams == 48 && f.e->numPrograms == 25, "48 params, 25 programs (%d, %d)", f.e->numParams, f.e->numPrograms);
+        check(f.e->numParams >= 48 && f.e->numPrograms == 25, ">= 48 params (1.5: Freeze Mode follows), 25 programs (%d, %d)", f.e->numParams, f.e->numPrograms);
         check(f.idx("Morph Target") == 38 && f.idx("Morph") == 39, "Morph Target / Morph stay at 38 / 39");
         const char* nm[8] = {"Grain Mix", "Grain Size", "Grain Dens", "Grain Pitch", "Grain Spray", "Grain Spread", "Reverse", "Grain Freeze"};
         bool at = true; for (int k = 0; k < 8; ++k) at = at && f.idx(nm[k]) == 40 + k;

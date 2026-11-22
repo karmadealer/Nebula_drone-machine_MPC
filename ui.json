@@ -48,7 +48,7 @@
         "empty",
         {"param": "Rev Pre", "widget": "knob"},
         {"param": "Shim Intvl", "widget": "switch", "visibleWhen": {"param": "Rev Mode", "choice": "Lush"}},
-        "empty",
+        {"param": "Freeze Mode", "widget": "switch"},
         "empty",
         {"param": "Rev Damp", "widget": "knob"},
         {"param": "Rev Mode", "widget": "switch"},

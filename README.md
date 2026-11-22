@@ -5,11 +5,12 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.4.0 (25 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud; Morph 0
-and Grain Mix 0 = the 1.2.1 sound bit for bit). Desktop tests pass (build, validate, host
-simulator, fxtest, fxsynctest, fxregress, fxgraintest, morphtest, soaktest). 1.0.0 passed the
-hardware tests on an MPC Live III; the 1.1 programs, 1.2 Evo Sync, 1.2.1, 1.3 Morph and 1.4 Grain
-are not yet tested there.**
+**Status: 1.5.0 (25 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
+Spectral Freeze; Morph 0, Grain Mix 0 and Freeze Mode Classic = the 1.2.1 sound bit for bit).
+Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress, fxgraintest,
+morphtest, spectest, soaktest). 1.0.0 passed the hardware tests on an MPC Live III; the 1.1
+programs, 1.2 Evo Sync, 1.2.1, 1.3 Morph, 1.4 Grain and 1.5 Spectral Freeze are not yet tested
+there.**
 
 ## Install (Nebula FX and Nebula)
 1. MPC OS **3.10.1 or later**.
@@ -45,7 +46,7 @@ in ─┬───────────────────────�
 |---|---|
 | MAIN | Rev Mix · Size · Bloom · Freeze / Shimmer · Air · Low Cut · Tape Drive / Dly Mix · Dly Fdbk · Ens Mix · Input / Evo Depth · Evo Speed · Dry/Wet · Output |
 | MORPH (1.3: press MAIN again) | Morph · Morph Target |
-| SPACE | Rev Mix · Size · Rev Pre · Rev Damp / Shimmer · Bloom · Shim Intvl (Lush) · Rev Mode / Freeze · Width |
+| SPACE | Rev Mix · Size · Rev Pre · Rev Damp / Shimmer · Bloom · Shim Intvl (Lush) · Rev Mode / Freeze · Width · Freeze Mode (1.5) |
 | ECHO | Dly Mix · Dly Fdbk · Dly Tone / Dly Sync · Dly Div (sync) or Dly Time (free) / Ens Mix · Ens Depth |
 | TAPE | Tape Drive · Wow · Input · Output / Low Cut · Air · Width · Dry/Wet / Quality |
 | EVOLVE | Evo Depth · Evo Speed (Sync Off) · Randomness · Variation / CAPTURE · RECALL · RE-EVOLVE · Evo Freeze / Orbit · Orbit Len / Evo Sync · Evo Div (Sync On) |
@@ -112,6 +113,7 @@ Evo Speed, Air, Low Cut.
 | 45 | Grain Spread | 0–100 % | 60 % | 1.4: random stereo position per grain |
 | 46 | Reverse | 0–100 % | 0 % | 1.4: share of grains played backwards |
 | 47 | Grain Freeze | Off/On | Off | 1.4: stop recording; the cloud keeps playing what it holds |
+| 48 | Freeze Mode | Classic / Spectral | Classic | 1.5: what Freeze does (see Spectral Freeze) |
 
 Parameter ids and order are permanent (projects store them); new ones will be appended.
 
@@ -125,7 +127,7 @@ parameters, so the knobs keep showing A and stay editable while morphing.
   Speed, Air, Low Cut, Rev Pre, Rev Damp, Dly Time, Dly Tone, Ens Depth, Wow, Width, Randomness,
   Variation. Not morphed (stay A): Freeze, Rev Mode, Shim Intvl, Dly Sync, Dly Div, Orbit, Orbit
   Len, Evo Freeze, the buttons, Quality, Evo Sync, Evo Div. 1.4: Grain Mix / Size / Dens / Spray
-  / Spread / Reverse morph; Grain Pitch and Grain Freeze stay A.
+  / Spread / Reverse morph; Grain Pitch and Grain Freeze stay A. 1.5: Freeze Mode stays A.
 - Morph glides (0 → 100 % in 0.5 s) and is applied on the 128-sample control grid, so a fast
   Q-Link turn never clicks and the output does not depend on the MPC's block size (bit for bit);
   a new Morph Target while morphing crossfades in 0.5 s.
@@ -157,6 +159,25 @@ src/NebulaGrain.h`, shared, not copied): same parameters, ids and ranges.
   Grain off. Not a Program Mode Q-Link (those stay parameters 0–15).
 - CPU: worst case (Size 500 ms, Dens 40, Random pitch) on the heaviest program ×1.21 in Normal
   (+0.13 % desktop ≈ +2–3 % of an MPC core), ×1.17 Eco, ×1.20 High (table under CPU).
+
+## Spectral Freeze (1.5, SPACE page, HOLD column)
+**Freeze Mode** (under Width, in the HOLD column with Freeze) chooses what Freeze does:
+- **Classic** (default): the reverb loop is held losslessly, as in 1.0-1.4 (bit for bit).
+- **Spectral**: Freeze takes a "photo" of the reverb's sound (its spectrum over 0.37 s) and plays
+  it back endlessly with slowly drifting random phases (FFT overlap-add, shared with Nebula 1.16:
+  `../Nebula/src/NebulaSpectral.h`). No loop, so no slow beat, no fade, no repeating pattern. The
+  frozen layer glides in over ~0.6 s about half a second after the press; the input keeps passing
+  dry and feeding the (hidden) live reverb. Freeze off: the live reverb glides back in 0.6 s and
+  the frozen layer fades like a reverb tail (decay time from Size). Freeze on again while that
+  tail sounds takes a new photo and moves to it smoothly.
+- Not a program value (a program change keeps it, like Quality), not morphed. Projects saved
+  before 1.5 (extra state schema < 5) load Classic. FFT 8192 at 44.1 / 48 kHz (16384 at 96 kHz),
+  half in Eco; the work is spread evenly over the blocks; nothing runs unless Spectral is frozen
+  or its tail still sounds.
+- Measured (`plugins/Nebula/tests/spectest.cpp`, 60 s frozen, Dry/Wet 100, Evo Freeze on): short-
+  term level (3 s) within ±0.38 dB on programs 0 / 6 / 16 / 20, Eco / High, 48 / 96 kHz; no line in
+  the power-envelope spectrum (≤ 11 dB over its neighbourhood, Classic 29–42 dB); no clicks;
+  release to silence; blocks 128 / 37 / 512 bit-identical; CPU per block flat (max 1.6× average).
 
 ## Evolution
 Eight slow lanes from Nebula's `NebulaEvolve.h` move, around your knob values and scaled by
@@ -248,6 +269,12 @@ Cortex-A55 is at least as fast):
 | Worst-case Grain (Size 500, Dens 40, Random) | 0.58 % (×1.17) | 0.76 % (×1.22) | 0.84 % (×1.20) |
 | Grain programs 21 / 22 / 23 / 24 (Normal) | | 0.56 / 0.62 / 0.62 / 0.63 % | |
 
+1.5 Spectral Freeze on the heaviest program (FX Evolving Drift, drum loop in; `spectest`, best of 5):
+| Case (1.5) | Eco (FFT 4096) | Normal (FFT 8192) | High (FFT 8192) |
+|---|---|---|---|
+| Freeze off | 0.53 % | 0.65 % | 0.73 % |
+| Spectral frozen | 0.63 % (×1.18) | 0.76 % (×1.17, budget ×1.20) | 0.84 % (×1.15) |
+
 1.2.1 needs less CPU than 1.2.0 with exactly the same output (bit for bit, every program and
 Quality mode): mean of the programs −2 % Eco, −17 % Normal, −25 % High (see PROGRESS.md). Eco
 (Classic reverb) is still the cheapest mode; High now costs only ~10 % more than Normal.
@@ -282,6 +309,9 @@ after the input stops, state round trip, schema-3 and real 1.3 projects load Gra
 change applies / removes Grain and keeps Quality, Morph (continuous Grain params morph, Pitch
 stays A) and the CPU table (worst case ≤ 1.25× in Normal). `soaktest` (shared, see
 `plugins/Nebula/tests/README.md`) adds program 21 as a Grain case for FX 1.4.
+`spectest` (1.5, shared with Nebula: `plugins/Nebula/tests/spectest.cpp <nebula-fx.dll>
+[<previous version's dll>]`, ~1.5 min) checks Spectral Freeze; `soaktest` adds Spectral cases
+(program 6 x Eco / Normal / High x 3 rates in `full`, Init Normal in `quick`).
 `morphtest` (1.3, shared with Nebula: `plugins/Nebula/tests/morphtest.cpp <nebula-fx.dll>
 [<previous version's dll>]`) checks Program Morph; see `plugins/Nebula/tests/README.md`.
 (`zig` = `.sdk-tools/zigenv/Lib/site-packages/ziglang/zig.exe` on Windows.) `fxtest` (Windows,
@@ -312,4 +342,6 @@ bit-exact (`plugins/Nebula/tests`).
 All DSP is original code by KD (MIT), shared with Nebula: Householder FDN (Jot 1991, Stautner &
 Puckette 1982), Schroeder allpass diffusers (Schroeder 1962), delay-line pitch shifters,
 polyphase halfband FIR (Kaiser window), "lowbias32" hash constants by Chris Wellons (public
-domain). Built on the MPC Plugin SDK framework (MIT, inMusic).
+domain), 1.5 Spectral Freeze: own radix-2 FFT and STFT overlap-add (Allen & Rabiner 1977), random-
+phase resynthesis (own code), Xorshift32
+(Marsaglia 2003). Built on the MPC Plugin SDK framework (MIT, inMusic).
