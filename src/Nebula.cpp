@@ -16,7 +16,8 @@
 //     -> stereo SVF low-pass (cutoff + slow filter LFO) -> amp ADSR x velocity
 //   Noise layer: white noise -> band-pass (Noise Tone) x level x sum of voice envelopes
 //   Bus: Low Cut (high-pass 20-200 Hz) -> Air (high shelf) -> Colour (1.10, off by default)
-//        -> Grain cloud (1.15, off by default) -> Tape saturation -> Ensemble
+//        -> Grain cloud (1.15, off by default) -> Sympathetic strings (1.18, off by default)
+//        -> Tape saturation -> Ensemble
 //        -> Stereo delay (sync, feedback, tone) -> Shimmer reverb (size, pre-delay, damping,
 //        Bloom, shimmer, Freeze) -> DC blocker -> Master -> limiter -> soft clip
 //
@@ -168,6 +169,21 @@
 //   layer glides in over 0.6 s, and Freeze off glides the live reverb back while the spectral layer
 //   decays like a tail (Rev Size decay time). Not a program value (like Quality: a program change
 //   keeps it); not morphed (discrete); zero cost unless Spectral is frozen. Schema < 16 loads Classic.
+//
+// 1.18 SYMPATHETIC STRINGS (NebulaStrings.h; 6 params appended after Freeze Mode): a bank of
+//   Karplus-Strong strings (Eco 6 / Normal 12 / High 16) tuned to the Harmony Root / Scale (Free =
+//   root, 2nd, 4th, 5th) and tuning (Equal / Just / Cosmic), from the root in octave 3 up over Str
+//   Range (1-3 octaves). The drone excites them through the bus (after Grain, before the tape): a
+//   string rings only where the drone has energy at its pitch or a partial, and keeps ringing for
+//   Str Decay (T60 1-30 s). Each loop: integer delay + Thiran fractional allpass + dispersion
+//   allpass (stiff-string partials) + loss low-pass (Str Bright) + loop gain < 1. Str Spread =
+//   stereo spread of the bank, Str Detune = fixed per-string mistuning up to +-12 ct.
+//   Unlike the Colour Reso (6 combs in one octave on the pitch classes being PLAYED, decay <= 12 s),
+//   the strings are fixed on the SCALE across octaves (they answer the drone sympathetically,
+//   including notes nobody plays), stiff and longer-ringing, and spread in stereo.
+//   Skipped entirely while Str Mix is 0 (default = bit-exact 1.16). Programs 44-46 (SYM) use it;
+//   their values are applied with the Colour ones. Not in MUTATE, not a mod destination.
+//   Continuous Str params morph; Str Range stays A. Schema < 17 loads Strings off.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -188,6 +204,7 @@
 #include "NebulaMorph.h"
 #include "NebulaGrain.h"
 #include "NebulaSpectral.h"
+#include "NebulaStrings.h"
 
 #include <algorithm>
 #include <array>
@@ -419,6 +436,13 @@ public:
         kGrainFrz,    // Grain Freeze: stop recording, the cloud plays what is held
         // ---- 1.16 Spectral Freeze (default Classic = bit-exact) ----
         kFreezeMode,  // Freeze Mode: Classic (reverb loop) / Spectral (random-phase resynthesis)
+        // ---- 1.18 Sympathetic strings (default Str Mix 0 = stage off, bit-exact) ----
+        kStrMix,      // dry / strings balance (0 = off)
+        kStrDecay,    // T60 of each string at its pitch, 1-30 s
+        kStrBright,   // loss low-pass: dark (upper partials die fast) .. bright
+        kStrSpread,   // stereo spread of the bank
+        kStrRange,    // 1 / 2 / 3 octaves of strings from the root in octave 3
+        kStrDetune,   // fixed per-string mistuning, up to +-12 ct
         kNumParams
     };
 
@@ -439,7 +463,8 @@ public:
     // v14: same layout; marks the 1.14 Morph parameters (older projects load Morph 0).
     // v15: same layout; marks the 1.15 Grain parameters (older projects load Grain off).
     // v16: same layout; marks the 1.16 Freeze Mode parameter (older projects load Classic).
-    static constexpr uint32_t kSchemaVersion = 16;
+    // v17: same layout; marks the 1.18 Strings parameters (older projects load Strings off).
+    static constexpr uint32_t kSchemaVersion = 17;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -447,7 +472,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2600;   // 1.16.0 (1*1000 + 16*100 + 0, monotonic)
+        i.version = 2800;   // 1.18.0 (1*1000 + 18*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -478,6 +503,7 @@ public:
         colour_.prepare(sr_);
         grain_.prepare(sr_);
         spec_.prepare(sr_);   // 1.16: FFT / overlap-add buffers allocated here (never in process())
+        strings_.prepare(sr_);   // 1.18: string delay lines allocated here
         dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
         master_.setTime(30.0f, sampleRate);
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
@@ -537,6 +563,7 @@ public:
             tapeHi_.reset(); hiCur_ = hiT_;
             colour_.reset(); colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]); colour_.snap();
             grain_.reset(); grain_.snap(clock_);
+            strings_.reset(); strings_.snap();
             spec_.reset();
             dcL_.reset(); dcR_.reset();
             freeze_ = freezeT_;
@@ -701,6 +728,10 @@ public:
         // 1.15 Grain cloud, after Colour and before the tape. Skipped entirely while Grain Mix is
         // 0 and its ramp has ended (default): the legacy path is untouched.
         if (grain_.needsRun() && R != L) grain_.process(L, R, n, blockClock_);
+
+        // 1.18 Sympathetic strings, after Grain and before the tape. Skipped entirely while Str Mix
+        // is 0 and its ramp has ended (default): the legacy path is untouched.
+        if (strings_.needsRun() && R != L) strings_.process(L, R, n, blockClock_);
 
         // 1.13.3 (Phase 19): a Tape Drive jump > 0.05 ramps over 128 samples (gains per sample,
         // tape low-pass cutoffs per 16 samples); smaller moves step per block as before.
@@ -1091,6 +1122,11 @@ private:
     std::vector<std::array<float, kNumGrain>> grainProg_;  // Grain values of each factory program
     // Grain defaults (Mix, Size ms, Dens /s, Pitch, Spray, Spread, Reverse, Freeze).
     static constexpr float kGrainDef[kNumGrain] = {0.0f, 120.0f, 12.0f, 0.0f, 20.0f, 60.0f, 0.0f, 0.0f};
+    SympStrings strings_;                                  // 1.18 Sympathetic strings
+    static constexpr int kNumStr = kStrDetune + 1 - kStrMix;
+    std::vector<std::array<float, kNumStr>> strProg_;      // Strings values of each factory program
+    // Strings defaults (Mix %, Decay s, Bright %, Spread %, Range, Detune %).
+    static constexpr float kStrDef[kNumStr] = {0.0f, 8.0f, 50.0f, 70.0f, 1.0f, 15.0f};
     std::atomic<int> writeRun_{-1};
     std::atomic<uint32_t> mutCount_{0};                    // 1.11: MUTATE presses (extra state v12)
     std::atomic<bool> lastMutBtn_{false}, mutating_{false};                        // in-order parameter writes seen (see parameterChanged)
@@ -1189,7 +1225,7 @@ private:
     bool stagedPreRev_ = false;
     bool stagedPreQual_ = false;
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
-    bool stagedPreGrain_ = false, stagedPreSpec_ = false;
+    bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false;
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

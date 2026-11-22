@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud) and 1.16 Spectral Freeze — version 1.16.0. Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze and 1.18 Sympathetic strings — version 1.18.0 (there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -10,8 +10,9 @@ scales, slow Harmonic Drift and Equal / Just / Cosmic tuning, two mixable moods 
 Memory), a performance MAIN page, a modulation matrix (4 LFOs, 8 slots), three slow "Gravity"
 planets, a Doppler "Flyby", a "Constellation" voice that plays sparse bell-like stars in the
 drone's key, a Colour stage (vowel formant filter and a resonator bank tuned to the notes you
-play), a Grain stage (a granular cloud made from the drone itself), a MUTATE button for instant
-variations, Program Morph, and 44 factory programs in eleven families.
+play), a Grain stage (a granular cloud made from the drone itself), a bank of sympathetic strings
+tuned to the key that the drone makes ring, a MUTATE button for instant
+variations, Program Morph, and 47 factory programs in twelve families.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -28,7 +29,7 @@ Detune and Spread) + Sub sine one octave under Osc 1 → stereo resonant low-pas
 → amp envelope. Pitch drifts slowly per voice (Drift) and wobbles like tape (Wow).
 Noise layer: band-pass noise that follows the playing notes.
 Bus: Low Cut → Air shelf → Colour (formant filter, tuned resonator; off by default) → Grain
-(granular cloud from the bus itself; off by default) → Tape Drive → Ensemble → Stereo Delay → Shimmer Reverb (+ Freeze)
+(granular cloud from the bus itself; off by default) → Sympathetic strings (off by default) → Tape Drive → Ensemble → Stereo Delay → Shimmer Reverb (+ Freeze)
 → DC blocker → Master → limiter → soft clip.
 Movement (MOVE pages) modulates the voices (pitch, detune, cutoff, resonance, osc balance), a
 pan / width / level stage on the synth bus, the reverb send, delay feedback and shimmer.
@@ -368,6 +369,48 @@ before 1.15.0 (data schema < 15) load Grain off.
   Freeze are discrete and stay A. Not in MUTATE (a mutation never turns Grain on) and not a
   mod-matrix / Express destination (same reason as Colour).
 
+## Sympathetic strings (STRINGS page, function key 3, third page; 1.18)
+A bank of strings tuned to the Harmony key that nobody plucks: the drone makes them ring, like
+the sympathetic strings of a sitar, sarangi or viola d'amore. On the synth bus after Grain and
+before the tape (the strings go through tape, ensemble, delay and reverb). Off by default (Str
+Mix 0: the stage does not run at all and the sound is bit-identical to 1.16). Projects saved
+before 1.18.0 (data schema < 17) load the strings off.
+- **Tuning**: one string per note of the Harmony **Root / Scale** (Free = root, 2nd, 4th, 5th),
+  from the root in octave 3 (C3–B3) up over **Str Range** (1 / 2 / 3 octaves), plus the root on
+  top. Equal / Just / Cosmic **Tuning** as the drone. Strings: Eco 6, Normal 12, High 16; when the
+  scale has more notes, the most consonant ones win (roots, fifths, fourths, …, low octaves first).
+  Measured: every string within 0.01 ct of its note (98 strings, 8 keys / tunings, 44.1–96 kHz).
+- How it sounds: a string rings only where the drone has energy at its pitch or at one of its
+  partials, so strings on notes you do not play still answer (a G3 drone's third partial wakes
+  the D4 string, its own second partial is D5). The ring builds up slowly while you hold (a
+  bloom) and keeps going after the notes stop.
+- **Str Decay** 1–30 s: ring time (T60) at each string's pitch (measured within 4 %). **Str
+  Bright**: how long the upper partials ring (dark = only the fundamental survives; with Bright
+  0 a very long Decay is shortened, about 10 s at C3). **Str Spread**: stereo width of the bank
+  (low strings left, high right, neighbours on opposite sides). **Str Detune**: a fixed
+  mistuning per string, up to ±12 ct at 100 % (slow beating against the drone; default 15 %).
+  **Str Mix**: 0 = off; the strings are added on top of the dry sound (dry × (1 − 0.3 × Mix) +
+  strings × Mix), so 100 % is about +1 dB with the defaults. On / off glides over 3 ms.
+- Each string is a Karplus-Strong / waveguide loop: delay line + Thiran fractional allpass
+  (tuning) + dispersion allpass (a stiff string: upper partials slightly sharp, +1.4 / +5 ct at
+  the 4th / 8th partial of a C5 string) + loss low-pass (Bright) + loop gain < 1 (hard limit
+  0.9995). Changing Root / Scale / Range / Quality restrings: a string fades out in 60 ms and
+  starts on its new note (no pitch sweeps); a Just / Cosmic retune glides.
+- **Not the Colour Reso.** The Colour resonator (COLOUR page) is 6 combs in one octave (C3–C4)
+  that follow the pitch classes you *play*; the strings are fixed on the *scale* across up to 3
+  octaves and answer sympathetically, stiff, longer (up to 30 s vs 12 s) and spread in stereo.
+  Measured on the same C–E–G drone (`tests/stringtest.cpp`): in the ringing tail 32 % of the
+  strings' energy is on notes nobody plays (Reso 7 %); ring-out with the defaults 4.9 s vs 1.9 s;
+  L/R correlation 0.68 vs 0.75; log-spectral distance of the tails 20.8 dB. They can be used
+  together (Colour comes first).
+- The STRINGS page repeats Root, Scale, Tuning (and Planet when Cosmic) from HARMONY: the strings
+  follow the key, so you can retune them from there.
+- Selecting a program sets its Strings values (the older programs turn them off); Quality is
+  kept. Program Morph morphs Str Mix / Decay / Bright / Spread / Detune; Str Range is discrete
+  and stays A. Not in MUTATE (a mutation never turns the strings on) and not a mod-matrix /
+  Express destination (same reason as Colour and Grain).
+- Deterministic and block-size independent (settings change on the 128-sample grid).
+
 ## Program Morph (MORPH page, function key 1, third page; 1.14)
 **Morph Target** picks a factory program (B); **Morph** (0–100 %) moves the sound from your
 current settings (A: the values on screen) towards it. Morph never writes parameters: the knobs
@@ -379,7 +422,8 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
   (Drone Voices, Voicing, Chord Oct, Root, Scale, Tuning, Planet), LFO shapes, mod sources /
   destinations, Fly Dir / Source / Note, CONSTELL and the star switches / divisions, Express
   destinations, Press Curve, Rev Mode, Shim Intvl, Quality, MUTATE, the Sync switches / divisions,
-  Grain Pitch and Grain Freeze (1.15; the other Grain parameters morph), Freeze Mode (1.16).
+  Grain Pitch and Grain Freeze (1.15; the other Grain parameters morph), Freeze Mode (1.16),
+  Str Range (1.18; the other Strings parameters morph).
 - Mod-matrix and Express depths morph to B's depth only where A and B use the same source and
   destination; otherwise A's depth fades to 0 (B's route is not there: no "phantom" routing).
 - At 100 % the sound equals selecting the target program with A's discrete settings (measured
@@ -405,7 +449,7 @@ columns of four, one Q-Link column each.
 |---|---|---|
 | 1 | MAIN / PERFORM / MORPH | MAIN: Drone, Space, Shimmer, Evo Depth · Dream, Memory, Variation, Master · HOLD, RELEASE, Hold Mode, Freeze · Evo Freeze, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below. MORPH (1.14): Morph, Morph Target |
 | 2 | ENGINE / TEXTURE / FILTER / COLOUR / GRAIN | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright; GRAIN (1.15): Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze |
-| 3 | HARMONY / STARS | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master |
+| 3 | HARMONY / STARS / STRINGS | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; STRINGS (1.18): Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune · Root, Scale, Tuning, Planet (Cosmic) |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16) |
 | 5 | EVOLVE / ORBIT / EXPRESS | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
 | 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth) |
@@ -493,6 +537,8 @@ parameters stay reserved (ids are permanent).
 | 166–169 | Grain Mix / Grain Size / Grain Dens / Grain Pitch | 0–100 %, 20–500 ms, 1–40 /s, 0 / +12 / +7 / −12 st / Random | 0 % (off), 120 ms, 12 /s, 0 st |
 | 170–173 | Grain Spray / Grain Spread / Reverse / Grain Freeze | 0–100 %, 0–100 %, 0–100 %, Off/On | 20 %, 60 %, 0 %, Off |
 | 174 | Freeze Mode | Classic / Spectral | Classic |
+| 175–177 | Str Mix / Str Decay / Str Bright | 0–100 %, 1–30 s, 0–100 % | 0 % (off), 8.0 s, 50 % |
+| 178–180 | Str Spread / Str Range / Str Detune | 0–100 %, 1 / 2 / 3 Oct, 0–100 % (±12 ct) | 70 %, 2 Oct, 15 % |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -500,7 +546,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 15);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 17);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -516,10 +562,11 @@ older ones load with the newer features neutral.
 | 25–27 | COL Cosmic Choir, COL Glass Resonance, COL Vowel Dusk | Colour: a wide Just-tuned saw choir singing slowly moving vowels (Lush reverb); bright glass resonators ringing on a soft 5th drone; dark D minor drone through an O–U throat with a low resonance |
 | 28–35 | COS Lush Horizon, DRM Velvet Sky, MEL Rainy Window, ABY Sunken Choir, FRZ Glacier Hymn, MOV Drifting Moons, STR Lush Starfield, COL Singing Bowls | 1.11 bank: Jupiter-tuned wide 5th+Oct drone in Lush (+7 shimmer); airy F Lydian sus2 dream pad (Lush); A minor rainy-tape drone with a soft vowel and noise; deep C Phrygian choir an octave down, low formants and a −12 Lush shimmer; E Lydian sus4 hymn with a +19 shimmer and a huge Lush tail; D Dorian 5th drone with smooth layer / filter LFOs and Gravity on the shimmer (Lush); E minor-pentatonic Just pad with slow stars (Lush, +7); Platonic-tuned G minor-pentatonic singing bowls (long resonators over noise) |
 | 40–43 | GRN Stardust Cloud, GRN Octave Halo, GRN Reverse Tides, GRN Glitter Rain | Grain (1.15): a soft sine/triangle pad with a wide, slightly reversed cloud of its own grains; an A minor saw pad with an octave-up grain halo (Lush); a dark tape drone with long, mostly reversed grains an octave down (Memory); E minor-pentatonic Just bells (Lush, +7 shimmer, dotted delay) in a dense rain of short random-pitch grains |
+| 44–46 | SYM Taraf Dawn, SYM Glass Harp, SYM Dusk Strings | Sympathetic strings (1.18): a D Phrygian Just saw/triangle 5th drone with two octaves of bright, slightly detuned strings ringing along; a G Lydian Just sine pad (Lush) over three octaves of glassy, long, wide strings; a dark A minor-pentatonic tape drone with one octave of long, dark, detuned strings (Memory) |
 | 36–39 | EXP Breath Pad, EXP Swell Choir, EXP Wind Organ, EXP Pressure Glow | Express (play them with pad pressure and the mod wheel): a dark pad that opens and blooms as you press (slow "breathing" glide), wheel = shimmer + detune; a D minor vowel choir where pressure crossfades the layers and fills the Lush reverb; a breathy square organ (hard curve: only firm pressure opens it), wheel = delay feedback + reverb; a G Lydian glow where pressure adds +19 Lush shimmer and brightness over a soft resonator |
 
-All factory programs are level-matched to Init Nebula (1.11 bank and 1.15 GRN programs: within
-0.2 dB RMS, 3-note chord). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
+All factory programs are level-matched to Init Nebula (1.11 bank, 1.15 GRN and 1.18 SYM programs:
+within 0.2 dB RMS, 3-note chord). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
 reverb (see Quality).
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
@@ -675,8 +722,27 @@ per 128-sample block flat (max 1.3× the average). CPU (heaviest program 25, cho
 | Normal (FFT 8192) | 1.63 % | 1.70 % | ×1.05 (budget ≤ ×1.20) |
 | High (FFT 8192) | 1.78 % | 1.88 % | ×1.06 |
 
+1.18.0: Sympathetic strings (see "Sympathetic strings"): Str Mix, Decay, Bright, Spread, Range,
+Detune appended at 175–180, extra state schema 17 (older projects load the strings off), programs
+44–46 (SYM). Str Mix 0 renders every program and Quality mode bit-identically to 1.16.0 (regressq
+275 runs plain + FMA, regress 25 × 2). Morph Target lists 47 programs now: a saved Morph Target
+keeps its program (stored as a plain index); a Morph Target automation lane recorded with 1.16
+(normalised values) may point to a neighbouring program. CPU (`tests/stringtest.cpp`: heaviest
+factory program 25 COL Cosmic Choir, 3-note chord, best of 5, desktop % of real time; Live III ≈
+15–25× per core), worst-case strings = Str Mix 100, Decay 30 s, Range 3 Oct, Detune 100:
+
+| Quality | Strings off | worst-case strings on | added |
+|---|---|---|---|
+| Eco (6 strings) | 1.19 % | 1.29 % | +0.10 (+9 %) |
+| Normal (12 strings) | 1.44 % | 1.62 % | +0.17 (+12 %; budget ≤ +20 %) |
+| High (16 strings) | 1.62 % | 1.78 % | +0.16 (+10 %) |
+
+SYM programs (Normal, 3-note chord, 30 s): 1.12–1.17 % vs Init 0.88 %. With Str Mix 0 nothing runs per
+sample (bit-exact 1.16).
+
 ## Not implemented yet
-Grain is not in Nebula FX (possible later step). Grain parameters are not mod-matrix / Express
+The sympathetic strings are not in Nebula FX (possible later step); their parameters are not
+mod-matrix / Express destinations and not part of MUTATE. Grain parameters are not mod-matrix / Express
 destinations and not part of MUTATE.
 MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation
@@ -700,7 +766,7 @@ Source files (`plugins/Nebula/src/`; the build compiles `Nebula.cpp`, which incl
 - `NebulaVoices.h`: Hold system, MIDI / Express, voice allocation, synthesis and render.
 - Standalone DSP headers: `NebulaFx.h` (bus effects, reverbs, TapeHi), `NebulaEvolve.h`,
   `NebulaMove.h` (also used by Nebula FX through `../../Nebula/src/`), `NebulaHarmony.h`,
-  `NebulaStars.h`, `NebulaColour.h`.
+  `NebulaStars.h`, `NebulaColour.h`, `NebulaGrain.h`, `NebulaSpectral.h`, `NebulaStrings.h`.
 The five member-function headers are not standalone: `Nebula.cpp` includes them after the class.
 
 The touch UI is `skins/` (copied as-is by the build). After changing `ui.json` or parameters:
@@ -746,6 +812,10 @@ Bounce to Audio Track, or the Sampler with Resample source.
   all implemented from scratch. 1.9 Quality High: 2× oversampling with a halfband FIR designed
   in code (windowed sinc with a Kaiser window, Kaiser 1974; Bessel I0 by its power series),
   polyphase up/down; original code, MIT.
+- Sympathetic strings (`src/NebulaStrings.h`): original code by KD, MIT. Karplus & Strong
+  (1983) plucked-string loop, extended as in Jaffe & Smith (1983): first-order allpass
+  interpolation for the fractional delay (Thiran 1971), an allpass for string stiffness and a
+  one-pole loss filter whose gain / phase at the string's pitch is compensated. No code copied.
 - Colour (`src/NebulaColour.h`): original code by KD, MIT. Formant frequencies: Peterson &
   Barney (1952), "Control methods used in a study of the vowels", J. Acoust. Soc. Am. 24(2),
   average F1–F3 of adult male speakers (published measurement data). Band-passes are the SDK's

@@ -250,6 +250,40 @@ scegliere un altro modo di congelare.
 - CPU: con Spectral congelato circa +5 % sul preset più pesante (in *Eco* la FFT è più piccola);
   quando non è congelato non costa nulla.
 
+## 6j. Corde simpatiche: le corde che suonano da sole (pagina STRINGS, tasto 3 premuto tre volte; 1.18)
+Come nel sitar o nella viola d'amore: un banco di corde accordate sulla **tonalità** che nessuno
+pizzica. È il drone a farle vibrare: una corda suona solo se nel drone c'è la sua nota (o una sua
+armonica), si gonfia piano mentre tieni l'accordo e continua a risuonare dopo. È spento finché
+non alzi **Str Mix**.
+1. Premi il tasto funzione 3 tre volte (HARMONY → STARS → **STRINGS**).
+2. Suona un accordo (o tienilo con HOLD) e alza **Str Mix** (fader in basso a sinistra): le corde
+   si aggiungono sopra il suono asciutto (100 % ≈ +1 dB con i valori predefiniti).
+3. Colonna **STRINGS**: **Str Range** (1, 2 o 3 ottave di corde dal Do3 in su, partendo dalla
+   tonica), **Str Decay** (quanto suonano, 1–30 s), **Str Bright** (scuro = resta solo la
+   fondamentale, brillante = corde metalliche e luccicanti).
+4. Colonna **SPACE**: **Str Spread** (quanto il banco si apre nello stereo: corde gravi a sinistra,
+   acute a destra) e **Str Detune** (una piccola stonatura fissa per corda, fino a ±12 cent:
+   battimenti lenti contro il drone).
+5. Colonna **KEY**: **Root**, **Scale** e **Tuning** (e **Planet** in *Cosmic*) sono gli stessi
+   della pagina HARMONY: le corde seguono la tonalità. Con *Free* le corde sono tonica, seconda,
+   quarta e quinta. Cambiando tonalità le corde si riaccordano sfumando, senza glissati.
+- Corde: *Eco* 6, *Normal* 12, *High* 16. Se la scala ha più note, vincono le più consonanti
+  (toniche, quinte, quarte…).
+- Differenza dal **Reso** della pagina COLOUR: il Reso sono 6 risonatori in un'ottava che seguono
+  le note che **suoni**; le corde stanno ferme sulla **scala**, su più ottave, risuonano anche su
+  note che nessuno suona (nel test un terzo dell'energia è su note non suonate), durano di più
+  (fino a 30 s) e sono larghe nello stereo. Puoi usarli insieme.
+- Prova i preset **SYM Taraf Dawn** (Re frigio, corde brillanti un po' stonate), **SYM Glass Harp**
+  (Sol lidio, tre ottave di corde di vetro, Lush) e **SYM Dusk Strings** (La minore pentatonico,
+  corde scure e lunghe, Memory).
+- Cambiare preset imposta le corde del preset (quelli vecchi le spengono); i progetti vecchi si
+  aprono con le corde spente. Il Morph fa scivolare Mix, Decay, Bright, Spread e Detune; Str Range
+  resta il tuo. MUTATE non tocca le corde. Attenzione: un'automazione di **Morph Target**
+  registrata con la 1.16 può puntare a un preset vicino (la lista ora ha 47 preset); i progetti
+  salvati sono a posto.
+- CPU: al massimo (3 ottave, Decay 30 s) circa +12 % sul preset più pesante in *Normal*; a Str
+  Mix 0 non costa nulla.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.

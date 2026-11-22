@@ -7,7 +7,7 @@
 // Event times are multiples of 18944 samples (= 37 x 512, a multiple of 128) so blocks of 128, 37
 // and 512 see them at the same sample.
 // Sections:
-//   1 identity  "Freeze Mode" is the last parameter (Nebula 174, FX 48), Classic / Spectral, default
+//   1 identity  "Freeze Mode" at Nebula 174 (1.18 Strings params follow) / FX 48 (last), Classic / Spectral, default
 //               Classic; a program change keeps it.
 //   2 neutral   Spectral with Freeze off = Classic with Freeze off, bit for bit (nothing runs).
 //   3 hold      Spectral frozen 60 s (from 3 s after Freeze), Evo Freeze on (both modes: the
@@ -300,7 +300,8 @@ int main(int argc, char** argv)
     printf("1 identity\n");
     {
         const int np = (int)gNames.size();
-        check(gMode == np - 1 && gMode == (gSynth ? 174 : 48), "Freeze Mode is the last parameter (Nebula 174 / FX 48)");
+        // 1.18: Nebula's Strings params follow Freeze Mode (index unchanged).
+        check(gMode == (gSynth ? 174 : 48) && (gSynth ? np >= 175 : np == 49), "Freeze Mode at Nebula 174 (Strings follow from 1.18) / FX 48 (last)");
         Inst in(m);
         check(in.get(gMode) == 0.0f && in.display(gMode) == "Classic", "default Classic", in.display(gMode).c_str());
         in.set(gMode, 1.0f);

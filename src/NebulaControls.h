@@ -98,6 +98,17 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     tuning_ = clamp(getInt(kTuning), 0, 2);
     if (tuning_ == 2) Harmony::planet(getInt(kPlanet), centerPc_, centerCents_);
     else { centerPc_ = root_; centerCents_ = 0.0f; }
+    // 1.18 Strings (stage skipped while Str Mix is 0; values latched on the 128 grid), tuned to
+    // the Harmony key just read: Root, Scale, Tuning (Just / Cosmic tonic).
+    strings_.mixT = clamp(pv(kStrMix) * 0.01f, 0.0f, 1.0f);
+    strings_.decayT = clamp(pv(kStrDecay), 1.0f, 30.0f);
+    strings_.brightT = clamp(pv(kStrBright) * 0.01f, 0.0f, 1.0f);
+    strings_.spreadT = clamp(pv(kStrSpread) * 0.01f, 0.0f, 1.0f);
+    strings_.rangeT = clamp(getInt(kStrRange), 0, 2);
+    strings_.detuneT = clamp(pv(kStrDetune) * 0.01f, 0.0f, 1.0f);
+    strings_.countT = quality_ == kQEco ? SympStrings::kEco : (quality_ == kQHigh ? SympStrings::kHigh : SympStrings::kNormal);
+    strings_.rootT = root_; strings_.maskT = scaleMask_; strings_.tuningT = tuning_;
+    strings_.centerPcT = centerPc_; strings_.centerCentsT = centerCents_;
 
     applyMacros(ctx ? ctx->numFrames : 0);
 

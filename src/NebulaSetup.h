@@ -569,6 +569,31 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kDream, 40}, {kVoices, 6},
                           {kGrainMix, 50}, {kGrainSize, 45}, {kGrainDens, 28}, {kGrainPitch, 4},
                           {kGrainSpray, 85}, {kGrainSprd, 100}, {kGrainRev, 30}});
+    // 1.18 Sympathetic-strings programs (appended, 44-46; SYM = strings tuned to the scale that
+    // the drone makes ring). Master trims level-match them to Init (stringtest prints the table).
+    prog("SYM Taraf Dawn", {{kMaster, -9.3f}, {kOsc1Wave, 2}, {kOsc1Morph, 45}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 40}, {kSubLevel, 15}, {kUnison, 3}, {kDetune, 8}, {kSpread, 60},
+                          {kCutoff, 1500}, {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 45},
+                          {kRoot, 2}, {kScale, 3}, {kTuning, 1}, {kStability, 95}, {kRevSize, 80},
+                          {kRevMix, 40}, {kBloom, 60}, {kShimmer, 5}, {kEvoDepth, 20}, {kMemory, 20}, {kVoices, 6},
+                          {kStrMix, 60}, {kStrDecay, 12.0f}, {kStrBright, 70}, {kStrSpread, 80}, {kStrRange, 1},
+                          {kStrDetune, 20}});
+    prog("SYM Glass Harp", {{kMaster, -11.2f}, {kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 2}, {kDetune, 5}, {kSpread, 80}, {kCutoff, 3000},
+                          {kAir, 50}, {kAttack, 2500}, {kRelease, 14000}, {kDroneVox, 3}, {kChordLvl, 40},
+                          {kRoot, 7}, {kScale, 4}, {kTuning, 1}, {kStability, 100}, {kRevMode, 1}, {kShimInt, 0},
+                          {kRevSize, 90}, {kRevMix, 50}, {kBloom, 80}, {kShimmer, 15}, {kEvoDepth, 15},
+                          {kDream, 40}, {kVoices, 6},
+                          {kStrMix, 55}, {kStrDecay, 18.0f}, {kStrBright, 90}, {kStrSpread, 100}, {kStrRange, 2},
+                          {kStrDetune, 5}});
+    prog("SYM Dusk Strings", {{kMaster, -8.5f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 2}, {kOsc2Oct, -1},
+                          {kOsc2Fine, -6}, {kOsc2Level, 45}, {kSubLevel, 25}, {kUnison, 4}, {kDetune, 10},
+                          {kCutoff, 900}, {kReso, 20}, {kAttack, 4000}, {kRelease, 16000}, {kDroneVox, 1},
+                          {kChordLvl, 40}, {kRoot, 9}, {kScale, 5}, {kStability, 90}, {kDrive, 15},
+                          {kRevSize, 90}, {kRevDamp, 60}, {kRevMix, 50}, {kBloom, 70}, {kEvoDepth, 25},
+                          {kMemory, 40}, {kVoices, 6},
+                          {kStrMix, 65}, {kStrDecay, 25.0f}, {kStrBright, 25}, {kStrSpread, 60}, {kStrRange, 0},
+                          {kStrDetune, 35}});
 
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
@@ -585,6 +610,13 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(boolParam  ("grainfrz",  "Grain Freeze", kGrainDef[7] != 0.0f));
     // 1.16 Freeze Mode (appended after Grain; not a program value, like Quality).
     addParam(choiceParam("freezemode", "Freeze Mode", {"Classic", "Spectral"}, 0));
+    // 1.18 Sympathetic strings (appended after Freeze Mode; Str Mix 0 = stage off). Defaults = kStrDef.
+    addParam(floatParam ("strmix",    "Str Mix",     0.0f, 100.0f, kStrDef[0], "%", 0));
+    addParam(logParam   ("strdecay",  "Str Decay",   1.0f, 30.0f, kStrDef[1], "s", 1));
+    addParam(floatParam ("strbright", "Str Bright",  0.0f, 100.0f, kStrDef[2], "%", 0));
+    addParam(floatParam ("strspread", "Str Spread",  0.0f, 100.0f, kStrDef[3], "%", 0));
+    addParam(choiceParam("strrange",  "Str Range",   {"1 Oct", "2 Oct", "3 Oct"}, (int)kStrDef[4]));
+    addParam(floatParam ("strdetune", "Str Detune",  0.0f, 100.0f, kStrDef[5], "%", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -602,8 +634,10 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         for (int i = 0; i < kQuality; ++i) morph_.setValue(*this, g, i, progVals_[(size_t)g][(size_t)i]);
         for (int k = 0; k < kNumColour; ++k) morph_.setValue(*this, g, kVowel + k, colProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumGrain; ++k) morph_.setValue(*this, g, kGrainMix + k, grainProg_[(size_t)g][(size_t)k]);
+        for (int k = 0; k < kNumStr; ++k) morph_.setValue(*this, g, kStrMix + k, strProg_[(size_t)g][(size_t)k]);
     }
     // 1.15: the continuous Grain params morph too (Grain Pitch / Grain Freeze are discrete: stay A).
+    // 1.18: so do the continuous Strings params (Str Range is discrete: stays A).
     for (int i = 0; i < kNumParams; ++i)
         if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || i >= kGrainMix) && param(i).kind == mpc::Param::Kind::Float)
             morph_.morphParam(i);
@@ -626,6 +660,9 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     // 1.15: Grain values (params added after the programs: defaults from kGrainDef).
     std::array<float, kNumGrain> grn;
     for (int k = 0; k < kNumGrain; ++k) grn[(size_t)k] = kGrainDef[k];
+    // 1.18: Strings values (defaults from kStrDef: Strings off).
+    std::array<float, kNumStr> str;
+    for (int k = 0; k < kNumStr; ++k) str[(size_t)k] = kStrDef[k];
     // 1.7 Express, same in every factory program (a program may override them):
     // press harder = brighter and wetter; wheel up = more shimmer and width.
     v[(size_t)kPrsAmt1] = 35.0f;   // -> Cutoff
@@ -637,10 +674,12 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
         if (p.first < kQuality) v[(size_t)p.first] = p.second;
         else if (p.first >= kVowel && p.first < kVowel + kNumColour) col[(size_t)(p.first - kVowel)] = p.second;
         else if (p.first >= kGrainMix && p.first < kGrainMix + kNumGrain) grn[(size_t)(p.first - kGrainMix)] = p.second;
+        else if (p.first >= kStrMix && p.first < kStrMix + kNumStr) str[(size_t)(p.first - kStrMix)] = p.second;
     }
     addProgram(name, v);
     colProg_.push_back(col);
     grainProg_.push_back(grn);
+    strProg_.push_back(str);
     progNames_.push_back(name);
     progVals_.push_back(v);
 }

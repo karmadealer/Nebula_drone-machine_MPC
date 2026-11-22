@@ -187,3 +187,26 @@ Keep harnesses here; never put build outputs in this folder.
   Spectral in the base, Freeze toggled every 6-20 s during the chaos): full = program 21 (FX 6) x
   Eco / Normal / High x 3 rates more (63 cases per plugin), quick = + Init Normal 44.1k (5).
   graintest / fxgraintest accept >= 174 / >= 48 params (Freeze Mode follows the Grain params).
+
+- **stringtest.exe `<nebula.dll>` `[levels|stage]`** (Phase 25, Nebula 1.18): the sympathetic strings.
+  (A) the stage itself (`NebulaStrings.h` compiled in, no DLL needed for `stage`): bank layout =
+  scale notes from the root in octave 3 over Str Range + the root on top (most consonant first
+  when the scale has more notes than strings), every string alone (`solo` test hook) rings within
+  2 ct of its note (peak of the tail's DTFT; Equal / Just / Cosmic, 8 keys, 44.1 / 48 / 96 kHz),
+  stiffness printed (partials vs exact multiples), T60 at the string's pitch within +-20 % of Str
+  Decay (2 / 8 / 20 s, low / mid / high strings), 60 s full-scale noise + square at the extremes
+  finite and bounded; (B) the DLL (parameters by name): Str params at 175-180 after Freeze Mode,
+  defaults / value texts, SYM programs 44-46 and Morph Target lists them; Str Mix 0 bit-neutral
+  whatever the other Str settings; Mix 100 / 50 within 3 dB of dry; 60 s extremes finite and
+  < 0.999; same render twice and blocks 128 / 37 / 512 / random bit-identical; Mix / Scale /
+  Range jumps without click outliers; project round trip, schema-16 projects load Strings off;
+  program change applies / removes Strings and keeps Quality; Program Morph (continuous Str params
+  morph, Str Range stays A); the difference from the Colour Reso on the same drone (ring-out,
+  L/R correlation, energy on unplayed notes in the tail, log-spectral distance); CPU (heaviest
+  program, worst-case strings <= +20 % in Normal, Eco cheaper; table) and the SYM level table
+  (30 s, RMS within +-1.5 dB of Init). `levels` = the level table only. ~30 s; run its CPU part on
+  an idle machine.
+  `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/stringtest.cpp -o <tmp>/stringtest.exe`
+- 1.18: soaktest adds Strings cases (program 45 SYM Glass Harp, 3 octaves of strings) when the DLL
+  has them: full + 45 x Eco / Normal / High x 3 rates (72 cases for Nebula), quick + 45 Normal
+  44.1k (6). graintest's GRN level table now also lists programs 44-46 (they are level-matched too).

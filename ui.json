@@ -182,6 +182,26 @@
       ]
     },
     {
+      "name": "STRINGS",
+      "controls": [
+        {"param": "Str Range", "widget": "switch"},
+        {"param": "Str Spread", "widget": "knob"},
+        {"param": "Root", "widget": "slider", "overlay": "menu"},
+        "empty",
+        {"param": "Str Decay", "widget": "knob"},
+        {"param": "Str Detune", "widget": "knob"},
+        {"param": "Scale", "widget": "slider", "overlay": "menu"},
+        "empty",
+        {"param": "Str Bright", "widget": "knob"},
+        "empty",
+        {"param": "Tuning", "widget": "switch"},
+        "empty",
+        {"param": "Str Mix", "widget": "fader"},
+        "empty",
+        {"param": "Planet", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Tuning", "choice": "Cosmic"}}
+      ]
+    },
+    {
       "name": "FX",
       "controls": [
         {"param": "Tape Drive", "widget": "knob"},
