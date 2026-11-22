@@ -159,6 +159,15 @@
 //   Skipped entirely while Grain Mix is 0 (default = bit-exact 1.14). Programs 40-43 (GRN) use it;
 //   their Grain values are applied with the Colour ones. Not in MUTATE, not a mod destination.
 //   Continuous Grain params morph; Grain Pitch / Grain Freeze stay A. Schema < 15 loads Grain off.
+//
+// 1.16 SPECTRAL FREEZE (NebulaSpectral.h; Freeze Mode appended after Grain Freeze): Freeze Mode
+//   Classic = the reverb freeze above (default, bit-exact 1.15). Spectral = Freeze captures the
+//   magnitude spectrum of the reverb's wet output (3 frames, 0.37 s) and resynthesises it endlessly
+//   with random phases (STFT overlap-add, FFT 8192 / Eco 4096 at 44.1-48 kHz): no loop, so no slow
+//   beat or fade. The live reverb keeps running underneath (inputs keep entering it); the spectral
+//   layer glides in over 0.6 s, and Freeze off glides the live reverb back while the spectral layer
+//   decays like a tail (Rev Size decay time). Not a program value (like Quality: a program change
+//   keeps it); not morphed (discrete); zero cost unless Spectral is frozen. Schema < 16 loads Classic.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -178,6 +187,7 @@
 #include "NebulaColour.h"
 #include "NebulaMorph.h"
 #include "NebulaGrain.h"
+#include "NebulaSpectral.h"
 
 #include <algorithm>
 #include <array>
@@ -407,6 +417,8 @@ public:
         kGrainSprd,   // Grain Spread: random stereo position of each grain
         kGrainRev,    // Reverse: share of grains played backwards
         kGrainFrz,    // Grain Freeze: stop recording, the cloud plays what is held
+        // ---- 1.16 Spectral Freeze (default Classic = bit-exact) ----
+        kFreezeMode,  // Freeze Mode: Classic (reverb loop) / Spectral (random-phase resynthesis)
         kNumParams
     };
 
@@ -426,7 +438,8 @@ public:
     // v13: same layout; marks the 1.13 tempo-sync parameters (older projects load Sync Off).
     // v14: same layout; marks the 1.14 Morph parameters (older projects load Morph 0).
     // v15: same layout; marks the 1.15 Grain parameters (older projects load Grain off).
-    static constexpr uint32_t kSchemaVersion = 15;
+    // v16: same layout; marks the 1.16 Freeze Mode parameter (older projects load Classic).
+    static constexpr uint32_t kSchemaVersion = 16;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -434,7 +447,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2500;   // 1.15.0 (1*1000 + 15*100 + 0, monotonic)
+        i.version = 2600;   // 1.16.0 (1*1000 + 16*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -464,6 +477,7 @@ public:
         hiStep_ = 1.0f / (0.03f * sr_);                                  // ~30 ms Normal <-> High crossfade
         colour_.prepare(sr_);
         grain_.prepare(sr_);
+        spec_.prepare(sr_);   // 1.16: FFT / overlap-add buffers allocated here (never in process())
         dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
         master_.setTime(30.0f, sampleRate);
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
@@ -523,6 +537,7 @@ public:
             tapeHi_.reset(); hiCur_ = hiT_;
             colour_.reset(); colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]); colour_.snap();
             grain_.reset(); grain_.snap(clock_);
+            spec_.reset();
             dcL_.reset(); dcR_.reset();
             freeze_ = freezeT_;
             fxTick(fxMod_);
@@ -737,6 +752,8 @@ public:
                 // 1.13.3: an Ens Depth jump > 0.05 (knob, program change) glides over the next
                 // 128 samples (the ensemble delay times stepped); evolution moves stay per tick.
                 ensJump_.update(ensDepthCur_, 0.05f, false);
+                // 1.16 Spectral Freeze: Freeze (Mode Spectral) latched on the same grid.
+                spec_.tick(specOn_, quality_ == kQEco, 1.2f + 28.0f * revSize_ * revSize_);
             }
 
             if (drvRamp && drvJump_.left > 0)
@@ -802,6 +819,7 @@ public:
                 reverb_.process(l * sg, r * sg, wl, wr);
             }
             else reverb_.process(l, r, wl, wr);
+            if (spec_.needsRun()) spec_.process(wl, wr);   // 1.16: Spectral Freeze (idle: skipped)
             l = l * revDry + wl * revWet;
             r = r * revDry + wr * revWet;
 
@@ -1067,7 +1085,9 @@ private:
     static constexpr int kNumColour = kResoBright + 1 - kVowel;   // 1.11: Mutate params are not program values
     std::vector<std::array<float, kNumColour>> colProg_;   // Colour values of each factory program
     GrainCloud grain_;                                     // 1.15 Grain stage
-    static constexpr int kNumGrain = kNumParams - kGrainMix;
+    static constexpr int kNumGrain = kGrainFrz + 1 - kGrainMix;
+    SpectralFreeze spec_;                                  // 1.16 Spectral Freeze
+    bool specOn_ = false;                                  // Freeze on with Freeze Mode Spectral
     std::vector<std::array<float, kNumGrain>> grainProg_;  // Grain values of each factory program
     // Grain defaults (Mix, Size ms, Dens /s, Pitch, Spray, Spread, Reverse, Freeze).
     static constexpr float kGrainDef[kNumGrain] = {0.0f, 120.0f, 12.0f, 0.0f, 20.0f, 60.0f, 0.0f, 0.0f};
@@ -1169,7 +1189,7 @@ private:
     bool stagedPreRev_ = false;
     bool stagedPreQual_ = false;
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
-    bool stagedPreGrain_ = false;
+    bool stagedPreGrain_ = false, stagedPreSpec_ = false;
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

@@ -137,6 +137,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreSync_ = v < 13;
     stagedPreMorph_ = v < 14;
     stagedPreGrain_ = v < 15;
+    stagedPreSpec_ = v < 16;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -419,6 +420,8 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.15 (schema < 15): Grain off (every Grain param at default).
     if (stagedPreGrain_)
         for (int i = kGrainMix; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.16 (schema < 16): Freeze Mode Classic.
+    if (stagedPreSpec_) set(kFreezeMode, param(kFreezeMode).def);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played

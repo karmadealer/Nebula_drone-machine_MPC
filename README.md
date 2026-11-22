@@ -2,9 +2,9 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph and 1.15 Grain (granular cloud) — version 1.15.0. Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud) and 1.16 Spectral Freeze — version 1.16.0. Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
-ensemble → delay → shimmer-reverb chain with Reverb Freeze, a deterministic evolution engine
+ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
 scales, slow Harmonic Drift and Equal / Just / Cosmic tuning, two mixable moods (Dream and
 Memory), a performance MAIN page, a modulation matrix (4 LFOs, 8 slots), three slow "Gravity"
@@ -271,6 +271,26 @@ Pad pressure and the mod wheel shape the drone while you play.
   factory program (host-sim timing). Changing Rev Mode / Shim Intvl from their defaults makes a
   capture Approx, like any sound parameter.
 
+## Spectral Freeze (REVERB page, function key 4, second page; 1.16)
+**Freeze Mode** (second column, bottom, under Freeze and Shim Intvl) chooses what Freeze does:
+- **Classic** (default): the reverb loop is held losslessly, as before 1.16 (bit-identical to
+  1.15.0). Its level can swell and dip slowly by a dB or two (a beat between the frozen loop's
+  resonances, e.g. ABY Sunken Choir).
+- **Spectral**: Freeze takes a "photo" of the reverb's sound (its spectrum over 0.37 s) and plays
+  it back endlessly, resynthesised with slowly drifting random phases (FFT overlap-add). No loop,
+  so no slow beat, no fade and no repeating pattern: a smooth, still, airy pad with the colour of
+  the moment you froze. The spectral layer glides in over about 0.6 s, about half a second after
+  you press Freeze (the time to listen); new notes keep sounding dry and feed the (hidden) live
+  reverb. Freeze off: the live reverb glides back in 0.6 s and the frozen layer fades like a
+  reverb tail (its decay time follows Rev Size). Freeze on again while that tail still sounds
+  takes a new photo of the current reverb and moves to it smoothly.
+- Freeze Mode is not part of the programs (like Quality: a program change keeps it) and not
+  morphed (discrete). Projects saved before 1.16.0 (data schema < 16) load Classic. Switching the
+  mode while frozen crossfades (Classic → Spectral photographs the held tail).
+- FFT 8192 points (186 ms) at 44.1 / 48 kHz, 16384 at 88.2 / 96 kHz; Quality Eco uses half. The
+  FFT work is spread evenly over the audio blocks (no CPU spikes); nothing runs unless Spectral
+  is frozen or its tail is still sounding.
+
 ## Quality and CPU (TEXTURE page, function key 2, second page)
 **Quality** sets how hard Nebula works:
 - **Normal** (default): the 1.8 sound, bit-identical. Projects saved before 1.9.0 (data schema
@@ -359,7 +379,7 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
   (Drone Voices, Voicing, Chord Oct, Root, Scale, Tuning, Planet), LFO shapes, mod sources /
   destinations, Fly Dir / Source / Note, CONSTELL and the star switches / divisions, Express
   destinations, Press Curve, Rev Mode, Shim Intvl, Quality, MUTATE, the Sync switches / divisions,
-  Grain Pitch and Grain Freeze (1.15; the other Grain parameters morph).
+  Grain Pitch and Grain Freeze (1.15; the other Grain parameters morph), Freeze Mode (1.16).
 - Mod-matrix and Express depths morph to B's depth only where A and B use the same source and
   destination; otherwise A's depth fades to 0 (B's route is not there: no "phantom" routing).
 - At 100 % the sound equals selecting the target program with A's discrete settings (measured
@@ -386,7 +406,7 @@ columns of four, one Q-Link column each.
 | 1 | MAIN / PERFORM / MORPH | MAIN: Drone, Space, Shimmer, Evo Depth · Dream, Memory, Variation, Master · HOLD, RELEASE, Hold Mode, Freeze · Evo Freeze, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below. MORPH (1.14): Morph, Morph Target |
 | 2 | ENGINE / TEXTURE / FILTER / COLOUR / GRAIN | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright; GRAIN (1.15): Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze |
 | 3 | HARMONY / STARS | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master |
-| 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush) |
+| 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16) |
 | 5 | EVOLVE / ORBIT / EXPRESS | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
 | 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth) |
 
@@ -472,6 +492,7 @@ parameters stay reserved (ids are permanent).
 | 164–165 | Morph Target / Morph | the 44 program names, 0–100 % | Init Nebula, 0 % (off) |
 | 166–169 | Grain Mix / Grain Size / Grain Dens / Grain Pitch | 0–100 %, 20–500 ms, 1–40 /s, 0 / +12 / +7 / −12 st / Random | 0 % (off), 120 ms, 12 /s, 0 st |
 | 170–173 | Grain Spray / Grain Spread / Reverse / Grain Freeze | 0–100 %, 0–100 %, 0–100 %, Off/On | 20 %, 60 %, 0 %, Off |
+| 174 | Freeze Mode | Classic / Spectral | Classic |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -637,6 +658,23 @@ grains sounding):
 GRN programs (Normal, 3-note chord, 30 s): 0.90–1.18 % vs Init 0.89 %. With Grain Mix 0 nothing
 runs per sample (bit-exact 1.14).
 
+1.16.0: Spectral Freeze (see "Spectral Freeze"): Freeze Mode appended at 174, extra state schema
+16 (older projects load Classic). Classic renders every program and Quality mode bit-identically
+to 1.15.0 (regressq 275 runs plain + FMA, regress 25 × 2). Measured (`tests/spectest.cpp`, 60 s
+frozen, Rev Mix 100, Evo Freeze on in both modes): Spectral short-term level (3 s windows) within
+±0.33 dB on programs 0 / 21 / 25 / 31 and Eco / High / 48 / 96 kHz (Classic on 31 ABY Sunken
+Choir: +1.49 / −1.13 dB); power-envelope spectrum without lines (largest peak 10–12 dB over its
+±1.5 Hz neighbourhood, Classic 30–38 dB); no click at Freeze on / off / on again in the tail /
+mode or Quality switches; release decays to silence; blocks 128 / 37 / 512 bit-identical; CPU
+per 128-sample block flat (max 1.3× the average). CPU (heaviest program 25, chord held, desktop
+% of real time, best of 5; Live III ≈ 15–25× per core):
+
+| Quality | Freeze off | Spectral frozen | ratio |
+|---|---|---|---|
+| Eco (FFT 4096) | 1.33 % | 1.42 % | ×1.07 |
+| Normal (FFT 8192) | 1.63 % | 1.70 % | ×1.05 (budget ≤ ×1.20) |
+| High (FFT 8192) | 1.78 % | 1.88 % | ×1.06 |
+
 ## Not implemented yet
 Grain is not in Nebula FX (possible later step). Grain parameters are not mod-matrix / Express
 destinations and not part of MUTATE.
@@ -694,6 +732,10 @@ Bounce to Audio Track, or the Sampler with Resample source.
   impulses): original code by KD, MIT.
 - Grain cloud (`src/NebulaGrain.h`): original code by KD, MIT; textbook granular synthesis
   (Hann-windowed grains, linear interpolation), random numbers from the lowbias32 hash above.
+- Spectral Freeze (`src/NebulaSpectral.h`): original code by KD, MIT; own radix-2 FFT
+  (decimation in time, precomputed twiddles, two real channels packed in one complex FFT) and
+  STFT overlap-add (Allen & Rabiner 1977); the random-phase resynthesis is
+  the textbook phase-randomising technique; Xorshift32 (Marsaglia 2003).
 - Nebula DSP (`src/NebulaFx.h`: morph oscillator, ensemble, delay, shimmer reverb, limiter):
   original code by KD, MIT. Built from textbook techniques, no third-party code copied:
   PolyBLEP (Välimäki & Huovilainen), Schroeder allpass diffusers (Schroeder 1962), feedback

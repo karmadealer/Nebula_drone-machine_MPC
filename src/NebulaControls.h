@@ -68,7 +68,11 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     dlyTarget_ = getBool(kDlySync) ? beatsToSamples(divisionBeats(getInt(kDlyDiv)), bpm, sr_)
                                    : pv(kDlyTime) * 0.001f * sr_;
     dlyFb_ = pv(kDlyFb) * 0.01f; dlyTone_ = pv(kDlyTone);
-    freezeT_ = getBool(kFreeze) ? 1.0f : 0.0f;
+    // 1.16: Freeze Mode Classic = the reverb loop freeze; Spectral = NebulaSpectral.h (the reverb
+    // then runs unfrozen underneath).
+    const bool spectral = getInt(kFreezeMode) == 1;
+    freezeT_ = getBool(kFreeze) && !spectral ? 1.0f : 0.0f;
+    specOn_ = getBool(kFreeze) && spectral;
     revSize_ = pv(kRevSize) * 0.01f; revPre_ = pv(kRevPre); revDamp_ = pv(kRevDamp) * 0.01f;
     bloomBase_ = pv(kBloom) * 0.01f; shimBase_ = pv(kShimmer) * 0.01f;
     revLush_ = getInt(kRevMode) == 1 && quality_ != kQEco; shimInt_ = getInt(kShimInt);

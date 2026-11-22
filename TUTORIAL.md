@@ -229,6 +229,27 @@ Il Grain registra il drone stesso (gli ultimi ~3 secondi) e lo risuona a pezzett
 - CPU: anche al massimo (Size 500 ms, Dens 40) il Grain aggiunge circa un decimo al preset più
   pesante; in *Eco* al massimo 12 granelli insieme, in *Normal* 32, in *High* 48.
 
+## 6i. Spectral Freeze: un congelamento senza battimenti (pagina REVERB, tasto 4 premuto due volte; 1.16)
+Il **Freeze** classico tiene il riverbero "in loop": a volte il livello sale e scende piano di un
+dB o due (un battimento lento, si sente bene su *ABY Sunken Choir*). Con **Freeze Mode** puoi
+scegliere un altro modo di congelare.
+1. Premi il tasto funzione 4 due volte (FX → **REVERB**). **Freeze Mode** è nella seconda colonna,
+   in basso (sotto Freeze e Shim Intvl).
+2. Mettilo su **Spectral**, suona un accordo con **Rev Mix** alto e premi **Freeze**.
+3. Nebula fa una "fotografia" del suono del riverbero (il suo spettro, in circa 0,4 s) e la fa
+   suonare all'infinito con fasi che derivano piano a caso: un pad fermo, liscio e arioso, senza
+   loop, senza battimenti e senza calo di volume. Entra sfumando in circa mezzo secondo, poco dopo
+   la pressione (il tempo di "ascoltare").
+4. Mentre è congelato puoi suonare sopra: le note nuove si sentono asciutte (e alimentano il
+   riverbero vivo, nascosto).
+5. Spegni **Freeze**: il riverbero vivo torna in 0,6 s e lo strato congelato si spegne come una
+   coda di riverbero (più è grande **Rev Size**, più dura). Se riaccendi Freeze mentre la coda
+   suona ancora, Nebula fa una nuova fotografia e ci scivola sopra senza click.
+- *Classic* (predefinito) è il Freeze di sempre: preset e progetti vecchi suonano identici e si
+  aprono in Classic. Freeze Mode non cambia con i preset (come Quality) e il Morph non lo tocca.
+- CPU: con Spectral congelato circa +5 % sul preset più pesante (in *Eco* la FFT è più piccola);
+  quando non è congelato non costa nulla.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.
@@ -282,6 +303,14 @@ Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni,
    Con il Morph, Grain Mix / Size / Dens / Spray / Spread / Reverse scivolano verso il preset,
    Grain Pitch e Grain Freeze restano i tuoi. I progetti salvati prima della 1.4 si aprono con il
    Grain spento. CPU: nel caso peggiore (Size 500, Dens 40) circa +2–3 % di un core dell'MPC.
+8. **Spectral Freeze** (dalla 1.5.0; pagina **SPACE**, colonna **HOLD**, sotto Width): **Freeze
+   Mode** *Classic* è il Freeze di sempre (identico alla 1.4); *Spectral* fa una "fotografia"
+   dello spettro del riverbero quando premi **Freeze** e la suona all'infinito con fasi che
+   derivano piano: niente loop, niente battimenti, niente calo di volume. Entra sfumando in circa
+   mezzo secondo; la traccia continua a passare asciutta. Spegnendo Freeze il riverbero vivo torna
+   e lo strato congelato si spegne come una coda (lunga quanto **Size**). Non cambia con i preset;
+   i progetti vecchi si aprono in Classic. CPU: circa +17 % sul preset più pesante mentre è
+   congelato (≈ +2–3 % di un core dell'MPC), zero quando non lo è.
 
 ## Consigli
 - Se l'MPC fatica (soprattutto i modelli più vecchi), metti **Quality** su *Eco* e abbassa

@@ -6,6 +6,9 @@
 //        44100 / 48000 / 96000 Hz, 10 min each + 2 min tail.
 // quick: 3 cases (Init Eco 44.1k, heavy Normal 48k, heavy High 96k; Nebula >= 1.15 / FX >= 1.4: + Grain
 //        Normal 44.1k), 5 min each + 1 min tail.
+// Nebula >= 1.16 / FX >= 1.5: + Spectral Freeze cases (S after the program number: Freeze Mode
+//        Spectral in the base, Freeze toggled every 6-20 s during the chaos): full + program 21 (FX 6)
+//        x Eco / Normal / High x 3 rates (63 cases per plugin), quick + Init Normal 44.1k (5).
 // sr= / prog= / q= keep only the matching cases (to split a full run over several processes).
 //
 // One case (simulated time, not wall clock; random block sizes 32..512, 120 BPM 4/4 transport):
@@ -107,7 +110,7 @@ struct Inst
 // Parameter classes, from effGetParamName / effGetParameterProperties.
 struct ParamInfo { std::string name; bool sw = false, choice = false, button = false; int n = 0; };
 static std::vector<ParamInfo> gParams;
-static int gQuality = -1;
+static int gQuality = -1, gFrzMode = -1, gFreezeP = -1;
 
 static void scanParams(Inst& in)
 {
@@ -124,6 +127,8 @@ static void scanParams(Inst& in)
         static const char* const kButtons[] = {"CAPTURE", "RECALL", "RE-EVOLVE", "MUTATE", "FLYBY", "RELEASE"};
         for (const char* k : kButtons) p.button = p.button || p.name == k;
         if (p.name == "Quality") gQuality = i;
+        if (p.name == "Freeze Mode") gFrzMode = i;
+        if (p.name == "Freeze") gFreezeP = i;
         gParams.push_back(p);
     }
 }
@@ -177,7 +182,7 @@ struct Source
 
 struct Window { double sumSq = 0, sumL = 0, sumR = 0, cpu = 0; int64_t n = 0; };
 
-struct Case { int prog, q; double sr; };
+struct Case { int prog, q; double sr; bool spec = false; };   // spec: Freeze Mode Spectral (1.16 / FX 1.5)
 
 struct Result
 {
@@ -248,7 +253,7 @@ static Result runCase(const Case& cs, double T, double tail, bool verbose)
     Inst A(sr);
     if (gParams.empty()) scanParams(A);
     const int np = A.e->numParams, nprog = A.e->numPrograms;
-    Rng rng(1000 + cs.prog * 31 + cs.q * 7 + (uint64_t)sr);
+    Rng rng(1000 + cs.prog * 31 + cs.q * 7 + (uint64_t)sr + (cs.spec ? 13 : 0));
     Analyzer an(sr, &res);
     an.verbose = verbose ? 1 : 0;
     Source src(sr);
@@ -256,6 +261,7 @@ static Result runCase(const Case& cs, double T, double tail, bool verbose)
 
     A.prog(cs.prog);
     A.set(gQuality, cs.q * 0.5f);
+    if (cs.spec) A.set(gFrzMode, 1.0f);   // Spectral case: part of the base (restored at the end)
     std::vector<float> baseVals((size_t)np);
     for (int i = 0; i < np; ++i) baseVals[(size_t)i] = A.get(i);
 
@@ -274,7 +280,8 @@ static Result runCase(const Case& cs, double T, double tail, bool verbose)
     const int64_t cmpLen = (int64_t)(20 * sr);
     auto at = [&](double s) { return (int64_t)(s * sr); };
     int64_t nTempo = chaosA + at(10), nTrans = chaosA + at(20), nProg = chaosA + at(30), nSw = chaosA + at(5),
-            nCh = chaosA + at(15), nRamp = chaosA, nNote = at(2), nInput = chaosA + at(25), nExpr = chaosA;
+            nCh = chaosA + at(15), nRamp = chaosA, nNote = at(2), nInput = chaosA + at(25), nExpr = chaosA,
+            nFrz = chaosA + at(8);
     int baseRestored = 0; bool stateDone = false;
     int64_t pos = 0;
     std::vector<float> L(512), R(512), L2(512), R2(512);
@@ -301,6 +308,13 @@ static Result runCase(const Case& cs, double T, double tail, bool verbose)
                 A.prog(rng.i(0, nprog - 1));
                 for (Ramp& r : ramps) r.p = -1;
                 nProg = pos + at(40 + rng.f() * 40); event = true;
+            }
+            // Spectral case: Freeze toggled every 6-20 s on top of the random switches, so the
+            // spectral capture / hold / release (and re-capture in its tail) runs throughout.
+            if (cs.spec && pos >= nFrz)
+            {
+                A.set(gFreezeP, A.get(gFreezeP) > 0.5f ? 0.0f : 1.0f);
+                nFrz = pos + at(6 + rng.f() * 14); event = true;
             }
             if (pos >= nSw)
             {
@@ -469,8 +483,9 @@ static Result runCase(const Case& cs, double T, double tail, bool verbose)
     if ((double)res.bOut > 10.0 + 3.0 * expect) res.why += "clicks at block boundaries; ";
     if (res.lastDb - res.firstDb < -12.0 || res.lastDb - res.firstDb > 6.0 || res.lastDb < -60.0) res.why += "loudness drift; ";
     if (res.cpuSpike) res.why += "CPU not flat; ";
-    printf("%-4d %-6s %6.0f  %7.2f %8.4f %7.1f %7.1f %5lld/%-6.1f %4lld %6.2f %6.2f %5.2f  %-4s  %s %s\n",
-           cs.prog, kQn[cs.q], sr, 20.0 * std::log10(res.peak + 1e-30), res.dc, res.firstDb, res.lastDb,
+    char pn[16]; snprintf(pn, sizeof pn, "%d%s", cs.prog, cs.spec ? "S" : "");
+    printf("%-4s %-6s %6.0f  %7.2f %8.4f %7.1f %7.1f %5lld/%-6.1f %4lld %6.2f %6.2f %5.2f  %-4s  %s %s\n",
+           pn, kQn[cs.q], sr, 20.0 * std::log10(res.peak + 1e-30), res.dc, res.firstDb, res.lastDb,
            (long long)res.bOut, expect, (long long)res.evOut, 100.0 * res.cpuMed, 100.0 * res.cpuMax, res.tailRatio,
            res.statePass ? "ok" : "DIFF", res.why.empty() ? "PASS" : "FAIL", res.why.c_str());
     if (verbose)
@@ -521,11 +536,16 @@ int main(int argc, char** argv)
         for (double sr : {44100.0, 48000.0, 96000.0})
             for (int p = 0; p < nProgs; ++p)
                 for (int q = 0; q < 3; ++q) cases.push_back({progs[p], q, sr});
+        // Nebula 1.16 / FX 1.5: + Spectral Freeze cases (program 1 of the list: Nebula 21, FX 6).
+        if (gFrzMode >= 0)
+            for (double sr : {44100.0, 48000.0, 96000.0})
+                for (int q = 0; q < 3; ++q) cases.push_back({progs[1], q, sr, true});
     }
     else
     {
         cases = {{0, 0, 44100.0}, {progs[1], 1, 48000.0}, {progs[4], 2, 96000.0}};
         if (nProgs > 5) cases.push_back({progs[5], 1, 44100.0});   // Grain case
+        if (gFrzMode >= 0) cases.push_back({0, 1, 44100.0, true});   // Spectral Freeze case
     }
     // Click detector self-test: a -26 dBFS 110 Hz sine in random blocks; a 0.01 step (-40 dBFS)
     // at the start of 10 blocks must be found there, the clean signal must give none.

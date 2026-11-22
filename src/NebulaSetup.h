@@ -583,6 +583,8 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(floatParam ("grainsprd", "Grain Spread", 0.0f, 100.0f, kGrainDef[5], "%", 0));
     addParam(floatParam ("grainrev",  "Reverse",     0.0f, 100.0f, kGrainDef[6], "%", 0));
     addParam(boolParam  ("grainfrz",  "Grain Freeze", kGrainDef[7] != 0.0f));
+    // 1.16 Freeze Mode (appended after Grain; not a program value, like Quality).
+    addParam(choiceParam("freezemode", "Freeze Mode", {"Classic", "Spectral"}, 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -591,7 +593,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // Dly Sync / Div, Freeze, Evo Freeze, Orbit / Orbit Len, the buttons, harmony choices (Drone
     // Voices, Voicing, Chord Oct, Root, Scale, Tuning, Planet), LFO shapes, mod sources /
     // destinations, Fly Dir / Source / Note, CONSTELL, Star Sync / Div / Notes / Range / Oct,
-    // Express destinations, Press Curve, Rev Mode, Shim Intvl, Quality, Mutate, Out L / R,
+    // Express destinations, Press Curve, Rev Mode, Shim Intvl, Quality, Mutate, Out L / R, Freeze Mode,
     // LFO / Orbit Sync and Div, Morph Target / Morph. Mod-matrix and Express depths are routed:
     // they morph to B's depth only where A and B share the route, else they fade out.
     morph_.init(*this, kNumParams, (int)progVals_.size());
@@ -634,7 +636,7 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     {
         if (p.first < kQuality) v[(size_t)p.first] = p.second;
         else if (p.first >= kVowel && p.first < kVowel + kNumColour) col[(size_t)(p.first - kVowel)] = p.second;
-        else if (p.first >= kGrainMix && p.first < kNumParams) grn[(size_t)(p.first - kGrainMix)] = p.second;
+        else if (p.first >= kGrainMix && p.first < kGrainMix + kNumGrain) grn[(size_t)(p.first - kGrainMix)] = p.second;
     }
     addProgram(name, v);
     colProg_.push_back(col);

@@ -165,3 +165,25 @@ Keep harnesses here; never put build outputs in this folder.
   has it (full = 54 cases for FX too, quick = 4). morphtest: FX Morph Target / Morph must be at
   38 / 39 (the Grain params 40-47 follow). The FX Grain harness is
   `plugins/NebulaFX/tests/fxgraintest.cpp` (see plugins/NebulaFX/README.md, Build and test).
+
+- **spectest.exe `<nebula.dll | nebula-fx.dll>` `[<previous version's dll>]`** (Phase 23, Nebula
+  1.16 / FX 1.5, both plugins; parameters by name): Spectral Freeze. (1) Freeze Mode is the last
+  parameter (Nebula 174, FX 48), Classic / Spectral, default Classic, a program change keeps it;
+  (2) Spectral with Freeze off = Classic, bit for bit; (3) 60 s frozen (Rev Mix / Dry/Wet 100,
+  Evo Freeze on in both modes; Nebula chord, FX drum loop + pad until 8 s, Freeze at 6 s): 3 s
+  RMS windows within +-0.5 dB of their mean (1 s windows printed), power-envelope spectrum
+  0.05-40 Hz without a line more than 16 dB above the median of its +-1.5 Hz neighbourhood
+  (Classic printed), level within +-3 dB of the live tail before Freeze; programs (Nebula 0 / 21
+  / 25 / 31, FX 0 / 6 / 16 / 20) x Normal, Init Eco / High / 48 / 96 kHz; (4) clicks (peak |2nd
+  difference| in 2 ms / its RMS over 100 ms <= 8) at Freeze on / off, on again in the spectral
+  tail, quick off / on, Mode and Quality switches while frozen; the release decays to silence;
+  the new capture after a re-engage holds within +-0.5 dB (3 s); (5) blocks 128 / 37 / 512
+  bit-identical; (6) CPU per 128-sample block (min of 5 runs per block) <= 2x the average while
+  the FFT runs, heaviest program Spectral frozen <= 1.20x Freeze off in Normal (Eco / High
+  printed); (7) project round trip keeps Spectral, older projects load Classic. ~1.5 min.
+  `hold` as the last argument stops after section 3.
+  `$Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/spectest.cpp -o <tmp>/spectest.exe`
+- 1.16 / FX 1.5: soaktest adds Spectral Freeze cases ("S" after the program number: Freeze Mode
+  Spectral in the base, Freeze toggled every 6-20 s during the chaos): full = program 21 (FX 6) x
+  Eco / Normal / High x 3 rates more (63 cases per plugin), quick = + Init Normal 44.1k (5).
+  graintest / fxgraintest accept >= 174 / >= 48 params (Freeze Mode follows the Grain params).
