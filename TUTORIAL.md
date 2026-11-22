@@ -255,7 +255,7 @@ Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni,
    16 battute è vicino al suono di default). Mentre il sequencer suona l'evoluzione segue la
    posizione del brano (stessa battuta = stesso suono); da fermo continua alla stessa velocità.
    Se è acceso anche **Orbit**, comanda Orbit (il giro dura Orbit Len). Il preset non cambia Evo Sync.
-5. 21 preset. I primi otto: *Nebula Space, Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory,
+5. 25 preset. I primi otto: *Nebula Space, Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory,
    Echo Drift, Fifth Cathedral, Dark Abyss*. Dalla 1.1.0 altri tredici, divisi per uso:
    **DRUMS** (*Room Glue, Tape Crush, Shimmer Gate*), **VOX** (*Plate, Slapback, Halo*),
    **SYNTH** (*Wide Ensemble, Dub Delay, Frozen Pad*), **MASTER** (*Subtle Air, Wide Tape*: Dry/Wet
@@ -267,6 +267,21 @@ Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni,
    Target** sceglie un preset, **Morph** porta l'effetto dalle tue impostazioni (0 %) a quel preset
    (100 %), senza click e senza cambiare le manopole. Come in Nebula: Freeze, Rev Mode, Shim Intvl,
    Dly Sync / Div, Orbit, Quality ed Evo Sync restano i tuoi; un cambio di preset tiene il Morph.
+7. **Grain** (dalla 1.4.0; tasto funzione **6** → pagina **GRAIN**): lo stesso motore granulare di
+   Nebula, ma alimentato da quello che entra nell'effetto (dopo Input / Low Cut / Air, prima del
+   tape: i granelli passano poi per tape, delay e riverbero). Colonna **CLOUD**: **Grain Size**
+   (20–500 ms), **Grain Dens** (granelli al secondo), **Grain Spray** (quanto indietro nel tempo,
+   fino a 1 s), **Grain Mix** (fader: 0 % = spento, suono identico alla 1.3). Colonna **PLAY**:
+   **Grain Pitch** (menu: 0, +12, +7, −12 semitoni o Random), **Reverse** (quota di granelli al
+   contrario), **Grain Spread** (posizione stereo), **Grain Freeze** (smette di registrare: la nuvola
+   continua a suonare gli ultimi ~3 s anche quando la traccia tace).
+   Quattro preset nuovi (21–24): *DRUMS Grain Scatter* (colpi sparpagliati nello stereo),
+   *VOX Grain Choir* (un coro un'ottava sopra la voce), *SYNTH Grain Cloud* (pad e lead in una
+   nuvola che deriva), *FX Reverse Grains* (gonfiamenti scuri al contrario: prova Grain Freeze).
+   Gli altri preset spengono il Grain; ogni preset parte con Grain Freeze spento e tiene la Quality.
+   Con il Morph, Grain Mix / Size / Dens / Spray / Spread / Reverse scivolano verso il preset,
+   Grain Pitch e Grain Freeze restano i tuoi. I progetti salvati prima della 1.4 si aprono con il
+   Grain spento. CPU: nel caso peggiore (Size 500, Dens 40) circa +2–3 % di un core dell'MPC.
 
 ## Consigli
 - Se l'MPC fatica (soprattutto i modelli più vecchi), metti **Quality** su *Eco* e abbassa

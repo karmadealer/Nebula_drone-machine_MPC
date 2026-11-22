@@ -4,7 +4,7 @@
 //   morphtest.exe <nebula.dll | nebula-fx.dll> [<reference.dll of the previous version>]
 // Sections:
 //   1 identity   Morph Target (choice = the factory program names) and Morph (0..100 %, default 0)
-//                are the last two parameters; a program change keeps both.
+//                are 164 / 165 (Nebula) / 38 / 39 (FX), Grain follows; a program change keeps both.
 //   2 neutral    Morph 0: any Morph Target renders bit-identically to the default target.
 //   3 equal      Morph 100 % = selecting the target program (with A's discrete settings, which
 //                Morph keeps; routed depths whose route differs are 0): bit-identical expected,
@@ -313,9 +313,9 @@ int main(int argc, char** argv)
     printf("1 identity\n");
     {
         const int np = (int)gP.size();
-        // Nebula 1.15 appended the Grain params (166-173) after them; the FX ends with them.
-        check(gSynth ? (gTgt == 164 && gMorph == 165 && np >= 166) : (gTgt == np - 2 && gMorph == np - 1),
-              "Morph Target / Morph at 164 / 165 (Nebula, Grain follows) / the last two parameters (FX)");
+        // Nebula 1.15 appended the Grain params (166-173) after them; FX 1.4 too (40-47).
+        check(gSynth ? (gTgt == 164 && gMorph == 165 && np >= 166) : (gTgt == 38 && gMorph == 39 && np >= 40),
+              "Morph Target / Morph at 164 / 165 (Nebula) / 38 / 39 (FX); Grain follows");
         check(gTgt >= 0 && gP[(size_t)gTgt].discrete && gP[(size_t)gTgt].n == gNumProg, "Morph Target = one choice per program");
         Inst in(m);
         check(in.get(gMorph) == 0.0f, "Morph default 0 %", in.display(gMorph).c_str());

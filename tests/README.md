@@ -161,3 +161,7 @@ Keep harnesses here; never put build outputs in this folder.
   for Nebula (6 programs), quick = 4 (+ Grain Normal 44.1 kHz); the chaos ramps / toggles the
   Grain params like every other. morphtest: Morph Target / Morph must be at 164 / 165 in Nebula
   (the Grain params follow); muttest accepts >= 40 programs.
+- 1.4 FX (Phase 22): soaktest adds program 21 DRUMS Grain Scatter as the FX Grain case when the DLL
+  has it (full = 54 cases for FX too, quick = 4). morphtest: FX Morph Target / Morph must be at
+  38 / 39 (the Grain params 40-47 follow). The FX Grain harness is
+  `plugins/NebulaFX/tests/fxgraintest.cpp` (see plugins/NebulaFX/README.md, Build and test).

@@ -2,9 +2,9 @@
 // Loads the DLL like the other harnesses; the mode (instrument / effect) comes from the DLL itself.
 //   zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/soaktest.cpp -o <tmp>/soaktest.exe
 //   soaktest.exe <nebula.dll | nebula-fx.dll> [quick|full] [sr=<Hz>] [prog=<n>] [q=<0..2>]
-// full : 5 programs (Nebula >= 1.15: 6, + a Grain program) x Quality Eco / Normal / High x
+// full : 5 programs (Nebula >= 1.15 / FX >= 1.4: 6, + a Grain program) x Quality Eco / Normal / High x
 //        44100 / 48000 / 96000 Hz, 10 min each + 2 min tail.
-// quick: 3 cases (Init Eco 44.1k, heavy Normal 48k, heavy High 96k; Nebula >= 1.15: + Grain
+// quick: 3 cases (Init Eco 44.1k, heavy Normal 48k, heavy High 96k; Nebula >= 1.15 / FX >= 1.4: + Grain
 //        Normal 44.1k), 5 min each + 1 min tail.
 // sr= / prog= / q= keep only the matching cases (to split a full run over several processes).
 //
@@ -511,10 +511,10 @@ int main(int argc, char** argv)
     // Heavy and typical programs. Nebula: Init, 21 (heaviest 1.9), 25 (1.12.2), 31 ABY Sunken Choir,
     // 39 EXP Pressure Glow; 1.15 (Phase 21): + 43 GRN Glitter Rain (Grain cloud on, random pitch)
     // when the DLL has it. FX: Init, 6 Fifth Cathedral, 9 DRUMS Tape Crush, 15 SYNTH Dub Delay,
-    // 20 FX Evolving Drift.
-    const int progsN[6] = {0, 21, 25, 31, 39, 43}, progsF[5] = {0, 6, 9, 15, 20};
+    // 20 FX Evolving Drift; FX 1.4 (Phase 22): + 21 DRUMS Grain Scatter (Grain cloud on) when the DLL has it.
+    const int progsN[6] = {0, 21, 25, 31, 39, 43}, progsF[6] = {0, 6, 9, 15, 20, 21};
     const int* progs = gSynth ? progsN : progsF;
-    const int nProgs = gSynth && probeProgs > 43 ? 6 : 5;
+    const int nProgs = (gSynth && probeProgs > 43) || (!gSynth && probeProgs > 21) ? 6 : 5;
     std::vector<Case> cases;
     if (full)
     {
