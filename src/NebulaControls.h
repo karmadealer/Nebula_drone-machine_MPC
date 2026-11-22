@@ -26,6 +26,17 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     colour_.bright = clamp(pv(kResoBright) * 0.01f, 0.0f, 1.0f);
     colour_.eco = quality_ == kQEco;
     vowelMove_ = clamp(pv(kVowelMove) * 0.01f, 0.0f, 1.0f);
+    // 1.15 Grain (stage skipped while Grain Mix is 0; values latched on the 128 grid).
+    grain_.mixT = clamp(pv(kGrainMix) * 0.01f, 0.0f, 1.0f);
+    grain_.sizeMsT = clamp(pv(kGrainSize), 20.0f, 500.0f);
+    grain_.densT = clamp(pv(kGrainDens), 1.0f, 40.0f);
+    grain_.pitchT = clamp(getInt(kGrainPitch), 0, 4);
+    grain_.sprayT = clamp(pv(kGrainSpray) * 0.01f, 0.0f, 1.0f);
+    grain_.spreadT = clamp(pv(kGrainSprd) * 0.01f, 0.0f, 1.0f);
+    grain_.revT = clamp(pv(kGrainRev) * 0.01f, 0.0f, 1.0f);
+    grain_.freezeT = getBool(kGrainFrz);
+    grain_.poolT = quality_ == kQEco ? GrainCloud::kPoolEco : (quality_ == kQHigh ? GrainCloud::kPoolHigh : GrainCloud::kPoolNormal);
+    grain_.seedT = evo_.varSeed;
     wave1_ = (float)getInt(kOsc1Wave); morph1_ = pv(kOsc1Morph) * 0.01f;
     wave2_ = (float)getInt(kOsc2Wave); morph2_ = pv(kOsc2Morph) * 0.01f;
     cents1Base_ = getInt(kOsc1Oct) * 1200.0f + getInt(kOsc1Semi) * 100.0f + pv(kOsc1Fine);

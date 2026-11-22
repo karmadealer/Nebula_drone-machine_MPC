@@ -2,8 +2,10 @@
 // Loads the DLL like the other harnesses; the mode (instrument / effect) comes from the DLL itself.
 //   zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/soaktest.cpp -o <tmp>/soaktest.exe
 //   soaktest.exe <nebula.dll | nebula-fx.dll> [quick|full] [sr=<Hz>] [prog=<n>] [q=<0..2>]
-// full : 5 programs x Quality Eco / Normal / High x 44100 / 48000 / 96000 Hz, 10 min each + 2 min tail.
-// quick: 3 cases (Init Eco 44.1k, heavy Normal 48k, heavy High 96k), 5 min each + 1 min tail.
+// full : 5 programs (Nebula >= 1.15: 6, + a Grain program) x Quality Eco / Normal / High x
+//        44100 / 48000 / 96000 Hz, 10 min each + 2 min tail.
+// quick: 3 cases (Init Eco 44.1k, heavy Normal 48k, heavy High 96k; Nebula >= 1.15: + Grain
+//        Normal 44.1k), 5 min each + 1 min tail.
 // sr= / prog= / q= keep only the matching cases (to split a full run over several processes).
 //
 // One case (simulated time, not wall clock; random block sizes 32..512, 120 BPM 4/4 transport):
@@ -492,9 +494,11 @@ int main(int argc, char** argv)
         else if (!std::strncmp(argv[a], "prog=", 5)) fProg = std::atoi(argv[a] + 5);
         else if (!std::strncmp(argv[a], "q=", 2)) fQ = std::atoi(argv[a] + 2);
     }
+    int probeProgs = 0;
     {
         Inst probe(44100.0);
         gSynth = (probe.e->flags & effFlagsIsSynth) != 0;
+        probeProgs = probe.e->numPrograms;
         scanParams(probe);
         char name[256] = {}; probe.e->dispatcher(probe.e, effGetEffectName, 0, 0, name, 0);
         int nAuto = 0, nSw = 0, nCh = 0;
@@ -505,18 +509,24 @@ int main(int argc, char** argv)
         if (gQuality < 0) { printf("no Quality parameter\n"); return 2; }
     }
     // Heavy and typical programs. Nebula: Init, 21 (heaviest 1.9), 25 (1.12.2), 31 ABY Sunken Choir,
-    // 39 EXP Pressure Glow. FX: Init, 6 Fifth Cathedral, 9 DRUMS Tape Crush, 15 SYNTH Dub Delay,
+    // 39 EXP Pressure Glow; 1.15 (Phase 21): + 43 GRN Glitter Rain (Grain cloud on, random pitch)
+    // when the DLL has it. FX: Init, 6 Fifth Cathedral, 9 DRUMS Tape Crush, 15 SYNTH Dub Delay,
     // 20 FX Evolving Drift.
-    const int progsN[5] = {0, 21, 25, 31, 39}, progsF[5] = {0, 6, 9, 15, 20};
+    const int progsN[6] = {0, 21, 25, 31, 39, 43}, progsF[5] = {0, 6, 9, 15, 20};
     const int* progs = gSynth ? progsN : progsF;
+    const int nProgs = gSynth && probeProgs > 43 ? 6 : 5;
     std::vector<Case> cases;
     if (full)
     {
         for (double sr : {44100.0, 48000.0, 96000.0})
-            for (int p = 0; p < 5; ++p)
+            for (int p = 0; p < nProgs; ++p)
                 for (int q = 0; q < 3; ++q) cases.push_back({progs[p], q, sr});
     }
-    else cases = {{0, 0, 44100.0}, {progs[1], 1, 48000.0}, {progs[4], 2, 96000.0}};
+    else
+    {
+        cases = {{0, 0, 44100.0}, {progs[1], 1, 48000.0}, {progs[4], 2, 96000.0}};
+        if (nProgs > 5) cases.push_back({progs[5], 1, 44100.0});   // Grain case
+    }
     // Click detector self-test: a -26 dBFS 110 Hz sine in random blocks; a 0.01 step (-40 dBFS)
     // at the start of 10 blocks must be found there, the clean signal must give none.
     {

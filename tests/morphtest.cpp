@@ -313,7 +313,9 @@ int main(int argc, char** argv)
     printf("1 identity\n");
     {
         const int np = (int)gP.size();
-        check(gTgt == np - 2 && gMorph == np - 1, "Morph Target / Morph are the last two parameters");
+        // Nebula 1.15 appended the Grain params (166-173) after them; the FX ends with them.
+        check(gSynth ? (gTgt == 164 && gMorph == 165 && np >= 166) : (gTgt == np - 2 && gMorph == np - 1),
+              "Morph Target / Morph at 164 / 165 (Nebula, Grain follows) / the last two parameters (FX)");
         check(gTgt >= 0 && gP[(size_t)gTgt].discrete && gP[(size_t)gTgt].n == gNumProg, "Morph Target = one choice per program");
         Inst in(m);
         check(in.get(gMorph) == 0.0f, "Morph default 0 %", in.display(gMorph).c_str());

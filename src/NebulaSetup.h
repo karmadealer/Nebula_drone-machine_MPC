@@ -537,11 +537,52 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kWhlDst1, 7}, {kWhlAmt1, 60}, {kWhlDst2, 8}, {kWhlAmt2, 50},
                           {kPrsGlide, 800},
                           {kResoMix, 25}, {kResoDecay, 4.0f}, {kResoBright, 70}});
+    // 1.15 Grain programs (appended, 40-43; GRN = granular cloud from the drone itself).
+    // Master trims level-match them to Init (graintest prints the table).
+    prog("GRN Stardust Cloud", {{kMaster, -6.7f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Morph, 30},
+                          {kOsc2Oct, 1}, {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 9}, {kSpread, 80},
+                          {kCutoff, 2600}, {kAir, 40}, {kAttack, 3000}, {kRelease, 12000},
+                          {kDroneVox, 1}, {kChordLvl, 40}, {kStability, 95}, {kRevSize, 85},
+                          {kRevMix, 50}, {kBloom, 70}, {kShimmer, 15}, {kEvoDepth, 25}, {kDream, 30}, {kVoices, 6},
+                          {kGrainMix, 45}, {kGrainSize, 160}, {kGrainDens, 14}, {kGrainPitch, 0},
+                          {kGrainSpray, 45}, {kGrainSprd, 85}, {kGrainRev, 20}});
+    prog("GRN Octave Halo", {{kMaster, -11.0f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Morph, 20},
+                          {kOsc2Level, 45}, {kUnison, 4}, {kDetune, 10}, {kSpread, 75}, {kCutoff, 1800},
+                          {kAttack, 4000}, {kRelease, 14000}, {kDroneVox, 2}, {kChordLvl, 40}, {kRoot, 9},
+                          {kScale, 1}, {kStability, 100}, {kRevMode, 1}, {kRevSize, 90}, {kRevMix, 55},
+                          {kBloom, 80}, {kShimmer, 10}, {kEvoSpeed, 15}, {kEvoDepth, 20}, {kVoices, 6},
+                          {kGrainMix, 40}, {kGrainSize, 260}, {kGrainDens, 10}, {kGrainPitch, 1},
+                          {kGrainSpray, 30}, {kGrainSprd, 90}, {kGrainRev, 0}});
+    prog("GRN Reverse Tides", {{kMaster, -10.6f}, {kOsc1Wave, 2}, {kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Oct, -1},
+                          {kOsc2Fine, -7}, {kOsc2Level, 50}, {kSubLevel, 20}, {kUnison, 3}, {kDetune, 12},
+                          {kCutoff, 1200}, {kReso, 20}, {kAttack, 5000}, {kRelease, 16000}, {kDroneVox, 1},
+                          {kChordLvl, 45}, {kStability, 90}, {kDrive, 20}, {kRevSize, 90}, {kRevDamp, 55},
+                          {kRevMix, 55}, {kBloom, 75}, {kEvoDepth, 30}, {kMemory, 35}, {kVoices, 6},
+                          {kGrainMix, 55}, {kGrainSize, 420}, {kGrainDens, 6}, {kGrainPitch, 3},
+                          {kGrainSpray, 60}, {kGrainSprd, 70}, {kGrainRev, 70}});
+    prog("GRN Glitter Rain", {{kMaster, -11.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 70}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                          {kOsc2Semi, 7}, {kOsc2Level, 30}, {kUnison, 2}, {kDetune, 6}, {kSpread, 85},
+                          {kCutoff, 3200}, {kAir, 50}, {kAttack, 2000}, {kRelease, 12000}, {kDroneVox, 3},
+                          {kChordLvl, 35}, {kRoot, 4}, {kScale, 5}, {kTuning, 1}, {kStability, 100},
+                          {kDlyDiv, 13}, {kDlyFb, 45}, {kDlyMix, 15}, {kRevMode, 1}, {kShimInt, 1},
+                          {kRevSize, 95}, {kRevMix, 58}, {kBloom, 85}, {kShimmer, 20}, {kEvoDepth, 20},
+                          {kDream, 40}, {kVoices, 6},
+                          {kGrainMix, 50}, {kGrainSize, 45}, {kGrainDens, 28}, {kGrainPitch, 4},
+                          {kGrainSpray, 85}, {kGrainSprd, 100}, {kGrainRev, 30}});
 
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
     addParam(floatParam ("morph",     "Morph",       0.0f, 100.0f, 0.0f, "%", 0));
+    // 1.15 Grain (appended after Morph; Grain Mix 0 = stage off). Defaults = kGrainDef (prog()).
+    addParam(floatParam ("grainmix",  "Grain Mix",   0.0f, 100.0f, kGrainDef[0], "%", 0));
+    addParam(logParam   ("grainsize", "Grain Size",  20.0f, 500.0f, kGrainDef[1], "ms", 0));
+    addParam(logParam   ("graindens", "Grain Dens",  1.0f, 40.0f, kGrainDef[2], "/s", 1));
+    addParam(choiceParam("grainpitch","Grain Pitch", {"0 st", "+12 st", "+7 st", "-12 st", "Random"}, (int)kGrainDef[3]));
+    addParam(floatParam ("grainspray","Grain Spray", 0.0f, 100.0f, kGrainDef[4], "%", 0));
+    addParam(floatParam ("grainsprd", "Grain Spread", 0.0f, 100.0f, kGrainDef[5], "%", 0));
+    addParam(floatParam ("grainrev",  "Reverse",     0.0f, 100.0f, kGrainDef[6], "%", 0));
+    addParam(boolParam  ("grainfrz",  "Grain Freeze", kGrainDef[7] != 0.0f));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -558,9 +599,11 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     {
         for (int i = 0; i < kQuality; ++i) morph_.setValue(*this, g, i, progVals_[(size_t)g][(size_t)i]);
         for (int k = 0; k < kNumColour; ++k) morph_.setValue(*this, g, kVowel + k, colProg_[(size_t)g][(size_t)k]);
+        for (int k = 0; k < kNumGrain; ++k) morph_.setValue(*this, g, kGrainMix + k, grainProg_[(size_t)g][(size_t)k]);
     }
+    // 1.15: the continuous Grain params morph too (Grain Pitch / Grain Freeze are discrete: stay A).
     for (int i = 0; i < kNumParams; ++i)
-        if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour)) && param(i).kind == mpc::Param::Kind::Float)
+        if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || i >= kGrainMix) && param(i).kind == mpc::Param::Kind::Float)
             morph_.morphParam(i);
     for (int s = 0; s < Move::kSlots; ++s) morph_.route(*this, kM1Src + 3 * s + 2, kM1Src + 3 * s, kM1Src + 3 * s + 1);
     for (int r = 0; r < 4; ++r) morph_.route(*this, kPrsDst1 + 2 * r + 1, kPrsDst1 + 2 * r, -1);
@@ -578,6 +621,9 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     for (int i = 0; i < kQuality; ++i) v[(size_t)i] = param(i).def;
     std::array<float, kNumColour> col;
     for (int k = 0; k < kNumColour; ++k) col[(size_t)k] = param(kVowel + k).def;
+    // 1.15: Grain values (params added after the programs: defaults from kGrainDef).
+    std::array<float, kNumGrain> grn;
+    for (int k = 0; k < kNumGrain; ++k) grn[(size_t)k] = kGrainDef[k];
     // 1.7 Express, same in every factory program (a program may override them):
     // press harder = brighter and wetter; wheel up = more shimmer and width.
     v[(size_t)kPrsAmt1] = 35.0f;   // -> Cutoff
@@ -588,9 +634,11 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     {
         if (p.first < kQuality) v[(size_t)p.first] = p.second;
         else if (p.first >= kVowel && p.first < kVowel + kNumColour) col[(size_t)(p.first - kVowel)] = p.second;
+        else if (p.first >= kGrainMix && p.first < kNumParams) grn[(size_t)(p.first - kGrainMix)] = p.second;
     }
     addProgram(name, v);
     colProg_.push_back(col);
+    grainProg_.push_back(grn);
     progNames_.push_back(name);
     progVals_.push_back(v);
 }

@@ -202,6 +202,33 @@ Il Morph porta il tuo suono, un po' alla volta, verso un preset di fabbrica, sen
 - Idea: automatizza **Morph** nel sequencer per far "viaggiare" il drone da un preset all'altro
   in 16 o 32 battute.
 
+## 6h. Grain: una nuvola di granelli del drone (pagina GRAIN, tasto 2 premuto cinque volte; 1.15)
+Il Grain registra il drone stesso (gli ultimi ~3 secondi) e lo risuona a pezzettini brevi,
+"granelli", sparsi nello stereo: una nuvola che respira sopra il suono. È spento finché non alzi
+**Grain Mix**.
+1. Premi il tasto funzione 2 cinque volte (ENGINE → TEXTURE → FILTER → COLOUR → **GRAIN**).
+2. Suona un accordo (o tienilo con HOLD) e alza **Grain Mix** (Q-Link in basso a sinistra):
+   50 % = drone + nuvola, 100 % = solo la nuvola.
+3. Colonna **CLOUD**: **Grain Size** (20–500 ms: corti = polvere luccicante, lunghi = onde lente),
+   **Grain Dens** (granelli al secondo, 1–40), **Grain Spray** (quanto indietro nel tempo
+   pescano: alto = nuvola sfocata, senza tempo).
+4. Colonna **PLAY**: **Grain Pitch** (0, +12, +7, −12 semitoni oppure **Random**, uno di questi a
+   caso per ogni granello), **Reverse** (quanti granelli suonano al contrario), **Grain Spread**
+   (quanto si allargano nello stereo), **Grain Freeze**.
+- **Grain Freeze** smette di registrare: la nuvola continua a suonare quello che ha in memoria,
+  anche dopo che hai lasciato le note. Spegnilo e torna a seguire il drone, senza click. È diverso
+  dal **Freeze** del riverbero (che tiene la coda): puoi usarli insieme. Tiene solo ciò che è
+  stato registrato con Grain acceso (accendendo Grain la memoria riparte vuota).
+- I granelli passano poi per nastro, ensemble, delay e riverbero, come il resto del drone.
+- Prova i preset **GRN Stardust Cloud** (pad morbido con nuvola larga), **GRN Octave Halo** (alone
+  un'ottava sopra), **GRN Reverse Tides** (granelli lunghi al contrario, un'ottava sotto) e
+  **GRN Glitter Rain** (pioggia fitta di granelli a intonazione casuale).
+- Cambiare preset imposta il Grain del preset (quelli vecchi lo spengono); i progetti vecchi si
+  aprono con il Grain spento. Il Morph fa scivolare Mix, Size, Dens, Spray, Spread e Reverse;
+  Grain Pitch e Grain Freeze restano i tuoi. MUTATE non tocca il Grain.
+- CPU: anche al massimo (Size 500 ms, Dens 40) il Grain aggiunge circa un decimo al preset più
+  pesante; in *Eco* al massimo 12 granelli insieme, in *Normal* 32, in *High* 48.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.

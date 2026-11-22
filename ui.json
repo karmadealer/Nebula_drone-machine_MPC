@@ -126,6 +126,25 @@
       ]
     },
     {
+      "name": "GRAIN",
+      "controls": [
+        {"param": "Grain Size", "widget": "knob"},
+        {"param": "Grain Pitch", "widget": "slider", "overlay": "menu"},
+        "empty",
+        "empty",
+        {"param": "Grain Dens", "widget": "knob"},
+        {"param": "Reverse", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "Grain Spray", "widget": "knob"},
+        {"param": "Grain Spread", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "Grain Mix", "widget": "fader"},
+        {"param": "Grain Freeze", "widget": "switch"}
+      ]
+    },
+    {
       "name": "HARMONY",
       "controls": [
         {"param": "Drone Voices", "widget": "slider", "overlay": "menu"},

@@ -16,7 +16,7 @@
 //     -> stereo SVF low-pass (cutoff + slow filter LFO) -> amp ADSR x velocity
 //   Noise layer: white noise -> band-pass (Noise Tone) x level x sum of voice envelopes
 //   Bus: Low Cut (high-pass 20-200 Hz) -> Air (high shelf) -> Colour (1.10, off by default)
-//        -> Tape saturation -> Ensemble
+//        -> Grain cloud (1.15, off by default) -> Tape saturation -> Ensemble
 //        -> Stereo delay (sync, feedback, tone) -> Shimmer reverb (size, pre-delay, damping,
 //        Bloom, shimmer, Freeze) -> DC blocker -> Master -> limiter -> soft clip
 //
@@ -149,6 +149,16 @@
 //   stay A. Morph glides on the 128 grid (0.5 s full range; a target change crossfades); while it
 //   moves, process() runs the block in pieces that end on that grid. Not program values (a
 //   program change keeps them). Schema < 14 loads Morph 0.
+//
+// 1.15 GRAIN (NebulaGrain.h; params appended after Morph): a granular cloud fed from the drone
+//   itself. The bus after Colour is recorded (mono) into a >= 3 s circular buffer; grains (Hann
+//   window, Grain Size 20-500 ms, Density 1-40 / s, Grain Pitch 0 / +12 / +7 / -12 st or a random
+//   one of these, Spray = up to 1 s further back, Reverse = share played backwards, Grain Spread
+//   = stereo pan) are mixed back equal-power by Grain Mix before the tape. Grain Freeze stops the
+//   recording (the cloud keeps playing what is held). Pool: Eco 12, Normal 32, High 48 grains.
+//   Skipped entirely while Grain Mix is 0 (default = bit-exact 1.14). Programs 40-43 (GRN) use it;
+//   their Grain values are applied with the Colour ones. Not in MUTATE, not a mod destination.
+//   Continuous Grain params morph; Grain Pitch / Grain Freeze stay A. Schema < 15 loads Grain off.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -167,6 +177,7 @@
 #include "NebulaStars.h"
 #include "NebulaColour.h"
 #include "NebulaMorph.h"
+#include "NebulaGrain.h"
 
 #include <algorithm>
 #include <array>
@@ -387,6 +398,15 @@ public:
         // ---- 1.14 Program Morph (not in programs; Morph 0 = bit-exact 1.13.3) ----
         kMorphTgt,    // factory program to morph towards (B)
         kMorph,       // % of the way from the current settings (A) to the target program (B)
+        // ---- 1.15 Grain (default Grain Mix 0 = stage off, bit-exact) ----
+        kGrainMix,    // dry / grain cloud balance (equal power; 0 = off)
+        kGrainSize,   // grain length 20-500 ms
+        kGrainDens,   // grains per second 1-40
+        kGrainPitch,  // 0 / +12 / +7 / -12 st / Random (one of these per grain)
+        kGrainSpray,  // start position jitter: up to 1 s further back
+        kGrainSprd,   // Grain Spread: random stereo position of each grain
+        kGrainRev,    // Reverse: share of grains played backwards
+        kGrainFrz,    // Grain Freeze: stop recording, the cloud plays what is held
         kNumParams
     };
 
@@ -405,7 +425,8 @@ public:
     // v12: + u8 1, u32 MUTATE press counter (older projects: 0, Mutate Amt / Harm at default).
     // v13: same layout; marks the 1.13 tempo-sync parameters (older projects load Sync Off).
     // v14: same layout; marks the 1.14 Morph parameters (older projects load Morph 0).
-    static constexpr uint32_t kSchemaVersion = 14;
+    // v15: same layout; marks the 1.15 Grain parameters (older projects load Grain off).
+    static constexpr uint32_t kSchemaVersion = 15;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -413,7 +434,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2400;   // 1.14.0 (1*1000 + 14*100 + 0, monotonic)
+        i.version = 2500;   // 1.15.0 (1*1000 + 15*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -442,6 +463,7 @@ public:
         tapeHi_.prepare(sampleRate);
         hiStep_ = 1.0f / (0.03f * sr_);                                  // ~30 ms Normal <-> High crossfade
         colour_.prepare(sr_);
+        grain_.prepare(sr_);
         dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
         master_.setTime(30.0f, sampleRate);
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
@@ -500,6 +522,7 @@ public:
             ens_.reset(); delay_.reset(); reverb_.reset(); limiter_.reset();
             tapeHi_.reset(); hiCur_ = hiT_;
             colour_.reset(); colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]); colour_.snap();
+            grain_.reset(); grain_.snap(clock_);
             dcL_.reset(); dcR_.reset();
             freeze_ = freezeT_;
             fxTick(fxMod_);
@@ -659,6 +682,10 @@ public:
                 if (ph == 0) colour_.tick(colRing_[(c / kFxTick) & (kRing - 1)], (c % kFxTick) == 0);
                 colour_.process(L[i], R[i], ph);
             }
+
+        // 1.15 Grain cloud, after Colour and before the tape. Skipped entirely while Grain Mix is
+        // 0 and its ramp has ended (default): the legacy path is untouched.
+        if (grain_.needsRun() && R != L) grain_.process(L, R, n, blockClock_);
 
         // 1.13.3 (Phase 19): a Tape Drive jump > 0.05 ramps over 128 samples (gains per sample,
         // tape low-pass cutoffs per 16 samples); smaller moves step per block as before.
@@ -1039,6 +1066,11 @@ private:
     float vowelMove_ = 0.0f;
     static constexpr int kNumColour = kResoBright + 1 - kVowel;   // 1.11: Mutate params are not program values
     std::vector<std::array<float, kNumColour>> colProg_;   // Colour values of each factory program
+    GrainCloud grain_;                                     // 1.15 Grain stage
+    static constexpr int kNumGrain = kNumParams - kGrainMix;
+    std::vector<std::array<float, kNumGrain>> grainProg_;  // Grain values of each factory program
+    // Grain defaults (Mix, Size ms, Dens /s, Pitch, Spray, Spread, Reverse, Freeze).
+    static constexpr float kGrainDef[kNumGrain] = {0.0f, 120.0f, 12.0f, 0.0f, 20.0f, 60.0f, 0.0f, 0.0f};
     std::atomic<int> writeRun_{-1};
     std::atomic<uint32_t> mutCount_{0};                    // 1.11: MUTATE presses (extra state v12)
     std::atomic<bool> lastMutBtn_{false}, mutating_{false};                        // in-order parameter writes seen (see parameterChanged)
@@ -1137,6 +1169,7 @@ private:
     bool stagedPreRev_ = false;
     bool stagedPreQual_ = false;
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
+    bool stagedPreGrain_ = false;
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

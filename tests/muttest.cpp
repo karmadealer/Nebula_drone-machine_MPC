@@ -287,7 +287,7 @@ int main(int argc, char** argv)
     // Sound bank: 40 programs, 28-39 new; 30 s each: finite, no clipping; loudness vs Init.
     {
         Inst in;
-        CHECK(in.e->numPrograms == 40, "40 programs");
+        CHECK(in.e->numPrograms >= 40, "40 programs (1.15 GRN programs may follow)");
         const char* fam[] = {"COS ", "DRM ", "MEL ", "ABY ", "FRZ ", "MOV ", "STR ", "COL ", "EXP "};
         bool names = true;
         for (int p = 0; p < 40; ++p) { const std::string n = in.progName(p); if (n.empty() || n.size() > 24) names = false; }

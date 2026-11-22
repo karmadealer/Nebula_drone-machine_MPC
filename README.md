@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync and 1.14 Program Morph — version 1.14.0. Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph and 1.15 Grain (granular cloud) — version 1.15.0. Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze, a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -10,7 +10,8 @@ scales, slow Harmonic Drift and Equal / Just / Cosmic tuning, two mixable moods 
 Memory), a performance MAIN page, a modulation matrix (4 LFOs, 8 slots), three slow "Gravity"
 planets, a Doppler "Flyby", a "Constellation" voice that plays sparse bell-like stars in the
 drone's key, a Colour stage (vowel formant filter and a resonator bank tuned to the notes you
-play), a MUTATE button for instant variations, and 40 factory programs in ten families.
+play), a Grain stage (a granular cloud made from the drone itself), a MUTATE button for instant
+variations, Program Morph, and 44 factory programs in eleven families.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -26,7 +27,8 @@ Voice (up to 8): Osc 1 + Osc 2 (each morphs Sine → Triangle → Saw → Square
 Detune and Spread) + Sub sine one octave under Osc 1 → stereo resonant low-pass (slow filter LFO)
 → amp envelope. Pitch drifts slowly per voice (Drift) and wobbles like tape (Wow).
 Noise layer: band-pass noise that follows the playing notes.
-Bus: Low Cut → Air shelf → Colour (formant filter, tuned resonator; off by default) → Tape Drive → Ensemble → Stereo Delay → Shimmer Reverb (+ Freeze)
+Bus: Low Cut → Air shelf → Colour (formant filter, tuned resonator; off by default) → Grain
+(granular cloud from the bus itself; off by default) → Tape Drive → Ensemble → Stereo Delay → Shimmer Reverb (+ Freeze)
 → DC blocker → Master → limiter → soft clip.
 Movement (MOVE pages) modulates the voices (pitch, detune, cutoff, resonance, osc balance), a
 pan / width / level stage on the synth bus, the reverb send, delay feedback and shimmer.
@@ -313,6 +315,39 @@ before 1.10.0 (data schema < 11) load Colour off.
   every existing destination and invalidate saved captures). Vowel Move is the built-in motion.
 - Selecting a program sets its Colour (the older programs turn it off); Quality is still kept.
 
+## Grain (GRAIN page, function key 2, fifth page; 1.15)
+A granular cloud made from the drone itself, on the synth bus after Colour and before the tape
+(so the grains go through tape, ensemble, delay and the shimmer reverb). Off by default (Grain
+Mix 0: the stage does not run at all and the sound is bit-identical to 1.14). Projects saved
+before 1.15.0 (data schema < 15) load Grain off.
+- The bus (mono sum, after Low Cut / Air / Colour) is recorded into a ~3 s loop. Grains are
+  short windowed (Hann) slices of it, read back at a pitch and mixed in stereo.
+- **Grain Mix**: dry ↔ cloud, equal power (50 % = both, 100 % = only the cloud). Turning it on
+  or off glides over 3 ms (no click).
+- **Grain Size** 20–500 ms (each grain ±15 %), **Grain Dens** 1–40 grains per second (timing
+  ±30 %, so the cloud never buzzes): short + dense = shimmering dust, long + sparse = slow swells.
+- **Grain Pitch**: 0 st, +12 st, +7 st, −12 st, or **Random** (each grain picks one of these).
+- **Grain Spray**: how far back the grains start (0 = just behind the live sound, 100 % = up to
+  1 s further back: a smeared, timeless cloud). **Reverse**: the share of grains played
+  backwards. **Grain Spread**: random stereo position of each grain (0 = centre).
+- **Grain Freeze**: stops the recording. The cloud keeps playing what is in the loop, also after
+  you release the notes (measured: 25 s after note-off it is as loud as while playing); off
+  resumes recording without a click. It holds what was recorded while Grain Mix was on (when
+  Grain is switched on, the loop starts empty). Different from the reverb Freeze, which holds the
+  reverb tail; both can be used together.
+- Level: each grain is scaled by the overlap (Density × Size), so the cloud stays close to the
+  dry level (Grain Mix 100 % with the defaults: −0.9 dB; sparse settings are quieter by design).
+  A grain never reads across the loop's write point (no clicks with any Pitch / Reverse / Freeze).
+- Deterministic: grain times, positions, pitches and pans come from a hash of the evolution
+  seed and the grain number, so the same settings render the same cloud (RE-EVOLVE gives a new
+  one); the result does not depend on the MPC's block size.
+- Pool (max grains sounding): Eco 12, Normal 32, High 48. The settings reach at most ~25 grains
+  at once, so Normal and High never drop grains; Eco may.
+- Selecting a program sets its Grain values (the older programs turn it off); Quality is kept.
+  Program Morph morphs Grain Mix / Size / Dens / Spray / Spread / Reverse; Grain Pitch and Grain
+  Freeze are discrete and stay A. Not in MUTATE (a mutation never turns Grain on) and not a
+  mod-matrix / Express destination (same reason as Colour).
+
 ## Program Morph (MORPH page, function key 1, third page; 1.14)
 **Morph Target** picks a factory program (B); **Morph** (0–100 %) moves the sound from your
 current settings (A: the values on screen) towards it. Morph never writes parameters: the knobs
@@ -323,7 +358,8 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
   HOLD / Hold Mode, Dly Sync / Div, Freeze, Evo Freeze, Orbit / Orbit Len, harmony choices
   (Drone Voices, Voicing, Chord Oct, Root, Scale, Tuning, Planet), LFO shapes, mod sources /
   destinations, Fly Dir / Source / Note, CONSTELL and the star switches / divisions, Express
-  destinations, Press Curve, Rev Mode, Shim Intvl, Quality, MUTATE, the Sync switches / divisions.
+  destinations, Press Curve, Rev Mode, Shim Intvl, Quality, MUTATE, the Sync switches / divisions,
+  Grain Pitch and Grain Freeze (1.15; the other Grain parameters morph).
 - Mod-matrix and Express depths morph to B's depth only where A and B use the same source and
   destination; otherwise A's depth fades to 0 (B's route is not there: no "phantom" routing).
 - At 100 % the sound equals selecting the target program with A's discrete settings (measured
@@ -348,7 +384,7 @@ columns of four, one Q-Link column each.
 | Key | Pages | Contents |
 |---|---|---|
 | 1 | MAIN / PERFORM / MORPH | MAIN: Drone, Space, Shimmer, Evo Depth · Dream, Memory, Variation, Master · HOLD, RELEASE, Hold Mode, Freeze · Evo Freeze, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below. MORPH (1.14): Morph, Morph Target |
-| 2 | ENGINE / TEXTURE / FILTER / COLOUR | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright |
+| 2 | ENGINE / TEXTURE / FILTER / COLOUR / GRAIN | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright; GRAIN (1.15): Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze |
 | 3 | HARMONY / STARS | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush) |
 | 5 | EVOLVE / ORBIT / EXPRESS | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
@@ -433,7 +469,9 @@ parameters stay reserved (ids are permanent).
 | 152–153 | Out L / Out R | reserved (former output meter, 1.12.0); not automatable, unused, text "-" | −60 dB |
 | 154–161 | LFO1–4 Sync / Div (pairs) | Off/On, 1/16, 1/8T, 1/8, 1/8D, 1/4T, 1/4, 1/4D, 1/2T, 1/2, 1/2D, 1/1, 2/1, 4/1, 8/1, 16/1 | Off, 1/1 |
 | 162–163 | Orbit Sync / Orbit Div | Off/On, 1/2/3/4/6/8/12/16 bars | Off, 4 bars |
-| 164–165 | Morph Target / Morph | the 40 program names, 0–100 % | Init Nebula, 0 % (off) |
+| 164–165 | Morph Target / Morph | the 44 program names, 0–100 % | Init Nebula, 0 % (off) |
+| 166–169 | Grain Mix / Grain Size / Grain Dens / Grain Pitch | 0–100 %, 20–500 ms, 1–40 /s, 0 / +12 / +7 / −12 st / Random | 0 % (off), 120 ms, 12 /s, 0 st |
+| 170–173 | Grain Spray / Grain Spread / Reverse / Grain Freeze | 0–100 %, 0–100 %, 0–100 %, Off/On | 20 %, 60 %, 0 %, Off |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -441,7 +479,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 13);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 15);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -456,10 +494,11 @@ older ones load with the newer features neutral.
 | 22–24 | STR Constellation, STR Distant Lights, STR Night Bells | Stars: dreamy D Lydian (Just) pad with bright stars on half notes; dark A minor drone with soft, slow free-running sine stars on the chord tones (Memory); G pentatonic Moon-tuned bells on whole notes over Gravity |
 | 25–27 | COL Cosmic Choir, COL Glass Resonance, COL Vowel Dusk | Colour: a wide Just-tuned saw choir singing slowly moving vowels (Lush reverb); bright glass resonators ringing on a soft 5th drone; dark D minor drone through an O–U throat with a low resonance |
 | 28–35 | COS Lush Horizon, DRM Velvet Sky, MEL Rainy Window, ABY Sunken Choir, FRZ Glacier Hymn, MOV Drifting Moons, STR Lush Starfield, COL Singing Bowls | 1.11 bank: Jupiter-tuned wide 5th+Oct drone in Lush (+7 shimmer); airy F Lydian sus2 dream pad (Lush); A minor rainy-tape drone with a soft vowel and noise; deep C Phrygian choir an octave down, low formants and a −12 Lush shimmer; E Lydian sus4 hymn with a +19 shimmer and a huge Lush tail; D Dorian 5th drone with smooth layer / filter LFOs and Gravity on the shimmer (Lush); E minor-pentatonic Just pad with slow stars (Lush, +7); Platonic-tuned G minor-pentatonic singing bowls (long resonators over noise) |
+| 40–43 | GRN Stardust Cloud, GRN Octave Halo, GRN Reverse Tides, GRN Glitter Rain | Grain (1.15): a soft sine/triangle pad with a wide, slightly reversed cloud of its own grains; an A minor saw pad with an octave-up grain halo (Lush); a dark tape drone with long, mostly reversed grains an octave down (Memory); E minor-pentatonic Just bells (Lush, +7 shimmer, dotted delay) in a dense rain of short random-pitch grains |
 | 36–39 | EXP Breath Pad, EXP Swell Choir, EXP Wind Organ, EXP Pressure Glow | Express (play them with pad pressure and the mod wheel): a dark pad that opens and blooms as you press (slow "breathing" glide), wheel = shimmer + detune; a D minor vowel choir where pressure crossfades the layers and fills the Lush reverb; a breathy square organ (hard curve: only firm pressure opens it), wheel = delay feedback + reverb; a G Lydian glow where pressure adds +19 Lush shimmer and brightness over a soft resonator |
 
-All factory programs are level-matched to Init Nebula (1.11 bank: within 0.2 dB RMS, 3-note
-chord). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
+All factory programs are level-matched to Init Nebula (1.11 bank and 1.15 GRN programs: within
+0.2 dB RMS, 3-note chord). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
 reverb (see Quality).
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
@@ -578,7 +617,29 @@ feedback safety limiter in the first seconds.
 state schema 14 (older projects load Morph 0). Morph 0 renders every program and Quality mode
 bit-identically to 1.13.3 (regressq 251 runs plain + FMA, regress 25 × 2).
 
+1.15.0: Grain (see "Grain"): Grain Mix, Size, Dens, Pitch, Spray, Spread, Reverse, Freeze
+appended at 166–173, extra state schema 15 (older projects load Grain off), programs 40–43
+(GRN). Grain Mix 0 renders every program and Quality mode bit-identically to 1.14.0 (regressq
+251 runs plain + FMA, regress 25 × 2). Morph Target lists 44 programs now: a saved Morph Target
+keeps its program (stored as a plain index); a Morph Target automation lane recorded with 1.14
+(normalised values) may point one program off.
+CPU (`tests/graintest.cpp`: heaviest factory program 25 COL Cosmic Choir, 3-note chord, 6 s
+after 1 s settling, best of 5, desktop % of real time; Live III ≈ 15–25× per core), worst-case
+Grain = Mix 100, Size 500 ms, Dens 40 /s, Random pitch, Spray / Spread 100, Reverse 50 (~20–25
+grains sounding):
+
+| Quality | Grain off | worst-case Grain on | added |
+|---|---|---|---|
+| Eco (pool 12) | 1.18 % | 1.27 % | +0.09 (+7 %) |
+| Normal (pool 32) | 1.44 % | 1.58 % | +0.15 (+10 %; budget ≤ +25 %) |
+| High (pool 48) | 1.61 % | 1.75 % | +0.14 (+9 %) |
+
+GRN programs (Normal, 3-note chord, 30 s): 0.90–1.18 % vs Init 0.89 %. With Grain Mix 0 nothing
+runs per sample (bit-exact 1.14).
+
 ## Not implemented yet
+Grain is not in Nebula FX (possible later step). Grain parameters are not mod-matrix / Express
+destinations and not part of MUTATE.
 MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation
 plays inside Nebula instead of on another track. Stars start on the 32-sample control grid
@@ -631,6 +692,8 @@ Bounce to Audio Track, or the Sampler with Resample source.
   (Chowning 1973), step decisions from the same lowbias32 hash as the evolution lanes.
 - Mood macros and the Memory dust layer (hiss = high-passed white noise, crackle = random
   impulses): original code by KD, MIT.
+- Grain cloud (`src/NebulaGrain.h`): original code by KD, MIT; textbook granular synthesis
+  (Hann-windowed grains, linear interpolation), random numbers from the lowbias32 hash above.
 - Nebula DSP (`src/NebulaFx.h`: morph oscillator, ensemble, delay, shimmer reverb, limiter):
   original code by KD, MIT. Built from textbook techniques, no third-party code copied:
   PolyBLEP (Välimäki & Huovilainen), Schroeder allpass diffusers (Schroeder 1962), feedback

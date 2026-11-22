@@ -136,6 +136,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreMut_ = v < 12;
     stagedPreSync_ = v < 13;
     stagedPreMorph_ = v < 14;
+    stagedPreGrain_ = v < 15;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -177,7 +178,11 @@ inline void Nebula::parameterChanged(int index, float plain)
     const int pr = currentProgram();
     writeRun_.store(-1, std::memory_order_relaxed);   // the Colour / Sync writes below are not a run
     if (pr >= 0 && pr < (int)colProg_.size())
+    {
         for (int k = 0; k < kNumColour; ++k) set(kVowel + k, colProg_[(size_t)pr][(size_t)k]);
+        // 1.15: Grain values of the program (default = Grain off) go with the Colour ones.
+        for (int k = 0; k < kNumGrain; ++k) set(kGrainMix + k, grainProg_[(size_t)pr][(size_t)k]);
+    }
     // 1.13: every program is free-running (its LFO Rates and Evo Speed are the sound): Sync Off.
     // A state load writes its own Sync values later in the run, so they win.
     for (int i = kLfo1Sync; i <= kOrbDiv; ++i) set(i, param(i).def);
@@ -411,6 +416,9 @@ inline void Nebula::adoptEvoState()
         for (int i = kLfo1Sync; i <= kOrbDiv; ++i) set(i, param(i).def);
     // Projects saved before 1.14 (schema < 14): Morph 0 (target at default).
     if (stagedPreMorph_) { set(kMorphTgt, param(kMorphTgt).def); set(kMorph, param(kMorph).def); }
+    // Projects saved before 1.15 (schema < 15): Grain off (every Grain param at default).
+    if (stagedPreGrain_)
+        for (int i = kGrainMix; i < kNumParams; ++i) set(i, param(i).def);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played

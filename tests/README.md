@@ -142,3 +142,22 @@ Keep harnesses here; never put build outputs in this folder.
   Dly Mix / Ensemble / Rev Mix jump stepped the mix at the block boundary; found by ramping one
   float parameter at a time from its program value in random blocks and counting the
   boundary outliers, Dly Mix 3.5 vs 0.5 expected -> 1 vs 0.4 after the fix).
+
+- **graintest.exe `<nebula.dll>` `[levels]`** (Phase 21, Nebula 1.15): the Grain stage and the GRN
+  programs. Checks: Grain params at 166-173 after Morph (174 params), defaults and value texts;
+  Grain Mix 0 bit-neutral whatever the other Grain settings; Grain Mix 100 / 50 within 3 dB of the
+  dry level; 60 s at the extremes (every Pitch, Reverse, Size / Dens min / max, Eco / High) finite,
+  peak < 0.999, RMS -30..+6 dB vs Grain off; same render twice and blocks 128 / 37 / 512 / random
+  bit-identical; Mix / Freeze jumps at random block starts without click outliers; Grain Freeze
+  keeps the cloud playing 21-26 s after note-off (and without it: silence); project round trip,
+  schema-14 projects load Grain off; program change applies / removes Grain and keeps Quality;
+  Program Morph (Morph 100 % = the target program when only Grain Mix / Spray / Size differ, Grain
+  Pitch stays A, Morph 50 % moves the sound); CPU (heaviest factory program in Normal, worst-case
+  Grain on <= 1.25x, Eco adds less than Normal; table for Eco / Normal / High) and the GRN level
+  table (30 s, RMS within +-1.5 dB of Init). `levels` = the level table only. Takes ~30 s. Its
+  CPU checks compare timings: run it on an idle machine (not beside a soak).
+  `$Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/graintest.cpp -o <tmp>/graintest.exe`
+- 1.15: soaktest adds a Grain program (43 GRN Glitter Rain) when the DLL has it: full = 54 cases
+  for Nebula (6 programs), quick = 4 (+ Grain Normal 44.1 kHz); the chaos ramps / toggles the
+  Grain params like every other. morphtest: Morph Target / Morph must be at 164 / 165 in Nebula
+  (the Grain params follow); muttest accepts >= 40 programs.
