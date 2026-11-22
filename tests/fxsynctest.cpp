@@ -110,8 +110,8 @@ int main()
         char a[64] = {}, b[64] = {};
         in.e->dispatcher(in.e, effGetParamName, 36, 0, a, 0);
         in.e->dispatcher(in.e, effGetParamName, 37, 0, b, 0);
-        check(in.e->numParams == 38 && !std::strcmp(a, "Evo Sync") && !std::strcmp(b, "Evo Div"),
-              "Evo Sync = 36, Evo Div = 37, 38 params");
+        check(in.e->numParams >= 38 && !std::strcmp(a, "Evo Sync") && !std::strcmp(b, "Evo Div"),
+              "Evo Sync = 36, Evo Div = 37, >= 38 params (1.3: 40)");
         check(!in.fx->getBool(NebulaFX::kEvoSync) && in.fx->getInt(NebulaFX::kEvoDiv) == 5,
               "defaults: Evo Sync Off, Evo Div 16 bars");
         check(in.e->numPrograms == 21 && NebulaFX::kNumProg == NebulaFX::kCapture, "21 programs, programs stop before CAPTURE");
@@ -281,7 +281,7 @@ int main()
             for (int i = 0; i < 4; ++i) out[nPos + i] = (uint8_t)(kept >> (8 * i));
             out.insert(out.end(), old.begin() + (long)p, old.end());
             const size_t ex = out.size() - 37;
-            check(out[ex] == 'N' && out[ex + 3] == 2, "1.2 extra state is NFX schema 2");
+            check(out[ex] == 'N' && out[ex + 3] >= 2, "extra state is NFX schema >= 2 (1.2; 1.3: 3)");
             out[ex + 3] = 1;
             Inst t; t.set(NebulaFX::kEvoSync, 1); t.set(NebulaFX::kEvoDiv, 0);
             t.load(out); t.render(0.1);

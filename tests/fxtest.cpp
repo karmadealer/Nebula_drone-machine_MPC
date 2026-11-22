@@ -118,7 +118,7 @@ int main(int argc, char** argv)
 
     {   // Identity.
         Fx f;
-        check(f.e->numParams == 38 && f.e->numPrograms == kProgs, "38 params, %d programs (%d, %d)", kProgs, f.e->numParams, f.e->numPrograms);
+        check(f.e->numParams >= 38 && f.e->numPrograms == kProgs, ">= 38 params (1.3: 40), %d programs (%d, %d)", kProgs, f.e->numParams, f.e->numPrograms);
         check(f.e->uniqueID == (('K' << 24) | ('A' << 16) | ('E' << 8) | '4') && !(f.e->flags & effFlagsIsSynth),
               "uid KAE4, effect");
         check(f.idx("Output") == 0 && f.idx("Quality") == 35 && f.idx("Evo Sync") == 36 && f.idx("Evo Div") == 37,
@@ -241,8 +241,8 @@ int main(int argc, char** argv)
         check(ca == cb, "state: chunk with evolution state (%zu bytes) re-saved identically after load", ca.size());
         // Evolution state is in the chunk: gen = 1, captured valid.
         const uint8_t* x = ca.data() + ca.size() - 37;
-        check(x[0] == 'N' && x[1] == 'F' && x[2] == 'X' && x[3] == 2 && x[16] == 1 && x[20] == 1,
-              "state: extra state NFX schema 2 (1.2), generation 1 after RE-EVOLVE, capture stored");
+        check(x[0] == 'N' && x[1] == 'F' && x[2] == 'X' && x[3] >= 2 && x[16] == 1 && x[20] == 1,
+              "state: extra state NFX schema >= 2 (1.2; 1.3: 3), generation 1 after RE-EVOLVE, capture stored");
         // Same evolution after load: render both 3 s from silence-filled buffers (outputs differ by the
         // old tails, so compare the generation / time through re-save after processing).
         b.run(nl.data(), nr.data(), l.data(), r.data(), 128);

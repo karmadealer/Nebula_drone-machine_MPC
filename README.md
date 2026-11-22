@@ -5,10 +5,10 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.2.1 (21 programs, evolution tempo sync; 1.2.1 = same sound as 1.2.0 with less CPU).
-Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress). 1.0.0 passed
-the hardware tests on an MPC Live III; the 1.1 programs, the 1.2 Evo Sync and 1.2.1 are not yet
-tested there.**
+**Status: 1.3.0 (21 programs, evolution tempo sync, 1.3 Program Morph; Morph 0 = the 1.2.1 sound
+bit for bit). Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress,
+morphtest). 1.0.0 passed the hardware tests on an MPC Live III; the 1.1 programs, 1.2 Evo Sync,
+1.2.1 and 1.3 Morph are not yet tested there.**
 
 ## Install (Nebula FX and Nebula)
 1. MPC OS **3.10.1 or later**.
@@ -34,10 +34,11 @@ in ─┬───────────────────────�
   (Rev Mix, Dly Mix, Ens Mix), exactly as on Nebula's bus.
 - **Input** drives the chain (and the tape); **Output** is the master level (parameter 0).
 
-## Pages and Q-Links (5 pages)
+## Pages and Q-Links (6 pages on 5 function keys)
 | Page | Columns (Q-Link groups of four, top to bottom) |
 |---|---|
 | MAIN | Rev Mix · Size · Bloom · Freeze / Shimmer · Air · Low Cut · Tape Drive / Dly Mix · Dly Fdbk · Ens Mix · Input / Evo Depth · Evo Speed · Dry/Wet · Output |
+| MORPH (1.3: press MAIN again) | Morph · Morph Target |
 | SPACE | Rev Mix · Size · Rev Pre · Rev Damp / Shimmer · Bloom · Shim Intvl (Lush) · Rev Mode / Freeze · Width |
 | ECHO | Dly Mix · Dly Fdbk · Dly Tone / Dly Sync · Dly Div (sync) or Dly Time (free) / Ens Mix · Ens Depth |
 | TAPE | Tape Drive · Wow · Input · Output / Low Cut · Air · Width · Dry/Wet / Quality |
@@ -94,8 +95,27 @@ Evo Speed, Air, Low Cut.
 | 35 | Quality | Eco/Normal/High | Normal | Eco = Classic reverb; High = 2× oversampled tape |
 | 36 | Evo Sync | Off/On | Off | 1.2: evolution segment = Evo Div bars of the MPC tempo (instead of Evo Speed) |
 | 37 | Evo Div | 1/2 bar … 32 bars | 16 bars | 1.2: synced segment length (1/2, 1, 2, 4, 8, 16, 32 bars) |
+| 38 | Morph Target | the 21 program names | Nebula Space | 1.3: the program Morph moves towards (B) |
+| 39 | Morph | 0–100 % | 0 % | 1.3: from your settings (A) to the target program (B); 0 = off |
 
 Parameter ids and order are permanent (projects store them); new ones will be appended.
+
+## Program Morph (1.3, MORPH page)
+**Morph Target** picks a factory program (B); **Morph** moves the effect from your current
+settings (A, the values on screen) towards it: 0 % = A (exactly the 1.2.1 sound), 100 % = B (the
+same as selecting B with your discrete settings kept; measured bit for bit). Morph never writes
+parameters, so the knobs keep showing A and stay editable while morphing.
+- Morphed (in their own domain: Low Cut, Dly Time, Dly Tone in log space): Output, Dry/Wet,
+  Input, Rev Mix, Size, Shimmer, Bloom, Dly Mix, Dly Fdbk, Ens Mix, Tape Drive, Evo Depth, Evo
+  Speed, Air, Low Cut, Rev Pre, Rev Damp, Dly Time, Dly Tone, Ens Depth, Wow, Width, Randomness,
+  Variation. Not morphed (stay A): Freeze, Rev Mode, Shim Intvl, Dly Sync, Dly Div, Orbit, Orbit
+  Len, Evo Freeze, the buttons, Quality, Evo Sync, Evo Div.
+- Morph glides (0 → 100 % in 0.5 s) and is applied on the 128-sample control grid, so a fast
+  Q-Link turn never clicks and the output does not depend on the MPC's block size (bit for bit);
+  a new Morph Target while morphing crossfades in 0.5 s.
+- Not part of the programs (a program change keeps Morph and its target); saved with the
+  project; projects saved before 1.3 load Morph 0. Not a Program Mode Q-Link (those stay
+  parameters 0–15). CPU: about +1 % of the effect's own load while Morph is above 0.
 
 ## Evolution
 Eight slow lanes from Nebula's `NebulaEvolve.h` move, around your knob values and scaled by
@@ -195,6 +215,8 @@ zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxregress.cpp -o <tmp>
 zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxbench.cpp -o <tmp>/fxbench.exe
 <tmp>/fxbench.exe <nebula-fx.dll> [reps] [other.dll]                  (CPU table, ~40 s)
 ```
+`morphtest` (1.3, shared with Nebula: `plugins/Nebula/tests/morphtest.cpp <nebula-fx.dll>
+[<previous version's dll>]`) checks Program Morph; see `plugins/Nebula/tests/README.md`.
 (`zig` = `.sdk-tools/zigenv/Lib/site-packages/ziglang/zig.exe` on Windows.) `fxtest` (Windows,
 ~15 s): identity, the 60 s max stress test in all modes, silence after the tail (also after
 Freeze), Dry/Wet 0 % bit-transparent, block 128 vs 37 bit-identical on all programs, no click on

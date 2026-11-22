@@ -23,6 +23,19 @@
       ]
     },
     {
+      "name": "MORPH",
+      "controls": [
+        {"param": "Morph", "widget": "knob"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "Morph Target", "widget": "slider", "overlay": "menu"},
+        "empty",
+        "empty",
+        "empty"
+      ]
+    },
+    {
       "name": "SPACE",
       "controls": [
         {"param": "Rev Mix", "widget": "knob"},

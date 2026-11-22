@@ -41,6 +41,12 @@
 // stage by stage (TapeHi vectorised across time in High), per-tick / per-block coefficient maths
 // cached on bitwise-equal inputs, Lush line LFOs and shifter windows in vectorisable loops.
 //
+// 1.3 PROGRAM MORPH (../../Nebula/src/NebulaMorph.h; params appended after Evo Div): Morph Target =
+// a factory program (B), Morph = 0..100 % from the knob values (A, never written) towards it.
+// Continuous parameters are read through pv() (= get() while Morph is 0: bit-exact 1.2.1) and,
+// while Morph moves or is above 0, again at every 128-sample tick (block-size independent).
+// Discrete ones stay A. Not program values (a program change keeps them). Schema < 3 loads Morph 0.
+//
 // Safety: every feedback path is limited (delay <= 95 % with fbLimit, shimmer <= 45 % and off
 // while frozen, reverb loop gains < 1 except Freeze = lossless with no input), DC blocker on
 // the wet path, stereo-linked limiter at -1.5 dBFS and a final soft clip, non-finite samples
@@ -61,6 +67,7 @@
 #include "../../Nebula/src/NebulaFx.h"
 #include "../../Nebula/src/NebulaEvolve.h"
 #include "../../Nebula/src/NebulaMove.h"
+#include "../../Nebula/src/NebulaMorph.h"
 
 #include <algorithm>
 #include <atomic>
@@ -69,6 +76,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 using namespace mpc::dsp;
@@ -123,6 +131,9 @@ public:
         // ---- 1.2 evolution tempo sync (not in programs; default Off = free-running, bit-exact) ----
         kEvoSync,     // Off = Evo Speed / On = one segment per Evo Div bars of the MPC tempo
         kEvoDiv,      // segment length in bars when synced
+        // ---- 1.3 Program Morph (not in programs; Morph 0 = bit-exact 1.2.1) ----
+        kMorphTgt,    // factory program to morph towards (B)
+        kMorph,       // % of the way from the current settings (A) to the target program (B)
         kNumParams
     };
     static constexpr int kNumProg = kCapture;   // programs set indices 0 .. kEvoFreeze
@@ -133,7 +144,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1201;                             // 1.2.1
+        i.version = 1300;                             // 1.3.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -184,8 +195,6 @@ public:
         addParam(boolParam  ("evosync",  "Evo Sync",    false));
         addParam(choiceParam("evodiv",   "Evo Div",     {"1/2 bar", "1 bar", "2 bars", "4 bars", "8 bars",
                                                          "16 bars", "32 bars"}, 5));   // 16 bars ~ Evo Speed 30 %
-        if (numParams() != kNumParams) mpc::log("Nebula FX: parameter count mismatch");
-
         // Factory programs: indices 0 .. kEvoFreeze only, so a program change never presses
         // CAPTURE / RECALL / RE-EVOLVE and keeps the instance's Quality. Freeze is part of the
         // program range and every program sets it Off (a new program starts unfrozen).
@@ -256,6 +265,20 @@ public:
         prog("FX Evolving Drift", {{kDryWet, 60}, {kEvoDepth, 70}, {kEvoSpeed, 60}, {kRandomness, 80},
                                    {kVariation, 70}, {kDlyMix, 10}, {kDlyFb, 35}, {kDlyDiv, 13}, {kWow, 20},
                                    {kEnsMix, 40}, {kShimmer, 20}, {kShimInt, 1}, {kRevMix, 50}, {kSize, 70}, {kOutput, -0.5f}});
+
+        // 1.3 Program Morph (appended after the programs were defined: the target choices are
+        // their names). Not program values: a program change keeps Morph and its target.
+        addParam(choiceParam("morphtgt", "Morph Target", progNames_, 0));
+        addParam(floatParam ("morph",    "Morph",       0.0f, 100.0f, 0.0f, "%", 0));
+        if (numParams() != kNumParams) mpc::log("Nebula FX: parameter count mismatch");
+        // Morphed: every continuous parameter a program sets. Not morphed (stay A): Freeze,
+        // Rev Mode, Shim Intvl, Dly Sync, Dly Div, Orbit, Orbit Len, Evo Freeze, the buttons,
+        // Quality, Evo Sync, Evo Div and the Morph parameters themselves.
+        morph_.init(*this, kNumParams, (int)progVals_.size());
+        for (int g = 0; g < (int)progVals_.size(); ++g)
+            for (int i = 0; i < kNumProg; ++i) morph_.setValue(*this, g, i, progVals_[(size_t)g][(size_t)i]);
+        for (int i = 0; i < kNumProg; ++i)
+            if (param(i).kind == mpc::Param::Kind::Float) morph_.morphParam(i);
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
@@ -276,6 +299,7 @@ public:
         freezeCoef_ = clamp((float)kTick / (0.3f * sr_), 0.0f, 1.0f);  // ~300 ms Freeze crossfade
         ctlCoef_ = 1.0f - std::exp(-(float)kTick / (0.05f * sr_));     // ~50 ms knob glide (per tick)
         output_.setTime(30.0f, sampleRate); dryWet_.setTime(30.0f, sampleRate); input_.setTime(30.0f, sampleRate);
+        morph_.prepare(sr_, kTick);
         hard_ = true;
     }
 
@@ -285,6 +309,7 @@ public:
         {
             hard_ = false;
             clock_ = 0;
+            morph_.snap(get(kMorph) * 0.01f, getInt(kMorphTgt), clock_);
             readParams(nullptr);
             ctlInit_ = false;
             lanesInit_ = false;
@@ -299,9 +324,9 @@ public:
             sizeHeld_ = ctl_.size;
             fxTick();
             delay_.snapTime(dlyTarget_);
-            output_.snap(dbToGain(get(kOutput)));
-            dryWet_.snap(clamp(get(kDryWet) * 0.01f, 0.0f, 1.0f));
-            input_.snap(dbToGain(get(kInput)));
+            output_.snap(dbToGain(pv(kOutput)));
+            dryWet_.snap(clamp(pv(kDryWet) * 0.01f, 0.0f, 1.0f));
+            input_.snap(dbToGain(pv(kInput)));
         }
         // A project load: the staged evolution state replaces the live one (lanes glide).
         if (stagePending_.exchange(false, std::memory_order_acquire))
@@ -319,6 +344,8 @@ public:
 
     void process(mpc::ProcessContext& ctx) override
     {
+        // 1.3: the Morph amount / target follow their parameters on the 128-sample grid (below).
+        morphAmt_ = get(kMorph) * 0.01f; morphSel_ = getInt(kMorphTgt);
         readParams(&ctx);
         const bool c = getBool(kCapture), r = getBool(kRecall), e = getBool(kReEvolve);
         if (c != lastCap_) { lastCap_ = c; captureReq_ = true; }
@@ -342,7 +369,16 @@ public:
         for (int i = 0; i < n; )
         {
             // Control tick on the absolute 128-sample grid (block-size independent).
-            if ((clock_ % kTick) == 0) { evolveTick(true); fxTick(); setTapeFilters(); }
+            if ((clock_ % kTick) == 0)
+            {
+                // 1.3: while Morph moves (or is above 0) the continuous parameters are read again
+                // at every tick, so the morphed values do not depend on the block size. Morph 0
+                // and not moving: nothing here (the 1.2.1 path, bit-exact).
+                const bool was = morph_.active();
+                morph_.advance(*this, morphAmt_, morphSel_, clock_);
+                if (was || morph_.active()) readParams(&ctx);
+                evolveTick(true); fxTick(); setTapeFilters();
+            }
             const int m = std::min(n - i, kTick - (int)(clock_ % kTick));
             clock_ += (uint64_t)m;
             processSegment(inL ? inL + i : nullptr, inR ? inR + i : nullptr, L + i, R != L ? R + i : nullptr, m);
@@ -459,7 +495,7 @@ public:
     }
 
     // ---- state: the evolution position (live and captured) -------------------------------
-    // Extra state: "NFX" u8 schema(2; 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
+    // Extra state: "NFX" u8 schema(3; 2 = before 1.3, 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
     //              captured {f64 t, u32 seed, u32 gen}   (little endian, 37 bytes)
     void saveExtraState(std::vector<uint8_t>& out) override
     {
@@ -479,10 +515,17 @@ public:
     {
         // Projects saved before 1.2 (schema < 2) have no Evo Sync / Evo Div: free-running (Off).
         // (Missing ids in the framework chunk would otherwise keep the instance's current values.)
-        if (size < 4 || d[0] != 'N' || d[1] != 'F' || d[2] != 'X' || d[3] < 2)
+        const bool nfx = size >= 4 && d[0] == 'N' && d[1] == 'F' && d[2] == 'X';
+        if (!nfx || d[3] < 2)
         {
             set(kEvoSync, param(kEvoSync).def);
             set(kEvoDiv, param(kEvoDiv).def);
+        }
+        // Projects saved before 1.3 (schema < 3) have no Morph: Morph 0 (target at default).
+        if (!nfx || d[3] < 3)
+        {
+            set(kMorphTgt, param(kMorphTgt).def);
+            set(kMorph, param(kMorph).def);
         }
         if (size < 37 || d[0] != 'N' || d[1] != 'F' || d[2] != 'X' || d[3] < 1) return;
         uint32_t w[9];
@@ -501,7 +544,7 @@ public:
 private:
     static constexpr int kTick = 128;          // control interval (absolute sample grid)
     static constexpr int kHiLatency = 31;      // TapeHi latency in samples
-    static constexpr uint8_t kSchema = 2;   // 2 = 1.2 (Evo Sync params exist)
+    static constexpr uint8_t kSchema = 3;   // 2 = 1.2 (Evo Sync params exist), 3 = 1.3 (Morph params exist)
     static constexpr int kPubWords = 9;
     enum Quality { kQEco = 0, kQNormal, kQHigh };
 
@@ -520,47 +563,53 @@ private:
         std::vector<float> v((size_t)kNumProg);
         for (int i = 0; i < kNumProg; ++i) v[(size_t)i] = param(i).def;
         for (const auto& p : ov) if (p.first < kNumProg) v[(size_t)p.first] = p.second;
+        progNames_.push_back(name);
+        progVals_.push_back(v);
         addProgram(name, v);
     }
+
+    // 1.3: a continuous parameter as the engine uses it: the knob value (A) while Morph is 0
+    // (get() itself: bit-exact 1.2.1), else morphed towards the target program (B).
+    float pv(int i) const { return morph_.active() ? morph_.value(*this, i) : get(i); }
 
     // Per-block parameter read (ctx null in reset()): knob values -> base targets.
     void readParams(const mpc::ProcessContext* ctx)
     {
         quality_ = clamp(getInt(kQuality), 0, 2);
         hiT_ = quality_ == kQHigh ? 1.0f : 0.0f;
-        base_.revMix = clamp(get(kRevMix) * 0.01f, 0.0f, 1.0f);
-        base_.size = clamp(get(kSize) * 0.01f, 0.0f, 1.0f);
-        base_.shim = clamp(get(kShimmer) * 0.01f, 0.0f, 1.0f);
-        base_.bloom = clamp(get(kBloom) * 0.01f, 0.0f, 1.0f);
-        base_.dlyMix = clamp(get(kDlyMix) * 0.01f, 0.0f, 1.0f);
-        base_.dlyFb = clamp(get(kDlyFb) * 0.01f, 0.0f, 0.95f);
-        base_.ensMix = clamp(get(kEnsMix) * 0.01f, 0.0f, 1.0f);
-        base_.ensDepth = clamp(get(kEnsDepth) * 0.01f, 0.0f, 1.0f);
-        base_.drive = clamp(get(kDrive) * 0.01f, 0.0f, 1.0f);
-        base_.airDb = clamp(get(kAir) * 0.01f, 0.0f, 1.0f) * 8.0f;
-        base_.lowCut = clamp(get(kLowCut), 20.0f, 500.0f);
-        base_.pre = clamp(get(kRevPre), 0.0f, 250.0f);
-        base_.damp = clamp(get(kRevDamp) * 0.01f, 0.0f, 1.0f);
-        base_.width = clamp(get(kWidth) * 0.01f, 0.0f, 1.5f);
+        base_.revMix = clamp(pv(kRevMix) * 0.01f, 0.0f, 1.0f);
+        base_.size = clamp(pv(kSize) * 0.01f, 0.0f, 1.0f);
+        base_.shim = clamp(pv(kShimmer) * 0.01f, 0.0f, 1.0f);
+        base_.bloom = clamp(pv(kBloom) * 0.01f, 0.0f, 1.0f);
+        base_.dlyMix = clamp(pv(kDlyMix) * 0.01f, 0.0f, 1.0f);
+        base_.dlyFb = clamp(pv(kDlyFb) * 0.01f, 0.0f, 0.95f);
+        base_.ensMix = clamp(pv(kEnsMix) * 0.01f, 0.0f, 1.0f);
+        base_.ensDepth = clamp(pv(kEnsDepth) * 0.01f, 0.0f, 1.0f);
+        base_.drive = clamp(pv(kDrive) * 0.01f, 0.0f, 1.0f);
+        base_.airDb = clamp(pv(kAir) * 0.01f, 0.0f, 1.0f) * 8.0f;
+        base_.lowCut = clamp(pv(kLowCut), 20.0f, 500.0f);
+        base_.pre = clamp(pv(kRevPre), 0.0f, 250.0f);
+        base_.damp = clamp(pv(kRevDamp) * 0.01f, 0.0f, 1.0f);
+        base_.width = clamp(pv(kWidth) * 0.01f, 0.0f, 1.5f);
         freezeT_ = getBool(kFreeze) ? 1.0f : 0.0f;
         revLush_ = getInt(kRevMode) == 1 && quality_ != kQEco;
         shimInt_ = clamp(getInt(kShimInt), 0, 3);
-        dlyTone_ = clamp(get(kDlyTone), 500.0f, 12000.0f);
-        wowT_ = clamp(get(kWow) * 0.01f, 0.0f, 1.0f) * 0.004f * sr_;   // up to 4 ms of sweep
+        dlyTone_ = clamp(pv(kDlyTone), 500.0f, 12000.0f);
+        wowT_ = clamp(pv(kWow) * 0.01f, 0.0f, 1.0f) * 0.004f * sr_;   // up to 4 ms of sweep
 
         double bpm = 120.0;
         if (ctx && ctx->transport.tempoValid && ctx->transport.bpm > 1.0) bpm = ctx->transport.bpm;
         dlyTarget_ = getBool(kDlySync) ? beatsToSamples(divisionBeats(getInt(kDlyDiv)), bpm, sr_)
-                                       : clamp(get(kDlyTime), 10.0f, 2000.0f) * 0.001f * sr_;
+                                       : clamp(pv(kDlyTime), 10.0f, 2000.0f) * 0.001f * sr_;
 
         // 1.2.1: per-block pow / exp / sqrt only when their input changed (bitwise; same values).
-        const float segLen = cached(cSegLen_, get(kEvoSpeed),
+        const float segLen = cached(cSegLen_, pv(kEvoSpeed),
                                     [](float v) { return 120.0f * std::pow(60.0f, -clamp(v * 0.01f, 0.0f, 1.0f)); });   // s
         evoStep_ = (double)kTick / ((double)segLen * (double)sr_);
-        depth_ = clamp(get(kEvoDepth) * 0.01f, 0.0f, 1.0f);
-        lanes_.randomness = clamp(get(kRandomness) * 0.01f, 0.0f, 1.0f);
+        depth_ = clamp(pv(kEvoDepth) * 0.01f, 0.0f, 1.0f);
+        lanes_.randomness = clamp(pv(kRandomness) * 0.01f, 0.0f, 1.0f);
         {
-            const float var = clamp(get(kVariation) * 0.01f, 0.0f, 1.0f);
+            const float var = clamp(pv(kVariation) * 0.01f, 0.0f, 1.0f);
             if (!varValid_ || !nebula::sameBits(var, lanes_.variation)) { varValid_ = true; lanes_.setVariation(var); }
         }
         evoFreeze_ = getBool(kEvoFreeze);
@@ -596,9 +645,9 @@ private:
         if (orbit != orbitActive_) forceGlide_ = true;
         orbitActive_ = orbit;
 
-        output_.setTarget(cached(cOutGain_, clamp(get(kOutput), -24.0f, 6.0f), [](float v) { return dbToGain(v); }));
-        dryWet_.setTarget(clamp(get(kDryWet) * 0.01f, 0.0f, 1.0f));
-        input_.setTarget(cached(cInGain_, clamp(get(kInput), -24.0f, 12.0f), [](float v) { return dbToGain(v); }));
+        output_.setTarget(cached(cOutGain_, clamp(pv(kOutput), -24.0f, 6.0f), [](float v) { return dbToGain(v); }));
+        dryWet_.setTarget(clamp(pv(kDryWet) * 0.01f, 0.0f, 1.0f));
+        input_.setTarget(cached(cInGain_, clamp(pv(kInput), -24.0f, 12.0f), [](float v) { return dbToGain(v); }));
     }
 
     // One evolution step (every kTick samples). advance = false only in reset().
@@ -834,6 +883,13 @@ private:
     double blockPpq_ = 0.0, ppqPerSample_ = 0.0, beatsPerBar_ = 4.0;
     bool lastCap_ = false, lastRec_ = false, lastReEvo_ = false;
     bool captureReq_ = false, recallReq_ = false, reEvolveReq_ = false;
+
+    // 1.3 Program Morph: program values (constructor) and the morph engine (audio thread).
+    std::vector<std::string> progNames_;
+    std::vector<std::vector<float>> progVals_;
+    nebula::ProgramMorph morph_;
+    float morphAmt_ = 0.0f;   // Morph parameter (0..1) and target, read per block
+    int morphSel_ = 0;
 
     // UI-thread state load -> audio-thread reset().
     Staged stage_;
