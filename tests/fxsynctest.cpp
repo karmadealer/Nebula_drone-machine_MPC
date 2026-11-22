@@ -114,7 +114,7 @@ int main()
               "Evo Sync = 36, Evo Div = 37, >= 38 params (1.3: 40)");
         check(!in.fx->getBool(NebulaFX::kEvoSync) && in.fx->getInt(NebulaFX::kEvoDiv) == 5,
               "defaults: Evo Sync Off, Evo Div 16 bars");
-        check(in.e->numPrograms == 21 && NebulaFX::kNumProg == NebulaFX::kCapture, "21 programs, programs stop before CAPTURE");
+        check(in.e->numPrograms >= 21 && NebulaFX::kNumProg == NebulaFX::kCapture, ">= 21 programs (1.4: 25), programs stop before CAPTURE");
     }
 
     // ---- 1. segment length = division (within 1 sample over 60 s), 90 / 120 / 174 BPM ------

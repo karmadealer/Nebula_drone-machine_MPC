@@ -5,10 +5,11 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.3.0 (21 programs, evolution tempo sync, 1.3 Program Morph; Morph 0 = the 1.2.1 sound
-bit for bit). Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress,
-morphtest). 1.0.0 passed the hardware tests on an MPC Live III; the 1.1 programs, 1.2 Evo Sync,
-1.2.1 and 1.3 Morph are not yet tested there.**
+**Status: 1.4.0 (25 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud; Morph 0
+and Grain Mix 0 = the 1.2.1 sound bit for bit). Desktop tests pass (build, validate, host
+simulator, fxtest, fxsynctest, fxregress, fxgraintest, morphtest, soaktest). 1.0.0 passed the
+hardware tests on an MPC Live III; the 1.1 programs, 1.2 Evo Sync, 1.2.1, 1.3 Morph and 1.4 Grain
+are not yet tested there.**
 
 ## Install (Nebula FX and Nebula)
 1. MPC OS **3.10.1 or later**.
@@ -25,7 +26,8 @@ the Q-Links, the touch screen or track automation. Freeze is a latch switch.
 ## Signal flow
 ```
 in ─┬──────────────────────────────────────────────────────────── dry ──┐
-    └─ Input → Low Cut → Air → Tape → DC block → Wow → Ensemble → Delay  │
+    └─ Input → Low Cut → Air → Grain → Tape → DC block → Wow → Ensemble  │
+       → Delay                                                           │
        → Shimmer reverb (Classic/Lush + Freeze) → Width → DC block ─ wet ─┴─ Dry/Wet
                                          → Output → limiter (−1.5 dBFS) → safety clip
 ```
@@ -33,8 +35,12 @@ in ─┬───────────────────────�
   bit-exactly (below the limiter threshold). The stages inside the chain have their own mixes
   (Rev Mix, Dly Mix, Ens Mix), exactly as on Nebula's bus.
 - **Input** drives the chain (and the tape); **Output** is the master level (parameter 0).
+- **Grain** (1.4) sits after Air and before the tape, like Nebula's Grain stage (before its tape):
+  the grain cloud then goes through tape, wow, ensemble, delay and reverb like your input, so the
+  space blurs it into a cloud. Grain Mix is a dry / cloud balance inside the chain (Dry/Wet still
+  blends with your untouched input).
 
-## Pages and Q-Links (6 pages on 5 function keys)
+## Pages and Q-Links (7 pages on 6 function keys)
 | Page | Columns (Q-Link groups of four, top to bottom) |
 |---|---|
 | MAIN | Rev Mix · Size · Bloom · Freeze / Shimmer · Air · Low Cut · Tape Drive / Dly Mix · Dly Fdbk · Ens Mix · Input / Evo Depth · Evo Speed · Dry/Wet · Output |
@@ -43,6 +49,7 @@ in ─┬───────────────────────�
 | ECHO | Dly Mix · Dly Fdbk · Dly Tone / Dly Sync · Dly Div (sync) or Dly Time (free) / Ens Mix · Ens Depth |
 | TAPE | Tape Drive · Wow · Input · Output / Low Cut · Air · Width · Dry/Wet / Quality |
 | EVOLVE | Evo Depth · Evo Speed (Sync Off) · Randomness · Variation / CAPTURE · RECALL · RE-EVOLVE · Evo Freeze / Orbit · Orbit Len / Evo Sync · Evo Div (Sync On) |
+| GRAIN (1.4: function key 6) | CLOUD: Grain Size · Grain Dens · Grain Spray · Grain Mix (fader) / PLAY: Grain Pitch (menu) · Reverse · Grain Spread · Grain Freeze |
 
 The skin (1.0.1) uses Nebula's design: nebula background, a glass panel with a caption per
 Q-Link column, planet knobs, glowing faders, pads for buttons, segment buttons and value boxes
@@ -95,8 +102,16 @@ Evo Speed, Air, Low Cut.
 | 35 | Quality | Eco/Normal/High | Normal | Eco = Classic reverb; High = 2× oversampled tape |
 | 36 | Evo Sync | Off/On | Off | 1.2: evolution segment = Evo Div bars of the MPC tempo (instead of Evo Speed) |
 | 37 | Evo Div | 1/2 bar … 32 bars | 16 bars | 1.2: synced segment length (1/2, 1, 2, 4, 8, 16, 32 bars) |
-| 38 | Morph Target | the 21 program names | Nebula Space | 1.3: the program Morph moves towards (B) |
+| 38 | Morph Target | the 25 program names | Nebula Space | 1.3: the program Morph moves towards (B) |
 | 39 | Morph | 0–100 % | 0 % | 1.3: from your settings (A) to the target program (B); 0 = off |
+| 40 | Grain Mix | 0–100 % | 0 % | 1.4: dry / grain cloud balance (equal power); 0 = stage off |
+| 41 | Grain Size | 20–500 ms | 120 ms | 1.4: grain length (±15 % per grain) |
+| 42 | Grain Dens | 1–40 /s | 12 /s | 1.4: grains per second (±30 % jitter) |
+| 43 | Grain Pitch | 0 / +12 / +7 / −12 st / Random | 0 st | 1.4: grain transposition (Random = one of the four per grain) |
+| 44 | Grain Spray | 0–100 % | 20 % | 1.4: start position up to 1 s further back |
+| 45 | Grain Spread | 0–100 % | 60 % | 1.4: random stereo position per grain |
+| 46 | Reverse | 0–100 % | 0 % | 1.4: share of grains played backwards |
+| 47 | Grain Freeze | Off/On | Off | 1.4: stop recording; the cloud keeps playing what it holds |
 
 Parameter ids and order are permanent (projects store them); new ones will be appended.
 
@@ -109,13 +124,39 @@ parameters, so the knobs keep showing A and stay editable while morphing.
   Input, Rev Mix, Size, Shimmer, Bloom, Dly Mix, Dly Fdbk, Ens Mix, Tape Drive, Evo Depth, Evo
   Speed, Air, Low Cut, Rev Pre, Rev Damp, Dly Time, Dly Tone, Ens Depth, Wow, Width, Randomness,
   Variation. Not morphed (stay A): Freeze, Rev Mode, Shim Intvl, Dly Sync, Dly Div, Orbit, Orbit
-  Len, Evo Freeze, the buttons, Quality, Evo Sync, Evo Div.
+  Len, Evo Freeze, the buttons, Quality, Evo Sync, Evo Div. 1.4: Grain Mix / Size / Dens / Spray
+  / Spread / Reverse morph; Grain Pitch and Grain Freeze stay A.
 - Morph glides (0 → 100 % in 0.5 s) and is applied on the 128-sample control grid, so a fast
   Q-Link turn never clicks and the output does not depend on the MPC's block size (bit for bit);
   a new Morph Target while morphing crossfades in 0.5 s.
 - Not part of the programs (a program change keeps Morph and its target); saved with the
   project; projects saved before 1.3 load Morph 0. Not a Program Mode Q-Link (those stay
   parameters 0–15). CPU: about +1 % of the effect's own load while Morph is above 0.
+
+## Grain (1.4, GRAIN page = function key 6)
+A granular cloud made from what comes in: the effect records its input (after Input / Low Cut /
+Air, mono) into a 3 s ring and plays short overlapping slices of it (Hann window), each at its
+own position, stereo place, direction and pitch. The engine is Nebula 1.15's (`plugins/Nebula/
+src/NebulaGrain.h`, shared, not copied): same parameters, ids and ranges.
+- **Grain Mix** 0 % = off (the stage is skipped: exactly the 1.3 sound). The cloud is level-
+  normalised (1 / √(overlap)), so 100 % is about as loud as the input.
+- **Size / Dens**: long and sparse = slow smeared swells; short and dense = a buzzing scatter.
+  **Spray** reaches up to 1 s back (smears time), **Spread** places each grain in the stereo
+  field, **Reverse** plays a share of the grains backwards, **Grain Pitch** transposes them
+  (0, +12, +7, −12 st or Random among these).
+- **Grain Freeze** stops recording: the cloud keeps playing the last ~3 s it heard, after the
+  track goes silent (switching Freeze on / off never clicks: grains never read across the write
+  point). The ring is recorded only while Grain Mix is above 0: turning Grain on starts a fresh
+  recording.
+- Pool by Quality: Eco 12 grains, Normal 32, High 48 (a full pool skips new grains). Settings
+  latch on the 128-sample control grid and every random choice is a hash of the evolution seed
+  and the grain number: same input, same cloud, whatever the MPC's block size (RE-EVOLVE gives
+  a new variation of the cloud too).
+- Programs 21–24 use it (below). A program change sets the Grain values of the program (Grain
+  off for programs 0–20) and always starts Grain Freeze Off. Projects saved before 1.4 load
+  Grain off. Not a Program Mode Q-Link (those stay parameters 0–15).
+- CPU: worst case (Size 500 ms, Dens 40, Random pitch) on the heaviest program ×1.21 in Normal
+  (+0.13 % desktop ≈ +2–3 % of an MPC core), ×1.17 Eco, ×1.20 High (table under CPU).
 
 ## Evolution
 Eight slow lanes from Nebula's `NebulaEvolve.h` move, around your knob values and scaled by
@@ -138,7 +179,7 @@ playing, the evolution wraps every Orbit Len bars, made of Orbit Len / Evo Div s
 2). Evo Sync / Evo Div are not part of the programs (like Quality): a program change keeps them.
 Projects saved before 1.2 load with Evo Sync Off.
 
-## Programs (21)
+## Programs (25)
 **1.0 (0–7):** Nebula Space (init), Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory, Echo
 Drift, Fifth Cathedral (+7 shimmer), Dark Abyss (−12 shimmer). Unchanged in 1.1.0 (bit-identical).
 
@@ -160,11 +201,21 @@ Drift, Fifth Cathedral (+7 shimmer), Dark Abyss (−12 shimmer). Unchanged in 1.
 | 19 | FX Infinite Freeze | 85 % wet, +19 shimmer, Bloom 100 %: made to be frozen (press **Freeze**) |
 | 20 | FX Evolving Drift | Evo Depth 70 %, Randomness 80 %, half-note echo, +7 shimmer, wow |
 
+**1.4 Grain programs (21–24):**
+
+| # | Program | What it is for |
+|---|---------|----------------|
+| 21 | DRUMS Grain Scatter | 60 ms grains, 24 /s, Spray 55 %, Spread 100 %, 25 % reversed: hits scattered across the stereo field over a small room |
+| 22 | VOX Grain Choir | 220 ms grains an octave up (+12), Spray 35 %, Lush halo: a choir of the voice above it |
+| 23 | SYNTH Grain Cloud | 300 ms grains, Spray 70 %, 30 % reversed, big Lush space: pads and leads into a drifting cloud |
+| 24 | FX Reverse Grains | 420 ms grains an octave down (−12), 80 % reversed, −12 shimmer, Bloom 80 %: dark backwards swells (try Grain Freeze) |
+
 Programs set parameters 0–31: they never press CAPTURE / RECALL / RE-EVOLVE and keep the
 instance's Quality and Evo Sync / Evo Div; every program starts with Freeze off (the "frozen" programs are set up so
-that pressing Freeze holds a big tail). MASTER programs keep Dry/Wet ≤ 25 %.
+that pressing Freeze holds a big tail). MASTER programs keep Dry/Wet ≤ 25 %. 1.4: Grain values come
+with the program (Grain Mix 0 for 0–20), Grain Freeze always starts Off.
 
-**Levels.** The new programs are level-matched with Output trims (−6.5 … +1.7 dB) to Nebula Space
+**Levels.** The 1.1 and 1.4 programs are level-matched with Output trims (−6.5 … +1.7 dB) to Nebula Space
 within ±1.5 dB (RMS, 5–20 s) on three test signals: pink-ish noise, a synthetic drum loop
 (120 BPM) and a 220 Hz sine (fxtest section 7). The 1.0 programs were not changed, so their
 spread stays as before (up to ±3.5 dB on the drum loop: long reverbs fill the gaps between hits).
@@ -190,6 +241,13 @@ Cortex-A55 is at least as fast):
 | Everything at max (Lush) | 0.51 % | 0.62 % | 0.69 % | 9–16 % |
 | Mean of the 21 programs | 0.47 % | 0.58 % | 0.64 % | 9–15 % |
 
+1.4 Grain on the heaviest program (FX Evolving Drift; `fxgraintest`, best of 5, desktop %):
+| Case (1.4) | Eco | Normal | High |
+|---|---|---|---|
+| Grain off (= 1.3) | 0.50 % | 0.62 % | 0.70 % |
+| Worst-case Grain (Size 500, Dens 40, Random) | 0.58 % (×1.17) | 0.76 % (×1.22) | 0.84 % (×1.20) |
+| Grain programs 21 / 22 / 23 / 24 (Normal) | | 0.56 / 0.62 / 0.62 / 0.63 % | |
+
 1.2.1 needs less CPU than 1.2.0 with exactly the same output (bit for bit, every program and
 Quality mode): mean of the programs −2 % Eco, −17 % Normal, −25 % High (see PROGRESS.md). Eco
 (Classic reverb) is still the cheapest mode; High now costs only ~10 % more than Normal.
@@ -199,7 +257,8 @@ None reported to the host. Quality High adds 31 samples (0.7 ms) on the wet path
 is delayed by the same amount while High is on, so Dry/Wet stays phase-aligned.
 
 ## Not implemented
-Nebula's synth engine, moods, mod matrix, Constellation and Colour (instrument only). No input
+Nebula's synth engine, moods, mod matrix, Constellation and Colour (instrument only). The
+evolution lanes do not move the Grain settings (only RE-EVOLVE changes the cloud's random choices). No input
 meter (the SDK has no meter widget). Hardware behaviour not yet verified (see PROGRESS.md).
 
 ## Build and test
@@ -215,6 +274,14 @@ zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxregress.cpp -o <tmp>
 zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxbench.cpp -o <tmp>/fxbench.exe
 <tmp>/fxbench.exe <nebula-fx.dll> [reps] [other.dll]                  (CPU table, ~40 s)
 ```
+`fxgraintest` (1.4: `zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxgraintest.cpp`,
+run `<nebula-fx.dll> [<1.3 dll>] [cpu]`, ~1 min): Grain params at 40–47 and defaults, Grain Mix 0
+bit-neutral, level, 40 s at the extremes finite and below the limiter, same render twice and
+blocks 128 / 37 / 512 / random bit-identical (also while morphing), Grain Freeze holds the cloud
+after the input stops, state round trip, schema-3 and real 1.3 projects load Grain off, program
+change applies / removes Grain and keeps Quality, Morph (continuous Grain params morph, Pitch
+stays A) and the CPU table (worst case ≤ 1.25× in Normal). `soaktest` (shared, see
+`plugins/Nebula/tests/README.md`) adds program 21 as a Grain case for FX 1.4.
 `morphtest` (1.3, shared with Nebula: `plugins/Nebula/tests/morphtest.cpp <nebula-fx.dll>
 [<previous version's dll>]`) checks Program Morph; see `plugins/Nebula/tests/README.md`.
 (`zig` = `.sdk-tools/zigenv/Lib/site-packages/ziglang/zig.exe` on Windows.) `fxtest` (Windows,

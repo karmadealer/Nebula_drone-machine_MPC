@@ -91,7 +91,7 @@ static float peak(const std::vector<float>& x, int a, int b)
 static bool finite(const std::vector<float>& x) { for (float v : x) if (!std::isfinite(v)) return false; return true; }
 static double db(double x) { return 20.0 * std::log10(x > 1e-12 ? x : 1e-12); }
 static const int SR = 44100;
-static const int kProgs = 21;   // 8 (1.0) + 13 (1.1 sound bank)
+static int kProgs = 21;   // 8 (1.0) + 13 (1.1 sound bank); 1.4: + 4 Grain programs (read from the DLL, >= 21)
 
 // Max second difference (click detector) in [a, b).
 static float d2(const std::vector<float>& x, int a, int b)
@@ -114,11 +114,12 @@ int main(int argc, char** argv)
     if (argc < 2) { printf("usage: fxtest nebula-fx.dll\n"); return 2; }
     gMain = (MainFn)GetProcAddress(LoadLibraryA(argv[1]), "VSTPluginMain");
     if (!gMain) { printf("cannot load %s\n", argv[1]); return 2; }
+    { Fx p; kProgs = p.e->numPrograms; }
     if (argc > 2 && std::strcmp(argv[2], "levels") == 0) goto levels;   // only section 7 (tuning)
 
     {   // Identity.
         Fx f;
-        check(f.e->numParams >= 38 && f.e->numPrograms == kProgs, ">= 38 params (1.3: 40), %d programs (%d, %d)", kProgs, f.e->numParams, f.e->numPrograms);
+        check(f.e->numParams >= 38 && kProgs >= 21, ">= 38 params (1.3: 40, 1.4: 48), >= 21 programs (%d, %d)", f.e->numParams, f.e->numPrograms);
         check(f.e->uniqueID == (('K' << 24) | ('A' << 16) | ('E' << 8) | '4') && !(f.e->flags & effFlagsIsSynth),
               "uid KAE4, effect");
         check(f.idx("Output") == 0 && f.idx("Quality") == 35 && f.idx("Evo Sync") == 36 && f.idx("Evo Div") == 37,

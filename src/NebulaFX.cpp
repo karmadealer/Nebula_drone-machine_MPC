@@ -47,6 +47,18 @@
 // while Morph moves or is above 0, again at every 128-sample tick (block-size independent).
 // Discrete ones stay A. Not program values (a program change keeps them). Schema < 3 loads Morph 0.
 //
+// 1.4 GRAIN (../../Nebula/src/NebulaGrain.h, Nebula 1.15's GrainCloud, shared not forked; params
+// appended after Morph, same ids as Nebula): a granular cloud fed from the effect input after
+// Input / Low Cut / Air and before the tape, so the grains go through tape, wow, ensemble, delay
+// and reverb like the input does (the space blurs them into a cloud; the same spot as in Nebula,
+// before its tape). Grain Mix is an equal-power dry / cloud balance inside the wet chain.
+// Grain Mix 0 (default, every 1.0-1.3 program) = stage skipped: bit-exact 1.3.0. The ring is
+// recorded only while the stage runs; Grain Freeze stops recording (the cloud plays what it
+// holds). Grain values of the programs are applied when a program change (an in-order write of
+// params 0..Evo Freeze) reaches Evo Freeze (parameterChanged), as Nebula does with Colour /
+// Grain. Morph: Grain Mix / Size / Dens / Spray / Spread / Reverse morph; Pitch / Freeze stay A.
+// Schema < 4 (projects before 1.4) loads Grain off.
+//
 // Safety: every feedback path is limited (delay <= 95 % with fbLimit, shimmer <= 45 % and off
 // while frozen, reverb loop gains < 1 except Freeze = lossless with no input), DC blocker on
 // the wet path, stereo-linked limiter at -1.5 dBFS and a final soft clip, non-finite samples
@@ -68,8 +80,10 @@
 #include "../../Nebula/src/NebulaEvolve.h"
 #include "../../Nebula/src/NebulaMove.h"
 #include "../../Nebula/src/NebulaMorph.h"
+#include "../../Nebula/src/NebulaGrain.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <initializer_list>
 #include <utility>
@@ -134,6 +148,15 @@ public:
         // ---- 1.3 Program Morph (not in programs; Morph 0 = bit-exact 1.2.1) ----
         kMorphTgt,    // factory program to morph towards (B)
         kMorph,       // % of the way from the current settings (A) to the target program (B)
+        // ---- 1.4 Grain (program values via grainProg_; Grain Mix 0 = stage off, bit-exact 1.3) ----
+        kGrainMix,    // % dry / grain cloud balance (equal power; 0 = off)
+        kGrainSize,   // ms grain length 20-500
+        kGrainDens,   // grains per second 1-40
+        kGrainPitch,  // 0 / +12 / +7 / -12 st / Random (one of these per grain)
+        kGrainSpray,  // % start position jitter: up to 1 s further back
+        kGrainSprd,   // % Grain Spread: random stereo position of each grain
+        kGrainRev,    // % Reverse: share of grains played backwards
+        kGrainFrz,    // Grain Freeze: stop recording, the cloud plays what it holds
         kNumParams
     };
     static constexpr int kNumProg = kCapture;   // programs set indices 0 .. kEvoFreeze
@@ -144,7 +167,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1300;                             // 1.3.0
+        i.version = 1400;                             // 1.4.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -266,19 +289,53 @@ public:
                                    {kVariation, 70}, {kDlyMix, 10}, {kDlyFb, 35}, {kDlyDiv, 13}, {kWow, 20},
                                    {kEnsMix, 40}, {kShimmer, 20}, {kShimInt, 1}, {kRevMix, 50}, {kSize, 70}, {kOutput, -0.5f}});
 
+        // 1.4 Grain programs (21..): appended, level-matched like the 1.1 bank (fxtest section 7).
+        // Grain values (indices >= kGrainMix) go to grainProg_; every program starts Grain Freeze Off.
+        prog("DRUMS Grain Scatter",{{kDryWet, 45}, {kRevMix, 40}, {kSize, 30}, {kShimmer, 0}, {kBloom, 10},
+                                   {kRevPre, 15}, {kRevDamp, 45}, {kDlyMix, 0}, {kEnsMix, 10}, {kDrive, 15},
+                                   {kLowCut, 80}, {kAir, 30}, {kEvoDepth, 15}, {kWidth, 120},
+                                   {kGrainMix, 50}, {kGrainSize, 60}, {kGrainDens, 24}, {kGrainPitch, 0},
+                                   {kGrainSpray, 55}, {kGrainSprd, 100}, {kGrainRev, 25}, {kOutput, 1.2f}});
+        prog("VOX Grain Choir",   {{kDryWet, 45}, {kRevMix, 60}, {kSize, 70}, {kShimmer, 15}, {kBloom, 50},
+                                   {kRevPre, 60}, {kLowCut, 110}, {kAir, 40}, {kDlyMix, 10}, {kEnsMix, 35},
+                                   {kEvoDepth, 30},
+                                   {kGrainMix, 40}, {kGrainSize, 220}, {kGrainDens, 12}, {kGrainPitch, 1},
+                                   {kGrainSpray, 35}, {kGrainSprd, 85}, {kGrainRev, 0}, {kOutput, 1.6f}});
+        prog("SYNTH Grain Cloud", {{kDryWet, 65}, {kRevMix, 55}, {kSize, 70}, {kShimmer, 20}, {kBloom, 50},
+                                   {kRevPre, 40}, {kEnsMix, 40}, {kDlyMix, 10}, {kEvoDepth, 40}, {kEvoSpeed, 20},
+                                   {kGrainMix, 50}, {kGrainSize, 300}, {kGrainDens, 10}, {kGrainPitch, 0},
+                                   {kGrainSpray, 70}, {kGrainSprd, 90}, {kGrainRev, 30}, {kOutput, -0.5f}});
+        prog("FX Reverse Grains", {{kDryWet, 70}, {kRevMix, 75}, {kSize, 90}, {kShimmer, 25}, {kShimInt, 3},
+                                   {kBloom, 80}, {kRevDamp, 50}, {kDlyMix, 0}, {kEnsMix, 30}, {kAir, 20},
+                                   {kEvoDepth, 45},
+                                   {kGrainMix, 55}, {kGrainSize, 420}, {kGrainDens, 6}, {kGrainPitch, 3},
+                                   {kGrainSpray, 60}, {kGrainSprd, 75}, {kGrainRev, 80}, {kOutput, -4.1f}});
+
         // 1.3 Program Morph (appended after the programs were defined: the target choices are
         // their names). Not program values: a program change keeps Morph and its target.
         addParam(choiceParam("morphtgt", "Morph Target", progNames_, 0));
         addParam(floatParam ("morph",    "Morph",       0.0f, 100.0f, 0.0f, "%", 0));
+        // 1.4 Grain (appended after Morph; same ids and ranges as Nebula 1.15). Defaults = kGrainDef.
+        addParam(floatParam ("grainmix",  "Grain Mix",   0.0f, 100.0f, kGrainDef[0], "%", 0));
+        addParam(logParam   ("grainsize", "Grain Size",  20.0f, 500.0f, kGrainDef[1], "ms", 0));
+        addParam(logParam   ("graindens", "Grain Dens",  1.0f, 40.0f, kGrainDef[2], "/s", 1));
+        addParam(choiceParam("grainpitch","Grain Pitch", {"0 st", "+12 st", "+7 st", "-12 st", "Random"}, (int)kGrainDef[3]));
+        addParam(floatParam ("grainspray","Grain Spray", 0.0f, 100.0f, kGrainDef[4], "%", 0));
+        addParam(floatParam ("grainsprd", "Grain Spread", 0.0f, 100.0f, kGrainDef[5], "%", 0));
+        addParam(floatParam ("grainrev",  "Reverse",     0.0f, 100.0f, kGrainDef[6], "%", 0));
+        addParam(boolParam  ("grainfrz",  "Grain Freeze", kGrainDef[7] != 0.0f));
         if (numParams() != kNumParams) mpc::log("Nebula FX: parameter count mismatch");
         // Morphed: every continuous parameter a program sets. Not morphed (stay A): Freeze,
         // Rev Mode, Shim Intvl, Dly Sync, Dly Div, Orbit, Orbit Len, Evo Freeze, the buttons,
-        // Quality, Evo Sync, Evo Div and the Morph parameters themselves.
+        // Quality, Evo Sync, Evo Div, the Morph parameters themselves, Grain Pitch, Grain Freeze.
         morph_.init(*this, kNumParams, (int)progVals_.size());
         for (int g = 0; g < (int)progVals_.size(); ++g)
+        {
             for (int i = 0; i < kNumProg; ++i) morph_.setValue(*this, g, i, progVals_[(size_t)g][(size_t)i]);
-        for (int i = 0; i < kNumProg; ++i)
-            if (param(i).kind == mpc::Param::Kind::Float) morph_.morphParam(i);
+            for (int k = 0; k < kNumGrain; ++k) morph_.setValue(*this, g, kGrainMix + k, grainProg_[(size_t)g][(size_t)k]);
+        }
+        for (int i = 0; i < kNumParams; ++i)
+            if ((i < kNumProg || i >= kGrainMix) && param(i).kind == mpc::Param::Kind::Float) morph_.morphParam(i);
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
@@ -300,6 +357,7 @@ public:
         ctlCoef_ = 1.0f - std::exp(-(float)kTick / (0.05f * sr_));     // ~50 ms knob glide (per tick)
         output_.setTime(30.0f, sampleRate); dryWet_.setTime(30.0f, sampleRate); input_.setTime(30.0f, sampleRate);
         morph_.prepare(sr_, kTick);
+        grain_.prepare(sr_);   // 1.4: ring buffer allocated here (never in process())
         hard_ = true;
     }
 
@@ -327,6 +385,7 @@ public:
             output_.snap(dbToGain(pv(kOutput)));
             dryWet_.snap(clamp(pv(kDryWet) * 0.01f, 0.0f, 1.0f));
             input_.snap(dbToGain(pv(kInput)));
+            grain_.reset(); grain_.snap(clock_);   // 1.4: a project opens with its Grain Mix (no ramp)
         }
         // A project load: the staged evolution state replaces the live one (lanes glide).
         if (stagePending_.exchange(false, std::memory_order_acquire))
@@ -378,10 +437,13 @@ public:
                 morph_.advance(*this, morphAmt_, morphSel_, clock_);
                 if (was || morph_.active()) readParams(&ctx);
                 evolveTick(true); fxTick(); setTapeFilters();
+                grain_.seedT = evo_.varSeed;   // 1.4: a RE-EVOLVE reaches the grains on this tick
+
             }
             const int m = std::min(n - i, kTick - (int)(clock_ % kTick));
+            const uint64_t c0 = clock_;
             clock_ += (uint64_t)m;
-            processSegment(inL ? inL + i : nullptr, inR ? inR + i : nullptr, L + i, R != L ? R + i : nullptr, m);
+            processSegment(inL ? inL + i : nullptr, inR ? inR + i : nullptr, L + i, R != L ? R + i : nullptr, m, c0);
             i += m;
         }
         if (hiT_ == 0.0f && hiCur_ == 0.0f && hiWasOn_) { tapeHi_.reset(); hiCutValid_ = false; hiWasOn_ = false; }
@@ -389,8 +451,9 @@ public:
         publish();
     }
 
-    // One run of m (<= kTick) samples between control ticks. R null = mono output (only L).
-    void processSegment(const float* inL, const float* inR, float* L, float* R, int m)
+    // One run of m (<= kTick) samples between control ticks, starting at absolute sample c0.
+    // R null = mono output (only L).
+    void processSegment(const float* inL, const float* inR, float* L, float* R, int m, uint64_t c0)
     {
         float xL[kTick], xR[kTick], tL[kTick], tR[kTick], hc[kTick];
 
@@ -405,6 +468,11 @@ public:
             air_.process(l, rr);
             tL[k] = l; tR[k] = rr;
         }
+
+        // Stage 1b (1.4): Grain cloud, in place on the chain signal (skipped while Grain Mix and
+        // its ramp are 0: the 1.3 path, bit-exact). The segment never crosses a 128 tick, so the
+        // stage latches its settings on the same grid as the FX controls.
+        if (grain_.needsRun()) grain_.process(tL, tR, m, c0);
 
         // Stage 2: Tape (1x, or 2x oversampled in High, crossfaded). The oversampled stage runs
         // on the samples where it ran before (hiRun; once off it stays off within a block, as
@@ -494,8 +562,26 @@ public:
         }
     }
 
+    // 1.4: a factory program writes params 0..kEvoFreeze in order (the framework's setProgram).
+    // When such a complete in-order run reaches Evo Freeze, the Grain values of the current
+    // program follow (they come after Morph, which programs never touch). A state load writes
+    // every parameter in order too: its own Grain values come later and win (schema < 4: Grain
+    // off in loadExtraState). Parameter 0 (nudged by the host on every load) only starts a run.
+    void parameterChanged(int index, float /*plain*/) override
+    {
+        const int seq = writeRun_.load(std::memory_order_relaxed);
+        if (index == 0) { writeRun_.store(1, std::memory_order_relaxed); return; }
+        const bool inRun = index == seq;
+        writeRun_.store(inRun ? seq + 1 : -1, std::memory_order_relaxed);
+        if (!inRun || index != kEvoFreeze) return;
+        writeRun_.store(-1, std::memory_order_relaxed);   // the Grain writes below are not a run
+        const int pr = currentProgram();
+        if (pr >= 0 && pr < (int)grainProg_.size())
+            for (int k = 0; k < kNumGrain; ++k) set(kGrainMix + k, grainProg_[(size_t)pr][(size_t)k]);
+    }
+
     // ---- state: the evolution position (live and captured) -------------------------------
-    // Extra state: "NFX" u8 schema(3; 2 = before 1.3, 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
+    // Extra state: "NFX" u8 schema(4; 3 = before 1.4, 2 = before 1.3, 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
     //              captured {f64 t, u32 seed, u32 gen}   (little endian, 37 bytes)
     void saveExtraState(std::vector<uint8_t>& out) override
     {
@@ -527,6 +613,9 @@ public:
             set(kMorphTgt, param(kMorphTgt).def);
             set(kMorph, param(kMorph).def);
         }
+        // Projects saved before 1.4 (schema < 4) have no Grain: Grain off (every Grain param default).
+        if (!nfx || d[3] < 4)
+            for (int i = kGrainMix; i < kNumParams; ++i) set(i, param(i).def);
         if (size < 37 || d[0] != 'N' || d[1] != 'F' || d[2] != 'X' || d[3] < 1) return;
         uint32_t w[9];
         for (int i = 0; i < 4; ++i) w[i] = getU32(d + 4 + 4 * i);
@@ -544,7 +633,7 @@ public:
 private:
     static constexpr int kTick = 128;          // control interval (absolute sample grid)
     static constexpr int kHiLatency = 31;      // TapeHi latency in samples
-    static constexpr uint8_t kSchema = 3;   // 2 = 1.2 (Evo Sync params exist), 3 = 1.3 (Morph params exist)
+    static constexpr uint8_t kSchema = 4;   // 2 = 1.2 (Evo Sync params exist), 3 = 1.3 (Morph), 4 = 1.4 (Grain)
     static constexpr int kPubWords = 9;
     enum Quality { kQEco = 0, kQNormal, kQHigh };
 
@@ -562,9 +651,16 @@ private:
     {
         std::vector<float> v((size_t)kNumProg);
         for (int i = 0; i < kNumProg; ++i) v[(size_t)i] = param(i).def;
-        for (const auto& p : ov) if (p.first < kNumProg) v[(size_t)p.first] = p.second;
+        std::array<float, kNumGrain> grn;   // 1.4: Grain values (params added after the programs)
+        for (int k = 0; k < kNumGrain; ++k) grn[(size_t)k] = kGrainDef[k];
+        for (const auto& p : ov)
+        {
+            if (p.first < kNumProg) v[(size_t)p.first] = p.second;
+            else if (p.first >= kGrainMix && p.first < kNumParams) grn[(size_t)(p.first - kGrainMix)] = p.second;
+        }
         progNames_.push_back(name);
         progVals_.push_back(v);
+        grainProg_.push_back(grn);
         addProgram(name, v);
     }
 
@@ -596,6 +692,19 @@ private:
         shimInt_ = clamp(getInt(kShimInt), 0, 3);
         dlyTone_ = clamp(pv(kDlyTone), 500.0f, 12000.0f);
         wowT_ = clamp(pv(kWow) * 0.01f, 0.0f, 1.0f) * 0.004f * sr_;   // up to 4 ms of sweep
+
+        // 1.4 Grain targets (latched by the stage on the 128 grid). Pitch / Freeze are discrete.
+        grain_.mixT = clamp(pv(kGrainMix) * 0.01f, 0.0f, 1.0f);
+        grain_.sizeMsT = clamp(pv(kGrainSize), 20.0f, 500.0f);
+        grain_.densT = clamp(pv(kGrainDens), 1.0f, 40.0f);
+        grain_.pitchT = clamp(getInt(kGrainPitch), 0, 4);
+        grain_.sprayT = clamp(pv(kGrainSpray) * 0.01f, 0.0f, 1.0f);
+        grain_.spreadT = clamp(pv(kGrainSprd) * 0.01f, 0.0f, 1.0f);
+        grain_.revT = clamp(pv(kGrainRev) * 0.01f, 0.0f, 1.0f);
+        grain_.freezeT = getBool(kGrainFrz);
+        grain_.poolT = quality_ == kQEco ? nebula::GrainCloud::kPoolEco
+                     : (quality_ == kQHigh ? nebula::GrainCloud::kPoolHigh : nebula::GrainCloud::kPoolNormal);
+        grain_.seedT = evo_.varSeed;
 
         double bpm = 120.0;
         if (ctx && ctx->transport.tempoValid && ctx->transport.bpm > 1.0) bpm = ctx->transport.bpm;
@@ -890,6 +999,13 @@ private:
     nebula::ProgramMorph morph_;
     float morphAmt_ = 0.0f;   // Morph parameter (0..1) and target, read per block
     int morphSel_ = 0;
+
+    // 1.4 Grain: the stage (shared with Nebula), program values, in-order write detector.
+    static constexpr int kNumGrain = kNumParams - kGrainMix;
+    static constexpr float kGrainDef[kNumGrain] = {0.0f, 120.0f, 12.0f, 0.0f, 20.0f, 60.0f, 0.0f, 0.0f};   // = Nebula's
+    nebula::GrainCloud grain_;
+    std::vector<std::array<float, kNumGrain>> grainProg_;
+    std::atomic<int> writeRun_{-1};
 
     // UI-thread state load -> audio-thread reset().
     Staged stage_;
