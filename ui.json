@@ -124,7 +124,7 @@
       "controls": [
         {"param": "Grain Size", "widget": "knob"},
         {"param": "Grain Pitch", "widget": "slider", "overlay": "menu"},
-        "empty",
+        {"param": "Evo Grain", "widget": "switch"},
         "empty",
         {"param": "Grain Dens", "widget": "knob"},
         {"param": "Reverse", "widget": "knob"},

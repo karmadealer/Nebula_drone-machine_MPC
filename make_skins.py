@@ -25,7 +25,7 @@ CAPTIONS = {
     "ECHO": ["DELAY", "TIME", "ENSEMBLE", ""],
     "TAPE": ["TAPE", "TONE", "QUALITY", ""],
     "EVOLVE": ["EVOLUTION", "MOMENT", "ORBIT", "TEMPO"],
-    "GRAIN": ["CLOUD", "PLAY", "", ""],
+    "GRAIN": ["CLOUD", "PLAY", "EVOLVE", ""],   # 1.6: Evo Grain (column 3)
 }
 SUBTITLES = {"MAIN": "FX - Space Effect", "MORPH": "FX - Program Morph", "SPACE": "FX - Shimmer Reverb", "ECHO": "FX - Delay and Ensemble",
              "TAPE": "FX - Tape and Tone", "EVOLVE": "FX - Evolution",

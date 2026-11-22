@@ -2133,7 +2133,10 @@
                     "DRUMS Grain Scatter",
                     "VOX Grain Choir",
                     "SYNTH Grain Cloud",
-                    "FX Reverse Grains"
+                    "FX Reverse Grains",
+                    "SYNTH Breathing Grains",
+                    "VOX Drifting Grains",
+                    "FX Grain Tides"
                 ]
             },
             {
@@ -2158,6 +2161,13 @@
                 "value": [
                     "Classic",
                     "Spectral"
+                ]
+            },
+            {
+                "key": "Parameter 49",
+                "value": [
+                    "Off",
+                    "On"
                 ]
             }
         ],
@@ -5721,6 +5731,44 @@
                             "version": 2,
                             "componentData": {
                                 "version": 1,
+                                "name": "caption 2",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "SemiBold",
+                                            "height": 15.0
+                                        },
+                                        "colour": "ffd2b6ff",
+                                        "justification": "horizontallyCentred verticallyCentred",
+                                        "case": "Upper Case"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "EVOLVE"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "668 59 81 22"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
                                 "name": "Grain Size",
                                 "type": "knobUni0",
                                 "data": {
@@ -5773,6 +5821,35 @@
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
                                 "bounds": "338 70 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Evo Grain",
+                                "type": "toggle",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 49"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "650 70 292 133"
                             }
                         },
                         {
@@ -5953,7 +6030,8 @@
                 },
                 "qlinkBoundsData": [
                     "26 70 292 532",
-                    "338 70 292 532"
+                    "338 70 292 532",
+                    "650 70 292 133"
                 ]
             }
         ]

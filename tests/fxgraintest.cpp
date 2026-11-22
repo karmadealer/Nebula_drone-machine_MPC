@@ -169,7 +169,7 @@ int main(int argc, char** argv)
 
     {   // 1. Identity.
         Fx f;
-        check(f.e->numParams >= 48 && f.e->numPrograms == 25, ">= 48 params (1.5: Freeze Mode follows), 25 programs (%d, %d)", f.e->numParams, f.e->numPrograms);
+        check(f.e->numParams >= 48 && f.e->numPrograms >= 25, ">= 48 params (1.5: Freeze Mode follows), >= 25 programs (1.6: 28) (%d, %d)", f.e->numParams, f.e->numPrograms);
         check(f.idx("Morph Target") == 38 && f.idx("Morph") == 39, "Morph Target / Morph stay at 38 / 39");
         const char* nm[8] = {"Grain Mix", "Grain Size", "Grain Dens", "Grain Pitch", "Grain Spray", "Grain Spread", "Reverse", "Grain Freeze"};
         bool at = true; for (int k = 0; k < 8; ++k) at = at && f.idx(nm[k]) == 40 + k;
@@ -249,7 +249,7 @@ int main(int argc, char** argv)
         }
         check(bad == 0, "blocks 128 / 37 / 512 / random 32-512 bit-identical");
         // With Morph moving towards a Grain program (Grain params re-read per tick).
-        auto mset = [](Fx& f) { f.setN("Morph Target", 23.0f / 24.0f); f.setV("Morph", 60, 0, 100); };
+        auto mset = [](Fx& f) { f.setN("Morph Target", 23.0f / (float)(f.e->numPrograms - 1)); f.setV("Morph", 60, 0, 100); };
         Buf m1, m2, m3, m4;
         render(mset, inL, inR, m1, m2, n, 128);
         render(mset, inL, inR, m3, m4, n, 0);
@@ -351,7 +351,7 @@ int main(int argc, char** argv)
         // A = program 23 with Grain Mix / Spray / Size changed; Morph 100 % -> program 23.
         auto a1 = [](Fx& f) {
             f.setV("Grain Mix", 0, 0, 100); f.setV("Grain Spray", 10, 0, 100); f.setLog("Grain Size", 80, 20, 500);
-            f.setN("Morph Target", 23.0f / 24.0f); f.setN("Morph", 1);
+            f.setN("Morph Target", 23.0f / (float)(f.e->numPrograms - 1)); f.setN("Morph", 1);
             f.e->dispatcher(f.e, effMainsChanged, 0, 0, nullptr, 0); f.e->dispatcher(f.e, effSetSampleRate, 0, 0, nullptr, 44100.0f);
             f.e->dispatcher(f.e, effMainsChanged, 0, 1, nullptr, 0);   // hard restart: Morph without glide
         };
@@ -363,7 +363,7 @@ int main(int argc, char** argv)
         render(a2, inL, inR, m1, m2, n, 128, 23);
         render(a3, inL, inR, q1, q2, n, 128, 23);
         check(!same(t1, m1) && same(q1, m1), "Grain Pitch is not morphed (stays A: +12 st)");
-        auto h = [](Fx& f) { f.setN("Morph Target", 23.0f / 24.0f); f.setV("Morph", 50, 0, 100); };
+        auto h = [](Fx& f) { f.setN("Morph Target", 23.0f / (float)(f.e->numPrograms - 1)); f.setV("Morph", 50, 0, 100); };
         render(h, inL, inR, p1, p2, n, 128, 0);
         Buf z1, z2; render([](Fx&) {}, inL, inR, z1, z2, n, 128, 0);
         check(!same(p1, z1), "Morph 50 %% towards program 23 moves the sound");

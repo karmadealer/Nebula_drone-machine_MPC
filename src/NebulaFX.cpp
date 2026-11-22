@@ -68,6 +68,13 @@
 // time). Not a program value (a program change keeps it), not morphed; zero cost unless frozen in
 // Spectral. Schema < 5 (projects before 1.5) loads Classic.
 //
+// 1.6 EVO GRAIN (switch appended after Freeze Mode, default Off = bit-exact 1.5.0): the evolution
+// moves the Grain stage lightly: Grain Mix x (1 + 0.5 x lane 3 x Evo Depth) (never opens a cloud
+// at Grain Mix 0, never below half the knob) and Grain Spray + 0.3 x lane 6 x Evo Depth, set on
+// the 128-sample control tick before the stage latches (block-size independent). A program value
+// (programs 0-24 Off, 25-27 On; applied with the Grain values); not morphed (discrete).
+// Schema < 6 (projects before 1.6) loads Off.
+//
 // Safety: every feedback path is limited (delay <= 95 % with fbLimit, shimmer <= 45 % and off
 // while frozen, reverb loop gains < 1 except Freeze = lossless with no input), DC blocker on
 // the wet path, stereo-linked limiter at -1.5 dBFS and a final soft clip, non-finite samples
@@ -169,6 +176,8 @@ public:
         kGrainFrz,    // Grain Freeze: stop recording, the cloud plays what it holds
         // ---- 1.5 Spectral Freeze (not in programs; default Classic = bit-exact 1.4) ----
         kFreezeMode,  // Freeze Mode: Classic (reverb loop) / Spectral (random-phase resynthesis)
+        // ---- 1.6 (program value via evoGrainProg_; default Off = bit-exact 1.5) ----
+        kEvoGrain,    // the evolution moves Grain Mix / Spray
         kNumParams
     };
     static constexpr int kNumProg = kCapture;   // programs set indices 0 .. kEvoFreeze
@@ -179,7 +188,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1500;                             // 1.5.0
+        i.version = 1600;                             // 1.6.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -322,6 +331,21 @@ public:
                                    {kEvoDepth, 45},
                                    {kGrainMix, 55}, {kGrainSize, 420}, {kGrainDens, 6}, {kGrainPitch, 3},
                                    {kGrainSpray, 60}, {kGrainSprd, 75}, {kGrainRev, 80}, {kOutput, -4.1f}});
+        // 1.6 Evo Grain programs (25..): the evolution moves Grain Mix / Spray; level-matched.
+        prog("SYNTH Breathing Grains", {{kDryWet, 65}, {kRevMix, 55}, {kSize, 75}, {kShimmer, 15}, {kBloom, 55},
+                                   {kRevPre, 40}, {kEnsMix, 35}, {kDlyMix, 10}, {kEvoDepth, 70}, {kEvoSpeed, 35},
+                                   {kGrainMix, 45}, {kGrainSize, 240}, {kGrainDens, 12}, {kGrainPitch, 0},
+                                   {kGrainSpray, 50}, {kGrainSprd, 90}, {kGrainRev, 20}, {kEvoGrain, 1}, {kOutput, -0.5f}});
+        prog("VOX Drifting Grains", {{kDryWet, 45}, {kRevMix, 60}, {kSize, 65}, {kShimmer, 10}, {kBloom, 45},
+                                   {kRevPre, 60}, {kLowCut, 110}, {kAir, 35}, {kDlyMix, 10}, {kEnsMix, 30},
+                                   {kEvoDepth, 60}, {kEvoSpeed, 25},
+                                   {kGrainMix, 40}, {kGrainSize, 180}, {kGrainDens, 14}, {kGrainPitch, 2},
+                                   {kGrainSpray, 40}, {kGrainSprd, 80}, {kGrainRev, 10}, {kEvoGrain, 1}, {kOutput, 1.5f}});
+        prog("FX Grain Tides",    {{kDryWet, 70}, {kRevMix, 70}, {kSize, 85}, {kShimmer, 20}, {kBloom, 70},
+                                   {kRevDamp, 45}, {kDlyMix, 0}, {kEnsMix, 30}, {kAir, 20}, {kEvoDepth, 85},
+                                   {kEvoSpeed, 45}, {kRandomness, 60},
+                                   {kGrainMix, 55}, {kGrainSize, 360}, {kGrainDens, 8}, {kGrainPitch, 3},
+                                   {kGrainSpray, 55}, {kGrainSprd, 80}, {kGrainRev, 50}, {kEvoGrain, 1}, {kOutput, -3.0f}});
 
         // 1.3 Program Morph (appended after the programs were defined: the target choices are
         // their names). Not program values: a program change keeps Morph and its target.
@@ -338,6 +362,8 @@ public:
         addParam(boolParam  ("grainfrz",  "Grain Freeze", kGrainDef[7] != 0.0f));
         // 1.5 Freeze Mode (appended after Grain; not a program value, like Quality).
         addParam(choiceParam("freezemode", "Freeze Mode", {"Classic", "Spectral"}, 0));
+        // 1.6 Evo Grain (appended; Off = bit-exact 1.5). Program value (evoGrainProg_), not morphed.
+        addParam(boolParam  ("evograin",  "Evo Grain",   false));
         if (numParams() != kNumParams) mpc::log("Nebula FX: parameter count mismatch");
         // Morphed: every continuous parameter a program sets. Not morphed (stay A): Freeze,
         // Rev Mode, Shim Intvl, Dly Sync, Dly Div, Orbit, Orbit Len, Evo Freeze, the buttons,
@@ -596,11 +622,14 @@ public:
         writeRun_.store(-1, std::memory_order_relaxed);   // the Grain writes below are not a run
         const int pr = currentProgram();
         if (pr >= 0 && pr < (int)grainProg_.size())
+        {
             for (int k = 0; k < kNumGrain; ++k) set(kGrainMix + k, grainProg_[(size_t)pr][(size_t)k]);
+            set(kEvoGrain, evoGrainProg_[(size_t)pr]);   // 1.6
+        }
     }
 
     // ---- state: the evolution position (live and captured) -------------------------------
-    // Extra state: "NFX" u8 schema(5; 4 = before 1.5, 3 = before 1.4, 2 = before 1.3, 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
+    // Extra state: "NFX" u8 schema(6; 5 = before 1.6, 4 = before 1.5, 3 = before 1.4, 2 = before 1.3, 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
     //              captured {f64 t, u32 seed, u32 gen}   (little endian, 37 bytes)
     void saveExtraState(std::vector<uint8_t>& out) override
     {
@@ -637,6 +666,8 @@ public:
             for (int i = kGrainMix; i < kNumParams; ++i) set(i, param(i).def);
         // Projects saved before 1.5 (schema < 5) have no Freeze Mode: Classic.
         if (!nfx || d[3] < 5) set(kFreezeMode, param(kFreezeMode).def);
+        // Projects saved before 1.6 (schema < 6) have no Evo Grain: Off.
+        if (!nfx || d[3] < 6) set(kEvoGrain, param(kEvoGrain).def);
         if (size < 37 || d[0] != 'N' || d[1] != 'F' || d[2] != 'X' || d[3] < 1) return;
         uint32_t w[9];
         for (int i = 0; i < 4; ++i) w[i] = getU32(d + 4 + 4 * i);
@@ -654,7 +685,7 @@ public:
 private:
     static constexpr int kTick = 128;          // control interval (absolute sample grid)
     static constexpr int kHiLatency = 31;      // TapeHi latency in samples
-    static constexpr uint8_t kSchema = 5;   // 2 = 1.2 (Evo Sync params exist), 3 = 1.3 (Morph), 4 = 1.4 (Grain), 5 = 1.5 (Freeze Mode)
+    static constexpr uint8_t kSchema = 6;   // 2 = 1.2 (Evo Sync params exist), 3 = 1.3 (Morph), 4 = 1.4 (Grain), 5 = 1.5 (Freeze Mode), 6 = 1.6 (Evo Grain)
     static constexpr int kPubWords = 9;
     enum Quality { kQEco = 0, kQNormal, kQHigh };
 
@@ -674,14 +705,17 @@ private:
         for (int i = 0; i < kNumProg; ++i) v[(size_t)i] = param(i).def;
         std::array<float, kNumGrain> grn;   // 1.4: Grain values (params added after the programs)
         for (int k = 0; k < kNumGrain; ++k) grn[(size_t)k] = kGrainDef[k];
+        float eg = 0.0f;                    // 1.6 Evo Grain (Off unless the program sets it)
         for (const auto& p : ov)
         {
             if (p.first < kNumProg) v[(size_t)p.first] = p.second;
             else if (p.first >= kGrainMix && p.first < kGrainMix + kNumGrain) grn[(size_t)(p.first - kGrainMix)] = p.second;
+            else if (p.first == kEvoGrain) eg = p.second;
         }
         progNames_.push_back(name);
         progVals_.push_back(v);
         grainProg_.push_back(grn);
+        evoGrainProg_.push_back(eg);
         addProgram(name, v);
     }
 
@@ -720,10 +754,13 @@ private:
 
         // 1.4 Grain targets (latched by the stage on the 128 grid). Pitch / Freeze are discrete.
         grain_.mixT = clamp(pv(kGrainMix) * 0.01f, 0.0f, 1.0f);
+        grainMixBase_ = grain_.mixT;   // 1.6 Evo Grain: knob values the evolution moves around
         grain_.sizeMsT = clamp(pv(kGrainSize), 20.0f, 500.0f);
         grain_.densT = clamp(pv(kGrainDens), 1.0f, 40.0f);
         grain_.pitchT = clamp(getInt(kGrainPitch), 0, 4);
         grain_.sprayT = clamp(pv(kGrainSpray) * 0.01f, 0.0f, 1.0f);
+        grainSprayBase_ = grain_.sprayT;
+        evoGrain_ = getBool(kEvoGrain);
         grain_.spreadT = clamp(pv(kGrainSprd) * 0.01f, 0.0f, 1.0f);
         grain_.revT = clamp(pv(kGrainRev) * 0.01f, 0.0f, 1.0f);
         grain_.freezeT = getBool(kGrainFrz);
@@ -848,6 +885,12 @@ private:
         tgt_.airDb = clamp(base_.airDb + 3.0f * lane_[5] * dep, -3.0f, 11.0f);
         tgt_.damp = clamp(base_.damp + 0.25f * lane_[6] * dep, 0.0f, 1.0f);
         tgt_.width = clamp(base_.width * (1.0f + 0.3f * lane_[7] * dep), 0.0f, 1.5f);
+        // 1.6 Evo Grain: the stage latches these on this tick (Off: the knob values, untouched).
+        if (evoGrain_)
+        {
+            grain_.mixT = clamp(grainMixBase_ * std::max(0.5f, 1.0f + 0.5f * lane_[2] * dep), 0.0f, 1.0f);
+            grain_.sprayT = clamp(grainSprayBase_ + 0.3f * lane_[5] * dep, 0.0f, 1.0f);
+        }
 
         // Knob glide (~50 ms) so Q-Link turns never step the FX.
         if (!ctlInit_) { ctl_ = tgt_; ctlInit_ = true; }
@@ -1032,6 +1075,9 @@ private:
     static constexpr float kGrainDef[kNumGrain] = {0.0f, 120.0f, 12.0f, 0.0f, 20.0f, 60.0f, 0.0f, 0.0f};   // = Nebula's
     nebula::GrainCloud grain_;
     std::vector<std::array<float, kNumGrain>> grainProg_;
+    std::vector<float> evoGrainProg_;                  // 1.6 Evo Grain of each factory program
+    float grainMixBase_ = 0.0f, grainSprayBase_ = 0.2f;
+    bool evoGrain_ = false;
     std::atomic<int> writeRun_{-1};
 
     // UI-thread state load -> audio-thread reset().

@@ -5,11 +5,12 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.5.0 (25 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
-Spectral Freeze; Morph 0, Grain Mix 0 and Freeze Mode Classic = the 1.2.1 sound bit for bit).
+**Status: 1.6.0 (28 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
+Spectral Freeze, 1.6 Evo Grain; Morph 0, Grain Mix 0, Freeze Mode Classic and Evo Grain Off = the
+1.2.1 sound bit for bit).
 Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress, fxgraintest,
-morphtest, spectest, soaktest). 1.0.0 passed the hardware tests on an MPC Live III; the 1.1
-programs, 1.2 Evo Sync, 1.2.1, 1.3 Morph, 1.4 Grain and 1.5 Spectral Freeze are not yet tested
+morphtest, spectest, fxevotest, soaktest). 1.0.0 passed the hardware tests on an MPC Live III; the 1.1
+programs, 1.2 Evo Sync, 1.2.1, 1.3 Morph, 1.4 Grain, 1.5 Spectral Freeze and 1.6 Evo Grain are not yet tested
 there.**
 
 ## Install (Nebula FX and Nebula)
@@ -50,7 +51,7 @@ in ─┬───────────────────────�
 | ECHO | Dly Mix · Dly Fdbk · Dly Tone / Dly Sync · Dly Div (sync) or Dly Time (free) / Ens Mix · Ens Depth |
 | TAPE | Tape Drive · Wow · Input · Output / Low Cut · Air · Width · Dry/Wet / Quality |
 | EVOLVE | Evo Depth · Evo Speed (Sync Off) · Randomness · Variation / CAPTURE · RECALL · RE-EVOLVE · Evo Freeze / Orbit · Orbit Len / Evo Sync · Evo Div (Sync On) |
-| GRAIN (1.4: function key 6) | CLOUD: Grain Size · Grain Dens · Grain Spray · Grain Mix (fader) / PLAY: Grain Pitch (menu) · Reverse · Grain Spread · Grain Freeze |
+| GRAIN (1.4: function key 6) | CLOUD: Grain Size · Grain Dens · Grain Spray · Grain Mix (fader) / PLAY: Grain Pitch (menu) · Reverse · Grain Spread · Grain Freeze / EVOLVE (1.6): Evo Grain |
 
 The skin (1.0.1) uses Nebula's design: nebula background, a glass panel with a caption per
 Q-Link column, planet knobs, glowing faders, pads for buttons, segment buttons and value boxes
@@ -114,6 +115,7 @@ Evo Speed, Air, Low Cut.
 | 46 | Reverse | 0–100 % | 0 % | 1.4: share of grains played backwards |
 | 47 | Grain Freeze | Off/On | Off | 1.4: stop recording; the cloud keeps playing what it holds |
 | 48 | Freeze Mode | Classic / Spectral | Classic | 1.5: what Freeze does (see Spectral Freeze) |
+| 49 | Evo Grain | Off/On | Off | 1.6: the evolution moves Grain Mix / Spray (see Grain) |
 
 Parameter ids and order are permanent (projects store them); new ones will be appended.
 
@@ -127,7 +129,8 @@ parameters, so the knobs keep showing A and stay editable while morphing.
   Speed, Air, Low Cut, Rev Pre, Rev Damp, Dly Time, Dly Tone, Ens Depth, Wow, Width, Randomness,
   Variation. Not morphed (stay A): Freeze, Rev Mode, Shim Intvl, Dly Sync, Dly Div, Orbit, Orbit
   Len, Evo Freeze, the buttons, Quality, Evo Sync, Evo Div. 1.4: Grain Mix / Size / Dens / Spray
-  / Spread / Reverse morph; Grain Pitch and Grain Freeze stay A. 1.5: Freeze Mode stays A.
+  / Spread / Reverse morph; Grain Pitch and Grain Freeze stay A. 1.5: Freeze Mode stays A. 1.6: Evo
+  Grain stays A.
 - Morph glides (0 → 100 % in 0.5 s) and is applied on the 128-sample control grid, so a fast
   Q-Link turn never clicks and the output does not depend on the MPC's block size (bit for bit);
   a new Morph Target while morphing crossfades in 0.5 s.
@@ -157,6 +160,13 @@ src/NebulaGrain.h`, shared, not copied): same parameters, ids and ranges.
 - Programs 21–24 use it (below). A program change sets the Grain values of the program (Grain
   off for programs 0–20) and always starts Grain Freeze Off. Projects saved before 1.4 load
   Grain off. Not a Program Mode Q-Link (those stay parameters 0–15).
+- **Evo Grain** (1.6, GRAIN page, third column; default Off): the evolution also moves the cloud,
+  lightly: Grain Mix × (1 + 0.5 × lane × Evo Depth) (never below half the knob, never opens a cloud
+  at Grain Mix 0) and Grain Spray ± 0.3 × Evo Depth, on two of the evolution's lanes (the ones that
+  move Bloom and Air). Applied on the 128-sample control tick before the stage latches, so it is
+  block-size independent and follows CAPTURE / RECALL / RE-EVOLVE / Orbit / Evo Sync / Evo Freeze
+  like every evolved control. A program value: programs 0–24 set it Off, 25–27 On. Projects saved
+  before 1.6 load Off. Not morphed (discrete).
 - CPU: worst case (Size 500 ms, Dens 40, Random pitch) on the heaviest program ×1.21 in Normal
   (+0.13 % desktop ≈ +2–3 % of an MPC core), ×1.17 Eco, ×1.20 High (table under CPU).
 
@@ -200,7 +210,7 @@ playing, the evolution wraps every Orbit Len bars, made of Orbit Len / Evo Div s
 2). Evo Sync / Evo Div are not part of the programs (like Quality): a program change keeps them.
 Projects saved before 1.2 load with Evo Sync Off.
 
-## Programs (25)
+## Programs (28)
 **1.0 (0–7):** Nebula Space (init), Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory, Echo
 Drift, Fifth Cathedral (+7 shimmer), Dark Abyss (−12 shimmer). Unchanged in 1.1.0 (bit-identical).
 
@@ -231,12 +241,23 @@ Drift, Fifth Cathedral (+7 shimmer), Dark Abyss (−12 shimmer). Unchanged in 1.
 | 23 | SYNTH Grain Cloud | 300 ms grains, Spray 70 %, 30 % reversed, big Lush space: pads and leads into a drifting cloud |
 | 24 | FX Reverse Grains | 420 ms grains an octave down (−12), 80 % reversed, −12 shimmer, Bloom 80 %: dark backwards swells (try Grain Freeze) |
 
+**1.6 Evo Grain programs (25–27)** (Evo Grain On: the cloud breathes with the evolution):
+
+| # | Program | What it is for |
+|---|---------|----------------|
+| 25 | SYNTH Breathing Grains | 240 ms grains, Evo Depth 70 %: a pad cloud that swells and thins, scattering more or less |
+| 26 | VOX Drifting Grains | 180 ms grains a fifth up (+7), Evo Depth 60 %: a harmony cloud that drifts in and out of the voice |
+| 27 | FX Grain Tides | 360 ms grains an octave down, half reversed, Evo Depth 85 %, Randomness 60 %: slow dark tides |
+
 Programs set parameters 0–31: they never press CAPTURE / RECALL / RE-EVOLVE and keep the
 instance's Quality and Evo Sync / Evo Div; every program starts with Freeze off (the "frozen" programs are set up so
 that pressing Freeze holds a big tail). MASTER programs keep Dry/Wet ≤ 25 %. 1.4: Grain values come
-with the program (Grain Mix 0 for 0–20), Grain Freeze always starts Off.
+with the program (Grain Mix 0 for 0–20), Grain Freeze always starts Off. 1.6: Evo Grain comes with the
+program too (Off for 0–24). Morph Target lists 28 programs: an automation lane of Morph Target
+recorded with 1.5 (25 choices, normalised) may land on a neighbouring program; saved projects keep
+their target.
 
-**Levels.** The 1.1 and 1.4 programs are level-matched with Output trims (−6.5 … +1.7 dB) to Nebula Space
+**Levels.** The 1.1, 1.4 and 1.6 programs are level-matched with Output trims (−6.5 … +1.7 dB) to Nebula Space
 within ±1.5 dB (RMS, 5–20 s) on three test signals: pink-ish noise, a synthetic drum loop
 (120 BPM) and a 220 Hz sine (fxtest section 7). The 1.0 programs were not changed, so their
 spread stays as before (up to ±3.5 dB on the drum loop: long reverbs fill the gaps between hits).
@@ -285,7 +306,7 @@ is delayed by the same amount while High is on, so Dry/Wet stays phase-aligned.
 
 ## Not implemented
 Nebula's synth engine, moods, mod matrix, Constellation and Colour (instrument only). The
-evolution lanes do not move the Grain settings (only RE-EVOLVE changes the cloud's random choices). No input
+evolution lanes move only Grain Mix / Spray, and only with Evo Grain On (1.6). No input
 meter (the SDK has no meter widget). Hardware behaviour not yet verified (see PROGRESS.md).
 
 ## Build and test
