@@ -151,6 +151,17 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         exDst_[r] = clamp(getInt(kPrsDst1 + 2 * r), 0, Move::kNumDest - 1);
         exAmt_[r] = clamp(pv(kPrsDst1 + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
     }
+    // 1.19: a route to Grain Mix / Str Mix runs that stage even at Mix 0 (the route opens it).
+    {
+        bool gm = false, sm = false;
+        for (int s = 0; s < Move::kSlots; ++s)
+            if (slotSrc_[s] != 0 && slotAmt_[s] != 0.0f)
+            { gm = gm || slotDst_[s] == Move::kGrainMix; sm = sm || slotDst_[s] == Move::kStrMix; }
+        for (int r = 0; r < 4; ++r)
+            if (exAmt_[r] != 0.0f)
+            { gm = gm || exDst_[r] == Move::kGrainMix; sm = sm || exDst_[r] == Move::kStrMix; }
+        grain_.modOn = gm; strings_.modOn = sm;
+    }
     exCoef_ = 1.0f - std::exp(-(float)kChunk / (clamp(pv(kPrsGlide), 10.0f, 3000.0f) * 0.001f * sr_));
     prsCurve_ = clamp(getInt(kPrsCurve), 0, 2);
 

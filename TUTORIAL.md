@@ -284,6 +284,33 @@ non alzi **Str Mix**.
 - CPU: al massimo (3 ottave, Decay 30 s) circa +12 % sul preset più pesante in *Normal*; a Str
   Mix 0 non costa nulla.
 
+## 6k. Far muovere Grain e corde (pagine MOD e EXPRESS; 1.19)
+Dalla 1.19 la matrice di modulazione e le route Express possono muovere anche il Grain e le corde.
+In fondo a ogni menu **Dest** (Mod1–8 Dest, Press Dest 1/2, Wheel Dest 1/2) ci sono sette voci nuove:
+- **Grn Mix** (quanto si sente la nuvola, ±60 % a profondità 100 %), **Grn Size** (lunghezza dei
+  granelli, fino a ±2 ottave), **Grn Dens** (granelli al secondo, fino a ±2 ottave), **Grn Spry**
+  (quanto indietro pescano, ±60 %);
+- **Str Mix** (quanto si sentono le corde, ±60 %), **Str Dcy** (quanto suonano a lungo, fino a ±2
+  ottave), **Str Brt** (corde più scure o più brillanti, ±60 %).
+Si sommano alle manopole delle pagine GRAIN e STRINGS e restano nei loro limiti. Prova così:
+1. Pagina **GRAIN**: Grain Mix 30 %. Pagina **MOD**: Mod1 Src *LFO 2*, Dest *Grn Mix*, Depth 50 %:
+   la nuvola respira, entra ed esce lentamente.
+2. Mod2 Src *LFO 3*, Dest *Grn Size*, Depth 40 %: i granelli si allungano e si accorciano.
+3. Pagina **EXPRESS**: Press Dest 1 *Grn Mix*, Press Amt 1 70 %; Wheel Dest 1 *Str Mix*, Wheel Amt 1
+   70 %. Anche con Grain Mix e Str Mix a 0: premendo forte sui pad appare la nuvola, alzando la
+   rotella entrano le corde (una route su Grn Mix / Str Mix accende lo stadio da sola).
+- Tre preset nuovi (47–49): **MOV Breathing Cloud** (nuvola che respira, granelli che crescono e
+  si sparpagliano), **MOV Tidal Strings** (Re minore, corde che vanno e vengono come una marea,
+  più chiare e più scure) e **EXP Cloud Breath** (Sol lidio: la pressione apre una nuvola un'ottava
+  sopra, la rotella porta tre ottave di corde).
+- Niente click: i mix scivolano in 128 campioni, Size / Dens cambiano i granelli successivi.
+  MUTATE non usa queste destinazioni (le mutazioni restano quelle di prima).
+- **Attenzione alle automazioni**: i menu Dest sono passati da 11 a 18 voci. I progetti e i
+  preset salvati tengono la loro destinazione (e CAPTURE resta *Exact*); ma un'automazione del
+  sequencer registrata su un parametro **Dest** con la 1.18 o prima può ora puntare a un'altra
+  destinazione: registrala di nuovo. Lo stesso vale per **Morph Target** (ora 50 preset).
+- Lo Spectral Freeze non ha una destinazione (non ha una manopola continua).
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.
@@ -337,6 +364,14 @@ Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni,
    Con il Morph, Grain Mix / Size / Dens / Spray / Spread / Reverse scivolano verso il preset,
    Grain Pitch e Grain Freeze restano i tuoi. I progetti salvati prima della 1.4 si aprono con il
    Grain spento. CPU: nel caso peggiore (Size 500, Dens 40) circa +2–3 % di un core dell'MPC.
+   **Evo Grain** (dalla 1.6.0; pagina **GRAIN**, terza colonna EVOLVE, spento di default): l'evoluzione
+   muove anche la nuvola, con delicatezza: Grain Mix tra metà e una volta e mezza la manopola (mai
+   sopra 100 %, mai acceso se Grain Mix è 0) e Grain Spray ±30 %, quanto più alto è **Evo Depth**.
+   Segue CAPTURE / RECALL / RE-EVOLVE / Orbit come il resto dell'evoluzione. Tre preset nuovi
+   (25–27) lo usano: *SYNTH Breathing Grains* (una nuvola che si gonfia e si dirada),
+   *VOX Drifting Grains* (un coro una quinta sopra che va e viene), *FX Grain Tides* (maree scure
+   un'ottava sotto). Gli altri preset lo spengono; i progetti vecchi si aprono spento. Morph Target
+   ora elenca 28 preset (un'automazione registrata con la 1.5 può puntare al preset vicino).
 8. **Spectral Freeze** (dalla 1.5.0; pagina **SPACE**, colonna **HOLD**, sotto Width): **Freeze
    Mode** *Classic* è il Freeze di sempre (identico alla 1.4); *Spectral* fa una "fotografia"
    dello spettro del riverbero quando premi **Freeze** e la suona all'infinito con fasi che

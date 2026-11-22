@@ -56,6 +56,16 @@ struct GrainCloud
     int poolT = kPoolNormal;
     uint32_t seedT = 0;
 
+    // ---- 1.19 (Phase 26) modulation from Nebula's mod matrix / Express ----------------------
+    // One entry per 128-sample tick, written by Nebula on its control grid (ring indexed by the
+    // absolute tick number), read when the tick latches the settings: block-size independent.
+    // modRing null (Nebula FX) or all offsets 0 = the 1.18 arithmetic exactly. Scaling: Mix /
+    // Spray + 0.6 x mod (like Shimmer), Size / Dens x 2^(2 x mod) (+-2 octaves at full depth).
+    struct Mod { float mix = 0.0f, size = 0.0f, dens = 0.0f, spray = 0.0f; };
+    const Mod* modRing = nullptr;
+    uint32_t modMask = 0;
+    bool modOn = false;         // a route targets Grain Mix: run the stage even at Grain Mix 0
+
     void prepare(float sr)
     {
         sr_ = sr;
@@ -80,13 +90,13 @@ struct GrainCloud
     // Hard reset: settings as they are now, no ramp (a project opens with its Grain Mix).
     void snap(uint64_t clock)
     {
-        latch();
+        latch(clock);
         dG_ = dT_; wG_ = wT_; left_ = 0;
         active_ = mix_ > 0.0f;
         nextAt_ = (double)clock;
     }
 
-    bool needsRun() const { return active_ || mixT > 0.0f; }
+    bool needsRun() const { return active_ || mixT > 0.0f || modOn; }
     bool active() const { return active_; }
     int grains() const { return n_; }
     bool frozen() const { return freeze_; }
@@ -116,13 +126,24 @@ private:
         float gl = 0.0f, gr = 0.0f;
     };
 
-    void latch()
+    static float oct2(float m) { return std::exp2(std::min(2.0f, std::max(-2.0f, 2.0f * m))); }
+
+    void latch(uint64_t c)
     {
-        mix_ = std::min(1.0f, std::max(0.0f, mixT));
-        sizeMs_ = std::min(500.0f, std::max(20.0f, sizeMsT));
-        dens_ = std::min(40.0f, std::max(1.0f, densT));
+        float mx = mixT, sz = sizeMsT, dn = densT, sp = sprayT;
+        if (modRing != nullptr)
+        {
+            const Mod& md = modRing[(uint32_t)(c / kTick) & modMask];
+            if (md.mix != 0.0f) mx += 0.6f * md.mix;
+            if (md.size != 0.0f) sz *= oct2(md.size);
+            if (md.dens != 0.0f) dn *= oct2(md.dens);
+            if (md.spray != 0.0f) sp += 0.6f * md.spray;
+        }
+        mix_ = std::min(1.0f, std::max(0.0f, mx));
+        sizeMs_ = std::min(500.0f, std::max(20.0f, sz));
+        dens_ = std::min(40.0f, std::max(1.0f, dn));
         pitch_ = std::min(4, std::max(0, pitchT));
-        spray_ = std::min(1.0f, std::max(0.0f, sprayT));
+        spray_ = std::min(1.0f, std::max(0.0f, sp));
         spread_ = std::min(1.0f, std::max(0.0f, spreadT));
         rev_ = std::min(1.0f, std::max(0.0f, revT));
         freeze_ = freezeT;
@@ -139,7 +160,7 @@ private:
 
     void tick(uint64_t c)
     {
-        latch();
+        latch(c);
         if (dT_ != dG_ || wT_ != wG_)
         {
             dStep_ = (dT_ - dG_) * (1.0f / kTick);

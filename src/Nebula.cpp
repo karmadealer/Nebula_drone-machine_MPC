@@ -158,7 +158,7 @@
 //   = stereo pan) are mixed back equal-power by Grain Mix before the tape. Grain Freeze stops the
 //   recording (the cloud keeps playing what is held). Pool: Eco 12, Normal 32, High 48 grains.
 //   Skipped entirely while Grain Mix is 0 (default = bit-exact 1.14). Programs 40-43 (GRN) use it;
-//   their Grain values are applied with the Colour ones. Not in MUTATE, not a mod destination.
+//   their Grain values are applied with the Colour ones. Not in MUTATE (1.19: mod destinations).
 //   Continuous Grain params morph; Grain Pitch / Grain Freeze stay A. Schema < 15 loads Grain off.
 //
 // 1.16 SPECTRAL FREEZE (NebulaSpectral.h; Freeze Mode appended after Grain Freeze): Freeze Mode
@@ -182,8 +182,17 @@
 //   the strings are fixed on the SCALE across octaves (they answer the drone sympathetically,
 //   including notes nobody plays), stiff and longer-ringing, and spread in stereo.
 //   Skipped entirely while Str Mix is 0 (default = bit-exact 1.16). Programs 44-46 (SYM) use it;
-//   their values are applied with the Colour ones. Not in MUTATE, not a mod destination.
+//   their values are applied with the Colour ones. Not in MUTATE (1.19: mod destinations).
 //   Continuous Str params morph; Str Range stays A. Schema < 17 loads Strings off.
+//
+// 1.19 GRAIN / STRINGS MODULATION (no new parameter; schema stays 17): seven destinations appended
+//   at the end of the mod-matrix / Express Dest lists (Move::kGrainMix .. kStrBright: Grn Mix / Size /
+//   Dens / Spry, Str Mix / Dcy / Brt). Their slewed values (modCur_) are stored per FX tick in
+//   grainRing_ / strRing_ (like colRing_) and read by the stages when they latch on the 128 grid:
+//   Mix / Spray / Bright + 0.6 x mod, Size / Dens / Decay x 2^(2 x mod), clamped to the knob ranges.
+//   No route = offsets 0 = the 1.18 arithmetic (bit-exact). A route to Grn Mix / Str Mix runs its
+//   stage at Mix 0 (modOn). Old projects keep their plain index; soundHash() hashes the 1.18
+//   normalisation of the slot destinations so captures stay Exact. Programs 47-49 use them.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -472,7 +481,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2800;   // 1.18.0 (1*1000 + 18*100 + 0, monotonic)
+        i.version = 2900;   // 1.19.0 (1*1000 + 19*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -502,6 +511,8 @@ public:
         hiStep_ = 1.0f / (0.03f * sr_);                                  // ~30 ms Normal <-> High crossfade
         colour_.prepare(sr_);
         grain_.prepare(sr_);
+        grain_.modRing = grainRing_; grain_.modMask = kRing - 1;      // 1.19 modulation
+        strings_.modRing = strRing_; strings_.modMask = kRing - 1;
         spec_.prepare(sr_);   // 1.16: FFT / overlap-add buffers allocated here (never in process())
         strings_.prepare(sr_);   // 1.18: string delay lines allocated here
         dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
@@ -562,8 +573,9 @@ public:
             ens_.reset(); delay_.reset(); reverb_.reset(); limiter_.reset();
             tapeHi_.reset(); hiCur_ = hiT_;
             colour_.reset(); colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]); colour_.snap();
+            stageModSnapshot();   // 1.19: Grain / Strings modulation as it is now (modTick above)
             grain_.reset(); grain_.snap(clock_);
-            strings_.reset(); strings_.snap();
+            strings_.reset(); strings_.snap(clock_);
             spec_.reset();
             dcL_.reset(); dcR_.reset();
             freeze_ = freezeT_;
@@ -1125,6 +1137,11 @@ private:
     SympStrings strings_;                                  // 1.18 Sympathetic strings
     static constexpr int kNumStr = kStrDetune + 1 - kStrMix;
     std::vector<std::array<float, kNumStr>> strProg_;      // Strings values of each factory program
+    // 1.19 (Phase 26): mod-matrix / Express values of the Grain and Strings destinations, one
+    // entry per FX tick (like colRing_); the stages read them when they latch on the 128 grid.
+    GrainCloud::Mod grainRing_[kRing];
+    SympStrings::Mod strRing_[kRing];
+    void stageModSnapshot();
     // Strings defaults (Mix %, Decay s, Bright %, Spread %, Range, Detune %).
     static constexpr float kStrDef[kNumStr] = {0.0f, 8.0f, 50.0f, 70.0f, 1.0f, 15.0f};
     std::atomic<int> writeRun_{-1};

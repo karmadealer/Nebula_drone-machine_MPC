@@ -210,3 +210,24 @@ Keep harnesses here; never put build outputs in this folder.
 - 1.18: soaktest adds Strings cases (program 45 SYM Glass Harp, 3 octaves of strings) when the DLL
   has them: full + 45 x Eco / Normal / High x 3 rates (72 cases for Nebula), quick + 45 Normal
   44.1k (6). graintest's GRN level table now also lists programs 44-46 (they are level-matched too).
+- **modnewtest.exe `<nebula.dll>` `[<1.18 nebula.dll>]` `[levels]`** (Phase 26, Nebula 1.19): the Grain /
+  Strings mod-matrix / Express destinations (appended at 11-17 of every Dest list). Compiles
+  Nebula.cpp in (private members opened) to read what the stages latch. Checks: 18 choices in
+  every Dest list, old texts unchanged, 7 new texts; each new destination moves its own target
+  over its range (LFO 1 Hz +-100 %) and nothing else; depth 0 / Src Off routes bit-identical to no
+  route; a route to Grn Mix / Str Mix opens a stage at Mix 0; Express pressure / wheel reach them
+  and return; clicks (square LFO 2 Hz, random blocks; Shimmer and Grn Mix 40 % printed as a
+  reference); blocks 128 / 37 / 512 / random bit-identical (7 routes, programs 47-49); state;
+  with the 1.18 DLL: a real 1.18 project keeps its destinations, sound (bit for bit) and CAPTURE
+  "Exact"; Morph Target 50 choices; EXP Cloud Breath reacts to pressure / wheel; programs 47-49
+  levels vs Init (+-1.5 dB, table; `levels` = only this).
+  `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/modnewtest.cpp -o <tmp>/modnewtest.exe`
+- 1.19: the Dest lists grew (11 -> 18 choices), so a normalised value k / 10 no longer selects
+  index k. regressq, bench, qualtest and exprtest now set destinations with `choiceNorm()`, which
+  finds the list length from the value texts: the same harness drives 1.18 and 1.19 DLLs alike.
+- Nebula FX 1.6: **fxevotest.exe** (no argument; compiles NebulaFX.cpp in) checks the Evo Grain
+  switch (param 49): Off = knob values, On = Grain Mix / Spray follow the documented formula on
+  every tick, Depth 0 still, Mix 0 stays off, programs 25-27 On / others Off, blocks bit-identical,
+  no clicks at block starts, state + schema-5 chunks load Off.
+  `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src -Iplugins/NebulaFX/src plugins/NebulaFX/tests/fxevotest.cpp -o <tmp>/fxevotest.exe`
+  fxgraintest / spectest accept >= 25 FX programs / >= 49 FX params.

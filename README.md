@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze and 1.18 Sympathetic strings — version 1.18.0 (there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings and 1.19 Grain / Strings modulation — version 1.19.0 (there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -12,7 +12,7 @@ planets, a Doppler "Flyby", a "Constellation" voice that plays sparse bell-like 
 drone's key, a Colour stage (vowel formant filter and a resonator bank tuned to the notes you
 play), a Grain stage (a granular cloud made from the drone itself), a bank of sympathetic strings
 tuned to the key that the drone makes ring, a MUTATE button for instant
-variations, Program Morph, and 47 factory programs in twelve families.
+variations, Program Morph, and 50 factory programs in twelve families.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -182,8 +182,22 @@ At their defaults the macros change nothing: Phase 1–3 programs sound exactly 
   Depth 100 % means: Pitch ±200 ct · Detune ×2^±1.5 · Cutoff ±3 oct · Reso ±50 % · Layer
   (equal-power Osc1 ↔ Osc2, + = Osc2) · Pan ±100 % · Width 0–200 % · Rev Send (gain into the
   reverb ×0–×2: the reverb turns it into a swell; nothing happens at Rev Mix 0) · Dly Fdbk ±50 %
-  (still capped at 95 %) · Shimmer ±60 %. Slots on the same destination add up. Destinations
+  (still capped at 95 %) · Shimmer ±60 % · 1.19: Grn Mix ±60 % · Grn Size ×2^±2 (±2 octaves) ·
+  Grn Dens ×2^±2 · Grn Spry ±60 % · Str Mix ±60 % · Str Dcy ×2^±2 · Str Brt ±60 % (each clamped
+  to its knob's range). Slots on the same destination add up. Destinations
   glide ~10 ms (cutoff ~30 ms), so even all 8 slots at full depth do not click.
+- **Grain / Strings destinations (1.19)**: Grn Mix, Grn Size, Grn Dens, Grn Spry (Grain Spray),
+  Str Mix, Str Dcy (Str Decay), Str Brt (Str Bright), appended at the end of every Dest list
+  (mod matrix and Express). They act on top of the GRAIN / STRINGS knobs and reach the stage on
+  its 128-sample grid (block-size independent, no clicks: the mixes ramp over 128 samples, Size /
+  Density act on the next grains, Decay / Bright retune the loop filters). A route to Grn Mix or
+  Str Mix opens the stage even when its knob is at 0 (e.g. pressure → Grn Mix: the cloud appears
+  only while you press). Spectral Freeze has no continuous control, so it has no destination.
+  Not part of MUTATE (mutations stay exactly as in 1.18).
+- **Automation caveat (1.19)**: the Dest lists grew from 11 to 18 choices. Saved projects and
+  presets keep their destination (the stored plain index wins), and CAPTURE stays Exact. A
+  sequencer automation lane recorded on a **Dest** parameter with 1.18 or earlier stores a
+  normalised value and may now point to a different destination: re-record it.
 - **Gravity** (amount) and **Grav Period** (5 s–5 min): three slow planets with period ratios
   1 : 1.88 : 11.86 (Earth, Mars, Jupiter) on slightly elliptical orbits. Gravity > 0 lets
   planet 1 move cutoff and detune, planet 2 pan and width, planet 3 (slowest) reverb send and
@@ -245,7 +259,8 @@ Pad pressure and the mod wheel shape the drone while you play.
 - **Mod wheel** = MIDI CC 1. It keeps its last value (like a real wheel).
 - Each source has two routes: **Press Dest 1/2** + **Press Amt 1/2**, **Wheel Dest 1/2** +
   **Wheel Amt 1/2** (±100 %). The destinations are the mod-matrix ones (Pitch, Detune, Cutoff,
-  Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer), with the same scaling and safety limits
+  Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer; 1.19: Grn Mix, Grn Size, Grn Dens,
+  Grn Spry, Str Mix, Str Dcy, Str Brt), with the same scaling and safety limits
   as a matrix slot at the same depth; they add to the matrix, Gravity and Flyby.
 - **Press Glide** (10 ms–3 s) smooths both sources: short = direct, long = the sound "breathes"
   in and out. **Press Curve**: Soft (responds to light touch), Linear, Hard (needs a firm press).
@@ -366,8 +381,8 @@ before 1.15.0 (data schema < 15) load Grain off.
   at once, so Normal and High never drop grains; Eco may.
 - Selecting a program sets its Grain values (the older programs turn it off); Quality is kept.
   Program Morph morphs Grain Mix / Size / Dens / Spray / Spread / Reverse; Grain Pitch and Grain
-  Freeze are discrete and stay A. Not in MUTATE (a mutation never turns Grain on) and not a
-  mod-matrix / Express destination (same reason as Colour).
+  Freeze are discrete and stay A. Not in MUTATE (a mutation never turns Grain on). Since 1.19
+  Grain Mix / Size / Dens / Spray are mod-matrix / Express destinations (Grn ..., see Movement).
 
 ## Sympathetic strings (STRINGS page, function key 3, third page; 1.18)
 A bank of strings tuned to the Harmony key that nobody plucks: the drone makes them ring, like
@@ -407,8 +422,8 @@ before 1.18.0 (data schema < 17) load the strings off.
   follow the key, so you can retune them from there.
 - Selecting a program sets its Strings values (the older programs turn them off); Quality is
   kept. Program Morph morphs Str Mix / Decay / Bright / Spread / Detune; Str Range is discrete
-  and stays A. Not in MUTATE (a mutation never turns the strings on) and not a mod-matrix /
-  Express destination (same reason as Colour and Grain).
+  and stays A. Not in MUTATE (a mutation never turns the strings on). Since 1.19 Str Mix /
+  Decay / Bright are mod-matrix / Express destinations (Str ..., see Movement).
 - Deterministic and block-size independent (settings change on the 128-sample grid).
 
 ## Program Morph (MORPH page, function key 1, third page; 1.14)
@@ -515,7 +530,7 @@ parameters stay reserved (ids are permanent).
 | 73–74 | Drone / Space | 0–100 % (50 % = as programmed) | 50 %, 50 % |
 | 75–76 | Dream / Memory | 0–100 % | 0 %, 0 % |
 | 77–84 | LFO1–4 Shape / Rate (pairs) | Sine/Triangle/Saw/Square/S&H/Smooth, 0.002–5 Hz | Sine 0.1 Hz, Triangle 0.03 Hz, Smooth 0.008 Hz, Sine 0.25 Hz |
-| 85–108 | Mod1–8 Src / Dest / Depth (triples) | Off, LFO 1–4, Grav 1–3 · Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer · ±100 % | Off, Off, 0 % |
+| 85–108 | Mod1–8 Src / Dest / Depth (triples) | Off, LFO 1–4, Grav 1–3 · Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, (1.19) Grn Mix, Grn Size, Grn Dens, Grn Spry, Str Mix, Str Dcy, Str Brt · ±100 % | Off, Off, 0 % |
 | 109–110 | Gravity / Grav Period | 0–100 %, 5–300 s | 0 %, 40 s |
 | 111 | FLYBY | press | - |
 | 112–116 | Fly Speed / Fly Dist / Fly Dir / Fly Source / Fly Note | 0–100 %, 0–100 %, L>R/R>L/Altern/Random, Button/Note/Both, MIDI 0–127 | 40 %, 40 %, L>R, Button, C1 (36) |
@@ -563,10 +578,11 @@ older ones load with the newer features neutral.
 | 28–35 | COS Lush Horizon, DRM Velvet Sky, MEL Rainy Window, ABY Sunken Choir, FRZ Glacier Hymn, MOV Drifting Moons, STR Lush Starfield, COL Singing Bowls | 1.11 bank: Jupiter-tuned wide 5th+Oct drone in Lush (+7 shimmer); airy F Lydian sus2 dream pad (Lush); A minor rainy-tape drone with a soft vowel and noise; deep C Phrygian choir an octave down, low formants and a −12 Lush shimmer; E Lydian sus4 hymn with a +19 shimmer and a huge Lush tail; D Dorian 5th drone with smooth layer / filter LFOs and Gravity on the shimmer (Lush); E minor-pentatonic Just pad with slow stars (Lush, +7); Platonic-tuned G minor-pentatonic singing bowls (long resonators over noise) |
 | 40–43 | GRN Stardust Cloud, GRN Octave Halo, GRN Reverse Tides, GRN Glitter Rain | Grain (1.15): a soft sine/triangle pad with a wide, slightly reversed cloud of its own grains; an A minor saw pad with an octave-up grain halo (Lush); a dark tape drone with long, mostly reversed grains an octave down (Memory); E minor-pentatonic Just bells (Lush, +7 shimmer, dotted delay) in a dense rain of short random-pitch grains |
 | 44–46 | SYM Taraf Dawn, SYM Glass Harp, SYM Dusk Strings | Sympathetic strings (1.18): a D Phrygian Just saw/triangle 5th drone with two octaves of bright, slightly detuned strings ringing along; a G Lydian Just sine pad (Lush) over three octaves of glassy, long, wide strings; a dark A minor-pentatonic tape drone with one octave of long, dark, detuned strings (Memory) |
+| 47–49 | MOV Breathing Cloud, MOV Tidal Strings, EXP Cloud Breath | 1.19 Grain / Strings modulation: a soft pad whose grain cloud breathes in and out (LFO 2 → Grn Mix) while the grains grow and shrink (LFO 3 → Grn Size) and scatter (LFO 1 → Grn Spry); a D minor Just drone whose strings swell and fade (LFO 2 → Str Mix), brighten and darken (LFO 3 → Str Brt) and ring longer or shorter (LFO 1 → Str Dcy); a G Lydian Just pad where pad pressure opens an octave-up grain cloud (→ Grn Mix, Grn Dens) and the mod wheel brings in three octaves of strings (→ Str Mix, Str Brt) |
 | 36–39 | EXP Breath Pad, EXP Swell Choir, EXP Wind Organ, EXP Pressure Glow | Express (play them with pad pressure and the mod wheel): a dark pad that opens and blooms as you press (slow "breathing" glide), wheel = shimmer + detune; a D minor vowel choir where pressure crossfades the layers and fills the Lush reverb; a breathy square organ (hard curve: only firm pressure opens it), wheel = delay feedback + reverb; a G Lydian glow where pressure adds +19 Lush shimmer and brightness over a soft resonator |
 
-All factory programs are level-matched to Init Nebula (1.11 bank, 1.15 GRN and 1.18 SYM programs:
-within 0.2 dB RMS, 3-note chord). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
+All factory programs are level-matched to Init Nebula (1.11 bank, 1.15 GRN, 1.18 SYM and 1.19 programs:
+within 0.2 dB RMS, 3-note chord; EXP Cloud Breath without pressure / wheel). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
 reverb (see Quality).
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
@@ -741,9 +757,10 @@ SYM programs (Normal, 3-note chord, 30 s): 1.12–1.17 % vs Init 0.88 %. With St
 sample (bit-exact 1.16).
 
 ## Not implemented yet
-The sympathetic strings are not in Nebula FX (possible later step); their parameters are not
-mod-matrix / Express destinations and not part of MUTATE. Grain parameters are not mod-matrix / Express
-destinations and not part of MUTATE.
+The sympathetic strings are not in Nebula FX (possible later step). Grain and Strings parameters
+are not part of MUTATE (1.19 makes Grain Mix / Size / Dens / Spray and Str Mix / Decay / Bright
+mod-matrix / Express destinations; Grain Pitch / Spread / Reverse / Freeze and Str Spread / Range /
+Detune are not). Colour is still not a destination.
 MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation
 plays inside Nebula instead of on another track. Stars start on the 32-sample control grid

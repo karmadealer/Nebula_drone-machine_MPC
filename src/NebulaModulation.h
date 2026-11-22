@@ -46,7 +46,11 @@ inline uint32_t Nebula::soundHash() const
         // Phase 5 parameters: "at default" with a tolerance, because a log parameter reset to
         // its default (old projects) does not round-trip bit-exactly through normalised.
         if (i >= kLfo1Shape && std::fabs(get(i) - param(i).def) <= 1.0e-4f * std::max(1.0f, std::fabs(param(i).def))) continue;
-        const float v = getNormalised(i);
+        float v = getNormalised(i);
+        // 1.19: the destination lists grew (11 -> 18 choices), which moved every destination's
+        // normalised value; hash the 1.18 normalisation (index / 10) so captures stay Exact.
+        if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1)
+            v = (float)getInt(i) / (float)(Move::kLegacyDest - 1);
         uint32_t b; std::memcpy(&b, &v, 4);
         h = (h ^ b) * 16777619u;
     }
@@ -466,6 +470,18 @@ inline void Nebula::harmonyTick()
 // 1.10 Colour: the sounding pitch classes (strongest first) and the vowel motion, on the
 // 128-sample grid. Pitch = note + oscillator offset + tuning (Just / Cosmic) + chord-tone
 // offsets + pitch bend / mod-matrix pitch; weights = envelope x velocity x level.
+// 1.19 (Phase 26): the Grain / Strings destinations of the mod matrix and Express (slewed
+// modCur_, like every destination) for the FX tick at clock_. Read by the stages when they latch.
+inline void Nebula::stageModSnapshot()
+{
+    const uint32_t i = (uint32_t)(clock_ / kFxTick) & (uint32_t)(kRing - 1);
+    GrainCloud::Mod& g = grainRing_[i];
+    g.mix = modCur_[Move::kGrainMix]; g.size = modCur_[Move::kGrainSize];
+    g.dens = modCur_[Move::kGrainDens]; g.spray = modCur_[Move::kGrainSpray];
+    SympStrings::Mod& s = strRing_[i];
+    s.mix = modCur_[Move::kStrMix]; s.decay = modCur_[Move::kStrDecay]; s.bright = modCur_[Move::kStrBright];
+}
+
 inline void Nebula::colourSnapshot(Colour::Tick& t)
 {
     t.vowelMod = vowelMove_ * 2.0f * lane_[4];

@@ -23,6 +23,28 @@ static const int B = 128;
 static int fails = 0;
 #define CHECK(c, msg) do { if (c) printf("PASS  %s\n", msg); else { printf("FAIL  %s\n", msg); ++fails; } } while (0)
 
+
+// 1.19: choice lists can grow (Nebula 1.19 mod destinations 11 -> 18), which moves every index's
+// normalised value. choiceNorm() finds the list length from the value texts (the smallest
+// normalised value that shows index 1 is 0.5 / (n - 1)) so a harness can drive any DLL by index.
+static float choiceNorm(AEffect* e, int i, int k)
+{
+    const float keep = e->getParameter(e, i);
+    char a[256] = {};
+    e->setParameter(e, i, 0.0f); e->dispatcher(e, effGetParamDisplay, i, 0, a, 0);
+    float lo = 0.0f, hi = 1.0f;
+    for (int it = 0; it < 40; ++it)
+    {
+        const float m = 0.5f * (lo + hi);
+        char b[256] = {};
+        e->setParameter(e, i, m); e->dispatcher(e, effGetParamDisplay, i, 0, b, 0);
+        if (!std::strcmp(a, b)) lo = m; else hi = m;
+    }
+    e->setParameter(e, i, keep);
+    const int n = 1 + (int)std::lround(0.5 / (double)hi);
+    return (float)k / (float)(n - 1);
+}
+
 struct Inst
 {
     AEffect* e;
@@ -98,7 +120,7 @@ static void worst(Inst& in, int q)
     {
         char n[32];
         std::snprintf(n, sizeof n, "Mod%d Src", s);  in.set(P(n), (float)(s % 4 + 1) / 8.0f);
-        std::snprintf(n, sizeof n, "Mod%d Dest", s); in.set(P(n), (float)s / 10.0f);
+        std::snprintf(n, sizeof n, "Mod%d Dest", s); in.set(P(n), choiceNorm(in.e, P(n), s));
         std::snprintf(n, sizeof n, "Mod%d Depth", s); in.set(P(n), 0.85f);
     }
     in.set(P("Gravity"), 1.0f);

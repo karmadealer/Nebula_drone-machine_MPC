@@ -13,10 +13,33 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
+#include <cmath>
 #include "mpc_vst2_abi.h"
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float) { return op == audioMasterVersion ? 2400 : 0; }
 typedef AEffect* (*MainFn)(audioMasterCallback);
+
+
+// 1.19: choice lists can grow (Nebula 1.19 mod destinations 11 -> 18), which moves every index's
+// normalised value. choiceNorm() finds the list length from the value texts (the smallest
+// normalised value that shows index 1 is 0.5 / (n - 1)) so a harness can drive any DLL by index.
+static float choiceNorm(AEffect* e, int i, int k)
+{
+    const float keep = e->getParameter(e, i);
+    char a[256] = {};
+    e->setParameter(e, i, 0.0f); e->dispatcher(e, effGetParamDisplay, i, 0, a, 0);
+    float lo = 0.0f, hi = 1.0f;
+    for (int it = 0; it < 40; ++it)
+    {
+        const float m = 0.5f * (lo + hi);
+        char b[256] = {};
+        e->setParameter(e, i, m); e->dispatcher(e, effGetParamDisplay, i, 0, b, 0);
+        if (!std::strcmp(a, b)) lo = m; else hi = m;
+    }
+    e->setParameter(e, i, keep);
+    const int n = 1 + (int)std::lround(0.5 / (double)hi);
+    return (float)k / (float)(n - 1);
+}
 
 struct Inst
 {
@@ -97,7 +120,7 @@ static std::vector<float> worstRun(MainFn m, int q, int blk)
     {
         char n[32];
         std::snprintf(n, sizeof n, "Mod%d Src", s);   in.set(n, (float)(s % 4 + 1) / 8.0f);
-        std::snprintf(n, sizeof n, "Mod%d Dest", s);  in.set(n, (float)s / 10.0f);
+        std::snprintf(n, sizeof n, "Mod%d Dest", s);  { const int i = in.P(n); in.e->setParameter(in.e, i, choiceNorm(in.e, i, s)); }
         std::snprintf(n, sizeof n, "Mod%d Depth", s); in.set(n, 0.85f);
     }
     in.set("Gravity", 1.0f);

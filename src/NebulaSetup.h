@@ -110,7 +110,10 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     }
     const std::vector<std::string> srcs = {"Off", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Grav 1", "Grav 2", "Grav 3"};
     const std::vector<std::string> dsts = {"Off", "Pitch", "Detune", "Cutoff", "Reso", "Layer", "Pan",
-                                           "Width", "Rev Send", "Dly Fdbk", "Shimmer"};
+                                           "Width", "Rev Send", "Dly Fdbk", "Shimmer",
+                                           // 1.19: appended (Move::kGrainMix ...); value text <= 8 chars
+                                           "Grn Mix", "Grn Size", "Grn Dens", "Grn Spry",
+                                           "Str Mix", "Str Dcy", "Str Brt"};
     for (int i = 0; i < Move::kSlots; ++i)
     {
         const std::string n = std::to_string(i + 1);
@@ -594,6 +597,44 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kMemory, 40}, {kVoices, 6},
                           {kStrMix, 65}, {kStrDecay, 25.0f}, {kStrBright, 25}, {kStrSpread, 60}, {kStrRange, 0},
                           {kStrDetune, 35}});
+    // 1.19 programs (appended, 47-49): the mod matrix / Express move the Grain and Strings stages
+    // (1.19 destinations). Master trims level-match them to Init (modnewtest prints the table).
+    prog("MOV Breathing Cloud", {{kMaster, -9.8f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Morph, 30},
+                          {kOsc2Oct, 1}, {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 9}, {kSpread, 80},
+                          {kCutoff, 2400}, {kAir, 40}, {kAttack, 3000}, {kRelease, 12000},
+                          {kDroneVox, 1}, {kChordLvl, 40}, {kStability, 95}, {kRevSize, 85},
+                          {kRevMix, 50}, {kBloom, 70}, {kShimmer, 15}, {kEvoDepth, 20}, {kVoices, 6},
+                          {kLfo1Shape, 0}, {kLfo1Rate, 0.07f}, {kLfo2Shape, 1}, {kLfo2Rate, 0.04f},
+                          {kLfo3Shape, 5}, {kLfo3Rate, 0.02f},
+                          {kM1Src, 2}, {kM1Dst, Move::kGrainMix}, {kM1Amt, 50},
+                          {kM2Src, 3}, {kM2Dst, Move::kGrainSize}, {kM2Amt, 45},
+                          {kM3Src, 1}, {kM3Dst, Move::kGrainSpray}, {kM3Amt, 35},
+                          {kGrainMix, 30}, {kGrainSize, 150}, {kGrainDens, 14}, {kGrainPitch, 0},
+                          {kGrainSpray, 40}, {kGrainSprd, 90}, {kGrainRev, 20}});
+    prog("MOV Tidal Strings", {{kMaster, -11.6f}, {kOsc1Wave, 2}, {kOsc1Morph, 40}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 40}, {kSubLevel, 15}, {kUnison, 3}, {kDetune, 8}, {kSpread, 65},
+                          {kCutoff, 1600}, {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 45},
+                          {kRoot, 2}, {kScale, 1}, {kTuning, 1}, {kStability, 95}, {kRevSize, 85},
+                          {kRevMix, 45}, {kBloom, 65}, {kShimmer, 10}, {kEvoDepth, 20}, {kVoices, 6},
+                          {kLfo1Shape, 0}, {kLfo1Rate, 0.05f}, {kLfo2Shape, 1}, {kLfo2Rate, 0.035f},
+                          {kLfo3Shape, 5}, {kLfo3Rate, 0.015f},
+                          {kM1Src, 2}, {kM1Dst, Move::kStrMix}, {kM1Amt, 45},
+                          {kM2Src, 3}, {kM2Dst, Move::kStrBright}, {kM2Amt, 40},
+                          {kM3Src, 1}, {kM3Dst, Move::kStrDecay}, {kM3Amt, 25},
+                          {kStrMix, 45}, {kStrDecay, 12.0f}, {kStrBright, 55}, {kStrSpread, 85}, {kStrRange, 1},
+                          {kStrDetune, 20}});
+    prog("EXP Cloud Breath", {{kMaster, -10.1f}, {kOsc1Wave, 1}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 3}, {kDetune, 8}, {kSpread, 75}, {kCutoff, 2200},
+                          {kAir, 40}, {kAttack, 2500}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 40},
+                          {kRoot, 7}, {kScale, 4}, {kTuning, 1}, {kStability, 95},
+                          {kRevSize, 90}, {kRevMix, 50}, {kBloom, 75}, {kShimmer, 15}, {kEvoDepth, 20}, {kVoices, 6},
+                          {kPrsDst1, Move::kGrainMix}, {kPrsAmt1, 70}, {kPrsDst2, Move::kGrainDens}, {kPrsAmt2, 40},
+                          {kWhlDst1, Move::kStrMix}, {kWhlAmt1, 70}, {kWhlDst2, Move::kStrBright}, {kWhlAmt2, 40},
+                          {kPrsGlide, 600},
+                          {kGrainMix, 15}, {kGrainSize, 180}, {kGrainDens, 10}, {kGrainPitch, 1},
+                          {kGrainSpray, 45}, {kGrainSprd, 90}, {kGrainRev, 15},
+                          {kStrMix, 15}, {kStrDecay, 14.0f}, {kStrBright, 60}, {kStrSpread, 90}, {kStrRange, 2},
+                          {kStrDetune, 15}});
 
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.

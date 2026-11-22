@@ -324,6 +324,7 @@ inline void Nebula::controlTick()
         harmonyTick();
         fxRing_[(clock_ / kFxTick) & (kRing - 1)] = fxMod_;
         colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]);
+        stageModSnapshot();
     }
     const float c = ctrlCoef_;
     int nu = 0;

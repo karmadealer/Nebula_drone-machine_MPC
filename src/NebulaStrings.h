@@ -75,6 +75,15 @@ struct SympStrings
     float centerCentsT = 0.0f;  // its offset from equal temperament
     int solo = -1;              // test hook (stringtest): >= 0 = only that string takes input
 
+    // ---- 1.19 (Phase 26) modulation from Nebula's mod matrix / Express ----------------------
+    // One entry per 128-sample tick (ring indexed by the absolute tick number, written by Nebula
+    // on its control grid), read when the tick latches: block-size independent. Null ring or
+    // all offsets 0 = the 1.18 arithmetic exactly. Mix / Bright + 0.6 x mod, Decay x 2^(2 x mod).
+    struct Mod { float mix = 0.0f, decay = 0.0f, bright = 0.0f; };
+    const Mod* modRing = nullptr;
+    uint32_t modMask = 0;
+    bool modOn = false;         // a route targets Str Mix: run the stage even at Str Mix 0
+
     void prepare(float sr)
     {
         sr_ = sr;
@@ -101,14 +110,14 @@ struct SympStrings
     }
 
     // Hard reset: settings as they are now, no ramp (a project opens with its Strings Mix).
-    void snap()
+    void snap(uint64_t clock = 0)
     {
-        latch();
+        latch(clock);
         dG_ = dT_; wG_ = wT_; left_ = 0;
         if (mix_ > 0.0f) start();
     }
 
-    bool needsRun() const { return active_ || mixT > 0.0f; }
+    bool needsRun() const { return active_ || mixT > 0.0f || modOn; }
     bool active() const { return active_; }
     int strings() const { return nNotes_; }
     // Pitch of string k in cents above MIDI note 0 (A4 = 6900), for the harness.
@@ -122,7 +131,7 @@ struct SympStrings
         while (o < n)
         {
             const uint64_t c = clock + (uint64_t)o;
-            if ((c % kTick) == 0) tick();
+            if ((c % kTick) == 0) tick(c);
             const int m = std::min(n - o, kTick - (int)(c % kTick));
             if (active_) segment(L + o, R + o, m);
             o += m;
@@ -144,11 +153,19 @@ private:
         bool dirty = true;                               // coefficients to recompute
     };
 
-    void latch()
+    void latch(uint64_t c)
     {
-        mix_ = std::min(1.0f, std::max(0.0f, mixT));
-        decay_ = std::min(30.0f, std::max(1.0f, decayT));
-        bright_ = std::min(1.0f, std::max(0.0f, brightT));
+        float mx = mixT, dc = decayT, br = brightT;
+        if (modRing != nullptr)
+        {
+            const Mod& md = modRing[(uint32_t)(c / kTick) & modMask];
+            if (md.mix != 0.0f) mx += 0.6f * md.mix;
+            if (md.decay != 0.0f) dc *= std::exp2(std::min(2.0f, std::max(-2.0f, 2.0f * md.decay)));
+            if (md.bright != 0.0f) br += 0.6f * md.bright;
+        }
+        mix_ = std::min(1.0f, std::max(0.0f, mx));
+        decay_ = std::min(30.0f, std::max(1.0f, dc));
+        bright_ = std::min(1.0f, std::max(0.0f, br));
         spread_ = std::min(1.0f, std::max(0.0f, spreadT));
         detune_ = std::min(1.0f, std::max(0.0f, detuneT));
         range_ = std::min(2, std::max(0, rangeT));
@@ -166,9 +183,9 @@ private:
         }
     }
 
-    void tick()
+    void tick(uint64_t c)
     {
-        latch();
+        latch(c);
         if (dT_ != dG_ || wT_ != wG_)
         {
             dStep_ = (dT_ - dG_) * (1.0f / kTick);

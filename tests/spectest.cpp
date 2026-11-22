@@ -301,7 +301,7 @@ int main(int argc, char** argv)
     {
         const int np = (int)gNames.size();
         // 1.18: Nebula's Strings params follow Freeze Mode (index unchanged).
-        check(gMode == (gSynth ? 174 : 48) && (gSynth ? np >= 175 : np == 49), "Freeze Mode at Nebula 174 (Strings follow from 1.18) / FX 48 (last)");
+        check(gMode == (gSynth ? 174 : 48) && (gSynth ? np >= 175 : np >= 49), "Freeze Mode at Nebula 174 (Strings follow from 1.18) / FX 48 (Evo Grain follows from 1.6)");
         Inst in(m);
         check(in.get(gMode) == 0.0f && in.display(gMode) == "Classic", "default Classic", in.display(gMode).c_str());
         in.set(gMode, 1.0f);

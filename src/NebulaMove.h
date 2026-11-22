@@ -21,8 +21,11 @@ struct Move
     static constexpr int kSlots = 8;
     // Matrix sources: 0 Off, 1-4 LFO 1-4, 5-7 Gravity 1-3.
     static constexpr int kSources = 8;
-    // Destinations (index 0 = Off).
-    enum Dest { kOff = 0, kPitch, kDetune, kCutoff, kReso, kLayer, kPan, kWidth, kRevSend, kDlyFb, kShimmer, kNumDest };
+    // Destinations (index 0 = Off). 1.19 (Phase 26): Grain / Strings destinations appended after
+    // Shimmer (existing indices never move; saved projects keep their plain index).
+    enum Dest { kOff = 0, kPitch, kDetune, kCutoff, kReso, kLayer, kPan, kWidth, kRevSend, kDlyFb, kShimmer,
+                kGrainMix, kGrainSize, kGrainDens, kGrainSpray, kStrMix, kStrDecay, kStrBright, kNumDest };
+    static constexpr int kLegacyDest = kGrainMix;   // destinations up to 1.18 (11 choices)
     enum Shape { kSine = 0, kTri, kSaw, kSquare, kSH, kSmooth };
     // Gravity: Earth : Mars : Jupiter orbital periods.
     static constexpr double kRatio2 = 1.88, kRatio3 = 11.86;
