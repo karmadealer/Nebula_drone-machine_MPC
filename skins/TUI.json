@@ -2981,7 +2981,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3010,7 +3017,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3039,7 +3053,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3068,7 +3089,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3097,7 +3125,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3126,7 +3161,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3155,7 +3197,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3184,7 +3233,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3286,7 +3342,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3302,7 +3365,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3318,7 +3388,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3334,7 +3411,14 @@
                     "Width",
                     "Rev Send",
                     "Dly Fdbk",
-                    "Shimmer"
+                    "Shimmer",
+                    "Grn Mix",
+                    "Grn Size",
+                    "Grn Dens",
+                    "Grn Spry",
+                    "Str Mix",
+                    "Str Dcy",
+                    "Str Brt"
                 ]
             },
             {
@@ -3560,7 +3644,13 @@
                     "GRN Glitter Rain",
                     "SYM Taraf Dawn",
                     "SYM Glass Harp",
-                    "SYM Dusk Strings"
+                    "SYM Dusk Strings",
+                    "MOV Breathing Cloud",
+                    "MOV Tidal Strings",
+                    "EXP Cloud Breath",
+                    "TEX Choir Veil",
+                    "TEX Organ Memory",
+                    "TEX Bell Garden"
                 ]
             },
             {
@@ -3593,6 +3683,15 @@
                     "1 Oct",
                     "2 Oct",
                     "3 Oct"
+                ]
+            },
+            {
+                "key": "Parameter 183",
+                "value": [
+                    "Key -12",
+                    "Key",
+                    "Key +12",
+                    "Fixed"
                 ]
             }
         ],
@@ -8429,6 +8528,600 @@
                 "qlinkBoundsData": [
                     "26 70 292 532",
                     "338 70 292 532"
+                ]
+            },
+            {
+                "version": 1,
+                "tabName": "SAMPLE",
+                "fnKeyIndex": 1,
+                "fnKeySubIndex": 5,
+                "componentDefinition": {
+                    "version": 2,
+                    "actions": [],
+                    "backgroundData": {
+                        "version": 1,
+                        "focussed": {
+                            "version": 1,
+                            "colour": "ff05030b",
+                            "image": ""
+                        },
+                        "unfocussed": {
+                            "version": 1,
+                            "colour": "ff05030b",
+                            "image": ""
+                        }
+                    },
+                    "ignoreMousePresses": false,
+                    "disableCoarseDataWheel": false,
+                    "componentsData": [
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "background",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "Regular",
+                                    "colour": "0",
+                                    "image": "bg_sample.jpg"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "0 0 1280 628"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "subtitle",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "Regular",
+                                            "height": 17.0
+                                        },
+                                        "colour": "ffa99fc4",
+                                        "justification": "left bottom",
+                                        "case": "Upper Case"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "Texture Source"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "217 18 520 30"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "caption 0",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "SemiBold",
+                                            "height": 15.0
+                                        },
+                                        "colour": "ffd2b6ff",
+                                        "justification": "horizontallyCentred verticallyCentred",
+                                        "case": "Upper Case"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "SOURCE"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "44 59 81 22"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "caption 1",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "SemiBold",
+                                            "height": 15.0
+                                        },
+                                        "colour": "ffd2b6ff",
+                                        "justification": "horizontallyCentred verticallyCentred",
+                                        "case": "Upper Case"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "MOTION"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "356 59 81 22"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "caption 2",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "SemiBold",
+                                            "height": 15.0
+                                        },
+                                        "colour": "ffd2b6ff",
+                                        "justification": "horizontallyCentred verticallyCentred",
+                                        "case": "Upper Case"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "COLOUR"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "668 59 81 22"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Texture",
+                                "type": "knobUni0",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 182"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "26 70 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Tex Scan",
+                                "type": "knobUni1",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 184"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "338 70 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Tex Tone",
+                                "type": "knobUni2",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 187"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "650 70 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Tex Pitch",
+                                "type": "radio4",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 183"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "26 203 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Tex Pitch seg 0",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "Regular",
+                                            "height": 17.0
+                                        },
+                                        "colour": "ffffffff",
+                                        "justification": "horizontallyCentred verticallyCentred",
+                                        "case": "Original"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "Key -12"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "44 253 61 64"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Tex Pitch seg 1",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "Regular",
+                                            "height": 17.0
+                                        },
+                                        "colour": "ffffffff",
+                                        "justification": "horizontallyCentred verticallyCentred",
+                                        "case": "Original"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "Key"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "109 253 61 64"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Tex Pitch seg 2",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "Regular",
+                                            "height": 17.0
+                                        },
+                                        "colour": "ffffffff",
+                                        "justification": "horizontallyCentred verticallyCentred",
+                                        "case": "Original"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "Key +12"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "174 253 61 64"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Tex Pitch seg 3",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "Regular",
+                                            "height": 17.0
+                                        },
+                                        "colour": "ffffffff",
+                                        "justification": "horizontallyCentred verticallyCentred",
+                                        "case": "Original"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Invalid",
+                                    "text": "Fixed"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "239 253 61 64"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Tex Grain",
+                                "type": "knobUni1",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 186"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "338 203 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Tex Width",
+                                "type": "knobUni2",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 188"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "650 203 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Tex Pos",
+                                "type": "knobUni0",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 185"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "26 336 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Tex Mix",
+                                "type": "faderUni",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 181"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "26 469 292 133"
+                            }
+                        }
+                    ]
+                },
+                "qlinkBoundsData": [
+                    "26 70 292 532",
+                    "338 70 292 266",
+                    "650 70 292 266"
                 ]
             },
             {

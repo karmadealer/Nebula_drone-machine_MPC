@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings and 1.19 Grain / Strings modulation — version 1.19.1 (1.19.1: same sound, faster strings; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation and 1.20 Texture source (WAV textures) — version 1.20.0 (there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -11,8 +11,9 @@ Memory), a performance MAIN page, a modulation matrix (4 LFOs, 8 slots), three s
 planets, a Doppler "Flyby", a "Constellation" voice that plays sparse bell-like stars in the
 drone's key, a Colour stage (vowel formant filter and a resonator bank tuned to the notes you
 play), a Grain stage (a granular cloud made from the drone itself), a bank of sympathetic strings
-tuned to the key that the drone makes ring, a MUTATE button for instant
-variations, Program Morph, and 50 factory programs in twelve families.
+tuned to the key that the drone makes ring, a Texture source that plays WAV files (5 factory
+textures or your own) pitched on every voice, a MUTATE button for instant
+variations, Program Morph, and 53 factory programs in thirteen families.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -25,8 +26,8 @@ variations, Program Morph, and 50 factory programs in twelve families.
 
 ## Signal flow
 Voice (up to 8): Osc 1 + Osc 2 (each morphs Sine → Triangle → Saw → Square, unison 1–7 with
-Detune and Spread) + Sub sine one octave under Osc 1 → stereo resonant low-pass (slow filter LFO)
-→ amp envelope. Pitch drifts slowly per voice (Drift) and wobbles like tape (Wow).
+Detune and Spread) + Sub sine one octave under Osc 1, crossfaded with a WAV Texture (1.20; off by
+default) → stereo resonant low-pass (slow filter LFO) → amp envelope. Pitch drifts slowly per voice (Drift) and wobbles like tape (Wow).
 Noise layer: band-pass noise that follows the playing notes.
 Bus: Low Cut → Air shelf → Colour (formant filter, tuned resonator; off by default) → Grain
 (granular cloud from the bus itself; off by default) → Sympathetic strings (off by default) → Tape Drive → Ensemble → Stereo Delay → Shimmer Reverb (+ Freeze)
@@ -429,6 +430,75 @@ before 1.18.0 (data schema < 17) load the strings off.
   128-sample segment (state in registers, ramp tests hoisted): same output bit for bit (regressq vs
   1.19.0, plain and FMA builds), worst-case strings about a quarter cheaper on the desktop.
 
+## Texture source (SAMPLE page, function key 2, sixth page; 1.20)
+A WAV file played by every voice as a slowly scanned, looped, pitched layer: a choir, glass,
+wind, an organ, bells, or your own recordings. Off by default (Tex Mix 0: nothing runs and the
+sound is bit-identical to 1.19). Projects saved before 1.20.0 (data schema < 18) load it off.
+- **Where it sits**: inside each voice, mixed with the oscillators *before* the voice filter and
+  amp envelope, so Cutoff / Resonance, Amp Attack / Release, HOLD and the whole bus (Colour,
+  Grain, Strings, tape, delay, reverb) apply to it like to the oscillators. **Tex Mix** is an
+  equal-power crossfade: 0 = oscillators only (off), 50 % = both, 100 % = texture only.
+  Every texture is level-matched when it is loaded, so switching textures keeps the loudness
+  (factory textures at Tex Mix 100 are within −3 … +1 dB of the oscillators on Init).
+- **Texture**: slot 1–8 = the WAV files in `Content/Textures/` sorted by name; the Texture knob
+  shows the file name (8 characters, the leading number and a note suffix left out). Factory: Choir,
+  Glass, Wind, Organ, Bells (slots 1–5); slots 6–8 are yours ("Empty" = the built-in texture).
+- **Tex Pitch**: Key (the texture follows the note you play, with tuning, bend and wow), Key −12,
+  Key +12, or Fixed (the file's own pitch on every note). Measured within 0.2 ct of the expected
+  pitch (Key / ±12 / Fixed, 98–440 Hz). Very high or low notes fold by octaves (the read speed
+  stays between 1/8 and 4× the file).
+- **Tex Scan** 0–100 %: how fast the playback moves through the file (Scan² × real time: 0 =
+  frozen on one spot, 30 % ≈ a tenth of real time, 100 % = real time); it loops at the end.
+  **Tex Pos**: where in the file it starts. **Tex Grain** 20–2000 ms: the length of the two
+  overlapping windows that read the file (short = grainy / animated, long = smooth, closer to
+  the original). Each window starts at Pos + the scan position + a small random offset (a fixed
+  offset per note, so the notes of a chord never play the same spot), so the pitch and the
+  speed are independent (the texture can freeze without stopping the sound).
+- **Tex Tone**: tilt around 700 Hz (50 % = flat, lower = darker, higher = brighter). **Tex Width**:
+  stereo width (mono files: the right channel is read elsewhere in the loop; 0 % = mono).
+- Changing Texture or Tex Pos never clicks: the next windows read the new file / position and
+  the old ones fade out (half a grain). Loops are crossfaded when the file is loaded
+  (equal power, 0.5 s), so the wrap is click-free (measured on every factory file and a sine).
+- Quality: Eco = linear interpolation, mono read (mono files play in mono); Normal = linear,
+  stereo; High = 4-point Hermite interpolation.
+- Selecting a program sets its Texture values (the older programs turn it off); Quality is kept.
+  Program Morph morphs Tex Mix / Scan / Pos / Grain / Tone / Width; Texture and Tex Pitch are
+  discrete and stay A. Not in MUTATE and not a mod-matrix / Express destination.
+- Deterministic and block-size independent (settings change on the 32-sample grid).
+
+### Adding your own WAVs (on the MPC's drive)
+1. On the drive where Nebula is installed, open the plugin folder and its `Content/Textures`
+   folder: **`VST2 Plugins/KD - VST - Nebula/Content/Textures/`** (on the external SSD of the Live
+   III for example `MPClive3SSD/VST2 Plugins/KD - VST - Nebula/Content/Textures/`). Copy your
+   `.wav` files there (from a computer with the drive connected, or with the MPC's own file
+   browser / Computer mode).
+2. **Format**: WAV, PCM 8 / 16 / 24 / 32-bit or 32-bit float, mono or stereo (more channels: the
+   first two), any sample rate (resampled once when loaded). **At most 20 s** is used (the rest of
+   a longer file is ignored) and **at most 8 files** (sorted by name, upper / lower case ignored:
+   the first 8 are slots 1–8). The 5 factory files are named `01 …` – `05 …`, so files starting
+   with a letter come after them (slots 6–8); start a name with a number to put it first, or
+   delete factory files you do not use. Names starting with `.` are ignored (the `._…` files a
+   Mac leaves on exFAT drives).
+3. **Pitch**: Nebula takes a texture to be in **C2** (as the MPC names notes: MIDI 48, 130.81 Hz),
+   unless the name ends with a note after a space, `_` or `-`, e.g. `Cello_A1.wav` (A1 = MIDI 45,
+   110 Hz), `Pad-F#2.wav`, `Hum Eb1.wav` (MPC names: C3 = MIDI 60; octaves 0–8). For noises and
+   ambiences without a pitch use Tex Pitch Fixed (or any key, it just moves).
+4. **Reload**: the folder is read when a Nebula instance is created: add a new Nebula, reload the
+   project, or restart the MPC to see new files (an open instance keeps its list).
+5. Memory: each instance keeps its textures in RAM as 16-bit loops: the 5 factory textures take
+   5.3 MB (44.1 kHz); 8 stereo files of 20 s would take 27 MB per instance. Loading happens when the
+   plugin starts (about 60 ms for the factory set on a desktop; longer on the MPC), never while it
+   plays.
+6. A file that cannot be read (not a WAV, shorter than ~50 ms, silent) leaves its slot on the
+   built-in texture (a soft generated drone on C2), so the sound never drops out.
+7. **Projects remember the file name**, not only the slot: if you add or remove files and the
+   slots move, a project finds its file again. If the file is gone, the project still loads, the
+   Texture knob shows **Missing** and the built-in texture plays; put the file back (same name)
+   and reload, or choose another texture. Re-saving keeps the missing name.
+8. **Updates replace the plugin folder.** Installing a new Nebula version (copying a new
+   `KD - VST - Nebula` folder over the old one, or `tools/mpc_remote.py … update`) replaces
+   `Content/` too: keep a copy of your WAVs and copy them back after an update.
+
 ## Program Morph (MORPH page, function key 1, third page; 1.14)
 **Morph Target** picks a factory program (B); **Morph** (0–100 %) moves the sound from your
 current settings (A: the values on screen) towards it. Morph never writes parameters: the knobs
@@ -466,7 +536,7 @@ columns of four, one Q-Link column each.
 | Key | Pages | Contents |
 |---|---|---|
 | 1 | MAIN / PERFORM / MORPH | MAIN: Drone, Space, Shimmer, Evo Depth · Dream, Memory, Variation, Master · HOLD, RELEASE, Hold Mode, Freeze · Evo Freeze, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below. MORPH (1.14): Morph, Morph Target |
-| 2 | ENGINE / TEXTURE / FILTER / COLOUR / GRAIN | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright; GRAIN (1.15): Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze |
+| 2 | ENGINE / TEXTURE / FILTER / COLOUR / GRAIN / SAMPLE | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright; GRAIN (1.15): Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze; SAMPLE (1.20): Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain · Tex Tone, Tex Width |
 | 3 | HARMONY / STARS / STRINGS | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; STRINGS (1.18): Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune · Root, Scale, Tuning, Planet (Cosmic) |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16) |
 | 5 | EVOLVE / ORBIT / EXPRESS | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
@@ -551,12 +621,14 @@ parameters stay reserved (ids are permanent).
 | 152–153 | Out L / Out R | reserved (former output meter, 1.12.0); not automatable, unused, text "-" | −60 dB |
 | 154–161 | LFO1–4 Sync / Div (pairs) | Off/On, 1/16, 1/8T, 1/8, 1/8D, 1/4T, 1/4, 1/4D, 1/2T, 1/2, 1/2D, 1/1, 2/1, 4/1, 8/1, 16/1 | Off, 1/1 |
 | 162–163 | Orbit Sync / Orbit Div | Off/On, 1/2/3/4/6/8/12/16 bars | Off, 4 bars |
-| 164–165 | Morph Target / Morph | the 44 program names, 0–100 % | Init Nebula, 0 % (off) |
+| 164–165 | Morph Target / Morph | the 53 program names, 0–100 % | Init Nebula, 0 % (off) |
 | 166–169 | Grain Mix / Grain Size / Grain Dens / Grain Pitch | 0–100 %, 20–500 ms, 1–40 /s, 0 / +12 / +7 / −12 st / Random | 0 % (off), 120 ms, 12 /s, 0 st |
 | 170–173 | Grain Spray / Grain Spread / Reverse / Grain Freeze | 0–100 %, 0–100 %, 0–100 %, Off/On | 20 %, 60 %, 0 %, Off |
 | 174 | Freeze Mode | Classic / Spectral | Classic |
 | 175–177 | Str Mix / Str Decay / Str Bright | 0–100 %, 1–30 s, 0–100 % | 0 % (off), 8.0 s, 50 % |
 | 178–180 | Str Spread / Str Range / Str Detune | 0–100 %, 1 / 2 / 3 Oct, 0–100 % (±12 ct) | 70 %, 2 Oct, 15 % |
+| 181–184 | Tex Mix / Texture / Tex Pitch / Tex Scan | 0–100 %, slot 1–8 (file names), Key −12 / Key / Key +12 / Fixed, 0–100 % | 0 % (off), slot 1, Key, 20 % |
+| 185–188 | Tex Pos / Tex Grain / Tex Tone / Tex Width | 0–100 %, 20–2000 ms, 0–100 % (50 = flat), 0–100 % | 0 %, 300 ms, 50 %, 60 % |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -564,7 +636,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 17);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 18);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -582,10 +654,11 @@ older ones load with the newer features neutral.
 | 40–43 | GRN Stardust Cloud, GRN Octave Halo, GRN Reverse Tides, GRN Glitter Rain | Grain (1.15): a soft sine/triangle pad with a wide, slightly reversed cloud of its own grains; an A minor saw pad with an octave-up grain halo (Lush); a dark tape drone with long, mostly reversed grains an octave down (Memory); E minor-pentatonic Just bells (Lush, +7 shimmer, dotted delay) in a dense rain of short random-pitch grains |
 | 44–46 | SYM Taraf Dawn, SYM Glass Harp, SYM Dusk Strings | Sympathetic strings (1.18): a D Phrygian Just saw/triangle 5th drone with two octaves of bright, slightly detuned strings ringing along; a G Lydian Just sine pad (Lush) over three octaves of glassy, long, wide strings; a dark A minor-pentatonic tape drone with one octave of long, dark, detuned strings (Memory) |
 | 47–49 | MOV Breathing Cloud, MOV Tidal Strings, EXP Cloud Breath | 1.19 Grain / Strings modulation: a soft pad whose grain cloud breathes in and out (LFO 2 → Grn Mix) while the grains grow and shrink (LFO 3 → Grn Size) and scatter (LFO 1 → Grn Spry); a D minor Just drone whose strings swell and fade (LFO 2 → Str Mix), brighten and darken (LFO 3 → Str Brt) and ring longer or shorter (LFO 1 → Str Dcy); a G Lydian Just pad where pad pressure opens an octave-up grain cloud (→ Grn Mix, Grn Dens) and the mod wheel brings in three octaves of strings (→ Str Mix, Str Brt) |
+| 50–52 | TEX Choir Veil, TEX Organ Memory, TEX Bell Garden | Texture (1.20): a soft triangle pad dissolving into the Choir texture (vowels drifting slowly, wide Classic reverb); a dark tape drone on the Organ texture an octave down (Key −12, long smooth windows, Memory); the Bells texture (C pentatonic) scanned at a walking pace over a C Lydian sine pad (Lush, +12 shimmer) |
 | 36–39 | EXP Breath Pad, EXP Swell Choir, EXP Wind Organ, EXP Pressure Glow | Express (play them with pad pressure and the mod wheel): a dark pad that opens and blooms as you press (slow "breathing" glide), wheel = shimmer + detune; a D minor vowel choir where pressure crossfades the layers and fills the Lush reverb; a breathy square organ (hard curve: only firm pressure opens it), wheel = delay feedback + reverb; a G Lydian glow where pressure adds +19 Lush shimmer and brightness over a soft resonator |
 
-All factory programs are level-matched to Init Nebula (1.11 bank, 1.15 GRN, 1.18 SYM and 1.19 programs:
-within 0.2 dB RMS, 3-note chord; EXP Cloud Breath without pressure / wheel). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
+All factory programs are level-matched to Init Nebula (1.11 bank, 1.15 GRN, 1.18 SYM, 1.19 and 1.20 TEX
+programs: within 0.2 dB RMS, 3-note chord; EXP Cloud Breath without pressure / wheel). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
 reverb (see Quality).
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
@@ -759,11 +832,34 @@ factory program 25 COL Cosmic Choir, 3-note chord, best of 5, desktop % of real 
 SYM programs (Normal, 3-note chord, 30 s): 1.12–1.17 % vs Init 0.88 %. With Str Mix 0 nothing runs per
 sample (bit-exact 1.16).
 
+1.20.0: Texture source (see "Texture source"): Tex Mix, Texture, Tex Pitch, Tex Scan, Tex Pos,
+Tex Grain, Tex Tone, Tex Width appended at 181–188, extra state schema 18 (+ the texture's file
+name; older projects load Texture off), programs 50–52 (TEX), 5 factory textures in
+`Content/Textures/` (rendered by `make_textures.py`). Tex Mix 0 renders every program and Quality
+mode bit-identically to 1.19.1 (regressq 311 runs plain + FMA, regress 25 × 2). Morph Target lists
+53 programs now: a saved Morph Target keeps its program (plain index); a Morph Target automation
+lane recorded with 1.19 (normalised values) may point to a neighbouring program. CPU
+(`tests/texturetest.cpp`, desktop % of real time, off / on interleaved, best of 5; Live III ≈
+15–25× per core), README worst case (8 voices × unison 7, chords, Lush, Constellation …) with the
+texture on every voice (Tex Mix 100, Grain 80 ms, Scan 50 %, Width 100 %):
+
+| Quality | Texture off | texture on | ratio |
+|---|---|---|---|
+| Eco | 2.00 % | 2.24 % | ×1.12 |
+| Normal | 2.76 % | 3.09 % | ×1.12 (budget ≤ ×1.20) |
+| High | 4.15 % | 4.51 % | ×1.09 |
+
+Heaviest program 25 with the texture on: ×1.10. TEX programs (Normal, 3-note chord, 30 s): 1.2–1.4 %
+desktop (Init ≈ 0.9 %). Memory: 5.3 MB per instance for the factory textures (44.1 kHz).
+
 ## Not implemented yet
 The sympathetic strings are not in Nebula FX (possible later step). Grain and Strings parameters
 are not part of MUTATE (1.19 makes Grain Mix / Size / Dens / Spray and Str Mix / Decay / Bright
 mod-matrix / Express destinations; Grain Pitch / Spread / Reverse / Freeze and Str Spread / Range /
-Detune are not). Colour is still not a destination.
+Detune are not). Colour is still not a destination. The Texture (1.20) is not in MUTATE, not a
+mod destination and not in Nebula FX; there is no file browser (textures are chosen from the 8
+slots; the MPC skin format has no file dialog), and the texture's scan position is not part of
+CAPTURE / RECALL (a recalled moment replays the texture from wherever the scan is).
 MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation
 plays inside Nebula instead of on another track. Stars start on the 32-sample control grid
@@ -836,6 +932,12 @@ Bounce to Audio Track, or the Sampler with Resample source.
   (1983) plucked-string loop, extended as in Jaffe & Smith (1983): first-order allpass
   interpolation for the fractional delay (Thiran 1971), an allpass for string stiffness and a
   one-pole loss filter whose gain / phase at the string's pitch is compensated. No code copied.
+- Texture source (`src/NebulaTexture.h`): original code by KD, MIT; overlap-add granular
+  time-stretch with two crossfaded read heads (textbook technique, e.g. Roads, "Microsound",
+  2001), smoothstep windows, Hermite interpolation, Butterworth biquad (RBJ cookbook formulas).
+  WAV reading: the SDK's `dsp/wav.h` (MIT). **Factory textures** (`Content/Textures/*.wav`):
+  synthesised by `make_textures.py` (sine partials, filtered noise, fixed seeds; original, MIT,
+  part of Nebula), no third-party samples.
 - Colour (`src/NebulaColour.h`): original code by KD, MIT. Formant frequencies: Peterson &
   Barney (1952), "Control methods used in a study of the vowels", J. Acoust. Soc. Am. 24(2),
   average F1–F3 of adult male speakers (published measurement data). Band-passes are the SDK's

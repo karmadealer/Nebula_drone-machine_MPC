@@ -109,6 +109,17 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     strings_.countT = quality_ == kQEco ? SympStrings::kEco : (quality_ == kQHigh ? SympStrings::kHigh : SympStrings::kNormal);
     strings_.rootT = root_; strings_.maskT = scaleMask_; strings_.tuningT = tuning_;
     strings_.centerPcT = centerPc_; strings_.centerCentsT = centerCents_;
+    // 1.20 Texture (stage skipped while Tex Mix is 0; values latched on the 32 grid).
+    tex_.mixT = clamp(pv(kTexMix) * 0.01f, 0.0f, 1.0f);
+    tex_.slotT = clamp(getInt(kTexSlot), 0, TextureBank::kSlots - 1);
+    tex_.pitchT = clamp(getInt(kTexPitch), 0, 3);
+    tex_.scanT = clamp(pv(kTexScan) * 0.01f, 0.0f, 1.0f);
+    tex_.posT = clamp(pv(kTexPos) * 0.01f, 0.0f, 1.0f);
+    tex_.grainT = clamp(pv(kTexGrain), 20.0f, 2000.0f);
+    tex_.toneT = clamp((pv(kTexTone) - 50.0f) * 0.02f, -1.0f, 1.0f);
+    tex_.widthT = clamp(pv(kTexWidth) * 0.01f, 0.0f, 1.0f);
+    tex_.quality = quality_;
+    tex_.missingSlot = texMissing_.load(std::memory_order_relaxed);
 
     applyMacros(ctx ? ctx->numFrames : 0);
 

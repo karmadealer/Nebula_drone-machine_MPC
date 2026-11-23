@@ -9,6 +9,9 @@
 inline Nebula::Nebula() : mpc::Plugin(makeInfo())
 {
     using namespace mpc;
+    // 1.20: list Content/Textures/*.wav first (names only; the audio is loaded in prepare()): the
+    // TEX programs below pick their texture by file name, the Texture choices are the file names.
+    texBank_.scan(mpc::contentPath("Textures"));
     const std::vector<std::string> waves = {"Sine", "Triangle", "Saw", "Square"};
     addParam(floatParam ("vol",       "Master",      -40.0f, 6.0f, -6.0f, "dB", 1));
     addParam(choiceParam("osc1wave",  "Osc1 Wave",   waves, 2));
@@ -635,6 +638,31 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kGrainSpray, 45}, {kGrainSprd, 90}, {kGrainRev, 15},
                           {kStrMix, 15}, {kStrDecay, 14.0f}, {kStrBright, 60}, {kStrSpread, 90}, {kStrRange, 2},
                           {kStrDetune, 15}});
+    // 1.20 Texture programs (appended, 50-52; TEX = a factory texture from Content/Textures played
+    // by every voice). The texture is chosen by file name (slot 1 if the file was removed). Master
+    // trims level-match them to Init (texturetest prints the table).
+    prog("TEX Choir Veil", {{kMaster, -7.3f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70}, {kCutoff, 3200},
+                          {kAir, 40}, {kAttack, 3500}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 30},
+                          {kStability, 95}, {kRevSize, 85}, {kRevMix, 45}, {kBloom, 70}, {kShimmer, 10},
+                          {kEvoDepth, 15}, {kDream, 40}, {kVoices, 6},
+                          {kTexMix, 70}, {kTexSlot, (float)texSlotOf("01 Choir.wav")}, {kTexPitch, 1}, {kTexScan, 25},
+                          {kTexPos, 10}, {kTexGrain, 450}, {kTexTone, 45}, {kTexWidth, 75}});
+    prog("TEX Organ Memory", {{kMaster, -4.2f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 35}, {kSubLevel, 20}, {kUnison, 3}, {kDetune, 10}, {kSpread, 60},
+                          {kCutoff, 1400}, {kReso, 15}, {kAttack, 3000}, {kRelease, 10000}, {kDroneVox, 1},
+                          {kChordLvl, 35}, {kStability, 90}, {kDrive, 20}, {kRevSize, 80}, {kRevDamp, 55},
+                          {kRevMix, 40}, {kBloom, 55}, {kEvoDepth, 20}, {kMemory, 50}, {kVoices, 6},
+                          {kTexMix, 65}, {kTexSlot, (float)texSlotOf("04 Organ.wav")}, {kTexPitch, 0}, {kTexScan, 15},
+                          {kTexPos, 30}, {kTexGrain, 700}, {kTexTone, 35}, {kTexWidth, 60}});
+    prog("TEX Bell Garden", {{kMaster, -9.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 2}, {kDetune, 6}, {kSpread, 80}, {kCutoff, 5000},
+                          {kAir, 50}, {kAttack, 2500}, {kRelease, 14000}, {kDroneVox, 3}, {kChordLvl, 30},
+                          {kRoot, 0}, {kScale, 4}, {kStability, 100}, {kRevMode, 1}, {kShimInt, 0},
+                          {kRevSize, 90}, {kRevMix, 50}, {kBloom, 80}, {kShimmer, 15}, {kEvoDepth, 15},
+                          {kDream, 50}, {kVoices, 6},
+                          {kTexMix, 60}, {kTexSlot, (float)texSlotOf("05 Bells.wav")}, {kTexPitch, 1}, {kTexScan, 40},
+                          {kTexPos, 0}, {kTexGrain, 900}, {kTexTone, 55}, {kTexWidth, 90}});
 
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
@@ -658,6 +686,20 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(floatParam ("strspread", "Str Spread",  0.0f, 100.0f, kStrDef[3], "%", 0));
     addParam(choiceParam("strrange",  "Str Range",   {"1 Oct", "2 Oct", "3 Oct"}, (int)kStrDef[4]));
     addParam(floatParam ("strdetune", "Str Detune",  0.0f, 100.0f, kStrDef[5], "%", 0));
+    // 1.20 Texture source (appended after Str Detune; Tex Mix 0 = stage off). Defaults = kTexDef.
+    // Texture choices = the slot labels found by scan() (8 entries always: "Empty" = built-in texture).
+    {
+        std::vector<std::string> slots;
+        for (int i = 0; i < TextureBank::kSlots; ++i) slots.push_back(texBank_.label[i]);
+        addParam(floatParam ("texmix",    "Tex Mix",     0.0f, 100.0f, kTexDef[0], "%", 0));
+        addParam(choiceParam("texslot",   "Texture",     slots, (int)kTexDef[1]));
+        addParam(choiceParam("texpitch",  "Tex Pitch",   {"Key -12", "Key", "Key +12", "Fixed"}, (int)kTexDef[2]));
+        addParam(floatParam ("texscan",   "Tex Scan",    0.0f, 100.0f, kTexDef[3], "%", 0));
+        addParam(floatParam ("texpos",    "Tex Pos",     0.0f, 100.0f, kTexDef[4], "%", 0));
+        addParam(logParam   ("texgrain",  "Tex Grain",   20.0f, 2000.0f, kTexDef[5], "ms", 0));
+        addParam(floatParam ("textone",   "Tex Tone",    0.0f, 100.0f, kTexDef[6], "%", 0));
+        addParam(floatParam ("texwidth",  "Tex Width",   0.0f, 100.0f, kTexDef[7], "%", 0));
+    }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -676,9 +718,11 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         for (int k = 0; k < kNumColour; ++k) morph_.setValue(*this, g, kVowel + k, colProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumGrain; ++k) morph_.setValue(*this, g, kGrainMix + k, grainProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumStr; ++k) morph_.setValue(*this, g, kStrMix + k, strProg_[(size_t)g][(size_t)k]);
+        for (int k = 0; k < kNumTex; ++k) morph_.setValue(*this, g, kTexMix + k, texProg_[(size_t)g][(size_t)k]);
     }
     // 1.15: the continuous Grain params morph too (Grain Pitch / Grain Freeze are discrete: stay A).
     // 1.18: so do the continuous Strings params (Str Range is discrete: stays A).
+    // 1.20: and the continuous Texture params (Texture / Tex Pitch are discrete: stay A).
     for (int i = 0; i < kNumParams; ++i)
         if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || i >= kGrainMix) && param(i).kind == mpc::Param::Kind::Float)
             morph_.morphParam(i);
@@ -704,6 +748,9 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     // 1.18: Strings values (defaults from kStrDef: Strings off).
     std::array<float, kNumStr> str;
     for (int k = 0; k < kNumStr; ++k) str[(size_t)k] = kStrDef[k];
+    // 1.20: Texture values (defaults from kTexDef: Texture off).
+    std::array<float, kNumTex> tex;
+    for (int k = 0; k < kNumTex; ++k) tex[(size_t)k] = kTexDef[k];
     // 1.7 Express, same in every factory program (a program may override them):
     // press harder = brighter and wetter; wheel up = more shimmer and width.
     v[(size_t)kPrsAmt1] = 35.0f;   // -> Cutoff
@@ -716,11 +763,13 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
         else if (p.first >= kVowel && p.first < kVowel + kNumColour) col[(size_t)(p.first - kVowel)] = p.second;
         else if (p.first >= kGrainMix && p.first < kGrainMix + kNumGrain) grn[(size_t)(p.first - kGrainMix)] = p.second;
         else if (p.first >= kStrMix && p.first < kStrMix + kNumStr) str[(size_t)(p.first - kStrMix)] = p.second;
+        else if (p.first >= kTexMix && p.first < kTexMix + kNumTex) tex[(size_t)(p.first - kTexMix)] = p.second;
     }
     addProgram(name, v);
     colProg_.push_back(col);
     grainProg_.push_back(grn);
     strProg_.push_back(str);
+    texProg_.push_back(tex);
     progNames_.push_back(name);
     progVals_.push_back(v);
 }

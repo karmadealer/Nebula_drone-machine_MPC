@@ -193,7 +193,7 @@ int main(int argc, char** argv)
             CHECK(same, "indices 0-10 unchanged (Off ... Shimmer)");
             CHECK(neu, "indices 11-17 = Grn Mix, Grn Size, Grn Dens, Grn Spry, Str Mix, Str Dcy, Str Brt (<= 8 chars)");
             const VstIntPtr ver = probe.e->dispatcher(probe.e, effGetVendorVersion, 0, 0, nullptr, 0);
-            CHECK(probe.e->numParams == 181 && ver >= 2900, "181 params (no new parameter), version %d >= 2900", (int)ver);
+            CHECK(probe.e->numParams >= 181 && ver >= 2900, "%d params (>= 181: 1.19 added none, 1.20 Texture follows), version %d >= 2900", probe.e->numParams, (int)ver);
             CHECK(Move::kNumDest == 18 && Move::kGrainMix == 11 && Move::kStrBright == 17, "Move::Dest appended (kGrainMix 11 .. kStrBright 17)");
         }
 
@@ -404,8 +404,8 @@ int main(int argc, char** argv)
         {
             const int n = choiceCount(probe, iTgt);
             probe.set(iTgt, 1.0f); const std::string last = probe.text(iTgt); probe.set(iTgt, 0.0f);
-            CHECK(n == probe.e->numPrograms && n == 50 && p47 == 47 && last == "EXP Cloud Breath",
-                  "50 programs, 47-49 = MOV Breathing Cloud / MOV Tidal Strings / EXP Cloud Breath; Morph Target %d choices, last %s", n, last.c_str());
+            CHECK(n == probe.e->numPrograms && n >= 50 && p47 == 47 && (n > 50 || last == "EXP Cloud Breath"),
+                  ">= 50 programs (1.20: TEX follow), 47-49 = MOV Breathing Cloud / MOV Tidal Strings / EXP Cloud Breath; Morph Target %d choices, last %s", n, last.c_str());
         }
         // J. program 49: pressure / wheel open the cloud / strings
         if (p47 >= 0)

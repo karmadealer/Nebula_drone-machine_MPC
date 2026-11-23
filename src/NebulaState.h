@@ -17,6 +17,8 @@
 //   v7: + u8 1, f64 live Constellation step clock, f64 captured one (steps)
 //   v12: + u8 1, u32 MUTATE press counter
 //   v13: same layout (marks the 1.13 tempo-sync parameters)
+//   v18: + u8 1, u8 length, Texture file name ("" = an empty slot): the slot is found again by
+//        name, a missing file plays the built-in texture (and its name is kept for the next save)
 inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
 {
     // 1.13.1: loaded but not yet applied by the audio thread: save what was loaded (as Nebula FX).
@@ -55,6 +57,15 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
     for (int i = kPubStar; i < kPubWords; ++i) put32(out, w[i]);
     out.push_back(1);
     put32(out, mutCount_.load(std::memory_order_relaxed));
+    // v18: the file of the selected Texture slot (or the project's missing file, still missing).
+    std::string tn;
+    const int ts = getInt(kTexSlot);
+    if (ts == texMissing_.load(std::memory_order_relaxed)) tn = texMissingName_;
+    else if (ts >= 0 && ts < TextureBank::kSlots) tn = texBank_.name[ts];
+    if (tn.size() > 255) tn.resize(255);
+    out.push_back(1);
+    out.push_back((uint8_t)tn.size());
+    out.insert(out.end(), tn.begin(), tn.end());
 }
 
 inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
@@ -120,7 +131,27 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                 stagedHasStar_ = true;
                 pos += 17;
                 // v12: MUTATE press counter (the next press continues the same sequence).
-                if (v >= 12 && size >= pos + 5 && data[pos] == 1) mutLoaded = get32(data + pos + 1);
+                if (v >= 12 && size >= pos + 5 && data[pos] == 1)
+                {
+                    mutLoaded = get32(data + pos + 1);
+                    pos += 5;
+                    // v18: Texture file name -> its slot now (files may have been added / removed).
+                    if (v >= 18 && size >= pos + 2 && data[pos] == 1 && size >= pos + 2 + data[pos + 1])
+                    {
+                        const std::string tn(reinterpret_cast<const char*>(data + pos + 2), data[pos + 1]);
+                        const int at = texBank_.find(tn);
+                        if (at >= 0)
+                        {
+                            if (at != getInt(kTexSlot)) set(kTexSlot, (float)at);
+                            texMissing_.store(-1, std::memory_order_relaxed);
+                        }
+                        else if (!tn.empty())
+                        {
+                            texMissingName_ = tn;
+                            texMissing_.store(getInt(kTexSlot), std::memory_order_relaxed);
+                        }
+                    }
+                }
             }
         }
     }
@@ -139,6 +170,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreGrain_ = v < 15;
     stagedPreSpec_ = v < 16;
     stagedPreStr_ = v < 17;
+    stagedPreTex_ = v < 18;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -165,6 +197,9 @@ inline void Nebula::parameterChanged(int index, float plain)
     if (index == 0) { writeRun_.store(1, std::memory_order_relaxed); return; }
     const bool inRun = index == seq;
     writeRun_.store(inRun ? seq + 1 : -1, std::memory_order_relaxed);
+    // 1.20: choosing a Texture (by hand, a program, a state load) ends a "missing file" fallback;
+    // a state load whose file is missing sets it again at the end of loadExtraState().
+    if (index == kTexSlot) texMissing_.store(-1, std::memory_order_relaxed);
     if (index == kMutate)
     {
         const bool on = plain >= 0.5f;
@@ -186,6 +221,8 @@ inline void Nebula::parameterChanged(int index, float plain)
         for (int k = 0; k < kNumGrain; ++k) set(kGrainMix + k, grainProg_[(size_t)pr][(size_t)k]);
         // 1.18: Strings values of the program (default = Strings off), likewise.
         for (int k = 0; k < kNumStr; ++k) set(kStrMix + k, strProg_[(size_t)pr][(size_t)k]);
+        // 1.20: Texture values of the program (default = Texture off), likewise.
+        for (int k = 0; k < kNumTex; ++k) set(kTexMix + k, texProg_[(size_t)pr][(size_t)k]);
     }
     // 1.13: every program is free-running (its LFO Rates and Evo Speed are the sound): Sync Off.
     // A state load writes its own Sync values later in the run, so they win.
@@ -199,6 +236,8 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
 {
     // 1.12 reserved parameters (former output meter): no value to show.
     if (index == kOutL || index == kOutR) { out = "-"; return true; }
+    // 1.20: the project's texture file is not in Content/Textures (the built-in texture plays).
+    if (index == kTexSlot && (int)std::lround(plain) == texMissing_.load(std::memory_order_relaxed)) { out = "Missing"; return true; }
     if (index == kHold)
     {
         const int n = heldCountSnap_.load(std::memory_order_relaxed);
@@ -428,6 +467,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.18 (schema < 17): Strings off (every Strings param at default).
     if (stagedPreStr_)
         for (int i = kStrMix; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.20 (schema < 18): Texture off (every Texture param at default).
+    if (stagedPreTex_)
+        for (int i = kTexMix; i < kNumParams; ++i) set(i, param(i).def);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played

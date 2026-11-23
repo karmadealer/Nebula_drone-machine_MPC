@@ -311,6 +311,68 @@ Si sommano alle manopole delle pagine GRAIN e STRINGS e restano nei loro limiti.
   destinazione: registrala di nuovo. Lo stesso vale per **Morph Target** (ora 50 preset).
 - Lo Spectral Freeze non ha una destinazione (non ha una manopola continua).
 
+## 6l. Texture: suonare un file WAV con ogni nota (pagina SAMPLE, tasto 2 premuto sei volte; 1.20)
+Ogni voce può suonare un **file WAV** al posto (o insieme) degli oscillatori: un coro, del vetro,
+il vento, un organo, delle campane, oppure le tue registrazioni. Il file viene letto lentamente,
+in loop, all'altezza della nota che suoni, e passa dal filtro, dall'inviluppo e da tutti gli
+effetti come gli oscillatori. È spento finché non alzi **Tex Mix**.
+1. Premi il tasto funzione 2 sei volte (ENGINE → TEXTURE → FILTER → COLOUR → GRAIN → **SAMPLE**).
+2. Suona un accordo (o tienilo con HOLD) e alza **Tex Mix** (fader in basso a sinistra): 0 = solo
+   oscillatori, 50 % = metà e metà, 100 % = solo la texture. Il volume resta simile.
+3. Colonna **SOURCE**: **Texture** sceglie il file (slot 1–8: *Choir*, *Glass*, *Wind*, *Organ*,
+   *Bells* sono quelli di fabbrica, *Empty* = una texture interna generata); **Tex Pitch**: *Key*
+   (segue la nota), *Key −12* / *Key +12* (un'ottava sotto / sopra), *Fixed* (sempre l'altezza
+   del file); **Tex Pos**: da che punto del file parte.
+4. Colonna **MOTION**: **Tex Scan** è la velocità con cui scorre il file (0 = fermo su un punto,
+   "congelato", 100 % = velocità reale); **Tex Grain** è la lunghezza delle due finestre che
+   leggono il file (corte = granuloso e animato, lunghe = morbido, più vicino all'originale).
+   Altezza e velocità sono indipendenti: puoi fermare la texture senza fermare il suono.
+5. Colonna **COLOUR**: **Tex Tone** (50 % = neutro, meno = più scuro, più = più brillante) e
+   **Tex Width** (larghezza stereo; 0 % = mono).
+- Cambiare texture o posizione non fa click: le finestre nuove leggono il nuovo file e le vecchie
+  sfumano. Il loop è già sfumato quando il file viene caricato.
+- Prova i preset **TEX Choir Veil** (un pad morbido che si scioglie nel coro), **TEX Organ Memory**
+  (organo scuro un'ottava sotto, nastro e Memory) e **TEX Bell Garden** (campane che scorrono piano
+  sopra un pad in Do lidio, Lush).
+- Cambiare preset imposta la texture del preset (quelli vecchi la spengono); i progetti vecchi si
+  aprono con la texture spenta. Il Morph fa scivolare Mix, Scan, Pos, Grain, Tone e Width; Texture
+  e Tex Pitch restano i tuoi. MUTATE non tocca la texture. **Morph Target** ora ha 53 preset: un'
+  automazione registrata con la 1.19 può puntare a un preset vicino (i progetti salvati sono a posto).
+- CPU: con la texture su tutte le 8 voci circa +12 % nel caso peggiore in *Normal*; a Tex Mix 0 non
+  costa nulla. Memoria: circa 5 MB per istanza con le 5 texture di fabbrica.
+
+### Aggiungere i tuoi WAV sull'MPC
+1. Sul drive dove hai installato Nebula apri la cartella
+   **`VST2 Plugins/KD - VST - Nebula/Content/Textures/`** (sull'SSD esterno del Live III, per
+   esempio `MPClive3SSD/VST2 Plugins/KD - VST - Nebula/Content/Textures/`) e copia lì i tuoi file
+   `.wav` (dal computer con il drive collegato, oppure con il browser file dell'MPC / modo Computer).
+2. **Formato**: WAV mono o stereo, 8/16/24/32 bit o float, qualsiasi frequenza di campionamento
+   (viene convertita una volta al caricamento). Si usano **al massimo 20 secondi** per file e **al
+   massimo 8 file**, in ordine alfabetico (maiuscole e minuscole contano uguali): i primi 8 sono gli
+   slot 1–8. I file di fabbrica si chiamano `01 …` – `05 …`, quindi un file che comincia con una
+   lettera va dopo di loro (slot 6–8). Per metterlo prima dagli un numero all'inizio, oppure cancella
+   i file di fabbrica che non usi. I file che iniziano con un punto (i `._…` lasciati dal Mac) sono
+   ignorati.
+3. **Intonazione**: Nebula considera ogni file in **Do2** (come l'MPC chiama le note: MIDI 48, 130,81
+   Hz), a meno che il nome finisca con una nota dopo uno spazio, `_` o `-`, per esempio
+   `Violoncello_A1.wav` (La1 = MIDI 45, 110 Hz), `Pad-F#2.wav`, `Ronzio Eb1.wav` (nomi MPC: C3 = MIDI
+   60). Per rumori e ambienti senza nota usa **Tex Pitch Fixed**.
+4. **Ricarica**: la cartella viene letta quando l'istanza di Nebula viene creata. Per vedere i file
+   nuovi aggiungi un nuovo Nebula, ricarica il progetto o riavvia l'MPC (un'istanza già aperta tiene
+   la sua lista). La manopola **Texture** mostra il nome del file (8 caratteri, senza il numero iniziale).
+5. **Memoria**: ogni istanza tiene le texture in RAM: le 5 di fabbrica occupano circa 5 MB, 8 file
+   stereo da 20 s circa 27 MB per istanza. Il caricamento avviene all'avvio del plugin, mai mentre
+   suona.
+6. Un file illeggibile, troppo corto (meno di ~50 ms) o muto lascia il suo slot sulla texture interna:
+   il suono non sparisce mai.
+7. **I progetti ricordano il nome del file**, non solo lo slot: se aggiungi o togli file e gli slot si
+   spostano, il progetto ritrova il suo file. Se il file non c'è più il progetto si apre lo stesso, il
+   la manopola Texture mostra **Missing** e suona la texture interna; rimetti il file (stesso nome) e ricarica,
+   oppure scegline un altro.
+8. **Attenzione agli aggiornamenti**: installare una nuova versione di Nebula (copiando sopra la nuova
+   cartella `KD - VST - Nebula`, o con `tools/mpc_remote.py … update`) sostituisce anche `Content/`:
+   **tieni una copia dei tuoi WAV** e ricopiali dopo l'aggiornamento.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.

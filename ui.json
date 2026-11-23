@@ -145,6 +145,24 @@
       ]
     },
     {
+      "name": "SAMPLE",
+      "controls": [
+        {"param": "Texture", "widget": "knob"},
+        {"param": "Tex Scan", "widget": "knob"},
+        {"param": "Tex Tone", "widget": "knob"},
+        "empty",
+        {"param": "Tex Pitch", "widget": "switch"},
+        {"param": "Tex Grain", "widget": "knob"},
+        {"param": "Tex Width", "widget": "knob"},
+        "empty",
+        {"param": "Tex Pos", "widget": "knob"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "Tex Mix", "widget": "fader"}
+      ]
+    },
+    {
       "name": "HARMONY",
       "controls": [
         {"param": "Drone Voices", "widget": "slider", "overlay": "menu"},

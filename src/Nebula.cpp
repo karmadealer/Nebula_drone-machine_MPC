@@ -193,6 +193,23 @@
 //   No route = offsets 0 = the 1.18 arithmetic (bit-exact). A route to Grn Mix / Str Mix runs its
 //   stage at Mix 0 (modOn). Old projects keep their plain index; soundHash() hashes the 1.18
 //   normalisation of the slot destinations so captures stay Exact. Programs 47-49 use them.
+//
+// 1.20 TEXTURE SOURCE (NebulaTexture.h; 8 params appended after Str Detune): WAV textures from
+//   Content/Textures/ (the first 8 by name = Texture slots 1-8; 5 factory ones rendered by
+//   make_textures.py) played PER VOICE by two smoothly windowed read heads half a grain apart: pitched
+//   to the key (Tex Pitch Key -12 / Key / Key +12 / Fixed), each grain (Tex Grain) starting at
+//   Tex Pos + a scan position that moves at Tex Scan^2 x real time (0 = frozen texture) + a fixed
+//   per-note offset + a small jitter. Mixed with the oscillators BEFORE the voice filter and amp
+//   envelope (equal power: osc x sqrt(1 - Mix) + texture x sqrt(Mix)), so Cutoff, Attack / Release and Hold apply
+//   to it. Tex Tone = tilt, Tex Width = stereo width (mono files: right channel read elsewhere in
+//   the loop). Files are decoded / resampled / loop-crossfaded / level-matched in prepare() only;
+//   empty slots and a project's missing file play a built-in generated texture. The state stores
+//   the slot AND the file name (schema 18): a project finds its file again when the slots moved.
+//   Per voice (not one bus layer) because a chord then plays the texture on every note, through
+//   the same filter / envelope, for about the cost of one more oscillator pair per voice.
+//   Skipped entirely while Tex Mix is 0 (default = bit-exact 1.19). Programs 50-52 (TEX) use it;
+//   their values are applied with the Colour ones. Continuous Tex params morph; Texture and Tex
+//   Pitch stay A. Not in MUTATE, not a mod destination. Schema < 18 loads Texture off.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -214,6 +231,7 @@
 #include "NebulaGrain.h"
 #include "NebulaSpectral.h"
 #include "NebulaStrings.h"
+#include "NebulaTexture.h"
 
 #include <algorithm>
 #include <array>
@@ -452,6 +470,15 @@ public:
         kStrSpread,   // stereo spread of the bank
         kStrRange,    // 1 / 2 / 3 octaves of strings from the root in octave 3
         kStrDetune,   // fixed per-string mistuning, up to +-12 ct
+        // ---- 1.20 Texture source (default Tex Mix 0 = stage off, bit-exact) ----
+        kTexMix,      // oscillators / texture balance (0 = off)
+        kTexSlot,     // Texture: slot 1-8 = Content/Textures/*.wav sorted by name
+        kTexPitch,    // Key -12 / Key / Key +12 / Fixed (the file's own pitch)
+        kTexScan,     // scan speed through the file (0 = frozen, 100 = real time)
+        kTexPos,      // start position in the file
+        kTexGrain,    // grain (window) length, 20-2000 ms
+        kTexTone,     // tilt: dark .. bright (50 = flat)
+        kTexWidth,    // stereo width of the texture
         kNumParams
     };
 
@@ -473,7 +500,8 @@ public:
     // v15: same layout; marks the 1.15 Grain parameters (older projects load Grain off).
     // v16: same layout; marks the 1.16 Freeze Mode parameter (older projects load Classic).
     // v17: same layout; marks the 1.18 Strings parameters (older projects load Strings off).
-    static constexpr uint32_t kSchemaVersion = 17;
+    // v18: + u8 1, u8 length, Texture file name (the slot is found again by name on load).
+    static constexpr uint32_t kSchemaVersion = 18;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -481,7 +509,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 2901;   // 1.19.1 (1*1000 + 19*100 + 1, monotonic; same sound as 1.19.0)
+        i.version = 3000;   // 1.20.0 (1*1000 + 20*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -515,6 +543,10 @@ public:
         strings_.modRing = strRing_; strings_.modMask = kRing - 1;
         spec_.prepare(sr_);   // 1.16: FFT / overlap-add buffers allocated here (never in process())
         strings_.prepare(sr_);   // 1.18: string delay lines allocated here
+        // 1.20: Texture files decoded / resampled here (only when the rate changed), never in process().
+        texBank_.load(sr_);
+        tex_.prepare(sr_);
+        for (auto& v : voices_) { v.tx.h[0].d = nullptr; v.tx.h[1].d = nullptr; }
         dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
         master_.setTime(30.0f, sampleRate);
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
@@ -576,6 +608,7 @@ public:
             stageModSnapshot();   // 1.19: Grain / Strings modulation as it is now (modTick above)
             grain_.reset(); grain_.snap(clock_);
             strings_.reset(); strings_.snap(clock_);
+            tex_.reset();   // 1.20: mix at its value (no glide on open), scan from 0
             spec_.reset();
             dcL_.reset(); dcR_.reset();
             freeze_ = freezeT_;
@@ -945,6 +978,7 @@ private:
         float drift[2] = {0, 0}, driftT[2] = {0, 0};
         int driftCnt[2] = {0, 0};
         Xorshift32 rng;
+        TexVoice tx;                     // 1.20 Texture heads (own random generator)
     };
 
     // Defined in NebulaSetup.h.
@@ -1144,6 +1178,17 @@ private:
     void stageModSnapshot();
     // Strings defaults (Mix %, Decay s, Bright %, Spread %, Range, Detune %).
     static constexpr float kStrDef[kNumStr] = {0.0f, 8.0f, 50.0f, 70.0f, 1.0f, 15.0f};
+    TextureBank texBank_;                                  // 1.20 Texture files (constructor / prepare)
+    TexturePlayer tex_;                                    // 1.20 Texture player (audio thread)
+    static constexpr int kNumTex = kTexWidth + 1 - kTexMix;
+    std::vector<std::array<float, kNumTex>> texProg_;      // Texture values of each factory program
+    // Texture defaults (Mix %, slot, Pitch, Scan %, Pos %, Grain ms, Tone %, Width %).
+    static constexpr float kTexDef[kNumTex] = {0.0f, 0.0f, 1.0f, 20.0f, 0.0f, 300.0f, 50.0f, 60.0f};
+    std::atomic<int> texMissing_{-1};                      // slot whose project file is missing (-1 none)
+    std::string texMissingName_;                           // its name (UI thread: kept in the state)
+    float texKeyHz(const Voice& v) const
+    { return v.baseHz * std::exp2((wowCents_ + bendCents_ + v.tune + modCents_) / 1200.0f); }
+    int texSlotOf(const char* file) const { const int i = texBank_.find(file); return i < 0 ? 0 : i; }
     std::atomic<int> writeRun_{-1};
     std::atomic<uint32_t> mutCount_{0};                    // 1.11: MUTATE presses (extra state v12)
     std::atomic<bool> lastMutBtn_{false}, mutating_{false};                        // in-order parameter writes seen (see parameterChanged)
@@ -1242,7 +1287,7 @@ private:
     bool stagedPreRev_ = false;
     bool stagedPreQual_ = false;
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
-    bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false;
+    bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false, stagedPreTex_ = false;
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

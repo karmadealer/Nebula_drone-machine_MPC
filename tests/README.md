@@ -231,3 +231,24 @@ Keep harnesses here; never put build outputs in this folder.
   no clicks at block starts, state + schema-5 chunks load Off.
   `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src -Iplugins/NebulaFX/src plugins/NebulaFX/tests/fxevotest.cpp -o <tmp>/fxevotest.exe`
   fxgraintest / spectest accept >= 25 FX programs / >= 49 FX params.
+- 1.20: **texturetest.exe `<nebula.dll>` `[<1.19 reference dll>]` `[levels|cpu]`** (run from the
+  repository root; compiles NebulaTexture.h in). Writes fixture folders to %TEMP% (a 220 Hz sine
+  "1 Sine_A2", a 48 kHz stereo noise, a corrupt / too short / silent file, a 30 s file, a C2 sine
+  without a note in its name, `._` and .txt junk; a second folder with a file added in front and the
+  noise removed; an empty plugin folder) and loads one copy of the DLL per folder
+  (MPC_PLUGIN_FOLDER is read once per library). (A) bank: note names / labels / sorting, bad files
+  -> built-in texture, 20 s cap, unit-RMS level, resampling keeps 220 Hz (22.05-96 kHz), loop wrap
+  click-free (factory, sine, built-in), memory and load time. (B) plugin: params 181-188 and their
+  texts, Tex Mix 0 bit-neutral (and = the reference DLL), level of every texture at Mix 100 / 50,
+  pitch within 2 ct (Key / Key -12 / Key +12 / Fixed, default root C2: periods measured where one
+  head sounds alone, Grain 2000 ms), blocks 128 / 37 / 512 / random bit-identical (Eco / Normal /
+  High), no click outliers at loop wraps / grain restarts / Texture / Tex Pos / Tex Grain / Tex Mix
+  jumps, bad files and no folder play the built-in texture, state round trip, missing file ->
+  "Missing" + built-in + name kept, moved slot found by name, schema-17 chunk and a real 1.19
+  project (reference DLL) load Texture off and sound bit-identical, programs 50-52 / Quality kept /
+  Morph (Texture stays A), CPU (worst case + texture on 8 voices <= x1.20 in Normal, off / on
+  interleaved best of 5: run it on an idle machine) and the TEX level table (+-1.5 dB vs Init).
+  `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/texturetest.cpp -o <tmp>/texturetest.exe`
+- 1.20: soaktest adds Texture cases (program 50 TEX Choir Veil) when the DLL has them: full = 81
+  cases, quick = 7. The DLL must find Content/Textures (build/native/nebula.dll does: plugin.json is
+  two folders up); otherwise the case plays the built-in texture.

@@ -209,6 +209,9 @@ inline void Nebula::startVoice(int n, int vel, bool held)
     setEnv(v, ampRel_);
     v.env.noteOn();
     updateVoiceControl(v);
+    // 1.20 Texture: new grains for a new note (own random generator: v.rng is untouched), pitch now.
+    if (!wasSounding) v.tx.start(n, orderCounter_);
+    if (tex_.wants()) tex_.setVoice(v.tx, texKeyHz(v));
 }
 
 inline void Nebula::releaseVoice(Voice& v, bool fade)
@@ -388,6 +391,14 @@ inline void Nebula::controlTick()
         }
     noiseAmt_ = noise_ * clamp(envSum, 0.0f, 1.5f) * kVoiceGain;
     dustAmt_ = dust_ * clamp(envSum, 0.0f, 1.0f) * kVoiceGain;   // Memory: hiss + crackle
+
+    // 1.20 Texture: mix ramp and voice pitches, only while Tex Mix (or its ramp) is not 0.
+    if (tex_.wants())
+    {
+        tex_.tick();
+        for (auto& v : voices_)
+            if (v.env.isActive()) tex_.setVoice(v.tx, texKeyHz(v));
+    }
 }
 
 inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
@@ -402,6 +413,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         if (n > to - from) n = to - from;
         const int w1 = ((int)pos1_) & 3, w2 = ((int)pos2_) & 3;
         const float f1 = pos1_ - std::floor(pos1_), f2 = pos2_ - std::floor(pos2_);
+        const bool texRun = tex_.running();   // 1.20: Texture (false at Tex Mix 0: legacy path)
 
         for (int vi = 0; vi < kMaxVoices; ++vi)
         {
@@ -466,6 +478,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                     bl[i] += s; br[i] += s;
                 }
             }
+            if (texRun) tex_.render(v.tx, texBank_, bl, br, n, phase);
             for (int i = 0; i < n; ++i)
             {
                 const float g = v.env.process() * v.vel * kVoiceGain;
@@ -475,6 +488,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
             if (!v.env.isActive()) { v.held = false; v.gate = false; v.note = -1; }
         }
 
+        if (texRun) tex_.advance(n);
         if (starsActive_) renderStars(outL, outR, from, n, phase);
 
         const float nAmt = noiseAmt_;
