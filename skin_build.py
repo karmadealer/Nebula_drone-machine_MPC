@@ -8,7 +8,8 @@ the generator's grid and kit graphics with the agreed design:
     Q-Link column that has controls, column captions, the NEBULA logo and a subtitle;
   * columns 292 px wide at x = 26 / 338 / 650 / 962, rows 133 px high from y = 70;
   * knobs = planet film strips (one violet hue per column), faders = glowing track + cap,
-    bool switches = big performance pads, 2-4 way choices = segment buttons, menus = a value box;
+    bool switches = performance pads under a name / value row, 2-4 way choices = segment buttons
+    under a row of choice captions (no text is ever drawn on a button: touch), menus = a value box;
   * the Q-Link focus rectangle (qlinkBoundsData) = the column's glass panel.
 
 All TUI objects keep the versions / key orders of tools/gen_ui.py (the documented format).
@@ -31,6 +32,11 @@ VIOLET_HI = "ffd2b6ff"
 ACCENT = "ffa46bff"
 OVERLAY_BG = "ff0b0716"
 FONT = "Titillium Web"
+
+# Cell layout of the switches (cell = 292 x 133). Text rows end above the buttons (touch rule, pad_def).
+HEADER_H = 46          # pad: name / value row 8..38, pad from y 46 (art.PAD_H 78 -> ends at 124)
+CAP_Y, CAP_H = 36, 22  # radio: choice captions row 36..58 under the name (6..34)
+SEG_Y = 60             # radio: segment buttons from y 60 (art.SEG_H 64 -> ends at 124)
 
 
 def label(label_type, colour, height, justification="left verticallyCentred", text=None, style="Regular", case="Original"):
@@ -87,16 +93,21 @@ def fader_def(overlay, bipolar):
     return component_definition(control_actions(overlay), children, "00000000")
 
 
+# Touch rule (1.20.2): on the MPC a Label takes the touch that lands on it and does not pass it to a
+# Button drawn below it (the component's Mouse Down -> Q-Link action still fires, the value does
+# not change). So no Label (nor any other entry) may overlap a Button: text goes beside or above,
+# and the Button is the last child of its component. 1.11.1-1.20.1 drew the pad name / value and the
+# segment captions ON the buttons, which made every switch ignore touch and mouse.
 def pad_def(overlay):
-    """Bool switch as a performance pad: the Button is the pad, name / value labels sit on top."""
-    y = (art.CELL_H - art.PAD_H) // 2
-    children = [focus_child(),
-                entry("pad", "Button", gen_ui.button_data("pad_on.png", "pad_off.png", 1, 1),
-                      bounds(18, y, art.PAD_W, art.PAD_H), "No", "Show", "Always")]
-    children += [entry("name", "Label", label("Name", "ffffffff", 24.0, "horizontallyCentred verticallyCentred", style="SemiBold",
-                                              case="Upper Case"), bounds(18, y + 22, art.PAD_W, 34), "No", "Show", "Always"),
-                 entry("value", "Label", label("Value", VIOLET_HI, 19.0, "horizontallyCentred verticallyCentred"),
-                       bounds(18, y + 56, art.PAD_W, 28), "No", "Show", "Always")]
+    """Bool switch as a performance pad: name (left) and value (right) above the pad, nothing on it."""
+    y = HEADER_H
+    children = [focus_child()]
+    children += [entry("name", "Label", label("Name", INK, 21.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
+                       bounds(18, 8, 170, 30), "No", "Show", "Always"),
+                 entry("value", "Label", label("Value", VIOLET_HI, 21.0, "right verticallyCentred"),
+                       bounds(188, 8, 86, 30), "No", "Show", "Always"),
+                 entry("pad", "Button", gen_ui.button_data(art.PAD_ON, art.PAD_OFF, 1, 1),
+                       bounds(18, y, art.PAD_W, art.PAD_H), "No", "Show", "Always")]
     return component_definition(control_actions(overlay, double_click=False), children, "00000000")
 
 
@@ -106,13 +117,15 @@ def seg_positions(n):
 
 
 def radio_def(overlay, n):
+    """2-4 way choice: name on top, the choice captions (tab entries, see tab_component) in a row
+    under it, the segment buttons below the captions (never under them)."""
     w, xs = seg_positions(n)
     children = [focus_child(),
                 entry("name", "Label", label("Name", INK, 21.0, "horizontallyCentred verticallyCentred", style="SemiBold"),
-                      bounds(18, 8, 256, 30), "No", "Show", "Always")]
+                      bounds(18, 6, 256, 28), "No", "Show", "Always")]
     for i, x in enumerate(xs):
         children.append(entry("seg %d" % i, "Button", gen_ui.button_data("seg%d_on.png" % n, "seg%d_off.png" % n, i, n),
-                              bounds(x, 50, w, art.SEG_H), "No", "Show", "Always"))
+                              bounds(x, SEG_Y, w, art.SEG_H), "No", "Show", "Always"))
     return component_definition(control_actions(overlay, double_click=False), children, "00000000")
 
 
@@ -183,8 +196,8 @@ def tab_component(page, bg_file, captions, subtitle, defs_used):
             w, xs = seg_positions(n)
             for ci, (choice, sx) in enumerate(zip(ctl.param.choices, xs)):
                 children.append(entry("%s seg %d" % (ctl.param.name, ci), "Label",
-                                      label("Text", "ffffffff", 19.0 if n < 4 else 17.0, "horizontallyCentred verticallyCentred", choice),
-                                      bounds(x + sx, y + 50, w, art.SEG_H), "No", "Hide", "Always", invalidating=invalidating))
+                                      label("Text", VIOLET_HI, 17.0 if n < 4 else 15.0, "horizontallyCentred verticallyCentred", choice),
+                                      bounds(x + sx, y + CAP_Y, w, CAP_H), "No", "Hide", "Always", invalidating=invalidating))
     qb = [bounds(art.COL_X[c], art.PANEL_Y, art.COL_W, rows[c] * art.CELL_H) for c in range(4) if rows[c]]
     return component_definition([], children, "ff05030b"), qb, rows
 

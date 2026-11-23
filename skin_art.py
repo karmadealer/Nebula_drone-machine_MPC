@@ -35,7 +35,8 @@ STRIP_NEAR = 2       # film strips: near-lossless, each channel within 2 / 255 (
 BG_QUALITY = 90      # page backgrounds: JPEG quality
 KNOB = 108
 FADER_W, FADER_H = 256, 44
-PAD_W, PAD_H = 256, 108
+PAD_W, PAD_H = 256, 78   # 1.20.2: the name / value text sits above the pad, never on it (touch)
+PAD_ON, PAD_OFF = "pad78_on.png", "pad78_off.png"  # new names: the art cache skips existing files
 SEG_H = 64
 LIST_W, LIST_H = 256, 62
 HUES = [254, 262, 270, 278]
@@ -563,7 +564,7 @@ def render_common(out_dir, quiet=False):
         for b in (False, True):
             jobs.append(("planet_%s%d.png" % ("b" if b else "u", c), lambda p, c=c, b=b: render_planet(p, c, b)))
     jobs += [("fader_u.png", lambda p: render_fader(p, False)), ("fader_b.png", lambda p: render_fader(p, True)),
-             ("pad_on.png", lambda p: render_pad(p, True)), ("pad_off.png", lambda p: render_pad(p, False)),
+             (PAD_ON, lambda p: render_pad(p, True)), (PAD_OFF, lambda p: render_pad(p, False)),
              ("list_box.png", render_list_box)]
     for n in (2, 3, 4):
         for on in (True, False):

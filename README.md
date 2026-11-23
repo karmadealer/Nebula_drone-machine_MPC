@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation and 1.20 Texture source (WAV textures) — version 1.20.1 (1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation and 1.20 Texture source (WAV textures) — version 1.20.2 (1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -558,6 +558,11 @@ the NEBULA logo, one glass panel per Q-Link column with a caption (the MPC's foc
 panel), planet knobs (a violet hue per column, a knurled bezel with a pointer notch, an 11-tick
 scale and a satellite on a 270° orbit; the planet brightens with the value), glowing faders, big
 performance pads for buttons, segment buttons for 2-4 way choices and a value box for menus.
+Since 1.20.2 no text is drawn on a button: a pad has its name and value in a row above it, a
+segment switch has its choice names in a row above the segments. On the MPC a label lying on a
+button takes the touch and the button never gets it, so in 1.11.1–1.20.1 the pads and segments
+ignored touch and mouse (the Q-Links worked); 1.20.2 changes only the skin, the sound is the same
+bit for bit.
 The live visualisers of the mock-up (output meter, evolution plotter, star / held-note lamps) are
 not built. 1.12.0 tried the OUT meter (SDK Meter widget fed by read-only parameters Out L / Out R
 written by process()): on the MPC Live III it stayed dark, because the MPC only re-reads parameter
@@ -851,6 +856,11 @@ texture on every voice (Tex Mix 100, Grain 80 ms, Scan 50 %, Width 100 %):
 
 Heaviest program 25 with the texture on: ×1.10. TEX programs (Normal, 3-note chord, 30 s): 1.2–1.4 %
 desktop (Init ≈ 0.9 %). Memory: 5.3 MB per instance for the factory textures (44.1 kHz).
+
+1.20.2: touch fix, skin only. Pads (bool switches) and segment switches (2-4 choices) on every page
+respond to touch and mouse again: their name, value and choice captions no longer lie on the
+button (they sat on top of it and took the touch since the 1.11.1 skin). Same sound as 1.20.1 bit
+for bit; parameters, ids and order unchanged.
 
 1.20.1: same sound, less CPU (Phase 29, aimed at the in-order Cortex-A55 of the Live III). Every
 program and Quality mode renders bit-identical output to 1.20.0 (`tests/regressq.cpp`, 329 runs, also
