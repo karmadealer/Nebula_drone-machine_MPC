@@ -70,6 +70,12 @@ $Z c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/muttest.cpp -o <tmp>/mutt
 - **bench.exe `<nebula.dll>` `[reps]` `[other.dll]`** (1.12.2): CPU of Init, programs 21 / 25 /
   39 and the worst case in each Quality mode (8 s at block 128, best of reps, default 5); with
   a second DLL it times both interleaved and prints the ratio. Build like regress.
+  1.20.1: `BENCH_PROGS=all` times every factory program + the worst case (or a list such as
+  `BENCH_PROGS=-1,0,25`, -1 = worst case); `BENCH_CPU=<n>` pins the run to logical CPU n. Pin it on
+  hybrid desktop CPUs (performance + efficiency cores): unpinned, a run that moves between core
+  types jumps by 30 % or more. On the i7-1355U used here CPU 2 is a performance core, CPU 6 an
+  efficiency core (narrower, closer to the in-order Cortex-A55; Phase 29 reports both).
+  `fxbench` (Nebula FX) takes `BENCH_CPU` too.
 - qualtest 1.12.2: the "Eco worst case cheaper than Normal" threshold is 20 % (was 30 %): 1.12.2
   made Normal (unison 7) cheaper by more than Eco (unison 3); Eco is cheaper in absolute terms.
 

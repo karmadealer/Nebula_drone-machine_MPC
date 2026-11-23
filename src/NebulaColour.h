@@ -158,6 +158,81 @@ struct Colour
         }
     }
 
+    // 1.20.1 (Phase 29, CPU; same output bit for bit): n samples of one chunk piece (no tick inside;
+    // ph0 = position of L[0] in the chunk) = n calls of process(). The formant filters run filter
+    // by filter over the piece and the combs comb by comb (state in registers); every sample still
+    // sums the formants j = 0.. and the combs k = 0.. in the same order with the same expressions.
+    void processRun(float* L, float* R, int n, int ph0)
+    {
+        if (fmOn_)
+        {
+            float yl[kChunk], yr[kChunk];
+            for (int i = 0; i < n; ++i) { yl[i] = 0.0f; yr[i] = 0.0f; }
+            float lp, bp, hp;
+            for (int j = 0; j < nFmt_; ++j)
+            {
+                mpc::dsp::SVF fl = fl_[j], fr = fr_[j];
+                const float g = fg_[j];
+                for (int i = 0; i < n; ++i)
+                {
+                    fl.processAll(L[i], lp, bp, hp); yl[i] += g * bp;
+                    fr.processAll(R[i], lp, bp, hp); yr[i] += g * bp;
+                }
+                fl_[j] = fl; fr_[j] = fr;
+            }
+            for (int i = 0; i < n; ++i)
+            {
+                const float u = (float)(ph0 + i + 1) * (1.0f / kChunk);
+                const float m = fm0_ + (fm1_ - fm0_) * u;
+                L[i] += m * (yl[i] - L[i]);
+                R[i] += m * (yr[i] - R[i]);
+            }
+        }
+        if (rmOn_)
+        {
+            float x[kChunk], wl[kChunk], wr[kChunk];
+            for (int i = 0; i < n; ++i) { x[i] = 0.5f * (L[i] + R[i]); wl[i] = 0.0f; wr[i] = 0.0f; }
+            for (int k = 0; k < kCombs; ++k)
+            {
+                Comb& c = comb_[k];
+                if (!c.live) continue;
+                float* const buf = c.buf;
+                const int di = c.di;
+                const float df = c.df, damp = c.damp, ink = c.ink, g = c.g, inT = c.inT, outT = c.outT, pl = c.pl, pr = c.pr;
+                const float inStep = inStep_, gStep = gStep_;
+                float lp = c.lp, in = c.in, out = c.out;
+                int w = w_;
+                for (int i = 0; i < n; ++i)
+                {
+                    const int p0 = (w - di) & kMask;
+                    const float d = buf[p0] + df * (buf[(p0 - 1) & kMask] - buf[p0]);
+                    lp += damp * (d - lp) + 1.0e-20f;          // + tiny offset: no denormals
+                    const float y = x[i] * ink * in + g * lp;
+                    buf[w] = y;
+                    if (in < inT) in = std::min(inT, in + inStep);
+                    else if (in > inT) in = std::max(inT, in - inStep);
+                    if (out < outT) out = std::min(outT, out + gStep);
+                    else if (out > outT) out = std::max(outT, out - gStep);
+                    const float o = y * out;
+                    wl[i] += o * pl; wr[i] += o * pr;
+                    w = (w + 1) & kMask;
+                }
+                c.lp = lp; c.in = in; c.out = out;
+            }
+            w_ = (w_ + n) & kMask;
+            for (int i = 0; i < n; ++i)
+            {
+                const float u = (float)(ph0 + i + 1) * (1.0f / kChunk);
+                const float m = rm0_ + (rm1_ - rm0_) * u;
+                const float a = mpc::dsp::fastTanh(wl[i] * 0.6f) * 1.4f;
+                const float b = mpc::dsp::fastTanh(wr[i] * 0.6f) * 1.4f;
+                const float dry = 1.0f - 0.35f * m;
+                L[i] = L[i] * dry + a * m;
+                R[i] = R[i] * dry + b * m;
+            }
+        }
+    }
+
 private:
     struct Comb
     {

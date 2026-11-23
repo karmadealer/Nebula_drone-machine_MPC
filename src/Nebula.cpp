@@ -509,7 +509,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 3000;   // 1.20.0 (1*1000 + 20*100 + 0, monotonic)
+        i.version = 3001;   // 1.20.1 (1*1000 + 20*100 + 1, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -701,6 +701,21 @@ public:
         }
     }
 
+    // 1.20.1 (Phase 29, CPU; same output bit for bit): Low Cut then Air, L and R, run side by
+    // side sample by sample (was: each filter over the whole block in turn). Every filter does the
+    // same Biquad::process() on the same inputs in the same order; its state lives in a local copy
+    // (registers), so the four recurrences overlap on an in-order core instead of running back to back.
+    void busEq(float* L, float* R, int n)
+    {
+        Biquad hl = hp_.left(), hr = hp_.right(), al = air_.left(), ar = air_.right();
+        for (int i = 0; i < n; ++i)
+        {
+            const float l = hl.process(L[i]), r = hr.process(R[i]);
+            L[i] = al.process(l); R[i] = ar.process(r);
+        }
+        hp_.left() = hl; hp_.right() = hr; air_.left() = al; air_.right() = ar;
+    }
+
     // One block, or one piece of a block while Morph moves (see process()).
     void processBlock(mpc::ProcessContext& ctx)
     {
@@ -734,7 +749,7 @@ public:
         const bool airRamp = airJump_.update(airDb_, 0.4f, mixSnap_);
         if (!lcRamp && (!busCache_ || !sameBits(lowCut_, hpHz_))) { hpHz_ = lowCut_; hp_.setCoeffs(BiquadCoeffs::highpass(sr_, lowCut_, 0.7071f)); }
         if (!airRamp && (!busCache_ || !sameBits(airDb_, airDbSet_))) { airDbSet_ = airDb_; air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, airDb_)); }
-        if (!lcRamp && !airRamp) { if (R != L) { hp_.processBlock(L, R, n); air_.processBlock(L, R, n); } }
+        if (!lcRamp && !airRamp) { if (R != L) busEq(L, R, n); }
         else
         {
             int o = 0;
@@ -753,21 +768,24 @@ public:
                     airDbSet_ = airJump_.left > 0 ? airJump_.cur : airDb_;
                     air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, airDbSet_));
                 }
-                if (R != L) { hp_.processBlock(L + o, R + o, m); air_.processBlock(L + o, R + o, m); }
+                if (R != L) busEq(L + o, R + o, m);
                 o += m;
             }
-            if (o < n && R != L) { hp_.processBlock(L + o, R + o, n - o); air_.processBlock(L + o, R + o, n - o); }
+            if (o < n && R != L) busEq(L + o, R + o, n - o);
         }
 
         // 1.10 Colour: formant filter + tuned resonator, before the tape. Skipped entirely while
         // both mixes are 0 (default): the legacy path is untouched.
+        // 1.20.1: per chunk piece (Colour::processRun = the same samples as process() one by one).
         if (colour_.needsRun() && R != L)
-            for (int i = 0; i < n; ++i)
+            for (int i = 0; i < n; )
             {
                 const uint64_t c = blockClock_ + (uint64_t)i;
                 const int ph = (int)(c % kChunk);
                 if (ph == 0) colour_.tick(colRing_[(c / kFxTick) & (kRing - 1)], (c % kFxTick) == 0);
-                colour_.process(L[i], R[i], ph);
+                const int len = std::min(n - i, kChunk - ph);
+                colour_.processRun(L + i, R + i, len, ph);
+                i += len;
             }
 
         // 1.15 Grain cloud, after Colour and before the tape. Skipped entirely while Grain Mix is
@@ -831,6 +849,8 @@ public:
                 // 1.16 Spectral Freeze: Freeze (Mode Spectral) latched on the same grid.
                 spec_.tick(specOn_, quality_ == kQEco, 1.2f + 28.0f * revSize_ * revSize_);
             }
+            // 1.20.1: reverb input diffusion for the samples up to the next tick (or block end).
+            if (i == 0 || (c % kFxTick) == 0) reverb_.beginRun(std::min(n - i, kFxTick - (int)(c % kFxTick)));
 
             if (drvRamp && drvJump_.left > 0)
             {
@@ -1004,6 +1024,7 @@ private:
     void handleEvoControls();
 
     uint32_t soundHash() const;
+    uint32_t soundHashCached();
 
     static float wowValue(float wow, float wowPh, float flPh);
 
@@ -1139,6 +1160,9 @@ private:
     EvoState evo_, cap_;
     bool capValid_ = false;
     uint32_t capHash_ = 0, curHash_ = 0;
+    uint32_t hashNorm_[kNumParams] = {}, hashVal_ = 0;   // 1.20.1: soundHashCached() inputs / result
+    int hashNotes_[kMaxHeld] = {}, hashNoteN_ = -1;
+    bool hashValid_ = false;
     double evoStep_ = 0.0, blockPpq_ = 0.0, ppqPerSample_ = 0.0, beatsPerBar_ = 4.0;
     float depth_ = 0, stab_ = 0.75f, movement_ = 0.4f;
     EvoLanes lanes_;
@@ -1295,7 +1319,20 @@ private:
     mpc::MidiEvent subMidi_[kMaxMidiEvents];   // MIDI of one piece of a block (process())
     // A continuous parameter as the engine uses it: the knob value (A) while Morph is 0 (get()
     // itself: bit-exact 1.13.3), else morphed towards the target program (B).
-    float pv(int i) const { return morph_.active() ? morph_.value(*this, i) : get(i); }
+    float pv(int i) const { return morph_.active() ? morph_.value(*this, i) : getA(i); }
+    // 1.20.1 (Phase 29, CPU): get() with the last plain value remembered per parameter (same
+    // normalised bits -> same toPlain() result; saves a pow() per log parameter per block). Audio
+    // thread (and prepare / reset while the audio is stopped) only: readParams() via pv().
+    float getA(int i) const
+    {
+        const float v = getNormalised(i);
+        uint32_t b; std::memcpy(&b, &v, 4);
+        PlainMemo& m = memo_[i];
+        if (b != m.bits) { m.bits = b; m.plain = param(i).toPlain(v); }
+        return m.plain;
+    }
+    struct PlainMemo { uint32_t bits = 0xFFFFFFFFu; float plain = 0.0f; };   // NaN bits: never a value
+    mutable PlainMemo memo_[kNumParams];
     float polyPress_[128] = {};
     float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f, prsCur_ = 0.0f, whlCur_ = 0.0f;
     float exAmt_[4] = {}, exCoef_ = 0.25f;

@@ -366,12 +366,72 @@ private:
         s.tx = tx; s.ty = ty; s.dx = dx; s.dy = dy; s.lp = lp; s.in = in; s.out = out;
     }
 
+    // 1.20.1 (Nebula Phase 29 / FX 1.7.1, CPU; same output bit for bit): two strings side by side
+    // (independent recurrences overlap on an in-order core); each sample still adds string a,
+    // then string b, to the wet sums, so the sums keep the order of runString() one after another.
+    template <bool RampA, bool RampB>
+    void runPair(Str& sa, float* ba, Str& sb, float* bb, const float* xs, float* wl, float* wr, int m) const
+    {
+        const float atA = sa.at, lpbA = sa.lpb, gA = sa.g, inkA = sa.ink, glA = sa.gl, grA = sa.gr;
+        float txA = sa.tx, tyA = sa.ty, dxA = sa.dx, dyA = sa.dy, lpA = sa.lp, inA = sa.in, outA = sa.out;
+        const float inTA = sa.inT, outTA = sa.outT;
+        const float atB = sb.at, lpbB = sb.lpb, gB = sb.g, inkB = sb.ink, glB = sb.gl, grB = sb.gr;
+        float txB = sb.tx, tyB = sb.ty, dxB = sb.dx, dyB = sb.dy, lpB = sb.lp, inB = sb.in, outB = sb.out;
+        const float inTB = sb.inT, outTB = sb.outT;
+        const int diA = sa.di, diB = sb.di, msk = mask_;
+        int w = w_;
+        for (int i = 0; i < m; ++i)
+        {
+            const float vA = ba[(w - diA) & msk];
+            const float vB = bb[(w - diB) & msk];
+            const float tA = atA * (vA - tyA) + txA; txA = vA; tyA = tA;
+            const float tB = atB * (vB - tyB) + txB; txB = vB; tyB = tB;
+            const float dA = kDisp * (tA - dyA) + dxA; dxA = tA; dyA = dA;
+            const float dB = kDisp * (tB - dyB) + dxB; dxB = tB; dyB = dB;
+            lpA += lpbA * (dA - lpA) + 1.0e-20f;
+            lpB += lpbB * (dB - lpB) + 1.0e-20f;
+            const float yA = gA * lpA + xs[i] * inkA * inA;
+            const float yB = gB * lpB + xs[i] * inkB * inB;
+            ba[w] = yA;
+            bb[w] = yB;
+            if (RampA)
+            {
+                if (inA != inTA) inA = inA < inTA ? std::min(inTA, inA + inStep_) : std::max(inTA, inA - inStep_);
+                if (outA != outTA) outA = outA < outTA ? std::min(outTA, outA + outStep_) : std::max(outTA, outA - outStep_);
+            }
+            if (RampB)
+            {
+                if (inB != inTB) inB = inB < inTB ? std::min(inTB, inB + inStep_) : std::max(inTB, inB - inStep_);
+                if (outB != outTB) outB = outB < outTB ? std::min(outTB, outB + outStep_) : std::max(outTB, outB - outStep_);
+            }
+            const float oA = yA * outA;
+            const float oB = yB * outB;
+            wl[i] += oA * glA; wr[i] += oA * grA;
+            wl[i] += oB * glB; wr[i] += oB * grB;
+            w = (w + 1) & msk;
+        }
+        sa.tx = txA; sa.ty = tyA; sa.dx = dxA; sa.dy = dyA; sa.lp = lpA; sa.in = inA; sa.out = outA;
+        sb.tx = txB; sb.ty = tyB; sb.dx = dxB; sb.dy = dyB; sb.lp = lpB; sb.in = inB; sb.out = outB;
+    }
+
     void segment(float* L, float* R, int m)
     {
         float* const base = buf_.data();
         float xs[kTick], sl[kTick], sr[kTick];
         for (int i = 0; i < m; ++i) { xs[i] = 0.5f * (L[i] + R[i]); sl[i] = 0.0f; sr[i] = 0.0f; }
-        for (int j = 0; j < nAct_; ++j)
+        int j = 0;
+        for (; j + 2 <= nAct_; j += 2)
+        {
+            Str& sa = S_[act_[j]]; Str& sb = S_[act_[j + 1]];
+            float* ba = base + (size_t)act_[j] * (size_t)len_;
+            float* bb = base + (size_t)act_[j + 1] * (size_t)len_;
+            const bool ra = !(sa.in == sa.inT && sa.out == sa.outT), rb = !(sb.in == sb.inT && sb.out == sb.outT);
+            if (!ra && !rb) runPair<false, false>(sa, ba, sb, bb, xs, sl, sr, m);
+            else if (!ra) runPair<false, true>(sa, ba, sb, bb, xs, sl, sr, m);
+            else if (!rb) runPair<true, false>(sa, ba, sb, bb, xs, sl, sr, m);
+            else runPair<true, true>(sa, ba, sb, bb, xs, sl, sr, m);
+        }
+        for (; j < nAct_; ++j)
         {
             Str& s = S_[act_[j]];
             float* b = base + (size_t)act_[j] * (size_t)len_;

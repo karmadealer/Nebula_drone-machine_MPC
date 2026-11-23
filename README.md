@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation and 1.20 Texture source (WAV textures) — version 1.20.0 (there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation and 1.20 Texture source (WAV textures) — version 1.20.1 (1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -851,6 +851,17 @@ texture on every voice (Tex Mix 100, Grain 80 ms, Scan 50 %, Width 100 %):
 
 Heaviest program 25 with the texture on: ×1.10. TEX programs (Normal, 3-note chord, 30 s): 1.2–1.4 %
 desktop (Init ≈ 0.9 %). Memory: 5.3 MB per instance for the factory textures (44.1 kHz).
+
+1.20.1: same sound, less CPU (Phase 29, aimed at the in-order Cortex-A55 of the Live III). Every
+program and Quality mode renders bit-identical output to 1.20.0 (`tests/regressq.cpp`, 329 runs, also
+in a fused multiply-add build as on arm64); build flags unchanged. Bus EQ filters and the voice
+envelope / filter loops keep their state in registers, the sound hash and plain parameter values
+are cached, sub-oscillator phases, sympathetic strings and the reverb input diffusers run side by
+side or stage by stage, the Colour stage runs filter by filter and comb by comb. Mean of the 53
+programs (`tests/bench.cpp`, `BENCH_PROGS=all`, desktop, pinned): performance core Eco −12 %,
+Normal −11 %, High −9 %; efficiency core (narrower, closer to the A55) −14 / −13 / −12 %. Examples,
+performance core, Normal: Init 0.95 → 0.83 %, program 25 1.57 → 1.45 %, program 44 1.39 → 1.16 %,
+worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 
 ## Not implemented yet
 The sympathetic strings are not in Nebula FX (possible later step). Grain and Strings parameters

@@ -415,6 +415,55 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         const float f1 = pos1_ - std::floor(pos1_), f2 = pos2_ - std::floor(pos2_);
         const bool texRun = tex_.running();   // 1.20: Texture (false at Tex Mix 0: legacy path)
 
+        // 1.20.1 (Phase 29, CPU; same output bit for bit): the sub oscillator phases of every
+        // active voice first, up to four voices side by side (each chain does exactly the adds /
+        // wraps of the 1.12.2 per-voice loop), so an in-order core overlaps the add -> compare ->
+        // wrap chains instead of waiting on one voice's chain at a time.
+        float subP[kMaxVoices][kChunk];
+        {
+            int sv[kMaxVoices], ns = 0;
+            for (int vi = 0; vi < kMaxVoices; ++vi) if (voices_[vi].env.isActive()) sv[ns++] = vi;
+            int j = 0;
+            for (; j + 4 <= ns; j += 4)
+            {
+                Voice& v0 = voices_[sv[j]]; Voice& v1 = voices_[sv[j + 1]]; Voice& v2 = voices_[sv[j + 2]]; Voice& v3 = voices_[sv[j + 3]];
+                float p0 = v0.subPh, p1 = v1.subPh, p2 = v2.subPh, p3 = v3.subPh;
+                const float d0 = v0.subInc, d1 = v1.subInc, d2 = v2.subInc, d3 = v3.subInc;
+                float* t0 = subP[sv[j]]; float* t1 = subP[sv[j + 1]]; float* t2 = subP[sv[j + 2]]; float* t3 = subP[sv[j + 3]];
+                for (int i = 0; i < n; ++i)
+                {
+                    t0[i] = p0; t1[i] = p1; t2[i] = p2; t3[i] = p3;
+                    p0 += d0; p1 += d1; p2 += d2; p3 += d3;
+                    if (p0 >= 1.0f) p0 -= 1.0f;
+                    if (p1 >= 1.0f) p1 -= 1.0f;
+                    if (p2 >= 1.0f) p2 -= 1.0f;
+                    if (p3 >= 1.0f) p3 -= 1.0f;
+                }
+                v0.subPh = p0; v1.subPh = p1; v2.subPh = p2; v3.subPh = p3;
+            }
+            for (; j + 2 <= ns; j += 2)
+            {
+                Voice& v0 = voices_[sv[j]]; Voice& v1 = voices_[sv[j + 1]];
+                float p0 = v0.subPh, p1 = v1.subPh;
+                const float d0 = v0.subInc, d1 = v1.subInc;
+                float* t0 = subP[sv[j]]; float* t1 = subP[sv[j + 1]];
+                for (int i = 0; i < n; ++i)
+                {
+                    t0[i] = p0; t1[i] = p1;
+                    p0 += d0; p1 += d1;
+                    if (p0 >= 1.0f) p0 -= 1.0f;
+                    if (p1 >= 1.0f) p1 -= 1.0f;
+                }
+                v0.subPh = p0; v1.subPh = p1;
+            }
+            for (; j < ns; ++j)
+            {
+                Voice& v = voices_[sv[j]];
+                float* t0 = subP[sv[j]];
+                for (int i = 0; i < n; ++i) { t0[i] = v.subPh; v.subPh += v.subInc; if (v.subPh >= 1.0f) v.subPh -= 1.0f; }
+            }
+        }
+
         for (int vi = 0; vi < kMaxVoices; ++vi)
         {
             Voice& v = voices_[vi];
@@ -469,21 +518,43 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                 }
             }
             {
-                float sp[kChunk];
-                for (int i = 0; i < n; ++i) { sp[i] = v.subPh; v.subPh += v.subInc; if (v.subPh >= 1.0f) v.subPh -= 1.0f; }
+                const float* sp = subP[vi];   // phases computed above
                 const float sb = sub_;
-                for (int i = 0; i < n; ++i)
-                {
-                    const float s = sin01(sp[i]) * sb;
-                    bl[i] += s; br[i] += s;
-                }
+                // 1.20.1: Sub 0 adds only +-0 to bl / br, which never changes them (bl / br start at
+                // +0 and a sum that starts at +0 is never -0): skip the shape and the adds.
+                if (sb != 0.0f)
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const float s = sin01(sp[i]) * sb;
+                        bl[i] += s; br[i] += s;
+                    }
             }
             if (texRun) tex_.render(v.tx, texBank_, bl, br, n, phase);
-            for (int i = 0; i < n; ++i)
             {
-                const float g = v.env.process() * v.vel * kVoiceGain;
-                outL[from + i] += v.fl.process(bl[i]) * g;
-                if (outR != outL) outR[from + i] += v.fr.process(br[i]) * g;
+                // 1.20.1 (Phase 29, CPU; same output bit for bit): envelope and filter state in
+                // local copies (registers: the output stores cannot alias them), mono / stereo
+                // decided once per chunk instead of per sample. Same calls, same order.
+                ADSR env = v.env;
+                VoiceLP fl = v.fl, fr = v.fr;
+                const float vel = v.vel;
+                float* oL = outL + from;
+                if (outR != outL)
+                {
+                    float* oR = outR + from;
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const float g = env.process() * vel * kVoiceGain;
+                        oL[i] += fl.process(bl[i]) * g;
+                        oR[i] += fr.process(br[i]) * g;
+                    }
+                }
+                else
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const float g = env.process() * vel * kVoiceGain;
+                        oL[i] += fl.process(bl[i]) * g;
+                    }
+                v.env = env; v.fl = fl; v.fr = fr;
             }
             if (!v.env.isActive()) { v.held = false; v.gate = false; v.note = -1; }
         }
@@ -493,11 +564,17 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
 
         const float nAmt = noiseAmt_;
         if (nAmt > 1.0e-6f)
+        {
+            // 1.20.1: generator / filter state in local copies (same calls in the same order).
+            WhiteNoise nl = noiseL_, nr = noiseR_;
+            SVF fl = noiseFL_, fr = noiseFR_;
             for (int i = 0; i < n; ++i)
             {
-                outL[from + i] += noiseFL_.process(noiseL_.process(), 1) * nAmt;
-                if (outR != outL) outR[from + i] += noiseFR_.process(noiseR_.process(), 1) * nAmt;
+                outL[from + i] += fl.process(nl.process(), 1) * nAmt;
+                if (outR != outL) outR[from + i] += fr.process(nr.process(), 1) * nAmt;
             }
+            noiseL_ = nl; noiseR_ = nr; noiseFL_ = fl; noiseFR_ = fr;
+        }
 
         // Memory dust: high-passed tape hiss + sparse crackle (~7 ticks/s), very quiet.
         const float dAmt = dustAmt_;

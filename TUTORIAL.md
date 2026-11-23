@@ -143,6 +143,8 @@ Freeze funziona uguale: blocca la coda Lush finché non lo spegni.
   con Drive alto non hanno "sporcizia" digitale (aliasing). Costa circa il 6–20 % in più.
 Puoi cambiarlo mentre suona (sfuma senza click). Cambiare preset non cambia Quality: resta
 quello che hai scelto per quella traccia. I progetti vecchi si aprono in Normal.
+Dalla 1.20.1 Nebula usa circa l'11–14 % di CPU in meno in tutte e tre le modalità, con lo stesso
+identico suono (anche i progetti salvati suonano uguali).
 
 ## 6e. Colore: vocali e risonanze (pagina COLOUR, tasto 2 premuto tre volte)
 Due effetti di timbro prima del nastro, spenti finché non alzi il loro Mix:

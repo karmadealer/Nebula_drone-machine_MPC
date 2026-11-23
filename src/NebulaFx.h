@@ -496,6 +496,7 @@ public:
     }
     void reset()
     {
+        runAt_ = runLen_ = 0;
         for (auto& d : pre_) d.reset();
         for (auto& c : diff_) for (auto& a : c) a.reset();
         for (auto& c : bloom_) for (auto& a : c) a.reset();
@@ -534,6 +535,7 @@ public:
     // process(), so a Rev Size change (or the Space / Dream macros) never steps a delay tap.
     void set(float size, float preMs, float damp, float bloom, float shimmer, float freeze)
     {
+        runAt_ = runLen_ = 0;   // 1.20.1: a run computed with the old settings is void (beginRun() after set())
         const float scale = 0.5f + 1.5f * size;
         const float rt = 1.2f + 28.0f * size * size;          // seconds
         for (int i = 0; i < 8; ++i)
@@ -567,16 +569,8 @@ public:
     void process(float inL, float inR, float& wl, float& wr)
     {
         if (lushOn_) { processLush(inL, inR, wl, wr); return; }
-        pre_[0].write(inL + shimFb_); pre_[1].write(inR + shimFb_);
         float x[2];
-        if (steady_) { x[0] = pre_[0].readInt((int)pd_); x[1] = pre_[1].readInt((int)pd_); }
-        else
-        {
-            pd_ += 0.0005f * (pdT_ - pd_);
-            if (std::fabs(pdT_ - pd_) < 0.01f) pd_ = pdT_;
-            x[0] = pre_[0].readLinear(pd_); x[1] = pre_[1].readLinear(pd_);
-        }
-        diffuse(x);
+        input(inL, inR, x);
 
         float o[8];
         const float m0 = sin01(mod_) * modDepth_, m1 = sin01(mod_ + 0.37f) * modDepth_;
@@ -612,7 +606,94 @@ public:
         shimFb_ = fbLimit(s, 0.5f);
     }
 
+    // 1.20.1 (Nebula Phase 29 / FX, CPU; same output bit for bit): called before a run of m
+    // process() calls with no set() in between (m <= 128). The pre-delay output of sample k of the
+    // run was written before the run whenever the pre-delay is at least k + 2 samples long (the
+    // pre-delay glide does not depend on the signal, so it is replayed here with the same
+    // expressions), so the input diffusion of those samples runs here allpass by allpass (each
+    // allpass sees the same inputs in the same order: same values) instead of sample by sample
+    // through the whole chain; process() takes them from xRun_ and runs the rest as before.
+    void beginRun(int m)
+    {
+        runAt_ = runLen_ = 0;
+        if (m > kRunMax) m = kRunMax;
+        float* v0 = xRun_[0]; float* v1 = xRun_[1];
+        int len = 0;
+        if (steady_)
+        {
+            const int pd = (int)pd_;   // readInt clamps to [1, maxDelay]; the run needs pd - 1 - k >= 1
+            if (pd > pre_[0].maxDelay() || pd > pre_[1].maxDelay()) return;
+            len = std::min(m, pd - 1);
+            for (int k = 0; k < len; ++k) { v0[k] = pre_[0].readInt(pd - 1 - k); v1[k] = pre_[1].readInt(pd - 1 - k); }
+        }
+        else
+        {
+            // The glide and readLinear() of input(), with the read index taken relative to the
+            // write position at the start of the run (DelayLine::readLinear's own arithmetic).
+            const float maxD = (float)std::min(pre_[0].maxDelay(), pre_[1].maxDelay());
+            if (pre_[0].maxDelay() != pre_[1].maxDelay()) return;
+            float p = pd_;
+            for (; len < m; ++len)
+            {
+                float np = p + 0.0005f * (pdT_ - p);
+                if (std::fabs(pdT_ - np) < 0.01f) np = pdT_;
+                float D = np;
+                if (D < 1.0f) D = 1.0f;
+                if (D > maxD) D = maxD;
+                const int d = (int)D;
+                if (d < len + 2) break;            // would read a sample written inside the run
+                const float f = D - (float)d;
+                const int k = len;
+                { const float a = pre_[0].readInt(d - k - 1), b = pre_[0].readInt(d - k); v0[k] = a + f * (b - a); }
+                { const float a = pre_[1].readInt(d - k - 1), b = pre_[1].readInt(d - k); v1[k] = a + f * (b - a); }
+                p = np;
+            }
+            pd_ = p;   // as after len calls of input()
+        }
+        if (len < 1) return;
+        m = len;
+        for (int i = 0; i < 4; ++i)
+        {
+            Allpass& a0 = diff_[0][i]; Allpass& a1 = diff_[1][i];
+            for (int k = 0; k < m; ++k) v0[k] = a0.process(v0[k], 0.62f);
+            for (int k = 0; k < m; ++k) v1[k] = a1.process(v1[k], 0.62f);
+        }
+        if (bloomMix_ > 0.001f)
+        {
+            float b[kRunMax];
+            for (int c = 0; c < 2; ++c)
+            {
+                float* v = xRun_[c];
+                Allpass& a = bloom_[c][0]; Allpass& bb = bloom_[c][1];
+                for (int k = 0; k < m; ++k) b[k] = a.process(v[k], bloom_g_);
+                for (int k = 0; k < m; ++k) b[k] = bb.process(b[k], bloom_g_);
+                for (int k = 0; k < m; ++k) v[k] += bloomMix_ * (b[k] - v[k]);
+            }
+        }
+        for (int k = 0; k < m; ++k) { v0[k] = v0[k] * inGain_; v1[k] = v1[k] * inGain_; }
+        runLen_ = m;
+    }
+
 private:
+    static constexpr int kRunMax = 128;
+    float xRun_[2][kRunMax] = {};
+    int runAt_ = 0, runLen_ = 0;
+
+    // Pre-delay + input diffusion of one sample (from the run computed in beginRun() when there is one).
+    void input(float inL, float inR, float* x)
+    {
+        pre_[0].write(inL + shimFb_); pre_[1].write(inR + shimFb_);
+        if (runAt_ < runLen_) { x[0] = xRun_[0][runAt_]; x[1] = xRun_[1][runAt_]; ++runAt_; return; }
+        if (steady_) { x[0] = pre_[0].readInt((int)pd_); x[1] = pre_[1].readInt((int)pd_); }
+        else
+        {
+            pd_ += 0.0005f * (pdT_ - pd_);
+            if (std::fabs(pdT_ - pd_) < 0.01f) pd_ = pdT_;
+            x[0] = pre_[0].readLinear(pd_); x[1] = pre_[1].readLinear(pd_);
+        }
+        diffuse(x);
+    }
+
     // Input diffusion (+ Bloom) of both channels. 1.12.2: left and right side by side (each
     // channel's allpass chain in its own order), so the two chains overlap on an in-order core.
     void diffuse(float* x)
@@ -640,16 +721,8 @@ private:
     // limits and outputs as Classic; differences are blended in by a.
     void processLush(float inL, float inR, float& wl, float& wr)
     {
-        pre_[0].write(inL + shimFb_); pre_[1].write(inR + shimFb_);
         float x[2];
-        if (steady_) { x[0] = pre_[0].readInt((int)pd_); x[1] = pre_[1].readInt((int)pd_); }
-        else
-        {
-            pd_ += 0.0005f * (pdT_ - pd_);
-            if (std::fabs(pdT_ - pd_) < 0.01f) pd_ = pdT_;
-            x[0] = pre_[0].readLinear(pd_); x[1] = pre_[1].readLinear(pd_);
-        }
-        diffuse(x);
+        input(inL, inR, x);
 
         const float a = lushCur_;
         lushCur_ += lushInc_;

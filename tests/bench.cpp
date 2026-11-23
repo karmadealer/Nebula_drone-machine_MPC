@@ -1,6 +1,7 @@
 // 1.12.2 CPU bench: Init, programs 21 / 25 / 39 (heaviest in 1.9 / 1.12.2 / 1.12.1) and the
 // README worst case, in Eco / Normal / High. 3-note chord (worst case: 8 notes), 1 s settling, then 8 s timed at block 128,
 // best of N (default 5). Prints % of one desktop core (% of real time) per instance.
+// BENCH_PROGS=all (every program + worst case) or a list such as -1,0,25.
 // Optional 3rd argument: a second DLL to time interleaved with the first (A/B on the same run).
 // Build: zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/bench.cpp -o <tmp>/bench.exe
 // Run:   bench.exe <nebula.dll> [reps] [other.dll]
@@ -132,21 +133,53 @@ int main(int argc, char** argv)
     MainFn a = (MainFn)GetProcAddress(LoadLibraryA(argv[1]), "VSTPluginMain");
     MainFn b = argc > 3 ? (MainFn)GetProcAddress(LoadLibraryA(argv[3]), "VSTPluginMain") : nullptr;
     const int reps = argc > 2 ? std::atoi(argv[2]) : 5;
+    // 1.20.1: BENCH_CPU=<n> pins the bench to logical CPU n (hybrid desktop CPUs: a thread that
+    // moves between performance and efficiency cores makes timings jump by 30 % or more).
+    if (const char* cpu = std::getenv("BENCH_CPU"))
+    {
+        SetThreadAffinityMask(GetCurrentThread(), (DWORD_PTR)1 << std::atoi(cpu));
+        SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
+    }
     const char* qn[3] = {"Eco", "Normal", "High"};
-    const int kinds[5] = {0, 21, 25, 39, -1};
-    const char* kn[5] = {"Init", "Prog 21", "Prog 25", "Prog 39", "Worst case"};
+    // 1.20.1: BENCH_PROGS=all times every factory program + the worst case (Phase 29 table);
+    // BENCH_PROGS=-1,0,25 times a list (-1 = worst case). Default: Init, 21, 25, 39, worst case.
+    std::vector<int> kinds = {0, 21, 25, 39, -1};
+    if (const char* env = std::getenv("BENCH_PROGS"))
+    {
+        kinds.clear();
+        if (!std::strcmp(env, "all"))
+        {
+            AEffect* e = a(host);
+            for (int p = 0; p < e->numPrograms; ++p) kinds.push_back(p);
+            kinds.push_back(-1);
+        }
+        else
+            for (const char* c = env; *c; )
+            {
+                char* end = nullptr;
+                const long v = std::strtol(c, &end, 10);
+                if (end == c) break;
+                kinds.push_back((int)v);
+                c = (*end == ',') ? end + 1 : end;
+            }
+    }
     printf("%-12s %-7s %9s%s\n", "case", "quality", b ? "A %" : "%", b ? "       B %    B/A" : "");
-    for (int k = 0; k < 5; ++k)
+    for (size_t k = 0; k < kinds.size(); ++k)
         for (int q : {1, 0, 2})
         {
+            char kn[32];
+            if (kinds[k] < 0) std::snprintf(kn, sizeof kn, "Worst case");
+            else if (kinds[k] == 0) std::snprintf(kn, sizeof kn, "Init");
+            else std::snprintf(kn, sizeof kn, "Prog %d", kinds[k]);
             double ta = 1e9, tb = 1e9;
             for (int r = 0; r < reps; ++r)
             {
                 ta = std::min(ta, timeIt(a, kinds[k], q));
                 if (b) tb = std::min(tb, timeIt(b, kinds[k], q));
             }
-            if (b) printf("%-12s %-7s %8.2f %%  %8.2f %%  %5.3f\n", kn[k], qn[q], 100.0 * ta / 8.0, 100.0 * tb / 8.0, tb / ta);
-            else printf("%-12s %-7s %8.2f %%\n", kn[k], qn[q], 100.0 * ta / 8.0);
+            if (b) printf("%-12s %-7s %8.2f %%  %8.2f %%  %5.3f\n", kn, qn[q], 100.0 * ta / 8.0, 100.0 * tb / 8.0, tb / ta);
+            else printf("%-12s %-7s %8.2f %%\n", kn, qn[q], 100.0 * ta / 8.0);
+            fflush(stdout);
         }
     return 0;
 }

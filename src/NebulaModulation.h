@@ -16,7 +16,7 @@ inline void Nebula::handleEvoControls()
     if (e != lastReEvoBtn_) { lastReEvoBtn_ = e; reEvolveReq_ = true; }
     const bool f = getBool(kFlyBtn);
     if (f != lastFlyBtn_) { lastFlyBtn_ = f; if (flySrc_ != 1) flyReq_ = true; }
-    curHash_ = soundHash();
+    curHash_ = soundHashCached();
     const int status = !capValid_ ? 0 : (curHash_ == capHash_ ? 1 : 2);
     statusSnap_.store(status, std::memory_order_relaxed);
 }
@@ -61,6 +61,27 @@ inline uint32_t Nebula::soundHash() const
         for (int j = i; j > 0 && notes[j - 1] > notes[j]; --j) std::swap(notes[j - 1], notes[j]);
     for (int i = 0; i < c; ++i) h = (h ^ (uint32_t)(notes[i] + 1)) * 16777619u;
     return h;
+}
+
+// 1.20.1 (Phase 29, CPU): soundHash() is a pure function of the normalised parameter values and
+// the held notes, but costs ~180 plain-value conversions (pow for log parameters) per block. Reuse
+// the last hash while none of its inputs changed (same bits). Audio thread only (handleEvoControls).
+inline uint32_t Nebula::soundHashCached()
+{
+    bool same = hashValid_;
+    for (int i = 0; i < kNumParams; ++i)
+    {
+        const float v = getNormalised(i);
+        uint32_t b; std::memcpy(&b, &v, 4);
+        if (b != hashNorm_[i]) { hashNorm_[i] = b; same = false; }
+    }
+    int notes[kMaxHeld], c = 0;
+    for (const auto& v : voices_)
+        if (v.held && v.env.isActive() && c < kMaxHeld) notes[c++] = v.note;
+    if (c != hashNoteN_) { hashNoteN_ = c; same = false; }
+    for (int i = 0; i < c; ++i) if (notes[i] != hashNotes_[i]) { hashNotes_[i] = notes[i]; same = false; }
+    if (!same) { hashVal_ = soundHash(); hashValid_ = true; }
+    return hashVal_;
 }
 
 inline float Nebula::wowValue(float wow, float wowPh, float flPh)
@@ -443,13 +464,18 @@ inline void Nebula::renderStars(float* outL, float* outR, int from, int n, int p
     for (auto& v : stars_)
     {
         if (!v.on) continue;
+        // 1.20.1 (Phase 29, CPU; same output bit for bit): the star in a local copy (registers:
+        // the output stores cannot alias it); same ticks, same expressions, same early stop.
+        Stars::Voice sv = v;
+        const float a0 = starA0_;
         for (int i = 0; i < n; ++i)
         {
-            const float s = Stars::tick(v) * (starA0_ + d * (float)(phase + 1 + i));
-            outL[from + i] += s * v.gL;
-            if (outR != outL) outR[from + i] += s * v.gR;
-            if (!v.on) break;
+            const float s = Stars::tick(sv) * (a0 + d * (float)(phase + 1 + i));
+            outL[from + i] += s * sv.gL;
+            if (outR != outL) outR[from + i] += s * sv.gR;
+            if (!sv.on) break;
         }
+        v = sv;
         any = any || v.on;
     }
     starsActive_ = any;
