@@ -247,7 +247,8 @@ def auto_values(name, pinfo, ranges, momentary, bools=()):
         return "pulsante: agisce a ogni pressione"
     kind = pinfo["kind"] if pinfo else None
     if kind == "bool" or name in bools:
-        return "Off / On"
+        ch = pinfo["choices"] if pinfo else []
+        return " / ".join(ch) if 2 <= len(ch) <= 6 else "Off / On"
     r = find_range(ranges, name)
     if kind == "choice" and pinfo["choices"] and not r:
         ch = pinfo["choices"]
@@ -403,6 +404,7 @@ class Sheet:
         ranges = code_ranges(srcs)
         self.bools = code_bools(srcs)
         momentary = set(pt.get("momentary", []))
+        self.families = load_families(self.root, pt.get("families"))
         ctexts = pt.get("controls", {})
         ptexts = pt.get("pages", {})
 
@@ -464,8 +466,38 @@ class Sheet:
         for para in it["qlink"]:
             out.append(Paragraph(md(para), st["para"]))
         out.append(Spacer(1, 4))
+        if it.get("schermo"):
+            out.append(Paragraph("Come leggere lo schermo", st["h2"]))
+            for para in it["schermo"]:
+                out.append(Paragraph(md(para), st["para"]))
+        if self.families.names:
+            out.append(self.family_table())
         out.append(self.legend())
         return out
+
+    def family_table(self):
+        """The five family colours: bar in its colour (grey on a black-and-white print) + name + examples."""
+        st = self.st
+        row_n, row_c = [], []
+        for fam in FAMILY_ORDER:
+            if fam not in self.families.names:
+                continue
+            word, colour_word, examples = FAMILY_IT[fam]
+            row_n.append(Paragraph("<b>%s</b> <font color='#555555'>(%s)</font>" % (esc(word), esc(colour_word)),
+                                   st["tiny"]))
+            row_c.append(Paragraph(esc(examples), st["tiny"]))
+        n = len(row_n)
+        t = Table([row_n, row_c], colWidths=[CONTENT_W / n] * n)
+        style = [("BOX", (0, 0), (-1, -1), 0.5, GREY_M), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                 ("TOPPADDING", (0, 0), (-1, -1), 1.2), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.4),
+                 ("LEFTPADDING", (0, 0), (-1, -1), 5)]
+        i = 0
+        for fam in FAMILY_ORDER:
+            if fam in self.families.names:
+                style.append(("LINEBEFORE", (i, 0), (i, -1), 3.2, self.families.colour(fam)))
+                i += 1
+        t.setStyle(TableStyle(style))
+        return KeepTogether([Spacer(1, 3), t])
 
     def legend(self):
         st = self.st
@@ -473,7 +505,7 @@ class Sheet:
                  ("interruttore", "acceso / spento, resta com'è"),
                  ("selettore / menu", "sceglie tra valori fissi"),
                  ("pulsante", "agisce a ogni pressione: ignora se sembra acceso o spento"),
-                 ("↔ condiviso", "lo stesso parametro su più pagine: cambiarlo qui lo cambia ovunque"),
+                 ("%s condiviso" % LINK_MARK, "sullo schermo: due anelli accanto al nome. È lo stesso parametro su più pagine: cambiarlo qui lo cambia ovunque"),
                  ("solo se …", "il controllo compare solo con quell'impostazione")]
         cells = [[Paragraph("<b>%s</b>" % esc(a), st["tiny"]), Paragraph(esc(b), st["tiny"])] for a, b in items]
         half = (len(cells) + 1) // 2
@@ -533,9 +565,12 @@ class Sheet:
                 info = pinfo.get(p)
                 word = widget_word(ctrl, info, momentary, self.bools)
                 shared = len(pages_of.get(p, [])) > 1
-                lines = "<b>%s</b>%s" % (esc(p), " ↔" if shared else "")
+                fam = self.families.family(p)
+                lines = "<b>%s</b>%s" % (esc(p), " " + LINK_MARK if shared else "")
                 lines += "<br/><font size=6 color='#444444'>%s%s</font>" % (
                     esc(word), (" · " + esc(cond_short(ctrl))) if ctrl.get("visibleWhen") else "")
+                if fam:
+                    gstyle.append(("LINEBEFORE", (c, r + 1), (c, r + 1), 3.2, self.families.colour(fam)))
                 lines += " <font size=5.5 color='#888888'>Q%d</font>" % qn
                 row.append(Paragraph(safe(lines), st["cell"]))
                 if word == MOMENTARY_WORD:
@@ -576,14 +611,18 @@ class Sheet:
             what = md(tx.get("cosa", ""))
             others = [x for x in pages_of.get(p, []) if x != name]
             if others:
-                what += "<br/><i>↔ condiviso: stesso valore anche su %s</i>" % esc(", ".join(others))
+                what += "<br/><i>%s condiviso: stesso valore anche su %s</i>" % (LINK_MARK, esc(", ".join(others)))
             if ctrl.get("visibleWhen"):
                 what += "<br/><font color='#555555'>Compare %s.</font>" % esc(cond_text(ctrl))
             capname = caps[col] if col < len(caps) else ""
+            fam = self.families.family(p)
             name_cell = "%s<br/><font size=5.8 color='#666666'>%s</font>" % (
-                esc(p), esc((capname + " · " if capname else "") + widget_word(ctrl, info, momentary, self.bools)))
+                esc(p), esc(widget_word(ctrl, info, momentary, self.bools)
+                            + (" · " + FAMILY_IT[fam][0] if fam else "")))
             rows.append([Paragraph(safe(name_cell), st["tdname"]), Paragraph(safe(what), st["td"]),
                          Paragraph(safe(vtxt), st["td"]), Paragraph(md(tx.get("consiglio", "")), st["td"])])
+            if fam:
+                tstyle.append(("LINEBEFORE", (0, len(rows) - 1), (0, len(rows) - 1), 2.4, self.families.colour(fam)))
             if prev_col is not None and col != prev_col:
                 tstyle.append(("LINEABOVE", (0, len(rows) - 1), (-1, len(rows) - 1), 0.6, GREY_M))
             elif prev_col is not None:
@@ -628,6 +667,50 @@ class Sheet:
                                    ("LINEBELOW", (0, 0), (-1, -1), 0.3, GREY_L)]))
             out.append(t)
         return out
+
+
+LINK_MARK = "○○"     # the skin's linked mark: two rings beside the name
+FAMILY_ORDER = ["key", "space", "motion", "level", "tone"]
+FAMILY_IT = {
+    "key": ("tonalità", "oro", "Root, Scale, Tuning, accordi, ottave e semitoni, intervalli"),
+    "space": ("spazio", "azzurro", "Space, Dream, riverbero, Freeze, delay, ensemble, larghezza stereo"),
+    "motion": ("movimento", "verde menta", "evoluzione, Orbit, CAPTURE / RECALL, MUTATE, LFO, MOD, Drift, Wow, Morph"),
+    "level": ("livello", "rosa", "Master, ogni Mix e Level, inviluppo, HOLD / RELEASE / Hold Mode"),
+    "tone": ("timbro", "arancio", "filtro, Air, Tape Drive, forme d'onda, Colour, carattere di Grain / corde / texture"),
+}
+
+
+class Families:
+    """FAMILIES / FAMILY_PATTERNS from skin_build.py and FAMILY_RGB from skin_art.py (read, not imported)."""
+
+    def __init__(self, names=None, patterns=None, rgb=None):
+        self.names = names or {}
+        self.patterns = patterns or []
+        self.rgb = rgb or {}
+
+    def family(self, name):
+        for fam, names in self.names.items():
+            if name in names:
+                return fam
+        for fam, prefixes in self.patterns:
+            if name.startswith(tuple(prefixes)):
+                return fam
+        return None
+
+    def colour(self, fam):
+        h = self.rgb.get(fam, "999999")
+        return colors.Color(int(h[0:2], 16) / 255.0, int(h[2:4], 16) / 255.0, int(h[4:6], 16) / 255.0)
+
+
+def load_families(root, cfg):
+    if not cfg:
+        return Families()
+    build = os.path.join(root, cfg.get("skin_build", "plugins/Nebula/skin_build.py"))
+    art = os.path.join(root, cfg.get("skin_art", "plugins/Nebula/skin_art.py"))
+    if not os.path.isfile(build):
+        return Families()
+    return Families(literal_assign(build, "FAMILIES"), literal_assign(build, "FAMILY_PATTERNS"),
+                    literal_assign(art, "FAMILY_RGB") if os.path.isfile(art) else None)
 
 
 class _Seq(list):

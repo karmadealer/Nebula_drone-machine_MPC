@@ -14,10 +14,15 @@ fondo l'elenco dei preset.
 | Tasti funzione e sotto-pagine, titoli delle colonne, sottotitoli | `GROUPS`, `CAPTIONS`, `SUBTITLES` in `plugins/<P>/make_skins.py` (letti, non eseguiti) |
 | Nomi, scelte, valore predefinito, elenco dei preset | `plugins/<P>/build/params.json` (scritto da `tools/build.py`) |
 | Range min … max e unità, interruttori on/off | le dichiarazioni `addParam(...)` in `plugins/<P>/src/` |
+| Famiglie di colore (barretta accanto al nome) | `FAMILIES` / `FAMILY_PATTERNS` in `plugins/Nebula/skin_build.py`, colori `FAMILY_RGB` in `skin_art.py` |
 | Versione | `plugins/<P>/plugin.json` |
 | Testi (cosa fa, consigli, scopo delle pagine, preset, apertura) | `texts_it.json` (questa cartella) |
 
-I controlli che compaiono su più pagine sono segnati da soli ("↔ condiviso: stesso valore anche su …").
+I controlli che compaiono su più pagine sono segnati da soli (○○, come i due anelli dello schermo:
+"condiviso: stesso valore anche su …"). I valori parlanti ("Latch: holds", "On: frozen") e le unità
+dei predefiniti arrivano da `params.json`, cioè dal `formatValue` del plugin. La famiglia è una
+barretta colorata a sinistra (grigia in bianco e nero) e, nella tabella, una parola (tonalità,
+spazio, movimento, livello, timbro).
 
 ## Rigenerarlo
 
@@ -57,6 +62,7 @@ Lo script stampa un `WARN` per ogni controllo, pagina o preset che non ha testo 
   codice), `consiglio` (facoltativo), `no_default` (non mostrare il predefinito). Un `#` nel nome vale
   per ogni numero (`LFO# Rate` = LFO1…LFO4 Rate);
 - `momentary`: i pulsanti che agiscono a ogni pressione;
+- `families`: dove leggere famiglie e colori (`skin_build`, `skin_art`); `intro.schermo`: come leggere lo schermo;
 - `programs.<Nome preset>`: una o due righe; `programs_intro`: la legenda delle famiglie.
 
 Nei testi `**grassetto**` e `*corsivo*`. I caratteri che il font non ha vengono sostituiti
