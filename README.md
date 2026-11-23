@@ -5,7 +5,7 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.7.1 (same sound as 1.7.0, less CPU; 31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
+**Status: 1.7.2 (1.7.2: switches respond to touch again, same sound; 1.7.1: same sound as 1.7.0, less CPU; 31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
 Spectral Freeze, 1.6 Evo Grain, 1.7 sympathetic Strings; Morph 0, Grain Mix 0, Freeze Mode Classic,
 Evo Grain Off and Str Mix 0 = the 1.2.1 sound bit for bit).
 Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress, fxgraintest,
@@ -356,6 +356,12 @@ Cortex-A55 is at least as fast):
 Worst-case strings add about 0.1 % of a desktop core (≈ +1.5–2.5 % of an MPC core); 1.7 also made
 the shared strings loop about a quarter cheaper (string by string, same output bit for bit), which
 Nebula 1.19.1 gets too.
+
+1.7.2: touch fix, skin only (shared `skin_build.py` with Nebula 1.20.2). Pads and segment switches
+(Freeze, Dly Sync, CAPTURE, RECALL, RE-EVOLVE, Evo Freeze, Orbit, Evo Sync, Evo Grain, Grain
+Freeze, Rev Mode, Freeze Mode, Shim Intvl, Quality, Str Range) respond to touch and mouse again:
+their text now sits above the button instead of on it (a label on a button takes the touch on the
+MPC). Same output as 1.7.1 bit for bit; parameters unchanged.
 
 1.7.1: same output as 1.7.0 bit for bit (`fxregress`, 775 runs, plain and FMA builds), shared with
 Nebula 1.20.1: the reverb input diffusers run stage by stage over each 128-sample segment and the
