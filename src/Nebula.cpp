@@ -232,6 +232,7 @@
 #include "NebulaSpectral.h"
 #include "NebulaStrings.h"
 #include "NebulaTexture.h"
+#include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
 
 #include <algorithm>
 #include <array>
@@ -509,7 +510,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 3002;   // 1.20.2 (1*1000 + 20*100 + 2, monotonic)
+        i.version = 3100;   // 1.21.0 (1*1000 + 21*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;

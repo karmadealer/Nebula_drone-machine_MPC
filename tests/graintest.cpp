@@ -186,7 +186,8 @@ int main(int argc, char** argv)
         CHECK(iMix == 166 && iSize == 167 && iDens == 168 && iPitch == 169 && iSpray == 170 && iSprd == 171
               && iRev == 172 && iFrz == 173 && iMorph == 165 && in.e->numParams >= 174,
               "Grain params appended at 166-173 after Morph (165), >= 174 params (1.16: Freeze Mode follows)");
-        CHECK(in.get(iMix) == 0.0f && in.text(iMix) == "0" && in.text(iSize) == "120" && in.text(iDens) == "12.0"
+        CHECK(in.get(iMix) == 0.0f && in.text(iMix) == "0" && in.text(iSize).rfind("120", 0) == 0 && in.text(iDens).rfind("12.0", 0) == 0   // 1.21: "120 ms", "12.0/s"
+             
               && in.text(iPitch) == "0 st" && in.text(iSpray) == "20" && in.text(iSprd) == "60" && in.text(iRev) == "0"
               && in.get(iFrz) == 0.0f,
               "defaults Mix 0, Size %s, Dens %s, Pitch %s, Spray %s, Spread %s, Reverse %s, Freeze off",

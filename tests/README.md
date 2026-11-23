@@ -258,3 +258,10 @@ Keep harnesses here; never put build outputs in this folder.
 - 1.20: soaktest adds Texture cases (program 50 TEX Choir Veil) when the DLL has them: full = 81
   cases, quick = 7. The DLL must find Content/Textures (build/native/nebula.dll does: plugin.json is
   two folders up); otherwise the case plays the built-in texture.
+- 1.21 / FX 1.8: **skin touch check** (Python, no DLL): `python plugins/Nebula/skin_check.py
+  plugins/Nebula/skins/TUI.json plugins/NebulaFX/skins/TUI.json`. FAIL if a Label / Image overlaps a
+  Button / Knob or a control cell it does not belong to, or an entry lies outside its parent; the
+  skin build (`skin_build.build`) runs the same check and stops. The 2b6241a skin fails it (labels on
+  the switch buttons), so does 9b99703 (segment and column captions over the cells).
+  Value texts changed in 1.21 (talking values, units): spectest compares the Freeze Mode prefix
+  ("Classic: loop"), graintest / stringtest the number before the unit ("120 ms", "8.0 s").

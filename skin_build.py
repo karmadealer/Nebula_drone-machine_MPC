@@ -10,7 +10,13 @@ the generator's grid and kit graphics with the agreed design:
   * knobs = planet film strips (one violet hue per column), faders = glowing track + cap,
     bool switches = performance pads under a name / value row, 2-4 way choices = segment buttons
     under a row of choice captions (no text is ever drawn on a button: touch), menus = a value box;
-  * the Q-Link focus rectangle (qlinkBoundsData) = the column's glass panel.
+  * the Q-Link focus rectangle (qlinkBoundsData) = the column's glass panel;
+  * 1.21: every control has a family accent bar (FAMILIES: key, space, motion, level, tone) beside
+    its name, a control that appears on more than one page carries a "linked" mark (two rings, in
+    its family colour: the same value as on the other pages), switches / choices with a talking
+    value ("Latch: holds", NebulaText.h) show it beside their name, the segment captions are
+    children of their control and the column captions sit above the panel (touch rule below);
+    skin_check.check() fails the build if any Label / Image overlaps a button, knob or control cell.
 
 All TUI objects keep the versions / key orders of tools/gen_ui.py (the documented format).
 """
@@ -24,6 +30,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, HERE)
 import gen_ui  # noqa: E402
 import skin_art as art  # noqa: E402
+import skin_check  # noqa: E402
 from gen_ui import Obj, obj, entry, component_definition, action, control_actions  # noqa: E402
 
 INK = "fff4efff"
@@ -37,6 +44,53 @@ FONT = "Titillium Web"
 HEADER_H = 46          # pad: name / value row 8..38, pad from y 46 (art.PAD_H 78 -> ends at 124)
 CAP_Y, CAP_H = 36, 22  # radio: choice captions row 36..58 under the name (6..34)
 SEG_Y = 60             # radio: segment buttons from y 60 (art.SEG_H 64 -> ends at 124)
+COLCAP_Y = art.PANEL_Y - 23   # 1.21: column captions 47..69, above the panel (they used to cover the first row's top)
+LOGO_Y = 12                   # 1.21: logo / subtitle 10 px higher, to make room for the column captions
+
+# 1.21 families: one accent colour per kind of control (skin_art.FAMILY_RGB). Same names mean the
+# same thing in Nebula and Nebula FX. Rule of thumb: "how much of a layer you hear" (Mix / Level /
+# Master) = level; a layer's own character = tone, its stereo place = space, its pitch = key.
+FAMILIES = {
+    "key": ["Root", "Scale", "Tuning", "Planet", "Drone Voices", "Voicing", "Chord Oct", "Harm Drift",
+            "Osc1 Oct", "Osc1 Semi", "Osc1 Fine", "Osc2 Oct", "Osc2 Semi", "Osc2 Fine", "Star Notes", "Star Range",
+            "Star Oct", "Str Range", "Tex Pitch", "Grain Pitch", "Shim Intvl", "Fly Note", "Mutate Harm"],
+    "space": ["Space", "Dream", "Rev Size", "Size", "Pre-Delay", "Rev Pre", "Damping", "Rev Damp", "Bloom", "Shimmer",
+              "Freeze", "Freeze Mode", "Rev Mode", "Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Fdbk",
+              "Dly Tone", "Ensemble", "Ens Depth", "Spread", "Width", "Osc1 Pan", "Osc2 Pan", "Star Width",
+              "Grain Spread", "Str Spread", "Tex Width"],
+    "motion": ["Evo Speed", "Evo Depth", "Randomness", "Stability", "Movement", "Variation", "Evo Freeze", "Orbit",
+               "Orbit Len", "Orbit Sync", "Orbit Div", "Evo Sync", "Evo Div", "Evo Grain", "CAPTURE", "RECALL",
+               "RE-EVOLVE", "MUTATE", "Mutate Amt", "LFO Rate", "LFO Depth", "Gravity", "Grav Period", "FLYBY",
+               "Fly Speed", "Fly Dist", "Fly Dir", "Fly Source", "Drift", "Wow", "Morph", "Morph Target",
+               "Press Glide", "Press Curve", "Vowel Move", "Star Sync", "Star Div", "Star Rate", "Star Density"],
+    "level": ["Master", "Output", "Input", "Dry/Wet", "Osc1 Level", "Osc2 Level", "Sub Level", "Noise Level",
+              "Chord Level", "Star Level", "CONSTELL", "Rev Mix", "Dly Mix", "Ens Mix", "Grain Mix", "Str Mix",
+              "Tex Mix", "Formant Mix", "Reso Mix", "Amp Attack", "Amp Release", "HOLD", "RELEASE", "Hold Mode",
+              "Hold Fade"],
+    "tone": ["Cutoff", "Resonance", "Low Cut", "Air", "Tape Drive", "Noise Tone", "Osc1 Wave", "Osc2 Wave",
+             "Osc1 Morph", "Osc2 Morph", "Unison", "Detune", "Vowel", "Fmt Shift", "Reso Decay", "Reso Bright",
+             "Grain Size", "Grain Dens", "Grain Spray", "Reverse", "Grain Freeze", "Str Decay", "Str Bright",
+             "Str Detune", "Texture", "Tex Scan", "Tex Pos", "Tex Grain", "Tex Tone", "Star Tone", "Star Length",
+             "Memory", "Drone", "Quality", "Voices"],
+}
+FAMILY_PATTERNS = [("motion", ("LFO", "Mod", "Press ", "Wheel "))]   # LFO1 Rate, Mod3 Dest, Press Dest 1, ...
+
+
+def family_of(name):
+    for fam, names in FAMILIES.items():
+        if name in names:
+            return fam
+    for fam, prefixes in FAMILY_PATTERNS:
+        if name.startswith(prefixes):
+            return fam
+    raise SystemExit('skin_build: parameter "%s" has no family: add it to FAMILIES in skin_build.py' % name)
+
+
+def short(choice):
+    """Choice caption: the part of a talking value before ':' ("Latch: holds" -> "Latch")."""
+    return choice.split(":", 1)[0].strip()
+
+
 
 
 def label(label_type, colour, height, justification="left verticallyCentred", text=None, style="Regular", case="Original"):
@@ -73,21 +127,36 @@ def name_value(name_box, value_box, name_just="left verticallyCentred", value_ju
 # --------------------------------------------------------------------------------------------
 # Component definitions (one cell = 292 x 133)
 # --------------------------------------------------------------------------------------------
-def knob_def(overlay, col, bipolar):
+def accent(fam, x, y):
+    """Family accent bar (1.21): beside the name, never on a widget."""
+    return entry("family", "Image", image_data("fam_%s.png" % fam), bounds(x, y, art.FAM_W, art.FAM_H), "No", "Show", "Always")
+
+
+def link_mark(fam, x, y):
+    """Linked-control mark (1.21): this parameter is also on another page (same value)."""
+    return entry("linked", "Image", image_data("link_%s.png" % fam), bounds(x, y, art.LINK, art.LINK), "No", "Show", "Always")
+
+
+def knob_def(overlay, col, bipolar, fam, linked):
     strip = "planet_%s%d.png" % ("b" if bipolar else "u", col)
     k = art.KNOB
     knob = gen_ui.knob_filmstrip_data(strip, art.FRAMES)
     children = [focus_child(),
-                entry("knob", "Knob", knob, bounds(10, (art.CELL_H - k) // 2, k, k), "No", "Show", "Always")]
-    children += name_value((128, 30, 156, 32), (128, 64, 156, 38), value_h=28.0)
+                entry("knob", "Knob", knob, bounds(10, (art.CELL_H - k) // 2, k, k), "No", "Show", "Always"),
+                accent(fam, 121, 34)]
+    children += name_value((132, 30, 152, 32), (132, 64, 152, 38), value_h=28.0)
+    if linked:
+        children.append(link_mark(fam, 262, 5))
     return component_definition(control_actions(overlay), children, "00000000")
 
 
-def fader_def(overlay, bipolar):
+def fader_def(overlay, bipolar, fam, linked):
     strip = "fader_%s.png" % ("b" if bipolar else "u")
-    children = [focus_child()]
-    children += name_value((18, 18, 150, 32), (124, 18, 150, 32), value_just="right verticallyCentred",
+    children = [focus_child(), accent(fam, 6, 22)]
+    children += name_value((18, 18, 150, 32), (124, 18, 128 if linked else 150, 32), value_just="right verticallyCentred",
                            value_colour=VIOLET_HI, value_h=24.0)
+    if linked:
+        children.append(link_mark(fam, 258, 23))
     children.append(entry("fader", "Knob", gen_ui.knob_filmstrip_data(strip, art.FRAMES, "Horizontal"),
                           bounds(18, 64, art.FADER_W, art.FADER_H), "No", "Show", "Always"))
     return component_definition(control_actions(overlay), children, "00000000")
@@ -98,16 +167,19 @@ def fader_def(overlay, bipolar):
 # not change). So no Label (nor any other entry) may overlap a Button: text goes beside or above,
 # and the Button is the last child of its component. 1.11.1-1.20.1 drew the pad name / value and the
 # segment captions ON the buttons, which made every switch ignore touch and mouse.
-def pad_def(overlay):
-    """Bool switch as a performance pad: name (left) and value (right) above the pad, nothing on it."""
+def pad_def(overlay, fam, linked):
+    """Bool switch as a performance pad: name (left) and value (right) above the pad, nothing on it.
+    1.21: value 18 pt and wider ("On: frozen"); the link mark ends the header row."""
     y = HEADER_H
-    children = [focus_child()]
+    children = [focus_child(), accent(fam, 6, 11)]
     children += [entry("name", "Label", label("Name", INK, 21.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
-                       bounds(18, 8, 170, 30), "No", "Show", "Always"),
-                 entry("value", "Label", label("Value", VIOLET_HI, 21.0, "right verticallyCentred"),
-                       bounds(188, 8, 86, 30), "No", "Show", "Always"),
-                 entry("pad", "Button", gen_ui.button_data(art.PAD_ON, art.PAD_OFF, 1, 1),
-                       bounds(18, y, art.PAD_W, art.PAD_H), "No", "Show", "Always")]
+                       bounds(18, 8, 130, 30), "No", "Show", "Always"),
+                 entry("value", "Label", label("Value", VIOLET_HI, 18.0, "right verticallyCentred"),
+                       bounds(148, 8, 104 if linked else 126, 30), "No", "Show", "Always")]
+    if linked:
+        children.append(link_mark(fam, 258, 12))
+    children.append(entry("pad", "Button", gen_ui.button_data(art.PAD_ON, art.PAD_OFF, 1, 1),
+                          bounds(18, y, art.PAD_W, art.PAD_H), "No", "Show", "Always"))
     return component_definition(control_actions(overlay, double_click=False), children, "00000000")
 
 
@@ -116,37 +188,63 @@ def seg_positions(n):
     return w, [18 + i * (w + 4) for i in range(n)]
 
 
-def radio_def(overlay, n):
-    """2-4 way choice: name on top, the choice captions (tab entries, see tab_component) in a row
-    under it, the segment buttons below the captions (never under them)."""
+def radio_def(overlay, choices, talk, fam, linked):
+    """2-4 way choice: name on top, the choice captions in a row under it, the segment buttons below
+    the captions (never under them). 1.21: one definition per parameter, so the captions are the
+    control's own children (as page entries they covered the cell: touch rule); a talking value
+    ("Latch: holds") sits right of the name, which then moves left."""
+    n = len(choices)
     w, xs = seg_positions(n)
-    children = [focus_child(),
-                entry("name", "Label", label("Name", INK, 21.0, "horizontallyCentred verticallyCentred", style="SemiBold"),
-                      bounds(18, 6, 256, 28), "No", "Show", "Always")]
+    children = [focus_child(), accent(fam, 6, 8)]
+    if talk:
+        children += [entry("name", "Label", label("Name", INK, 21.0, "left verticallyCentred", style="SemiBold"),
+                           bounds(18, 6, 120, 28), "No", "Show", "Always"),
+                     entry("value", "Label", label("Value", VIOLET_HI, 18.0, "right verticallyCentred"),
+                           bounds(138, 6, 114 if linked else 136, 28), "No", "Show", "Always")]
+    else:
+        children.append(entry("name", "Label", label("Name", INK, 21.0, "horizontallyCentred verticallyCentred", style="SemiBold"),
+                              bounds(18, 6, 256, 28), "No", "Show", "Always"))
+    if linked:
+        children.append(link_mark(fam, 258, 9))
+    for i, (choice, x) in enumerate(zip(choices, xs)):
+        children.append(entry("caption %d" % i, "Label",
+                              label("Text", VIOLET_HI, 17.0 if n < 4 else 15.0, "horizontallyCentred verticallyCentred", choice),
+                              bounds(x, CAP_Y, w, CAP_H), "No", "Show", "Always"))
     for i, x in enumerate(xs):
         children.append(entry("seg %d" % i, "Button", gen_ui.button_data("seg%d_on.png" % n, "seg%d_off.png" % n, i, n),
                               bounds(x, SEG_Y, w, art.SEG_H), "No", "Show", "Always"))
     return component_definition(control_actions(overlay, double_click=False), children, "00000000")
 
 
-def list_def(overlay):
-    children = [focus_child(),
+def list_def(overlay, fam, linked):
+    children = [focus_child(), accent(fam, 6, 13),
                 entry("name", "Label", label("Name", INK, 21.0, "left verticallyCentred", style="SemiBold"),
-                      bounds(22, 10, 250, 30), "No", "Show", "Always"),
+                      bounds(22, 10, 230 if linked else 250, 30), "No", "Show", "Always"),
                 entry("box", "Image", image_data("list_box.png"), bounds(18, 52, art.LIST_W, art.LIST_H), "No", "Show", "Always"),
                 entry("value", "Label", label("Value", "ffffffff", 27.0, "left verticallyCentred", style="SemiBold"),
                       bounds(36, 52, 196, art.LIST_H), "No", "Show", "Always")]
+    if linked:
+        children.append(link_mark(fam, 258, 14))
     return component_definition(control_actions(overlay), children, "00000000")
 
 
-def def_name(ctl, col):
-    """Component name for a control: knobs differ by column (hue)."""
+def def_spec(ctl, col, shared):
+    """(component name, spec) for a control. Knobs differ by column (hue); every control by family and
+    linked mark; radios by parameter (their captions are children)."""
     d = ctl.definition
     menu = d.endswith("Menu")
     base = d[:-4] if menu else d
     if base in ("knobUni", "knobBi"):
         base = "%s%d" % (base, col)
-    return base + ("Menu" if menu else ""), base, menu
+    fam = family_of(ctl.param.name)
+    linked = ctl.param.name in shared
+    spec = {"base": base, "menu": menu, "family": fam, "linked": linked, "choices": None, "talk": bool(ctl.param.talk)}
+    name = base
+    if base.startswith("radio"):
+        spec["choices"] = list(ctl.param.choices)
+        name += " " + ctl.param.name
+    name += " " + fam + (" linked" if linked else "") + (" Menu" if menu else "")
+    return name, spec
 
 
 # --------------------------------------------------------------------------------------------
@@ -162,17 +260,17 @@ def page_columns(page):
     return rows
 
 
-def tab_component(page, bg_file, captions, subtitle, defs_used):
+def tab_component(page, bg_file, captions, subtitle, defs_used, shared):
     children = [entry("background", "Image", image_data(bg_file), bounds(0, 0, art.W, art.H), "No", "Show", "Always")]
     lw = art.logo_width()
     children.append(entry("subtitle", "Label", label("Text", MUTED, 17.0, "left bottom", subtitle, case="Upper Case"),
-                          bounds(26 + lw + 16, 18, 520, 30), "No", "Show", "Always"))
+                          bounds(26 + lw + 16, LOGO_Y - 4, 520, 30), "No", "Show", "Always"))
     rows = page_columns(page)
     for c, cap in enumerate(captions):
         if cap and rows[c]:
             children.append(entry("caption %d" % c, "Label", label("Text", VIOLET_HI, 15.0, "horizontallyCentred verticallyCentred", cap,
                                                                    style="SemiBold", case="Upper Case"),
-                                  bounds(art.COL_X[c] + 18, art.PANEL_Y - 11, art.cap_width(cap), 22), "No", "Show", "Always"))
+                                  bounds(art.COL_X[c] + 18, COLCAP_Y, art.cap_width(cap), 22), "No", "Show", "Always"))
     for i, ctl in enumerate(page.controls):
         r, c = divmod(i, 4)
         x, y = art.COL_X[c], art.PANEL_Y + r * art.CELL_H
@@ -186,38 +284,56 @@ def tab_component(page, bg_file, captions, subtitle, defs_used):
             children.append(entry("text %d" % i, "Label", label("Text", INK, 26.0, "horizontallyCentred verticallyCentred", ctl.text),
                                   bounds(x, y, art.COL_W, art.CELL_H), "No", "Show", "Always", invalidating=invalidating))
             continue
-        name, base, menu = def_name(ctl, c)
+        name, spec = def_spec(ctl, c, shared)
         if name not in defs_used:
-            defs_used.append(name)
+            defs_used[name] = spec
         children.append(entry(ctl.param.name, name, obj(("version", 1), ("handleName", "Data")), bounds(x, y, art.COL_W, art.CELL_H),
                               "Yes", "Hide", "Always", remap=[("Data", ctl.param.handle)], invalidating=invalidating))
-        if base.startswith("radio"):
-            n = len(ctl.param.choices)
-            w, xs = seg_positions(n)
-            for ci, (choice, sx) in enumerate(zip(ctl.param.choices, xs)):
-                children.append(entry("%s seg %d" % (ctl.param.name, ci), "Label",
-                                      label("Text", VIOLET_HI, 17.0 if n < 4 else 15.0, "horizontallyCentred verticallyCentred", choice),
-                                      bounds(x + sx, y + CAP_Y, w, CAP_H), "No", "Hide", "Always", invalidating=invalidating))
     qb = [bounds(art.COL_X[c], art.PANEL_Y, art.COL_W, rows[c] * art.CELL_H) for c in range(4) if rows[c]]
     return component_definition([], children, "ff05030b"), qb, rows
 
 
-def build_definition(name):
-    menu = name.endswith("Menu")
-    base = name[:-4] if menu else name
-    overlay = "menu overlay" if menu else ("knob overlay bipolar" if "Bi" in base else "knob overlay")
+def build_definition(name, spec):
+    base, fam, linked = spec["base"], spec["family"], spec["linked"]
+    overlay = "menu overlay" if spec["menu"] else ("knob overlay bipolar" if "Bi" in base else "knob overlay")
     if base.startswith("knobUni") or base.startswith("knobBi"):
         bip = base.startswith("knobBi")
-        return knob_def(overlay, int(base[-1]), bip)
+        return knob_def(overlay, int(base[-1]), bip, fam, linked)
     if base in ("faderUni", "faderBi"):
-        return fader_def(overlay, base == "faderBi")
+        return fader_def(overlay, base == "faderBi", fam, linked)
     if base == "toggle":
-        return pad_def(overlay)
+        return pad_def(overlay, fam, linked)
     if base.startswith("radio"):
-        return radio_def(overlay, int(base[5:]))
+        return radio_def(overlay, spec["choices"], spec["talk"], fam, linked)
     if base == "sliderWithFocus":
-        return list_def(overlay)
+        return list_def(overlay, fam, linked)
     raise SystemExit("skin_build: no design for component %s" % name)
+
+
+def talking_params(params):
+    """1.21 talking values (NebulaText.h): p.talk = the plugin's value texts ("Latch: holds"), shown
+    by the value field (replacementStrings); p.choices = the short names before the ':' ("Latch"),
+    used by ui.json conditions and the segment captions. A 2-way choice that reads Off / On before
+    the ':' ("On: frozen") is a switch (pad) like a plain Off / On (host_sim lists it as a choice
+    because the texts are not a bare Off / On pair)."""
+    for p in params:
+        p.talk = None
+        if p.is_discrete and any(":" in c for c in p.choices):
+            p.talk = list(p.choices)
+            p.choices = [short(c) for c in p.choices]
+            if p.kind == "choice" and [c.lower() for c in p.choices] == ["off", "on"]:
+                p.kind = "bool"
+    return params
+
+
+def shared_params(pages):
+    """Parameters that appear on more than one page (each gets the linked mark)."""
+    seen = {}
+    for page in pages:
+        for ctl in page.controls:
+            if ctl.param is not None:
+                seen.setdefault(ctl.param.name, set()).add(page.name)
+    return {n for n, pg in seen.items() if len(pg) > 1}
 
 
 def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None):
@@ -227,7 +343,7 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     captions: page -> 4 column captions ("" = none); subtitles: page -> text.
     program_qlinks: {knob number: parameter name} or None (keep the first 16 parameters).
     """
-    params = gen_ui.load_params(os.path.join(project_dir, "build", "params.json"))
+    params = talking_params(gen_ui.load_params(os.path.join(project_dir, "build", "params.json")))
     table = gen_ui.ParamTable(params)
     pages, _style, _ki, _fr, _kit = gen_ui.load_ui(os.path.join(project_dir, "ui.json"), table)
     names = [p.name for p in pages]
@@ -245,13 +361,13 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     cache = os.path.join(project_dir, "build", "skin_art")
     art.render_common(cache)
 
-    defs_used = []
+    defs_used = {}
     tabs = []
-    images = set()
+    shared = shared_params(pages)
     for ti, page in enumerate(pages):
         caps = captions.get(page.name, ["", "", "", ""])
         bg = "bg_%s.jpg" % page.name.lower().replace(" ", "").replace("-", "_")
-        comp, qb, rows = tab_component(page, bg, caps, subtitles.get(page.name, page.name), defs_used)
+        comp, qb, rows = tab_component(page, bg, caps, subtitles.get(page.name, page.name), defs_used, shared)
         seed = (seeds or {}).get(page.name, 7 + 13 * ti)
         bg_caps = [caps[c] if rows[c] else "" for c in range(4)]
         render_page_background(os.path.join(out_dir, bg), seed, bg_caps, rows, page.name in constellation)
@@ -259,7 +375,7 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         tabs.append(obj(("version", 1), ("tabName", page.name), ("fnKeyIndex", key), ("fnKeySubIndex", sub),
                         ("componentDefinition", comp), ("qlinkBoundsData", qb)))
 
-    defs = [(n, build_definition(n)) for n in defs_used]
+    defs = [(n, build_definition(n, spec)) for n, spec in defs_used.items()]
     defs.append(("knob overlay", gen_ui.overlay_component("KnobOverlay", gen_ui.knob_overlay_data(False), OVERLAY_BG)))
     defs.append(("knob overlay bipolar", gen_ui.overlay_component("KnobOverlay", gen_ui.knob_overlay_data(True), OVERLAY_BG)))
     defs.append(("menu overlay", gen_ui.overlay_component("MenuOverlay", gen_ui.menu_overlay_data(), OVERLAY_BG)))
@@ -271,7 +387,7 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
                 referenced[ctl.param.index] = ctl.param
             if ctl.visible:
                 referenced[ctl.visible[0].index] = ctl.visible[0]
-    replacements = [obj(("key", p.handle), ("value", list(p.choices))) for _, p in sorted(referenced.items()) if p.is_discrete]
+    replacements = [obj(("key", p.handle), ("value", list(p.talk or p.choices))) for _, p in sorted(referenced.items()) if p.is_discrete]
 
     tui = obj(("pageData", obj(
         ("version", 1),
@@ -291,6 +407,9 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         by_name = {p.name: p.index for p in params}
         set_key(qlinks, "Program Mode Q-Links", Obj(("Q-Link %d" % q, by_name[program_qlinks[q]]) for q in range(1, 17)))
 
+    problems = skin_check.check(tui, art.W, art.H)
+    if problems:
+        raise SystemExit("skin_build: touch rule broken (a Label / Image over a touch area):\n  " + "\n  ".join(problems))
     for img in sorted(gen_ui.referenced_images(tui, set())):
         if not os.path.isfile(os.path.join(out_dir, img)):
             shutil.copy2(os.path.join(cache, img), os.path.join(out_dir, img))
@@ -304,7 +423,7 @@ def render_page_background(path, seed, caps, rows, constellation):
     cv = art.Canvas(art.W, art.H)
     art.paint_space(cv, seed, constellation)
     draw_panels_rows(cv, caps, rows)
-    art.draw_logo(cv, 26, 22)
+    art.draw_logo(cv, 26, LOGO_Y)
     art.write_image(path, cv.rows())
 
 
@@ -319,8 +438,9 @@ def draw_panels_rows(cv, caps, rows):
         cv.over(art.hexrgb("ffffff"), art.cov(np.abs(sd + 1.5) - 0.5) * (cv.y < art.PANEL_Y + 20) * 0.06)
         cv.over(art.hexrgb("bea0ff"), art.cov(np.abs(sd) - 0.5) * 0.22)
         if caps[c]:
-            pill = art.cov(art.sd_rrect(cv, x + 18, art.PANEL_Y - 11, art.cap_width(caps[c]), 22, 4))
+            pill = art.cov(art.sd_rrect(cv, x + 18, COLCAP_Y, art.cap_width(caps[c]), 22, 4))
             cv.over(art.hexrgb("120a24"), pill)
+            cv.over(art.hexrgb("bea0ff"), art.cov(np.abs(art.sd_rrect(cv, x + 18, COLCAP_Y, art.cap_width(caps[c]), 22, 4)) - 0.5) * 0.22)
 
 
 def gen_ui_find(node, key, acc=None):

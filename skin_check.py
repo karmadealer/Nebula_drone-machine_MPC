@@ -1,0 +1,126 @@
+"""skin_check.py - touch-safety check of a generated Plugin Skin (TUI.json), Nebula 1.21 / FX 1.8.
+
+Why: on the MPC a Label (or Image) drawn over a touchable element takes the touch and does not
+pass it on. 1.11.1-1.20.1 drew the pad / segment texts on the Buttons, so every switch ignored
+touch (fixed in 1.20.2). This check makes that mistake impossible to ship again.
+
+Touch areas:
+  * widgets: Button, Knob (film-strip knobs and faders), Slider and the other input widgets;
+  * control cells: every instance of a component that has actions (Mouse Down -> Q-Link, ...)
+    or accepts the hardware focus (touching it selects the Q-Link and gives it focus).
+Drawn entries: Label and Image.
+
+Rule: a drawn entry must not overlap a touch area unless it is a child (descendant) of that cell
+and overlaps none of the cell's widgets. A cell's own name / value / accent children are fine
+(the touch goes to the cell, which is what happens on the MPC); a Label over a Button never is,
+and neither is a page-level Label over a cell. The page background (first child of a tab, the
+whole page, drawn under everything) is the one exception.
+Also: every entry lies inside its parent (cell inside the page, child inside the cell).
+
+Usage:  python plugins/Nebula/skin_check.py plugins/Nebula/skins/TUI.json plugins/NebulaFX/skins/TUI.json
+        (exit status 1 and a list of problems if any). skin_build.build() runs it on every build.
+"""
+import json
+import sys
+
+WIDGETS = {"Button", "Knob", "Slider", "XYPad", "Keyboard", "TextEditor", "ComboBox", "Menu"}
+DRAWN = {"Label", "Image"}
+
+
+def _get(o, key, default=None):
+    """Value of key in a dict or in skin_build's ordered Obj (list of pairs)."""
+    if isinstance(o, dict):
+        return o.get(key, default)
+    if isinstance(o, list):
+        for p in o:
+            if isinstance(p, tuple) and len(p) == 2 and p[0] == key:
+                return p[1]
+    return default
+
+
+def _rect(entry):
+    x, y, w, h = (int(float(v)) for v in _get(_get(entry, "bounds"), "bounds").split())
+    return x, y, w, h
+
+
+def _overlap(a, b):
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+def _inside(inner, outer):
+    return inner[0] >= 0 and inner[1] >= 0 and inner[0] + inner[2] <= outer[2] and inner[1] + inner[3] <= outer[3]
+
+
+def check(tui, page_w=1280, page_h=628):
+    """Returns a list of problem strings (empty = touch-safe). tui: parsed TUI.json (dict) or skin_build's Obj."""
+    page = _get(tui, "pageData")
+    defs = {}
+    for kv in _get(_get(page, "componentDefinitions"), "localComponentDefinitions") or []:
+        defs[_get(kv, "key")] = _get(kv, "value")
+    problems = []
+
+    def is_cell(comp):
+        if comp is None or _get(comp, "ignoreMousePresses"):
+            return False
+        return bool(_get(comp, "actions"))
+
+    def walk(children, ox, oy, pw, ph, path, ancestors, items):
+        for i, e in enumerate(children or []):
+            cd = _get(e, "componentData")
+            typ, name = _get(cd, "type"), _get(cd, "name")
+            r = _rect(e)
+            here = "%s/%s" % (path, name)
+            if not _inside(r, (0, 0, pw, ph)):
+                problems.append("%s: bounds %s outside its parent (%d x %d)" % (here, " ".join(map(str, r)), pw, ph))
+            ar = (ox + r[0], oy + r[1], r[2], r[3])
+            focus = _get(_get(e, "bounds"), "acceptsHWFocus") == "Yes"
+            if typ in defs:
+                comp = defs[typ]
+                cell = is_cell(comp) or focus
+                item = {"kind": "cell" if cell else "group", "rect": ar, "path": here, "anc": ancestors, "id": id(e)}
+                items.append(item)
+                walk(_get(comp, "componentsData"), ar[0], ar[1], r[2], r[3], here,
+                     ancestors + ([id(e)] if cell else []), items)
+            elif typ in WIDGETS:
+                items.append({"kind": "widget", "rect": ar, "path": here, "anc": ancestors, "id": id(e)})
+            elif typ in DRAWN:
+                items.append({"kind": "drawn", "rect": ar, "path": here, "anc": ancestors, "id": id(e),
+                              "background": not path.count("/") and i == 0 and r == (0, 0, pw, ph)})
+
+    for tab in _get(page, "tabs") or []:
+        tname = _get(tab, "tabName")
+        root = _get(tab, "componentDefinition")
+        items = []
+        walk(_get(root, "componentsData"), 0, 0, page_w, page_h, tname, [], items)
+        touch = [t for t in items if t["kind"] in ("cell", "widget")]
+        for d in items:
+            if d["kind"] != "drawn" or d["background"]:
+                continue
+            for t in touch:
+                if not _overlap(d["rect"], t["rect"]):
+                    continue
+                if t["kind"] == "cell" and t["id"] in d["anc"]:
+                    continue          # the cell's own text / accent: the touch reaches the cell
+                problems.append("%s: %s overlaps touch area %s (%s)" % (tname, d["path"], t["path"], t["kind"]))
+    return problems
+
+
+def main(paths):
+    bad = 0
+    for p in paths:
+        with open(p, "r", encoding="utf-8") as f:
+            probs = check(json.load(f))
+        for line in probs:
+            print("FAIL  %s: %s" % (p, line))
+        if probs:
+            bad += 1
+        else:
+            print("PASS  %s: no Label / Image over a button, knob or control cell" % p)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print(__doc__)
+        sys.exit(2)
+    sys.exit(main(sys.argv[1:]))

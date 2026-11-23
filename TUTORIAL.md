@@ -10,6 +10,24 @@ primo suono a una performance in 10 minuti. I dettagli completi sono nel [README
    **Enable Enhancements** ed **External Plugin Support**.
 3. Su una traccia plugin scegli **External Plugins → KD → Nebula**.
 
+### Come leggere lo schermo (1.21)
+- **Colore di famiglia**: la barretta colorata accanto al nome dice che tipo di controllo è.
+  **Oro** = tonalità e note (Root, Scale, Tuning, Planet, accordi, ottave); **azzurro** = spazio
+  (Space, Dream, riverbero, Freeze, delay, ampiezza stereo); **verde menta** = movimento ed
+  evoluzione (Evo, Orbit, CAPTURE / RECALL, MUTATE, LFO, MOD, Drift, Wow, Morph); **rosa** = livelli
+  (Master, ogni Mix e Level, inviluppo, HOLD / RELEASE / Hold Mode); **arancio** = filtro e timbro
+  (Cutoff, Resonance, Air, Tape Drive, forme d'onda, Colour, carattere di Grain / corde / texture,
+  Quality).
+- **Segno di collegamento** (due anelli in alto a destra del controllo): quel parametro compare su
+  più pagine ed è **lo stesso valore**, non una copia. Root su STRINGS e Root su STARS sono la
+  stessa manopola: se la giri su una pagina, cambia anche sulle altre (anche su HARMONY). Lo stesso
+  vale per i controlli della pagina MAIN e PERFORM che ritrovi nelle pagine di dettaglio (Space,
+  Shimmer, Master, Freeze, Evo Depth, Cutoff...).
+- **Valori parlanti**: alcuni switch dicono cosa fanno. Per esempio Hold Mode "Latch: holds"
+  (tiene l'accordo), Freeze "On: frozen" (riverbero congelato), Evo Freeze "On: paused"
+  (evoluzione ferma), i Sync "On: tempo" (segue il tempo dell'MPC) o "Off: free" (velocità
+  libera). I tempi hanno l'unità: "450 ms", "2.5 s", "2.2 kHz", "-6.0 dB".
+
 ## 1. Il primo drone (2 minuti)
 1. Vai alla pagina **MAIN** (tasto funzione 1). Il preset *Init Nebula* è già aperto e "sognante".
 2. Accendi **HOLD**. La modalità predefinita è **Drone**.
@@ -395,6 +413,9 @@ Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni,
 3. Pagina **MAIN**: **Dry/Wet** dosa l'effetto (0 % = segnale intatto), **Rev Mix / Size /
    Shimmer / Bloom** lo spazio, **Freeze** (interruttore) congela la coda; **Evo Depth / Speed**
    lo fanno respirare da solo. Gli effetti non ricevono MIDI: si suona tutto con i Q-Link.
+   Dalla 1.8.0 MAIN ripete i controlli principali di SPACE, ECHO, TAPE ed EVOLVE: hanno il **segno
+   di collegamento** (due anelli) perché sono lo stesso valore della pagina di dettaglio. Colori di
+   famiglia e valori parlanti funzionano come in Nebula (vedi "Come leggere lo schermo").
 4. Pagina **EVOLVE**: **CAPTURE / RECALL / RE-EVOLVE** e **Orbit** come in Nebula. Dalla 1.2.0, nella
    quarta colonna (**TEMPO**), **Evo Sync** aggancia l'evoluzione al tempo dell'MPC: al posto di
    Evo Speed compare **Evo Div**, la durata di un "passo" dell'evoluzione in battute (da 1/2 a 32;

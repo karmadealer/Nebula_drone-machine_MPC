@@ -10,6 +10,8 @@ in the exact pixel sizes the skin draws them (the MPC never scales film strips o
     pad_on.png / pad_off.png   256 x 108                  performance pads (bool switches)
     seg<n>_on/off.png          (256 - 4(n-1)) / n x 64    segment buttons for 2/3/4-way choices
     list_box.png               256 x 62                   box behind a menu parameter's value
+    fam_<family>.png           6 x 24                     family accent bar beside a control's name (1.21)
+    link_<family>.png          22 x 22                    "shared control" mark: two linked rings (1.21)
 
 Used by make_skins.py (Nebula) and plugins/NebulaFX/make_skins.py. Standard library + numpy.
 
@@ -40,6 +42,18 @@ PAD_ON, PAD_OFF = "pad78_on.png", "pad78_off.png"  # new names: the art cache sk
 SEG_H = 64
 LIST_W, LIST_H = 256, 62
 HUES = [254, 262, 270, 278]
+
+# 1.21 family accents (skin_build.FAMILIES says which parameter is in which family). Light tones
+# that stay readable on the dark violet glass and differ from each other and from the violet UI.
+FAMILY_RGB = {
+    "key": "ffd36b",     # key & notes: gold
+    "space": "6fd3ff",   # space & reverb, delay, width: sky blue
+    "motion": "72eda9",  # motion & evolution, modulation: mint
+    "level": "ff8fc4",   # levels, mixes & envelope: rose
+    "tone": "ffa45c",    # filter & timbre, sound sources: orange
+}
+FAM_W, FAM_H = 6, 24
+LINK = 22
 
 
 def seg_width(n):
@@ -556,6 +570,22 @@ def render_list_box(path):
     write_png(path, cv.rows())
 
 
+def render_family_bar(path, rgb):
+    cv = Canvas(FAM_W, FAM_H)
+    cv.over(hexrgb(rgb), cov(sd_rrect(cv, 0.5, 0.5, FAM_W - 1, FAM_H - 1, 2.5)) * 0.95)
+    write_png(path, cv.rows())
+
+
+def render_link(path, rgb):
+    """Two interlocked rings on a diagonal (a chain link): "the same value as on another page"."""
+    cv = Canvas(LINK, LINK)
+    r = 5.6
+    d = np.minimum(np.abs(sd_circle(cv, 8.0, 14.0, r)), np.abs(sd_circle(cv, 14.0, 8.0, r)))
+    cv.over(np.zeros(3, np.float32), cov(d - 2.6) * 0.55)   # dark outline: readable on any background
+    cv.over(hexrgb(rgb), cov(d - 1.15))
+    write_png(path, cv.rows())
+
+
 def render_common(out_dir, quiet=False):
     """Everything except page backgrounds. Skips files that already exist (delete the dir to re-render)."""
     os.makedirs(out_dir, exist_ok=True)
@@ -566,6 +596,9 @@ def render_common(out_dir, quiet=False):
     jobs += [("fader_u.png", lambda p: render_fader(p, False)), ("fader_b.png", lambda p: render_fader(p, True)),
              (PAD_ON, lambda p: render_pad(p, True)), (PAD_OFF, lambda p: render_pad(p, False)),
              ("list_box.png", render_list_box)]
+    for fam, rgb in FAMILY_RGB.items():
+        jobs.append(("fam_%s.png" % fam, lambda p, rgb=rgb: render_family_bar(p, rgb)))
+        jobs.append(("link_%s.png" % fam, lambda p, rgb=rgb: render_link(p, rgb)))
     for n in (2, 3, 4):
         for on in (True, False):
             jobs.append(("seg%d_%s.png" % (n, "on" if on else "off"), lambda p, n=n, on=on: render_segment(p, n, on)))

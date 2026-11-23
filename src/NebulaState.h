@@ -304,7 +304,44 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         out = o > 0 ? "+" : ""; out += std::to_string(o); out += " oct";
         return true;
     }
-    return false;
+    // 1.21 talking values (NebulaText.h): what a switch / choice does, and the unit of times,
+    // frequencies and levels (the MPC does not show the unit label).
+    using namespace nebtext;
+    switch (index)
+    {
+        case kHoldMode:
+        {
+            static const char* const t[4] = {"Normal: pedal", "Latch: holds", "Drone: adds", "Layer: on top"};
+            return pick(t, plain, out);
+        }
+        case kFreeze:     return onOff(plain, "Off", "On: frozen", out);
+        case kEvoFreeze:  return onOff(plain, "Off", "On: paused", out);
+        case kGrainFrz:   return onOff(plain, "Off", "On: holds", out);
+        case kOrbit:      return onOff(plain, "Off", "On: loops", out);
+        case kMutHarm:    return onOff(plain, "Off", "On: key too", out);
+        case kDlySync: case kLfo1Sync: case kLfo2Sync: case kLfo3Sync: case kLfo4Sync: case kOrbSync:
+            return sync(plain, out);
+        case kStarMode:
+        {
+            static const char* const t[2] = {"Scale: any", "Chord: drone"};
+            return pick(t, plain, out);
+        }
+        case kPrsCurve:
+        {
+            static const char* const t[3] = {"Soft: light", nullptr, "Hard: firm"};
+            return pick(t, plain, out);
+        }
+        case kTuning:
+        {
+            static const char* const t[3] = {nullptr, "Just: pure", "Cosmic: planet"};
+            return pick(t, plain, out);
+        }
+        case kQuality:    return pick(kQualityText, plain, out);
+        case kFreezeMode: return pick(kFreezeModeText, plain, out);
+        case kRevMode:    return pick(kRevModeText, plain, out);
+        default: break;
+    }
+    return withUnit(param(index), plain, out);
 }
 
 // Snapshot of the evolution state for saveExtraState() (seqlock: audio writes, UI reads).

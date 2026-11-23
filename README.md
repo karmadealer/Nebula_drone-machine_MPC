@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation and 1.20 Texture source (WAV textures) — version 1.20.2 (1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation and 1.20 Texture source (WAV textures) — version 1.21.0 (1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -563,6 +563,44 @@ segment switch has its choice names in a row above the segments. On the MPC a la
 button takes the touch and the button never gets it, so in 1.11.1–1.20.1 the pads and segments
 ignored touch and mouse (the Q-Links worked); 1.20.2 changes only the skin, the sound is the same
 bit for bit.
+
+### Reading the skin (1.21)
+The MPC skin has no tooltips, so 1.21 makes every control say a little more about itself:
+
+- **Family colour**: a small coloured bar beside each control's name tells what kind of control
+  it is. Gold = **key & notes** (Root, Scale, Tuning, Planet, chords, octaves, semitones, Grain /
+  Tex Pitch, Shim Intvl); sky blue = **space** (Space, Dream, reverb, Freeze, delay, ensemble,
+  spread / width / pan); mint = **motion** (evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE,
+  LFOs, mod matrix, Gravity / Flyby, Drift, Wow, Morph, Express, star rhythm); rose = **levels**
+  (Master, every Mix / Level, Amp Attack / Release, HOLD, RELEASE, Hold Mode, Hold Fade, CONSTELL);
+  orange = **tone** (filter, Low Cut, Air, Tape Drive, waves, Unison, Colour, the grain / string /
+  texture character, Memory, Drone, Quality, Voices). Rule of thumb: how much of a layer you hear
+  is a level; its colour is tone, its place in the stereo field is space, its pitch is key.
+  The table is `FAMILIES` in `skin_build.py`; a new parameter must be added there (the skin build
+  stops otherwise).
+- **Linked mark** (two rings, top right of the control): the same parameter is on more than one
+  page. It is **one value**, not a copy: turn Root on STRINGS and Root on STARS and HARMONY moves
+  too. Nebula's linked controls: Drone, Dream, Space, Memory, Shimmer, Variation, Evo Depth,
+  Master, Freeze, Evo Freeze, CAPTURE, RECALL, RE-EVOLVE (MAIN + their own page), Drift, Wow,
+  Unison, Spread, Osc1 Morph, Bloom, Evo Speed, Cutoff, Resonance (PERFORM + their page), Root,
+  Scale, Tuning, Planet (HARMONY / STARS / STRINGS), Stability (HARMONY + EVOLVE), Orbit and Orbit
+  Len (EVOLVE + ORBIT). The list is worked out from `ui.json` on every skin build.
+- **Talking values**: some switches and choices say what they do in their value field ("Choice:
+  meaning", the part before ':' is the old name): Hold Mode Normal: pedal / Latch: holds / Drone:
+  adds / Layer: on top; Freeze On: frozen; Evo Freeze On: paused; Grain Freeze On: holds; Orbit
+  On: loops; Mutate Harm On: key too; Dly Sync, LFO1-4 Sync, Orbit Sync Off: free / On: tempo; Star
+  Notes Scale: any / Chord: drone; Press Curve Soft: light / Hard: firm; Tuning Just: pure /
+  Cosmic: planet; Rev Mode Lush: wide; Freeze Mode Classic: loop / Spectral: still; Quality Eco:
+  low CPU / High: best. Times, frequencies and levels carry their unit (the MPC does not show the
+  unit label): "450 ms", "2.5 s", "2.2 kHz", "-6.0 dB", "12.0/s". Semitones, cents and % stay bare.
+  The texts are in `src/NebulaText.h` / `formatValue` (UI only: the sound is the same bit for bit).
+  Switches and segment switches show the value in the row above the button; segment captions keep
+  the short names.
+- **Touch check**: `skin_check.py` fails the skin build if any Label or Image overlaps a button, a
+  knob or a control cell (unless it is that cell's own text). 1.21 also moved the column captions
+  just above the panels (they covered the top 11 px of the first row) and made the segment captions
+  part of their control. Run it by hand with
+  `python plugins/Nebula/skin_check.py plugins/Nebula/skins/TUI.json plugins/NebulaFX/skins/TUI.json`.
 The live visualisers of the mock-up (output meter, evolution plotter, star / held-note lamps) are
 not built. 1.12.0 tried the OUT meter (SDK Meter widget fed by read-only parameters Out L / Out R
 written by process()): on the MPC Live III it stayed dark, because the MPC only re-reads parameter
@@ -856,6 +894,13 @@ texture on every voice (Tex Mix 100, Grain 80 ms, Scan 50 %, Width 100 %):
 
 Heaviest program 25 with the texture on: ×1.10. TEX programs (Normal, 3-note chord, 30 s): 1.2–1.4 %
 desktop (Init ≈ 0.9 %). Memory: 5.3 MB per instance for the factory textures (44.1 kHz).
+
+1.21.0: clearer controls, skin and value texts only (see Pages and Q-Links, Reading the skin): a
+family colour bar beside every control's name, a linked mark on the 29 controls that appear on more
+than one page, talking values on 18 switches / choices and units on times, frequencies and levels,
+column captions above the panels and segment captions inside their control (touch check
+`skin_check.py`, run by every skin build). Same sound as 1.20.2 bit for bit (`regressq` and
+`regress` vs the 1.20.2 DLL); parameters, ids, order, ranges and defaults unchanged.
 
 1.20.2: touch fix, skin only. Pads (bool switches) and segment switches (2-4 choices) on every page
 respond to touch and mouse again: their name, value and choice captions no longer lie on the
