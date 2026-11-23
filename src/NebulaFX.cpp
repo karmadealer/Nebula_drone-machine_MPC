@@ -110,6 +110,7 @@
 #include "../../Nebula/src/NebulaGrain.h"
 #include "../../Nebula/src/NebulaSpectral.h"
 #include "../../Nebula/src/NebulaStrings.h"
+#include "../../Nebula/src/NebulaText.h"     // 1.8: talking value texts (formatValue only)
 
 #include <algorithm>
 #include <array>
@@ -209,7 +210,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1702;                             // 1.7.2
+        i.version = 1800;                             // 1.8.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -686,6 +687,28 @@ public:
             set(kEvoGrain, evoGrainProg_[(size_t)pr]);   // 1.6
             for (int k = 0; k < kNumStr; ++k) set(kStrMix + k, strProg_[(size_t)pr][(size_t)k]);   // 1.7
         }
+    }
+
+    // 1.8 talking values (Nebula/src/NebulaText.h, shared with Nebula): what a switch / choice
+    // does, and the unit of times, frequencies and levels (the MPC does not show the unit label).
+    // UI thread only: no effect on the sound.
+    bool formatValue(int index, float plain, std::string& out) override
+    {
+        using namespace nebtext;
+        switch (index)
+        {
+            case kFreeze:     return onOff(plain, "Off", "On: frozen", out);
+            case kEvoFreeze:  return onOff(plain, "Off", "On: paused", out);
+            case kGrainFrz:   return onOff(plain, "Off", "On: holds", out);
+            case kOrbit:      return onOff(plain, "Off", "On: loops", out);
+            case kEvoGrain:   return onOff(plain, "Off", "On: evolves", out);
+            case kDlySync: case kEvoSync: return sync(plain, out);
+            case kQuality:    return pick(kQualityText, plain, out);
+            case kFreezeMode: return pick(kFreezeModeText, plain, out);
+            case kRevMode:    return pick(kRevModeText, plain, out);
+            default: break;
+        }
+        return withUnit(param(index), plain, out);
     }
 
     // ---- state: the evolution position (live and captured) -------------------------------

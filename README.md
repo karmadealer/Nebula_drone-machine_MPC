@@ -5,7 +5,7 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.7.2 (1.7.2: switches respond to touch again, same sound; 1.7.1: same sound as 1.7.0, less CPU; 31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
+**Status: 1.8.0 (1.8.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.7.2: switches respond to touch again, same sound; 1.7.1: same sound as 1.7.0, less CPU; 31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
 Spectral Freeze, 1.6 Evo Grain, 1.7 sympathetic Strings; Morph 0, Grain Mix 0, Freeze Mode Classic,
 Evo Grain Off and Str Mix 0 = the 1.2.1 sound bit for bit).
 Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress, fxgraintest,
@@ -62,6 +62,22 @@ Q-Link column, planet knobs, glowing faders, pads for buttons, segment buttons a
 (`make_skins.py`, built by `plugins/Nebula/skin_build.py` / `skin_art.py`). Since 1.0.2 it
 weighs about 3.3 MB instead of 9.1 MB with the same look (65-frame near-lossless strips, JPEG
 backgrounds; see Nebula's README, Build).
+
+Reading the skin (1.8, shared with Nebula 1.21; details in Nebula's README, "Reading the skin"):
+- a **family colour** bar beside every name: gold = key (Root, Scale, Str Range, Grain Pitch, Shim
+  Intvl), sky blue = space (reverb, Freeze, delay, ensemble, Width, spreads), mint = motion
+  (evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, Morph, Wow), rose = levels (Output, Input,
+  Dry/Wet, every Mix), orange = tone (Tape Drive, Air, Low Cut, Quality, the grain / string character);
+- a **linked mark** (two rings, top right) on the 17 controls that are on two pages: MAIN repeats
+  Rev Mix, Size, Bloom, Freeze, Shimmer (SPACE), Dly Mix, Dly Fdbk, Ens Mix (ECHO), Air, Low Cut, Tape
+  Drive, Input, Output, Dry/Wet (TAPE), Evo Depth, Evo Speed (EVOLVE); Width is on SPACE and TAPE.
+  Same value on every page;
+- **talking values**: Freeze On: frozen, Evo Freeze On: paused, Grain Freeze On: holds, Orbit On:
+  loops, Evo Grain On: evolves, Dly Sync / Evo Sync Off: free / On: tempo, Rev Mode Lush: wide,
+  Freeze Mode Classic: loop / Spectral: still, Quality Eco: low CPU / High: best; times,
+  frequencies and levels with their unit ("450 ms", "3.5 kHz", "0.0 dB");
+- column captions sit above the panels and segment captions belong to their control, so no text
+  lies on a touch area (`plugins/Nebula/skin_check.py`, run by every skin build).
 
 **Program Mode Q-Links** (the 16 most performative controls, parameters 0–15): Output, Dry/Wet,
 Input, Rev Mix, Size, Shimmer, Bloom, Freeze, Dly Mix, Dly Fdbk, Ens Mix, Tape Drive, Evo Depth,
@@ -356,6 +372,11 @@ Cortex-A55 is at least as fast):
 Worst-case strings add about 0.1 % of a desktop core (≈ +1.5–2.5 % of an MPC core); 1.7 also made
 the shared strings loop about a quarter cheaper (string by string, same output bit for bit), which
 Nebula 1.19.1 gets too.
+
+1.8.0: clearer controls, skin and value texts only (shared `skin_build.py` / `NebulaText.h` with
+Nebula 1.21.0, see Pages and Q-Links): family colours, linked marks, talking values and units,
+touch-safe captions. Same output as 1.7.2 bit for bit (`fxregress` vs the 1.7.2 DLL); parameters,
+ids, order, ranges and defaults unchanged.
 
 1.7.2: touch fix, skin only (shared `skin_build.py` with Nebula 1.20.2). Pads and segment switches
 (Freeze, Dly Sync, CAPTURE, RECALL, RE-EVOLVE, Evo Freeze, Orbit, Evo Sync, Evo Grain, Grain
