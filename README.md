@@ -5,7 +5,7 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.7.0 (31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
+**Status: 1.7.1 (same sound as 1.7.0, less CPU; 31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
 Spectral Freeze, 1.6 Evo Grain, 1.7 sympathetic Strings; Morph 0, Grain Mix 0, Freeze Mode Classic,
 Evo Grain Off and Str Mix 0 = the 1.2.1 sound bit for bit).
 Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress, fxgraintest,
@@ -356,6 +356,11 @@ Cortex-A55 is at least as fast):
 Worst-case strings add about 0.1 % of a desktop core (≈ +1.5–2.5 % of an MPC core); 1.7 also made
 the shared strings loop about a quarter cheaper (string by string, same output bit for bit), which
 Nebula 1.19.1 gets too.
+
+1.7.1: same output as 1.7.0 bit for bit (`fxregress`, 775 runs, plain and FMA builds), shared with
+Nebula 1.20.1: the reverb input diffusers run stage by stage over each 128-sample segment and the
+sympathetic strings two at a time. Desktop performance core: within noise (mean −1 %); efficiency
+core (closer to the MPC's in-order cores): −5…−8 %, strings programs −7…−9 % in Normal.
 
 1.2.1 needs less CPU than 1.2.0 with exactly the same output (bit for bit, every program and
 Quality mode): mean of the programs −2 % Eco, −17 % Normal, −25 % High (see PROGRESS.md). Eco

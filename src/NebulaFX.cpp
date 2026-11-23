@@ -209,7 +209,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1700;                             // 1.7.0
+        i.version = 1701;                             // 1.7.1
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -608,7 +608,9 @@ public:
             tL[k] = l; tR[k] = rr; hc[k] = hiCur_;
         }
 
-        // Stage 3: the rest, sample by sample.
+        // Stage 3: the rest, sample by sample. 1.7.1 (CPU): the reverb's input diffusion for the
+        // whole segment first when its pre-delay allows it (ShimmerReverb::beginRun; same values).
+        reverb_.beginRun(m);
         for (int k = 0; k < m; ++k)
         {
             const float xl = xL[k], xr = xR[k];

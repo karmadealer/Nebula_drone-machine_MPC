@@ -87,6 +87,13 @@ int main(int argc, char** argv)
     MainFn b = argc > 3 ? (MainFn)GetProcAddress(LoadLibraryA(argv[3]), "VSTPluginMain") : nullptr;
     if (!a || (argc > 3 && !b)) { printf("cannot load the DLLs\n"); return 2; }
     const int reps = argc > 2 ? std::atoi(argv[2]) : 5;
+    // FX 1.7.1: BENCH_CPU=<n> pins to logical CPU n (hybrid desktop CPUs: moving between performance
+    // and efficiency cores makes timings jump).
+    if (const char* cpu = std::getenv("BENCH_CPU"))
+    {
+        SetThreadAffinityMask(GetCurrentThread(), (DWORD_PTR)1 << std::atoi(cpu));
+        SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
+    }
 
     const int n = 9 * SR + B;
     gInL.resize((size_t)n); gInR.resize((size_t)n);
