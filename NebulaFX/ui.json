@@ -1,0 +1,165 @@
+{
+  "kit": "violet",
+  "pages": [
+    {
+      "name": "MAIN",
+      "controls": [
+        {"param": "Rev Mix", "widget": "knob"},
+        {"param": "Shimmer", "widget": "knob"},
+        {"param": "Dly Mix", "widget": "knob"},
+        {"param": "Evo Depth", "widget": "knob"},
+        {"param": "Size", "widget": "knob"},
+        {"param": "Air", "widget": "knob"},
+        {"param": "Dly Fdbk", "widget": "knob"},
+        {"param": "Evo Speed", "widget": "knob"},
+        {"param": "Bloom", "widget": "knob"},
+        {"param": "Low Cut", "widget": "knob"},
+        {"param": "Ens Mix", "widget": "knob"},
+        {"param": "Dry/Wet", "widget": "knob"},
+        {"param": "Freeze", "widget": "switch"},
+        {"param": "Tape Drive", "widget": "knob"},
+        {"param": "Input", "widget": "fader"},
+        {"param": "Output", "widget": "fader"}
+      ]
+    },
+    {
+      "name": "MORPH",
+      "controls": [
+        {"param": "Morph", "widget": "knob"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "Morph Target", "widget": "slider", "overlay": "menu"},
+        "empty",
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "SPACE",
+      "controls": [
+        {"param": "Rev Mix", "widget": "knob"},
+        {"param": "Shimmer", "widget": "knob"},
+        {"param": "Freeze", "widget": "switch"},
+        "empty",
+        {"param": "Size", "widget": "knob"},
+        {"param": "Bloom", "widget": "knob"},
+        {"param": "Width", "widget": "knob"},
+        "empty",
+        {"param": "Rev Pre", "widget": "knob"},
+        {"param": "Shim Intvl", "widget": "switch", "visibleWhen": {"param": "Rev Mode", "choice": "Lush"}},
+        {"param": "Freeze Mode", "widget": "switch"},
+        "empty",
+        {"param": "Rev Damp", "widget": "knob"},
+        {"param": "Rev Mode", "widget": "switch"},
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "ECHO",
+      "controls": [
+        {"param": "Dly Mix", "widget": "knob"},
+        {"param": "Dly Sync", "widget": "switch"},
+        {"param": "Ens Mix", "widget": "knob"},
+        "empty",
+        {"param": "Dly Fdbk", "widget": "knob"},
+        {"param": "Dly Div", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Dly Sync", "choice": "On"}},
+        {"param": "Ens Depth", "widget": "knob"},
+        "empty",
+        {"param": "Dly Tone", "widget": "knob"},
+        {"param": "Dly Time", "widget": "knob", "visibleWhen": {"param": "Dly Sync", "choice": "Off"}},
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "TAPE",
+      "controls": [
+        {"param": "Tape Drive", "widget": "knob"},
+        {"param": "Low Cut", "widget": "knob"},
+        {"param": "Quality", "widget": "switch"},
+        "empty",
+        {"param": "Wow", "widget": "knob"},
+        {"param": "Air", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "Input", "widget": "knob"},
+        {"param": "Width", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "Output", "widget": "knob"},
+        {"param": "Dry/Wet", "widget": "knob"},
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "EVOLVE",
+      "controls": [
+        {"param": "Evo Depth", "widget": "knob"},
+        {"param": "CAPTURE", "widget": "switch"},
+        {"param": "Orbit", "widget": "switch"},
+        {"param": "Evo Sync", "widget": "switch"},
+        {"param": "Evo Speed", "widget": "knob", "visibleWhen": {"param": "Evo Sync", "choice": "Off"}},
+        {"param": "RECALL", "widget": "switch"},
+        {"param": "Orbit Len", "widget": "slider", "overlay": "menu"},
+        {"param": "Evo Div", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Evo Sync", "choice": "On"}},
+        {"param": "Randomness", "widget": "knob"},
+        {"param": "RE-EVOLVE", "widget": "switch"},
+        "empty",
+        "empty",
+        {"param": "Variation", "widget": "knob"},
+        {"param": "Evo Freeze", "widget": "switch"},
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "GRAIN",
+      "controls": [
+        {"param": "Grain Size", "widget": "knob"},
+        {"param": "Grain Pitch", "widget": "slider", "overlay": "menu"},
+        {"param": "Evo Grain", "widget": "switch"},
+        "empty",
+        {"param": "Grain Dens", "widget": "knob"},
+        {"param": "Reverse", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "Grain Spray", "widget": "knob"},
+        {"param": "Grain Spread", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "Grain Mix", "widget": "fader"},
+        {"param": "Grain Freeze", "widget": "switch"},
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "STRINGS",
+      "controls": [
+        {"param": "Str Range", "widget": "switch"},
+        {"param": "Str Spread", "widget": "knob"},
+        {"param": "Root", "widget": "slider", "overlay": "menu"},
+        "empty",
+        {"param": "Str Decay", "widget": "knob"},
+        {"param": "Str Detune", "widget": "knob"},
+        {"param": "Scale", "widget": "slider", "overlay": "menu"},
+        "empty",
+        {"param": "Str Bright", "widget": "knob"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "Str Mix", "widget": "fader"},
+        "empty",
+        "empty",
+        "empty"
+      ]
+    }
+  ]
+}
