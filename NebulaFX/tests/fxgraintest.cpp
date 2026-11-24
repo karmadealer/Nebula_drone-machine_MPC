@@ -1,6 +1,6 @@
 // fxgraintest.cpp - Nebula FX 1.4 Grain checks (Phase 22) on the desktop build (no MPC needed).
 // Drives nebula-fx.dll through the VST2 ABI. Finds parameters by name.
-// Build: zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxgraintest.cpp -o <tmp>/fxgraintest.exe
+// Build: zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/NebulaFX/tests/fxgraintest.cpp -o <tmp>/fxgraintest.exe
 // Run:   fxgraintest.exe <nebula-fx.dll> [<nebula-fx 1.3 dll>] [cpu]
 //        (second DLL: its project must load Grain off and sound as with 1.3; "cpu" = CPU table only)
 // Checks: identity (Grain params 40-47 after Morph, defaults, value texts, 25 programs); Grain Mix 0

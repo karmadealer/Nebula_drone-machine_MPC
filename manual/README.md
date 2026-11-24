@@ -39,7 +39,7 @@ python tools/build.py plugins/Nebula --target native
 ```
 
 ```powershell
-python tools/build.py plugins/NebulaFX --target native
+python tools/build.py plugins/Nebula/NebulaFX --target native
 ```
 
 ```powershell

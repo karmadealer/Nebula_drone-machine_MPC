@@ -1,5 +1,5 @@
 // fxregress.cpp - Nebula FX bit-exact regression: two builds, same input, identical output.
-//   zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxregress.cpp -o <tmp>/fxregress.exe
+//   zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/NebulaFX/tests/fxregress.cpp -o <tmp>/fxregress.exe
 //   fxregress.exe <reference.dll> <new.dll>      (the two DLLs must have different file names)
 // Reference = the previous commit built in a temporary git worktree (.sdk-tools copied in).
 // Runs every factory program (by index, so the new build may have more parameters / programs)

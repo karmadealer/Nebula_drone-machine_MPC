@@ -20,10 +20,10 @@ bubbles, ice, sea waves and the abyss, all synthesised), and 59 factory programs
 - MPC OS 3.10.1 or later.
 - Preferences → Enhancements (Beta) → Enable Enhancements and External Plugin Support.
 - Copy `build/KD - VST - Nebula/` into a `VST2 Plugins` folder on an MPC drive.
-- **Nebula FX** (the effect version of Nebula's space, `plugins/NebulaFX`): copy
-  `plugins/NebulaFX/build/KD - VST - Nebula FX/` into the same `VST2 Plugins` folder and pick
+- **Nebula FX** (the effect version of Nebula's space, `plugins/Nebula/NebulaFX`): copy
+  `plugins/Nebula/NebulaFX/build/KD - VST - Nebula FX/` into the same `VST2 Plugins` folder and pick
   **KD → Nebula FX** in an insert effect slot. Both plugins can be installed side by side (own
-  uid each); see `plugins/NebulaFX/README.md`.
+  uid each); see `plugins/Nebula/NebulaFX/README.md`.
 
 ## Signal flow
 Voice (up to 8): Osc 1 + Osc 2 (each morphs Sine → Triangle → Saw → Square, unison 1–7 with
@@ -648,7 +648,7 @@ The MPC skin has no tooltips, so 1.21 makes every control say a little more abou
   knob or a control cell (unless it is that cell's own text). 1.21 also moved the column captions
   just above the panels (they covered the top 11 px of the first row) and made the segment captions
   part of their control. Run it by hand with
-  `python plugins/Nebula/skin_check.py plugins/Nebula/skins/TUI.json plugins/NebulaFX/skins/TUI.json`.
+  `python plugins/Nebula/skin_check.py plugins/Nebula/skins/TUI.json plugins/Nebula/NebulaFX/skins/TUI.json`.
 The live visualisers of the mock-up (output meter, evolution plotter, star / held-note lamps) are
 not built. 1.12.0 tried the OUT meter (SDK Meter widget fed by read-only parameters Out L / Out R
 written by process()): on the MPC Live III it stayed dark, because the MPC only re-reads parameter
@@ -1004,7 +1004,11 @@ Then, from the SDK folder:
 ```
 python tools/build.py plugins/Nebula
 .sdk-tools/host_sim plugins/Nebula/build/native/nebula.dll test --wav plugins/Nebula/build/test.wav
+python tools/build.py plugins/Nebula/NebulaFX
+.sdk-tools/host_sim plugins/Nebula/NebulaFX/build/native/nebula-fx.dll test --wav plugins/Nebula/NebulaFX/build/test.wav
 ```
+Nebula FX (the effect) lives in `NebulaFX/` in this repository and includes Nebula's DSP headers
+from `src/`, so the two always build from the same code.
 Source files (`plugins/Nebula/src/`; the build compiles `Nebula.cpp`, which includes the rest):
 - `Nebula.cpp`: signal-flow comment, the `Nebula` class (parameter enum, member data, function
   declarations), `prepare()`, `reset()`, `process()`; includes the member-function headers below.
@@ -1015,7 +1019,7 @@ Source files (`plugins/Nebula/src/`; the build compiles `Nebula.cpp`, which incl
 - `NebulaModulation.h`: evolution engine, movement (LFOs, Gravity, Flyby), Constellation, harmony.
 - `NebulaVoices.h`: Hold system, MIDI / Express, voice allocation, synthesis and render.
 - Standalone DSP headers: `NebulaFx.h` (bus effects, reverbs, TapeHi), `NebulaEvolve.h`,
-  `NebulaMove.h` (also used by Nebula FX through `../../Nebula/src/`), `NebulaHarmony.h`,
+  `NebulaMove.h` (also used by Nebula FX through `../../src/`), `NebulaHarmony.h`,
   `NebulaStars.h`, `NebulaColour.h`, `NebulaGrain.h`, `NebulaSpectral.h`, `NebulaStrings.h`.
 The five member-function headers are not standalone: `Nebula.cpp` includes them after the class.
 
@@ -1029,7 +1033,7 @@ is about 6.9 MB (1.12.3; it was about 20 MB): eight 65-frame planet strips (abou
 written near-lossless, every channel within 2/255) and one JPEG background per page (about 85 KB,
 quality 90); `skin_codec.py` writes them with numpy alone. The look is the same as 1.12.2; the
 strips decode to 36 % less memory on the MPC. Nebula FX uses the same modules
-(`plugins/NebulaFX/make_skins.py`, skin about 3.3 MB).
+(`plugins/Nebula/NebulaFX/make_skins.py`, skin about 3.3 MB).
 
 The `design/` folder (browser mock-ups, water sound studies and their source recordings) is kept
 only on the author's computer and is not in this repository. Its results, `Content/Water/water_bed.wav`

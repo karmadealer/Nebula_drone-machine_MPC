@@ -103,14 +103,14 @@
 #include "dsp/tempo.h"
 #include "dsp/delay_line.h"
 
-#include "../../Nebula/src/NebulaFx.h"
-#include "../../Nebula/src/NebulaEvolve.h"
-#include "../../Nebula/src/NebulaMove.h"
-#include "../../Nebula/src/NebulaMorph.h"
-#include "../../Nebula/src/NebulaGrain.h"
-#include "../../Nebula/src/NebulaSpectral.h"
-#include "../../Nebula/src/NebulaStrings.h"
-#include "../../Nebula/src/NebulaText.h"     // 1.8: talking value texts (formatValue only)
+#include "../../src/NebulaFx.h"
+#include "../../src/NebulaEvolve.h"
+#include "../../src/NebulaMove.h"
+#include "../../src/NebulaMorph.h"
+#include "../../src/NebulaGrain.h"
+#include "../../src/NebulaSpectral.h"
+#include "../../src/NebulaStrings.h"
+#include "../../src/NebulaText.h"     // 1.8: talking value texts (formatValue only)
 
 #include <algorithm>
 #include <array>

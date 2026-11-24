@@ -1,7 +1,7 @@
 // fxsynctest.cpp - Nebula FX 1.2 Evo Sync / Evo Div checks.
 // Compiles NebulaFX.cpp into this program (private members opened for inspection) and drives it
 // through the VST2 ABI with a host that reports a transport (tempo, song position, playing).
-// Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/NebulaFX/src plugins/NebulaFX/tests/fxsynctest.cpp
+// Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/NebulaFX/src plugins/Nebula/NebulaFX/tests/fxsynctest.cpp
 // Run:   fxsynctest.exe            (no DLL argument: the plugin is built in). Prints RESULT PASS / FAIL.
 #include <windows.h>
 #include <algorithm>

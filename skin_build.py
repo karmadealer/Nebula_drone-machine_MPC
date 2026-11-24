@@ -1,6 +1,6 @@
 """skin_build.py - builds Nebula-style Plugin Skins ("Proposta A") from a ui.json.
 
-Shared by plugins/Nebula/make_skins.py and plugins/NebulaFX/make_skins.py. ui.json stays the
+Shared by plugins/Nebula/make_skins.py and plugins/Nebula/NebulaFX/make_skins.py. ui.json stays the
 source of which parameter sits where (reading order, 4 x 4, Q-Link columns); this module replaces
 the generator's grid and kit graphics with the agreed design:
 

@@ -231,7 +231,7 @@ strings of a sitar or of a piano with the sustain pedal down. The engine is Nebu
 - **Classic** (default): the reverb loop is held losslessly, as in 1.0-1.4 (bit for bit).
 - **Spectral**: Freeze takes a "photo" of the reverb's sound (its spectrum over 0.37 s) and plays
   it back endlessly with slowly drifting random phases (FFT overlap-add, shared with Nebula 1.16:
-  `../Nebula/src/NebulaSpectral.h`). No loop, so no slow beat, no fade, no repeating pattern. The
+  `../src/NebulaSpectral.h`). No loop, so no slow beat, no fade, no repeating pattern. The
   frozen layer glides in over ~0.6 s about half a second after the press; the input keeps passing
   dry and feeding the (hidden) live reverb. Freeze off: the live reverb glides back in 0.6 s and
   the frozen layer fades like a reverb tail (decay time from Size). Freeze on again while that
@@ -406,18 +406,18 @@ meter (the SDK has no meter widget). Hardware behaviour not yet verified (see PR
 
 ## Build and test
 ```
-python tools/build.py plugins/NebulaFX
-.sdk-tools/host_sim plugins/NebulaFX/build/native/nebula-fx.dll test --wav plugins/NebulaFX/build/test.wav
-zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxtest.cpp -o <tmp>/fxtest.exe
-<tmp>/fxtest.exe plugins/NebulaFX/build/native/nebula-fx.dll          (add "levels" for section 7 only)
-zig c++ -O2 -std=c++17 -Iframework -Iplugins/NebulaFX/src plugins/NebulaFX/tests/fxsynctest.cpp -o <tmp>/fxsynctest.exe
+python tools/build.py plugins/Nebula/NebulaFX
+.sdk-tools/host_sim plugins/Nebula/NebulaFX/build/native/nebula-fx.dll test --wav plugins/Nebula/NebulaFX/build/test.wav
+zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/NebulaFX/tests/fxtest.cpp -o <tmp>/fxtest.exe
+<tmp>/fxtest.exe plugins/Nebula/NebulaFX/build/native/nebula-fx.dll          (add "levels" for section 7 only)
+zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/NebulaFX/src plugins/Nebula/NebulaFX/tests/fxsynctest.cpp -o <tmp>/fxsynctest.exe
 <tmp>/fxsynctest.exe                                                   (plugin built in, ~10 s)
-zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxregress.cpp -o <tmp>/fxregress.exe
+zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/NebulaFX/tests/fxregress.cpp -o <tmp>/fxregress.exe
 <tmp>/fxregress.exe <reference.dll> <new.dll>                          (~90 s)
-zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxbench.cpp -o <tmp>/fxbench.exe
+zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/NebulaFX/tests/fxbench.cpp -o <tmp>/fxbench.exe
 <tmp>/fxbench.exe <nebula-fx.dll> [reps] [other.dll]                  (CPU table, ~40 s)
 ```
-`fxgraintest` (1.4: `zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxgraintest.cpp`,
+`fxgraintest` (1.4: `zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/NebulaFX/tests/fxgraintest.cpp`,
 run `<nebula-fx.dll> [<1.3 dll>] [cpu]`, ~1 min): Grain params at 40–47 and defaults, Grain Mix 0
 bit-neutral, level, 40 s at the extremes finite and below the limiter, same render twice and
 blocks 128 / 37 / 512 / random bit-identical (also while morphing), Grain Freeze holds the cloud
@@ -425,8 +425,8 @@ after the input stops, state round trip, schema-3 and real 1.3 projects load Gra
 change applies / removes Grain and keeps Quality, Morph (continuous Grain params morph, Pitch
 stays A) and the CPU table (worst case ≤ 1.25× in Normal). `soaktest` (shared, see
 `plugins/Nebula/tests/README.md`) adds program 21 as a Grain case for FX 1.4.
-`fxstringtest` (1.7: `zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src -Iplugins/NebulaFX/src
-plugins/NebulaFX/tests/fxstringtest.cpp`, run `[<1.6 dll> new=<1.7 dll>] [cpu]`, ~2 min; NebulaFX.cpp
+`fxstringtest` (1.7: `zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src -Iplugins/Nebula/NebulaFX/src
+plugins/Nebula/NebulaFX/tests/fxstringtest.cpp`, run `[<1.6 dll> new=<1.7 dll>] [cpu]`, ~2 min; NebulaFX.cpp
 is compiled in): identity (50–57), Str Mix 0 bit-neutral, tuning of every string (soloed) within
 0.5 ct, level, ring-out after the input, 40 s extremes, blocks 128 / 37 / 512 / random bit-identical
 (also while morphing), no clicks at Mix / Root / Scale / Range jumps, state, schema-6 and real 1.6
@@ -455,7 +455,7 @@ CPU of every program and the all-max case in Eco / Normal / High; with a second 
 timed interleaved and the ratio printed (`FXBENCH_PROGS=-1,0,20` limits the programs).
 
 The touch UI is `skins/` (copied as-is by the build). After changing `ui.json` or parameters:
-build once, run `python plugins/NebulaFX/make_skins.py`, build again.
+build once, run `python plugins/Nebula/NebulaFX/make_skins.py`, build again.
 
 The source includes Nebula's DSP headers from `plugins/Nebula/src` (relative include), so build
 it from this repository with the zig toolchain. Changes to those headers must keep Nebula

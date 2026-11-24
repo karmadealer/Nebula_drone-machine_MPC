@@ -1,6 +1,6 @@
 // fxtest.cpp - Nebula FX 1.2 checks (Evo Sync: see fxsynctest.cpp) on the desktop build (no MPC needed). Windows, VST2 ABI.
-//   zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxtest.cpp -o <tmp>/fxtest.exe
-//   fxtest.exe plugins/NebulaFX/build/native/nebula-fx.dll [levels]   (levels = section 7 only)
+//   zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/NebulaFX/tests/fxtest.cpp -o <tmp>/fxtest.exe
+//   fxtest.exe plugins/Nebula/NebulaFX/build/native/nebula-fx.dll [levels]   (levels = section 7 only)
 // Finds parameters by name. Prints RESULT PASS / FAIL.
 #include <windows.h>
 #include <algorithm>

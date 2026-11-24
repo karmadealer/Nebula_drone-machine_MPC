@@ -13,7 +13,7 @@ in the exact pixel sizes the skin draws them (the MPC never scales film strips o
     fam_<family>.png           6 x 24                     family accent bar beside a control's name (1.21)
     link_<family>.png          22 x 22                    "shared control" mark: two linked rings (1.21)
 
-Used by make_skins.py (Nebula) and plugins/NebulaFX/make_skins.py. Standard library + numpy.
+Used by make_skins.py (Nebula) and plugins/Nebula/NebulaFX/make_skins.py. Standard library + numpy.
 
 Weight (1.12.3): the film strips have 65 frames (an odd count, so frame 32 is the exact centre of the
 bipolar strips) and are written near-lossless (every channel within 2/255, skin_codec.py); the opaque

@@ -17,7 +17,7 @@ and neither is a page-level Label over a cell. The page background (first child 
 whole page, drawn under everything) is the one exception.
 Also: every entry lies inside its parent (cell inside the page, child inside the cell).
 
-Usage:  python plugins/Nebula/skin_check.py plugins/Nebula/skins/TUI.json plugins/NebulaFX/skins/TUI.json
+Usage:  python plugins/Nebula/skin_check.py plugins/Nebula/skins/TUI.json plugins/Nebula/NebulaFX/skins/TUI.json
         (exit status 1 and a list of problems if any). skin_build.build() runs it on every build.
 """
 import json

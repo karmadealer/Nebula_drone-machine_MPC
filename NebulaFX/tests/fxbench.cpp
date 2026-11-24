@@ -3,7 +3,7 @@
 // sine + noise bursts (as fxregress). 1 s settling, then 8 s timed at block 128, best of N
 // (default 5). Prints % of one desktop core (% of real time) per instance; Live III A55 core
 // ~ x15-25. With a second DLL it times both interleaved (same run) and prints B / A.
-//   zig c++ -O2 -std=c++17 -Iframework plugins/NebulaFX/tests/fxbench.cpp -o <tmp>/fxbench.exe
+//   zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/NebulaFX/tests/fxbench.cpp -o <tmp>/fxbench.exe
 //   fxbench.exe <nebulafx.dll> [reps] [other.dll]       (the two DLLs need different file names)
 // Environment FXBENCH_PROGS=-1,0,20 limits the run to those programs (-1 = worst case).
 #include <windows.h>

@@ -1,6 +1,6 @@
 // Nebula FX 1.7 Strings harness (Phase 27): Nebula 1.18's sympathetic strings in the FX chain.
 // Compiles NebulaFX.cpp in (private members opened) to read / solo the strings of the stage.
-// Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src -Iplugins/NebulaFX/src plugins/NebulaFX/tests/fxstringtest.cpp -o <tmp>/fxstringtest.exe
+// Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src -Iplugins/Nebula/NebulaFX/src plugins/Nebula/NebulaFX/tests/fxstringtest.cpp -o <tmp>/fxstringtest.exe
 // Run:   fxstringtest.exe [<nebula-fx 1.6 dll> new=<nebula-fx 1.7 dll>] [cpu]
 //        (1.6 DLL: its project must load Strings off into the 1.7 DLL and sound as with 1.6, DLL vs DLL
 //        because this exe's own compile of NebulaFX.cpp may round differently; cpu = CPU table only)

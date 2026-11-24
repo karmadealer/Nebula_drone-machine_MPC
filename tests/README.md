@@ -170,7 +170,7 @@ Keep harnesses here; never put build outputs in this folder.
 - 1.4 FX (Phase 22): soaktest adds program 21 DRUMS Grain Scatter as the FX Grain case when the DLL
   has it (full = 54 cases for FX too, quick = 4). morphtest: FX Morph Target / Morph must be at
   38 / 39 (the Grain params 40-47 follow). The FX Grain harness is
-  `plugins/NebulaFX/tests/fxgraintest.cpp` (see plugins/NebulaFX/README.md, Build and test).
+  `plugins/Nebula/NebulaFX/tests/fxgraintest.cpp` (see plugins/Nebula/NebulaFX/README.md, Build and test).
 
 - **spectest.exe `<nebula.dll | nebula-fx.dll>` `[<previous version's dll>]`** (Phase 23, Nebula
   1.16 / FX 1.5, both plugins; parameters by name): Spectral Freeze. (1) Freeze Mode is the last
@@ -235,7 +235,7 @@ Keep harnesses here; never put build outputs in this folder.
   switch (param 49): Off = knob values, On = Grain Mix / Spray follow the documented formula on
   every tick, Depth 0 still, Mix 0 stays off, programs 25-27 On / others Off, blocks bit-identical,
   no clicks at block starts, state + schema-5 chunks load Off.
-  `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src -Iplugins/NebulaFX/src plugins/NebulaFX/tests/fxevotest.cpp -o <tmp>/fxevotest.exe`
+  `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src -Iplugins/Nebula/NebulaFX/src plugins/Nebula/NebulaFX/tests/fxevotest.cpp -o <tmp>/fxevotest.exe`
   fxgraintest / spectest accept >= 25 FX programs / >= 49 FX params.
 - 1.20: **texturetest.exe `<nebula.dll>` `[<1.19 reference dll>]` `[levels|cpu]`** (run from the
   repository root; compiles NebulaTexture.h in). Writes fixture folders to %TEMP% (a 220 Hz sine
@@ -259,7 +259,7 @@ Keep harnesses here; never put build outputs in this folder.
   cases, quick = 7. The DLL must find Content/Textures (build/native/nebula.dll does: plugin.json is
   two folders up); otherwise the case plays the built-in texture.
 - 1.21 / FX 1.8: **skin touch check** (Python, no DLL): `python plugins/Nebula/skin_check.py
-  plugins/Nebula/skins/TUI.json plugins/NebulaFX/skins/TUI.json`. FAIL if a Label / Image overlaps a
+  plugins/Nebula/skins/TUI.json plugins/Nebula/NebulaFX/skins/TUI.json`. FAIL if a Label / Image overlaps a
   Button / Knob or a control cell it does not belong to, or an entry lies outside its parent; the
   skin build (`skin_build.build`) runs the same check and stops. The 2b6241a skin fails it (labels on
   the switch buttons), so does 9b99703 (segment and column captions over the cells).

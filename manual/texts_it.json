@@ -726,7 +726,7 @@
     },
     {
       "key": "NebulaFX",
-      "project": "plugins/NebulaFX",
+      "project": "plugins/Nebula/NebulaFX",
       "extra_sources": [
         "plugins/Nebula/src/NebulaGrain.h",
         "plugins/Nebula/src/NebulaStrings.h"

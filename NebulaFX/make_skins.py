@@ -6,15 +6,15 @@ MORPH: press MAIN again; 1.4: GRAIN = function key 6, 1.7: STRINGS = key 6 press
 first 16 parameters (Output ... Low Cut, chosen in the code for that).
 
 After changing ui.json or parameters:
-    python tools/build.py plugins/NebulaFX        (writes build/params.json)
-    python plugins/NebulaFX/make_skins.py         (regenerates plugins/NebulaFX/skins/)
-    python tools/build.py plugins/NebulaFX        (copies skins/ into the plugin folder)
+    python tools/build.py plugins/Nebula/NebulaFX        (writes build/params.json)
+    python plugins/Nebula/NebulaFX/make_skins.py         (regenerates plugins/Nebula/NebulaFX/skins/)
+    python tools/build.py plugins/Nebula/NebulaFX        (copies skins/ into the plugin folder)
 """
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "Nebula"))
+sys.path.insert(0, os.path.dirname(HERE))  # plugins/Nebula: skin_build.py, skin_art.py
 import skin_build  # noqa: E402
 
 GROUPS = [["MAIN", "MORPH"], ["SPACE"], ["ECHO"], ["TAPE"], ["EVOLVE"], ["GRAIN", "STRINGS"]]

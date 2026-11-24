@@ -1,6 +1,6 @@
 // Nebula FX 1.6 Evo Grain harness (Phase 26): the evolution moves Grain Mix / Spray.
 // Compiles NebulaFX.cpp in (private members opened) to read what the Grain stage latches.
-// Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src -Iplugins/NebulaFX/src plugins/NebulaFX/tests/fxevotest.cpp -o <tmp>/fxevotest.exe
+// Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src -Iplugins/Nebula/NebulaFX/src plugins/Nebula/NebulaFX/tests/fxevotest.cpp -o <tmp>/fxevotest.exe
 // Run:   fxevotest.exe
 // Checks: Evo Grain appended at 49 (default Off, value texts), Off = the Grain stage latches the
 // knob values only; On moves Grain Mix (x 0.5 .. 1.5 of the knob, never above 1) and Spray
