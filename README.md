@@ -993,6 +993,14 @@ plays inside Nebula instead of on another track. Stars start on the 32-sample co
 (no such widget in the MPC skin format).
 
 ## Build
+This repository holds only the plugin. It builds inside the MPC Plugin SDK
+(MIT licence, inMusic Brands): get the SDK, then put this repository in its `plugins/Nebula` folder.
+```
+git clone https://github.com/inmusic-software/mpc-plugin-builder-sdk.git
+cd mpc-plugin-builder-sdk
+git clone https://github.com/karmadealer/Nebula_drone-machine_MPC.git plugins/Nebula
+```
+Then, from the SDK folder:
 ```
 python tools/build.py plugins/Nebula
 .sdk-tools/host_sim plugins/Nebula/build/native/nebula.dll test --wav plugins/Nebula/build/test.wav
@@ -1022,6 +1030,11 @@ written near-lossless, every channel within 2/255) and one JPEG background per p
 quality 90); `skin_codec.py` writes them with numpy alone. The look is the same as 1.12.2; the
 strips decode to 36 % less memory on the MPC. Nebula FX uses the same modules
 (`plugins/NebulaFX/make_skins.py`, skin about 3.3 MB).
+
+The `design/` folder (browser mock-ups, water sound studies and their source recordings) is kept
+only on the author's computer and is not in this repository. Its results, `Content/Water/water_bed.wav`
+and `src/NebulaWaterTables.h`, are included, so building does not need it. Only
+re-running `make_water.py` does.
 
 ## Printing the drone
 Internal WAV export is not planned. On the MPC use the track menu Bounce to Sample /

@@ -1,2 +1,5 @@
 build/
 dist/
+
+# Design and sketch files: kept only on this computer
+design/
