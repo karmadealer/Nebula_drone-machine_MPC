@@ -98,7 +98,7 @@ def label(label_type, colour, height, justification="left verticallyCentred", te
              ("textStyle", obj(("version", 1),
                                ("font", obj(("version", 1), ("name", FONT), ("style", style), ("height", float(height)))),
                                ("colour", colour), ("justification", justification), ("case", case))),
-             ("type", label_type), ("handleName", "Invalid" if label_type == "Text" else "Data")]
+             ("type", label_type), ("handleName", "Data")]   # 1.21.1: also for Text, as tools/gen_ui.py ("Invalid" hid them on the MPC)
     if text is not None:
         pairs.append(("text", text))
     return Obj(pairs)

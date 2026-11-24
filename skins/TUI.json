@@ -606,7 +606,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Off"
                                     }
                                 },
@@ -644,7 +644,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Armed"
                                     }
                                 },
@@ -2003,7 +2003,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Normal"
                                     }
                                 },
@@ -2041,7 +2041,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Latch"
                                     }
                                 },
@@ -2079,7 +2079,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Drone"
                                     }
                                 },
@@ -2117,7 +2117,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Layer"
                                     }
                                 },
@@ -4384,7 +4384,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Sine"
                                     }
                                 },
@@ -4422,7 +4422,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Triangle"
                                     }
                                 },
@@ -4460,7 +4460,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Saw"
                                     }
                                 },
@@ -4498,7 +4498,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Square"
                                     }
                                 },
@@ -4982,7 +4982,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Sine"
                                     }
                                 },
@@ -5020,7 +5020,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Triangle"
                                     }
                                 },
@@ -5058,7 +5058,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Saw"
                                     }
                                 },
@@ -5096,7 +5096,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Square"
                                     }
                                 },
@@ -7479,7 +7479,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Eco"
                                     }
                                 },
@@ -7517,7 +7517,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Normal"
                                     }
                                 },
@@ -7555,7 +7555,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "High"
                                     }
                                 },
@@ -9208,7 +9208,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Key -12"
                                     }
                                 },
@@ -9246,7 +9246,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Key"
                                     }
                                 },
@@ -9284,7 +9284,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Key +12"
                                     }
                                 },
@@ -9322,7 +9322,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Fixed"
                                     }
                                 },
@@ -10094,7 +10094,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Equal"
                                     }
                                 },
@@ -10132,7 +10132,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Just"
                                     }
                                 },
@@ -10170,7 +10170,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Cosmic"
                                     }
                                 },
@@ -10424,7 +10424,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Close"
                                     }
                                 },
@@ -10462,7 +10462,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Open"
                                     }
                                 },
@@ -10500,7 +10500,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Wide"
                                     }
                                 },
@@ -11156,7 +11156,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Free"
                                     }
                                 },
@@ -11194,7 +11194,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Sync"
                                     }
                                 },
@@ -11858,7 +11858,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Scale"
                                     }
                                 },
@@ -11896,7 +11896,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Chord"
                                     }
                                 },
@@ -12121,7 +12121,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "1 Oct"
                                     }
                                 },
@@ -12159,7 +12159,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "2 Oct"
                                     }
                                 },
@@ -12197,7 +12197,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "3 Oct"
                                     }
                                 },
@@ -13486,7 +13486,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Classic"
                                     }
                                 },
@@ -13524,7 +13524,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Lush"
                                     }
                                 },
@@ -13749,7 +13749,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "+12 st"
                                     }
                                 },
@@ -13787,7 +13787,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "+7 st"
                                     }
                                 },
@@ -13825,7 +13825,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "+19 st"
                                     }
                                 },
@@ -13863,7 +13863,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "-12 st"
                                     }
                                 },
@@ -14183,7 +14183,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Classic"
                                     }
                                 },
@@ -14221,7 +14221,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Spectral"
                                     }
                                 },
@@ -16103,7 +16103,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Soft"
                                     }
                                 },
@@ -16141,7 +16141,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Linear"
                                     }
                                 },
@@ -16179,7 +16179,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Hard"
                                     }
                                 },
@@ -16433,7 +16433,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "L>R"
                                     }
                                 },
@@ -16471,7 +16471,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "R>L"
                                     }
                                 },
@@ -16509,7 +16509,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Altern"
                                     }
                                 },
@@ -16547,7 +16547,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Random"
                                     }
                                 },
@@ -16830,7 +16830,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Button"
                                     }
                                 },
@@ -16868,7 +16868,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Note"
                                     }
                                 },
@@ -16906,7 +16906,7 @@
                                             "case": "Original"
                                         },
                                         "type": "Text",
-                                        "handleName": "Invalid",
+                                        "handleName": "Data",
                                         "text": "Both"
                                     }
                                 },
@@ -18291,7 +18291,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Space Drone Machine"
                                 }
                             },
@@ -18329,7 +18329,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SHAPE"
                                 }
                             },
@@ -18367,7 +18367,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "MOOD"
                                 }
                             },
@@ -18405,7 +18405,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "HOLD"
                                 }
                             },
@@ -18443,7 +18443,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "MOMENT"
                                 }
                             },
@@ -19004,7 +19004,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Perform"
                                 }
                             },
@@ -19042,7 +19042,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "MOTION"
                                 }
                             },
@@ -19080,7 +19080,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "TONE"
                                 }
                             },
@@ -19118,7 +19118,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SPACE"
                                 }
                             },
@@ -19156,7 +19156,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "MOOD"
                                 }
                             },
@@ -19717,7 +19717,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Program Morph"
                                 }
                             },
@@ -19755,7 +19755,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "MORPH"
                                 }
                             },
@@ -19907,7 +19907,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Engine"
                                 }
                             },
@@ -19945,7 +19945,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "OSC 1"
                                 }
                             },
@@ -19983,7 +19983,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "OSC 1 PITCH"
                                 }
                             },
@@ -20021,7 +20021,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "OSC 2"
                                 }
                             },
@@ -20059,7 +20059,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "OSC 2 PITCH"
                                 }
                             },
@@ -20591,7 +20591,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Texture"
                                 }
                             },
@@ -20629,7 +20629,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "UNISON"
                                 }
                             },
@@ -20667,7 +20667,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "MOTION"
                                 }
                             },
@@ -20705,7 +20705,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "DRONE"
                                 }
                             },
@@ -20743,7 +20743,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "AIR"
                                 }
                             },
@@ -21217,7 +21217,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Filter"
                                 }
                             },
@@ -21255,7 +21255,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "FILTER"
                                 }
                             },
@@ -21293,7 +21293,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "AMP"
                                 }
                             },
@@ -21331,7 +21331,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "RESONANCE"
                                 }
                             },
@@ -21369,7 +21369,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "RELEASE"
                                 }
                             },
@@ -21698,7 +21698,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Colour"
                                 }
                             },
@@ -21736,7 +21736,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "FORMANT"
                                 }
                             },
@@ -21774,7 +21774,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "RESONATOR"
                                 }
                             },
@@ -22072,7 +22072,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Grain Cloud"
                                 }
                             },
@@ -22110,7 +22110,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "CLOUD"
                                 }
                             },
@@ -22148,7 +22148,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "PLAY"
                                 }
                             },
@@ -22475,7 +22475,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Texture Source"
                                 }
                             },
@@ -22513,7 +22513,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SOURCE"
                                 }
                             },
@@ -22551,7 +22551,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "MOTION"
                                 }
                             },
@@ -22589,7 +22589,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "COLOUR"
                                 }
                             },
@@ -22917,7 +22917,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Harmony"
                                 }
                             },
@@ -22955,7 +22955,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "VOICES"
                                 }
                             },
@@ -22993,7 +22993,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "KEY"
                                 }
                             },
@@ -23031,7 +23031,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "TUNING"
                                 }
                             },
@@ -23069,7 +23069,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "VOICING"
                                 }
                             },
@@ -23459,7 +23459,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Constellation"
                                 }
                             },
@@ -23497,7 +23497,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "STARS"
                                 }
                             },
@@ -23535,7 +23535,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "RHYTHM"
                                 }
                             },
@@ -23573,7 +23573,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "COLOUR"
                                 }
                             },
@@ -23611,7 +23611,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "KEY"
                                 }
                             },
@@ -24178,7 +24178,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Sympathetic Strings"
                                 }
                             },
@@ -24216,7 +24216,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "STRINGS"
                                 }
                             },
@@ -24254,7 +24254,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SPACE"
                                 }
                             },
@@ -24292,7 +24292,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "KEY"
                                 }
                             },
@@ -24681,7 +24681,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Effects"
                                 }
                             },
@@ -24719,7 +24719,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "TAPE"
                                 }
                             },
@@ -24757,7 +24757,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "DELAY"
                                 }
                             },
@@ -24795,7 +24795,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "ECHO"
                                 }
                             },
@@ -24833,7 +24833,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "ENSEMBLE"
                                 }
                             },
@@ -25197,7 +25197,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Shimmer Reverb"
                                 }
                             },
@@ -25235,7 +25235,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "ROOM"
                                 }
                             },
@@ -25273,7 +25273,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SHIMMER"
                                 }
                             },
@@ -25311,7 +25311,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SEND"
                                 }
                             },
@@ -25349,7 +25349,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SPACE"
                                 }
                             },
@@ -25768,7 +25768,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Evolution"
                                 }
                             },
@@ -25806,7 +25806,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "EVOLUTION"
                                 }
                             },
@@ -25844,7 +25844,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "ORBIT"
                                 }
                             },
@@ -25882,7 +25882,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "MOMENT"
                                 }
                             },
@@ -25920,7 +25920,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "MUTATE"
                                 }
                             },
@@ -26484,7 +26484,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Orbit & Tempo"
                                 }
                             },
@@ -26522,7 +26522,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "ORBIT"
                                 }
                             },
@@ -26560,7 +26560,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "TEMPO"
                                 }
                             },
@@ -26809,7 +26809,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Expression"
                                 }
                             },
@@ -26847,7 +26847,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "PRESSURE 1"
                                 }
                             },
@@ -26885,7 +26885,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "PRESSURE 2"
                                 }
                             },
@@ -26923,7 +26923,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "WHEEL 1"
                                 }
                             },
@@ -26961,7 +26961,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "WHEEL 2"
                                 }
                             },
@@ -27348,7 +27348,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Movement"
                                 }
                             },
@@ -27386,7 +27386,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "GRAVITY"
                                 }
                             },
@@ -27424,7 +27424,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "FLYBY"
                                 }
                             },
@@ -27462,7 +27462,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "PATH"
                                 }
                             },
@@ -27500,7 +27500,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "TARGET"
                                 }
                             },
@@ -27829,7 +27829,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "LFO"
                                 }
                             },
@@ -27867,7 +27867,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "LFO 1"
                                 }
                             },
@@ -27905,7 +27905,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "LFO 2"
                                 }
                             },
@@ -27943,7 +27943,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "LFO 3"
                                 }
                             },
@@ -27981,7 +27981,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "LFO 4"
                                 }
                             },
@@ -28566,7 +28566,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Modulation 1-4"
                                 }
                             },
@@ -28604,7 +28604,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SLOT 1"
                                 }
                             },
@@ -28642,7 +28642,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SLOT 2"
                                 }
                             },
@@ -28680,7 +28680,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SLOT 3"
                                 }
                             },
@@ -28718,7 +28718,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SLOT 4"
                                 }
                             },
@@ -29163,7 +29163,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "Modulation 5-8"
                                 }
                             },
@@ -29201,7 +29201,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SLOT 5"
                                 }
                             },
@@ -29239,7 +29239,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SLOT 6"
                                 }
                             },
@@ -29277,7 +29277,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SLOT 7"
                                 }
                             },
@@ -29315,7 +29315,7 @@
                                         "case": "Upper Case"
                                     },
                                     "type": "Text",
-                                    "handleName": "Invalid",
+                                    "handleName": "Data",
                                     "text": "SLOT 8"
                                 }
                             },

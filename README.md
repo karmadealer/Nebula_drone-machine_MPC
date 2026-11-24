@@ -1009,3 +1009,10 @@ Bounce to Audio Track, or the Sampler with Resample source.
   average F1–F3 of adult male speakers (published measurement data). Band-passes are the SDK's
   SVF (Simper); the resonators are feedback comb filters (Karplus & Strong 1983; loop low-pass
   tuned by subtracting its phase delay, Jaffe & Smith 1983).
+- OCEAN prototype (`design/ocean/`, planned module, not in the plugin yet): demo scripts
+  `ocean_demo.py` / `ocean_demo_v3.py`, original code by KD, MIT. Bubble / drop model after
+  K. van den Doel, "Physically based models for liquid sounds" (2005), no code copied. Water
+  recordings in `design/ocean/samples_src/` (not MIT), from Pixabay, royalty free, Pixabay Content
+  License:
+  - "two drops", by freesound_community, Pixabay ID 87977 (`freesound_community-two-drops-87977`);
+  - "water", by mayankchawda, Pixabay ID 333590 (`mayankchawda-water-333590`).
