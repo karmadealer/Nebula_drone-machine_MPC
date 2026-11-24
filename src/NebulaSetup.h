@@ -12,6 +12,8 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.20: list Content/Textures/*.wav first (names only; the audio is loaded in prepare()): the
     // TEX programs below pick their texture by file name, the Texture choices are the file names.
     texBank_.scan(mpc::contentPath("Textures"));
+    // 1.22: the Water bed recording (Content/Water/water_bed.wav; missing -> the Hiss bed plays).
+    water_.loadBed(mpc::contentPath("Water/water_bed.wav"));
     const std::vector<std::string> waves = {"Sine", "Triangle", "Saw", "Square"};
     addParam(floatParam ("vol",       "Master",      -40.0f, 6.0f, -6.0f, "dB", 1));
     addParam(choiceParam("osc1wave",  "Osc1 Wave",   waves, 2));
@@ -664,6 +666,54 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kTexMix, 60}, {kTexSlot, (float)texSlotOf("05 Bells.wav")}, {kTexPitch, 1}, {kTexScan, 40},
                           {kTexPos, 0}, {kTexGrain, 900}, {kTexTone, 55}, {kTexWidth, 90}});
 
+    // 1.22 Water programs (appended, 53-58; WTR = a Water scene on a soft drone). The drop is
+    // the Real replica unless the program says Synth. Master trims are first estimates (by ear,
+    // to be level-matched like the TEX programs).
+    prog("WTR Raindrops", {{kMaster, -6.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70}, {kCutoff, 1800},
+                          {kAttack, 3000}, {kRelease, 10000}, {kDroneVox, 1}, {kChordLvl, 30}, {kStability, 95},
+                          {kRevSize, 80}, {kRevMix, 40}, {kBloom, 60}, {kShimmer, 8}, {kEvoDepth, 15}, {kDream, 30},
+                          {kVoices, 6},
+                          {kWaterOn, 1}, {kWaterLvl, 75}, {kWaterScene, 0}, {kDropSrc, 1}, {kDropDens, 45},
+                          {kDropNotes, 1}, {kSceneAmt, 45}, {kWaterBed, 1}, {kBedLvl, 40}, {kWaterWidth, 75}});
+    prog("WTR Shoreline", {{kMaster, -6.0f}, {kOsc1Wave, 1}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 2200},
+                          {kAttack, 4000}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 30}, {kStability, 90},
+                          {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65}, {kShimmer, 12}, {kEvoDepth, 20}, {kDream, 40},
+                          {kVoices, 6},
+                          {kWaterOn, 1}, {kWaterLvl, 80}, {kWaterScene, 0}, {kDropSrc, 0}, {kDropDens, 15},
+                          {kDropNotes, 1}, {kSceneAmt, 60}, {kWaterBed, 2}, {kBedLvl, 45}, {kWaves, 70},
+                          {kWavePer, 10.0f}, {kWaterWidth, 85}});
+    prog("WTR Rain Garden", {{kMaster, -6.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 2}, {kDetune, 6}, {kSpread, 75}, {kCutoff, 2500},
+                          {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 3}, {kChordLvl, 30}, {kScale, 4},
+                          {kStability, 100}, {kRevSize, 80}, {kRevMix, 40}, {kBloom, 60}, {kShimmer, 10},
+                          {kEvoDepth, 15}, {kMemory, 20}, {kVoices, 6},
+                          {kWaterOn, 1}, {kWaterLvl, 75}, {kWaterScene, 1}, {kDropSrc, 1}, {kDropDens, 30},
+                          {kDropNotes, 1}, {kSceneAmt, 55}, {kWaterBed, 0}, {kWaterWidth, 80}});
+    prog("WTR Cave Drips", {{kMaster, -5.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 40}, {kSubLevel, 25}, {kUnison, 2}, {kDetune, 6}, {kSpread, 60},
+                          {kCutoff, 1200}, {kAttack, 4000}, {kRelease, 14000}, {kDroneVox, 1}, {kChordLvl, 25},
+                          {kStability, 100}, {kRevSize, 95}, {kRevDamp, 60}, {kRevMix, 50}, {kBloom, 70},
+                          {kEvoDepth, 10}, {kMemory, 25}, {kVoices, 6},
+                          {kWaterOn, 1}, {kWaterLvl, 80}, {kWaterScene, 2}, {kDropSrc, 1}, {kDropDens, 35},
+                          {kDropNotes, 1}, {kSceneAmt, 65}, {kWaterBed, 0}, {kAbyss, 20}, {kWaterWidth, 60}});
+    prog("WTR Abyssal", {{kMaster, -5.0f}, {kOsc1Wave, 1}, {kOsc1Morph, 10}, {kOsc2Wave, 0}, {kOsc2Oct, -1},
+                          {kOsc2Level, 45}, {kSubLevel, 35}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70},
+                          {kCutoff, 900}, {kAttack, 5000}, {kRelease, 15000}, {kDroneVox, 1}, {kChordLvl, 25},
+                          {kStability, 100}, {kRevSize, 95}, {kRevDamp, 65}, {kRevMix, 55}, {kBloom, 75},
+                          {kEvoDepth, 15}, {kMemory, 30}, {kVoices, 6},
+                          {kWaterOn, 1}, {kWaterLvl, 80}, {kWaterScene, 3}, {kWaterDepth, 85}, {kDropDens, 40},
+                          {kDropNotes, 1}, {kSceneAmt, 50}, {kWaterBed, 0}, {kAbyss, 70}, {kSonar, 60},
+                          {kSubmerge, 70}, {kWaterWidth, 70}});
+    prog("WTR Ice Lake", {{kMaster, -7.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 6}, {kSpread, 85}, {kCutoff, 3500},
+                          {kAir, 30}, {kAttack, 3500}, {kRelease, 14000}, {kDroneVox, 3}, {kChordLvl, 30},
+                          {kStability, 100}, {kRevMode, 1}, {kShimInt, 0}, {kRevSize, 90}, {kRevMix, 50},
+                          {kBloom, 75}, {kShimmer, 15}, {kEvoDepth, 15}, {kDream, 45}, {kVoices, 6},
+                          {kWaterOn, 1}, {kWaterLvl, 75}, {kWaterScene, 4}, {kDropDens, 40}, {kDropNotes, 1},
+                          {kSceneAmt, 40}, {kWaterBed, 1}, {kBedLvl, 20}, {kWaterWidth, 85}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -700,6 +750,23 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(floatParam ("textone",   "Tex Tone",    0.0f, 100.0f, kTexDef[6], "%", 0));
         addParam(floatParam ("texwidth",  "Tex Width",   0.0f, 100.0f, kTexDef[7], "%", 0));
     }
+    // 1.22 Water (appended after Tex Width; WATER off = stage skipped). Defaults = kWaterDef.
+    addParam(boolParam  ("wateron",   "WATER",        kWaterDef[0] != 0.0f));
+    addParam(floatParam ("waterlvl",  "Water Level",  0.0f, 100.0f, kWaterDef[1], "%", 0));
+    addParam(choiceParam("waterscene","Water Scene",  {"Drops", "Rain", "Cave", "Bubbles", "Ice"}, (int)kWaterDef[2]));
+    addParam(floatParam ("waterdepth","Water Depth",  0.0f, 100.0f, kWaterDef[3], "%", 0));
+    addParam(choiceParam("dropsrc",   "Drop Source",  {"Synth", "Real"}, (int)kWaterDef[4]));
+    addParam(floatParam ("dropdens",  "Drop Density", 0.0f, 100.0f, kWaterDef[5], "%", 0));
+    addParam(choiceParam("dropnotes", "Drop Notes",   {"Free", "Scale", "Chord"}, (int)kWaterDef[6]));
+    addParam(floatParam ("sceneamt",  "Scene Amt",    0.0f, 100.0f, kWaterDef[7], "%", 0));
+    addParam(choiceParam("waterbed",  "Bed",          {"Off", "Hiss", "Water"}, (int)kWaterDef[8]));
+    addParam(floatParam ("bedlvl",    "Bed Level",    0.0f, 100.0f, kWaterDef[9], "%", 0));
+    addParam(floatParam ("waves",     "Waves",        0.0f, 100.0f, kWaterDef[10], "%", 0));
+    addParam(logParam   ("waveper",   "Wave Period",  4.0f, 16.0f, kWaterDef[11], "s", 1));
+    addParam(floatParam ("abyss",     "Abyss",        0.0f, 100.0f, kWaterDef[12], "%", 0));
+    addParam(floatParam ("sonar",     "Sonar",        0.0f, 100.0f, kWaterDef[13], "%", 0));
+    addParam(floatParam ("submerge",  "Submerge",     0.0f, 100.0f, kWaterDef[14], "%", 0));
+    addParam(floatParam ("waterwidth","Water Width",  0.0f, 100.0f, kWaterDef[15], "%", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -719,10 +786,12 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         for (int k = 0; k < kNumGrain; ++k) morph_.setValue(*this, g, kGrainMix + k, grainProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumStr; ++k) morph_.setValue(*this, g, kStrMix + k, strProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumTex; ++k) morph_.setValue(*this, g, kTexMix + k, texProg_[(size_t)g][(size_t)k]);
+        for (int k = 0; k < kNumWater; ++k) morph_.setValue(*this, g, kWaterOn + k, waterProg_[(size_t)g][(size_t)k]);
     }
     // 1.15: the continuous Grain params morph too (Grain Pitch / Grain Freeze are discrete: stay A).
     // 1.18: so do the continuous Strings params (Str Range is discrete: stays A).
     // 1.20: and the continuous Texture params (Texture / Tex Pitch are discrete: stay A).
+    // 1.22: and the continuous Water params (WATER, Scene, Drop Source / Notes, Bed: stay A).
     for (int i = 0; i < kNumParams; ++i)
         if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || i >= kGrainMix) && param(i).kind == mpc::Param::Kind::Float)
             morph_.morphParam(i);
@@ -751,6 +820,9 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     // 1.20: Texture values (defaults from kTexDef: Texture off).
     std::array<float, kNumTex> tex;
     for (int k = 0; k < kNumTex; ++k) tex[(size_t)k] = kTexDef[k];
+    // 1.22: Water values (defaults from kWaterDef: Water off).
+    std::array<float, kNumWater> wat;
+    for (int k = 0; k < kNumWater; ++k) wat[(size_t)k] = kWaterDef[k];
     // 1.7 Express, same in every factory program (a program may override them):
     // press harder = brighter and wetter; wheel up = more shimmer and width.
     v[(size_t)kPrsAmt1] = 35.0f;   // -> Cutoff
@@ -764,12 +836,14 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
         else if (p.first >= kGrainMix && p.first < kGrainMix + kNumGrain) grn[(size_t)(p.first - kGrainMix)] = p.second;
         else if (p.first >= kStrMix && p.first < kStrMix + kNumStr) str[(size_t)(p.first - kStrMix)] = p.second;
         else if (p.first >= kTexMix && p.first < kTexMix + kNumTex) tex[(size_t)(p.first - kTexMix)] = p.second;
+        else if (p.first >= kWaterOn && p.first < kWaterOn + kNumWater) wat[(size_t)(p.first - kWaterOn)] = p.second;
     }
     addProgram(name, v);
     colProg_.push_back(col);
     grainProg_.push_back(grn);
     strProg_.push_back(str);
     texProg_.push_back(tex);
+    waterProg_.push_back(wat);
     progNames_.push_back(name);
     progVals_.push_back(v);
 }

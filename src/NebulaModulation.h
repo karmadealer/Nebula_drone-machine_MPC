@@ -481,6 +481,25 @@ inline void Nebula::renderStars(float* outL, float* outR, int from, int n, int p
     starsActive_ = any;
 }
 
+// ---- 1.22 Water (stage in NebulaWater.h) ----------------------------------------------
+// The key of this tick for the Water stage: Root, Scale, Tuning and the pitch classes the
+// drone is sounding (like starTrigger()), then the stage's own tick (events, levels).
+inline void Nebula::waterTick()
+{
+    Water::Key key;
+    key.root = root_; key.scale = scaleMask_; key.tuning = tuning_;
+    key.centerPc = centerPc_; key.centerCents = centerCents_;
+    for (const auto& v : voices_)
+        if (v.env.isActive() && (v.gate || v.held) && v.note >= 0)
+        {
+            key.drone = true;
+            key.chord |= (uint16_t)(1u << Harmony::pc(v.note));
+            for (const auto& sl : v.slots)
+                if (sl.gT > 0.0f) key.chord |= (uint16_t)(1u << Harmony::pc(v.note + sl.off));
+        }
+    water_.tick(Stars::seed(evo_.varSeed) ^ 0x57415452u, (int64_t)(clock_ / (uint64_t)kChunk), key);
+}
+
 // ---- harmony (tables in NebulaHarmony.h) -------------------------------------------
 // Harmony step on the 128-sample grid: the step's random numbers come from the evolution
 // clock (seeded like the lanes), then every sounding voice updates its chord-tone slots.

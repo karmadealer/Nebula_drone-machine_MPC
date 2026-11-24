@@ -171,6 +171,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreSpec_ = v < 16;
     stagedPreStr_ = v < 17;
     stagedPreTex_ = v < 18;
+    stagedPreWater_ = v < 19;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -223,6 +224,8 @@ inline void Nebula::parameterChanged(int index, float plain)
         for (int k = 0; k < kNumStr; ++k) set(kStrMix + k, strProg_[(size_t)pr][(size_t)k]);
         // 1.20: Texture values of the program (default = Texture off), likewise.
         for (int k = 0; k < kNumTex; ++k) set(kTexMix + k, texProg_[(size_t)pr][(size_t)k]);
+        // 1.22: Water values of the program (default = Water off), likewise.
+        for (int k = 0; k < kNumWater; ++k) set(kWaterOn + k, waterProg_[(size_t)pr][(size_t)k]);
     }
     // 1.13: every program is free-running (its LFO Rates and Evo Speed are the sound): Sync Off.
     // A state load writes its own Sync values later in the run, so they win.
@@ -334,6 +337,22 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kTuning:
         {
             static const char* const t[3] = {nullptr, "Just: pure", "Cosmic: planet"};
+            return pick(t, plain, out);
+        }
+        case kWaterOn:    return onOff(plain, "Off", "On: flows", out);
+        case kDropSrc:
+        {
+            static const char* const t[2] = {"Synth: soft", "Real: replica"};
+            return pick(t, plain, out);
+        }
+        case kDropNotes:
+        {
+            static const char* const t[3] = {"Free: untuned", "Scale: any", "Chord: drone"};
+            return pick(t, plain, out);
+        }
+        case kWaterBed:
+        {
+            static const char* const t[3] = {nullptr, "Hiss: stream", "Water: real"};
             return pick(t, plain, out);
         }
         case kQuality:    return pick(kQualityText, plain, out);
@@ -507,6 +526,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.20 (schema < 18): Texture off (every Texture param at default).
     if (stagedPreTex_)
         for (int i = kTexMix; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.22 (schema < 19): Water off (every Water param at default).
+    if (stagedPreWater_)
+        for (int i = kWaterOn; i < kNumParams; ++i) set(i, param(i).def);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played

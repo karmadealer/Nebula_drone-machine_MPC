@@ -1,7 +1,7 @@
 """make_skins.py - Nebula's Plugin Skins in the agreed "Proposta A" design (design/index.html).
 
 The MPC has six function keys. Nebula groups its pages on all six (key 6 = MOVE / LFO / MOD 1-4 /
-MOD 5-8, Phase 5; key 3 = HARMONY / STARS, Phase 6, + STRINGS, 1.18; key 2 = ENGINE / TEXTURE / FILTER / COLOUR, 1.10, + GRAIN, 1.15, + SAMPLE, 1.20) using documented sub-tabs (docs/ui-reference.md 3.5: pressing the same
+MOD 5-8, Phase 5; key 3 = HARMONY / STARS, Phase 6, + STRINGS, 1.18, + WATER, 1.22; key 2 = ENGINE / TEXTURE / FILTER / COLOUR, 1.10, + GRAIN, 1.15, + SAMPLE, 1.20) using documented sub-tabs (docs/ui-reference.md 3.5: pressing the same
 function key again cycles its sub-tabs; Q-Links.json Tab = key, SubTab = sub-tab), and sets the
 "Program Mode Q-Links" to the 16 performance controls instead of the first 16 parameters.
 
@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 import skin_build  # noqa: E402
 
 # Function keys and their sub-tabs, in ui.json page order.
-GROUPS = [["MAIN", "PERFORM", "MORPH"], ["ENGINE", "TEXTURE", "FILTER", "COLOUR", "GRAIN", "SAMPLE"], ["HARMONY", "STARS", "STRINGS"], ["FX", "REVERB"], ["EVOLVE", "ORBIT", "EXPRESS"],
+GROUPS = [["MAIN", "PERFORM", "MORPH"], ["ENGINE", "TEXTURE", "FILTER", "COLOUR", "GRAIN", "SAMPLE"], ["HARMONY", "STARS", "STRINGS", "WATER"], ["FX", "REVERB"], ["EVOLVE", "ORBIT", "EXPRESS"],
           ["MOVE", "LFO", "MOD 1-4", "MOD 5-8"]]
 
 # Program Mode Q-Links (knob number: parameter name), laid out like the PERFORM page:
@@ -48,6 +48,7 @@ CAPTIONS = {
     "HARMONY": ["VOICES", "KEY", "TUNING", "VOICING"],
     "STARS": ["STARS", "RHYTHM", "COLOUR", "KEY"],
     "STRINGS": ["STRINGS", "SPACE", "KEY", ""],
+    "WATER": ["WATER", "DROPS", "BED & SEA", "DEEP"],
     "FX": ["TAPE", "DELAY", "ECHO", "ENSEMBLE"],
     "REVERB": ["ROOM", "SHIMMER", "SEND", "SPACE"],
     "EVOLVE": ["EVOLUTION", "ORBIT", "MOMENT", "MUTATE"],
@@ -60,17 +61,17 @@ CAPTIONS = {
 }
 SUBTITLES = {
     "MAIN": "Space Drone Machine", "PERFORM": "Perform", "MORPH": "Program Morph", "ENGINE": "Engine", "TEXTURE": "Texture",
-    "FILTER": "Filter", "COLOUR": "Colour", "GRAIN": "Grain Cloud", "SAMPLE": "Texture Source", "HARMONY": "Harmony", "STARS": "Constellation", "STRINGS": "Sympathetic Strings",
+    "FILTER": "Filter", "COLOUR": "Colour", "GRAIN": "Grain Cloud", "SAMPLE": "Texture Source", "HARMONY": "Harmony", "STARS": "Constellation", "STRINGS": "Sympathetic Strings", "WATER": "Water",
     "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution", "ORBIT": "Orbit & Tempo", "EXPRESS": "Expression",
     "MOVE": "Movement", "LFO": "LFO", "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8",
 }
 
 # Background seeds: 7 + 13 x page index, except where pinned. 1.13 inserted ORBIT after EVOLVE,
 # 1.14 MORPH after PERFORM (key 1, third sub-tab), 1.15 GRAIN after COLOUR (key 2, fifth), 1.18 STRINGS after STARS (key 3,
-# third), 1.20 SAMPLE after GRAIN (key 2, sixth): every other page keeps the seed (and the
+# third), 1.20 SAMPLE after GRAIN (key 2, sixth), 1.22 WATER after STRINGS (key 3, fourth): every other page keeps the seed (and the
 # background) it had before.
 SEEDS = {"MAIN": 7, "PERFORM": 20, "MORPH": 228, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "COLOUR": 72, "GRAIN": 241, "SAMPLE": 267,
-         "HARMONY": 85, "STARS": 21, "STRINGS": 254, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
+         "HARMONY": 85, "STARS": 21, "STRINGS": 254, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
          "EXPRESS": 150, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202}
 
 

@@ -120,6 +120,23 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     tex_.widthT = clamp(pv(kTexWidth) * 0.01f, 0.0f, 1.0f);
     tex_.quality = quality_;
     tex_.missingSlot = texMissing_.load(std::memory_order_relaxed);
+    // 1.22 Water (stage skipped while WATER is off and nothing rings; events on the 32 grid).
+    water_.onT = getBool(kWaterOn);
+    water_.levelT = clamp(pv(kWaterLvl) * 0.01f, 0.0f, 1.0f);
+    water_.scene = clamp(getInt(kWaterScene), 0, 4);
+    water_.depthT = clamp(pv(kWaterDepth) * 0.01f, 0.0f, 1.0f);
+    water_.src = clamp(getInt(kDropSrc), 0, 1);
+    water_.densT = clamp(pv(kDropDens) * 0.01f, 0.0f, 1.0f);
+    water_.notes = clamp(getInt(kDropNotes), 0, 2);
+    water_.amtT = clamp(pv(kSceneAmt) * 0.01f, 0.0f, 1.0f);
+    water_.bed = clamp(getInt(kWaterBed), 0, 2);
+    water_.bedLvlT = clamp(pv(kBedLvl) * 0.01f, 0.0f, 1.0f);
+    water_.wavesT = clamp(pv(kWaves) * 0.01f, 0.0f, 1.0f);
+    water_.waveSec = clamp(pv(kWavePer), 4.0f, 16.0f);
+    water_.abyssT = clamp(pv(kAbyss) * 0.01f, 0.0f, 1.0f);
+    water_.sonarT = clamp(pv(kSonar) * 0.01f, 0.0f, 1.0f);
+    water_.submergeT = clamp(pv(kSubmerge) * 0.01f, 0.0f, 1.0f);
+    water_.widthT = clamp(pv(kWaterWidth) * 0.01f, 0.0f, 1.0f);
 
     applyMacros(ctx ? ctx->numFrames : 0);
 

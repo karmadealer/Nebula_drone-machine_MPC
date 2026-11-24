@@ -232,6 +232,7 @@
 #include "NebulaSpectral.h"
 #include "NebulaStrings.h"
 #include "NebulaTexture.h"
+#include "NebulaWater.h"        // 1.22: Water stage
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
 
 #include <algorithm>
@@ -480,6 +481,23 @@ public:
         kTexGrain,    // grain (window) length, 20-2000 ms
         kTexTone,     // tilt: dark .. bright (50 = flat)
         kTexWidth,    // stereo width of the texture
+        // ---- 1.22 Water (default WATER off = stage skipped, bit-exact) ----
+        kWaterOn,     // WATER: water sounds play with the drone
+        kWaterLvl,    // Water Level
+        kWaterScene,  // Drops / Rain / Cave / Bubbles / Ice
+        kWaterDepth,  // surface (0) .. abyss (100): surface fades, drops sink, Submerge cutoff, Abyss
+        kDropSrc,     // Synth (soft sine drop) / Real (modal replica of a recorded drop)
+        kDropDens,    // how often drops / bubbles / tinkles come
+        kDropNotes,   // Free (untuned) / Scale / Chord (the drone's notes)
+        kSceneAmt,    // the scene's own control (length, intensity, echo, train length, pews)
+        kWaterBed,    // Off / Hiss (filtered noise stream) / Water (the looped recording)
+        kBedLvl,      // bed level
+        kWaves,       // sea waves amount (0 = none)
+        kWavePer,     // seconds per wave
+        kAbyss,       // deep rumble, pressure and sub (grows with Depth)
+        kSonar,       // sonar pings and whale glides (0 = none)
+        kSubmerge,    // low-pass on the whole drone + water bus, cutoff from Depth (0 = off)
+        kWaterWidth,  // stereo width of the water
         kNumParams
     };
 
@@ -502,7 +520,8 @@ public:
     // v16: same layout; marks the 1.16 Freeze Mode parameter (older projects load Classic).
     // v17: same layout; marks the 1.18 Strings parameters (older projects load Strings off).
     // v18: + u8 1, u8 length, Texture file name (the slot is found again by name on load).
-    static constexpr uint32_t kSchemaVersion = 18;
+    // v19: same layout; marks the 1.22 Water parameters (older projects load with Water off).
+    static constexpr uint32_t kSchemaVersion = 19;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -510,7 +529,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 3100;   // 1.21.0 (1*1000 + 21*100 + 0, monotonic)
+        i.version = 3200;   // 1.22.0 (1*1000 + 22*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -547,6 +566,7 @@ public:
         // 1.20: Texture files decoded / resampled here (only when the rate changed), never in process().
         texBank_.load(sr_);
         tex_.prepare(sr_);
+        water_.prepare(sr_);   // 1.22: echo lines allocated here (never in process())
         for (auto& v : voices_) { v.tx.h[0].d = nullptr; v.tx.h[1].d = nullptr; }
         dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
         master_.setTime(30.0f, sampleRate);
@@ -610,6 +630,7 @@ public:
             grain_.reset(); grain_.snap(clock_);
             strings_.reset(); strings_.snap(clock_);
             tex_.reset();   // 1.20: mix at its value (no glide on open), scan from 0
+            water_.reset();   // 1.22: levels at their values, noise generators reseeded
             spec_.reset();
             dcL_.reset(); dcR_.reset();
             freeze_ = freezeT_;
@@ -1057,6 +1078,8 @@ private:
 
     void renderStars(float* outL, float* outR, int from, int n, int phase);
 
+    void waterTick();
+
     void harmonyTick();
 
     void colourSnapshot(Colour::Tick& t);
@@ -1209,6 +1232,13 @@ private:
     std::vector<std::array<float, kNumTex>> texProg_;      // Texture values of each factory program
     // Texture defaults (Mix %, slot, Pitch, Scan %, Pos %, Grain ms, Tone %, Width %).
     static constexpr float kTexDef[kNumTex] = {0.0f, 0.0f, 1.0f, 20.0f, 0.0f, 300.0f, 50.0f, 60.0f};
+    Water water_;                                          // 1.22 Water stage
+    static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
+    std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
+    // Water defaults (WATER, Level %, Scene, Depth %, Drop Source, Density %, Notes, Scene Amt %,
+    // Bed, Bed Level %, Waves %, Wave Period s, Abyss %, Sonar %, Submerge %, Width %).
+    static constexpr float kWaterDef[kNumWater] = {0.0f, 70.0f, 0.0f, 0.0f, 1.0f, 35.0f, 1.0f, 50.0f,
+                                                   1.0f, 40.0f, 0.0f, 9.0f, 0.0f, 0.0f, 0.0f, 70.0f};
     std::atomic<int> texMissing_{-1};                      // slot whose project file is missing (-1 none)
     std::string texMissingName_;                           // its name (UI thread: kept in the state)
     float texKeyHz(const Voice& v) const
@@ -1313,6 +1343,7 @@ private:
     bool stagedPreQual_ = false;
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
     bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false, stagedPreTex_ = false;
+    bool stagedPreWater_ = false;
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

@@ -320,6 +320,7 @@ inline void Nebula::controlTick()
 {
     modTick(true);
     starTick();
+    waterTick();   // 1.22: touches no audio (the stage renders only while it runs)
     evolveTick(true);
     if ((clock_ % kFxTick) == 0)
     {
@@ -593,6 +594,10 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                 if (outR != outL) outR[from + i] += ((wr - dustLpR_) * 0.03f + crR_ * 0.45f) * dAmt;
                 crL_ *= 0.55f; crR_ *= 0.55f;
             }
+
+        // 1.22 Water: surface layers into the bus, Submerge on the bus, deep layers. Skipped
+        // entirely while WATER is off and nothing rings (default): the legacy path is untouched.
+        if (water_.needsRun()) water_.render(outL, outR, from, n, phase);
 
         // Movement bus stage: pan, width (M/S) and the Flyby level swell, ramped per sample
         // by absolute position in the chunk. Skipped entirely when neutral.

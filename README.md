@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation and 1.20 Texture source (WAV textures) — version 1.21.0 (1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) and 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) — version 1.22.0 (1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -13,7 +13,8 @@ drone's key, a Colour stage (vowel formant filter and a resonator bank tuned to 
 play), a Grain stage (a granular cloud made from the drone itself), a bank of sympathetic strings
 tuned to the key that the drone makes ring, a Texture source that plays WAV files (5 factory
 textures or your own) pitched on every voice, a MUTATE button for instant
-variations, Program Morph, and 53 factory programs in thirteen families.
+variations, Program Morph, a Water stage (soft water drops tuned to the key, rain, a cave, rising
+bubbles, ice, sea waves and the abyss, all synthesised), and 59 factory programs in fourteen families.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -430,6 +431,53 @@ before 1.18.0 (data schema < 17) load the strings off.
   128-sample segment (state in registers, ramp tests hoisted): same output bit for bit (regressq vs
   1.19.0, plain and FMA builds), worst-case strings about a quarter cheaper on the desktop.
 
+## Water (WATER page, function key 3, fourth page; 1.22)
+Water sounds in the drone's key, mixed into Nebula's synth bus like Constellation (so they go
+through tape, ensemble, delay and the reverb). Everything is synthesised; the one recording used
+(the "Water" bed) ships processed in `Content/Water/`.
+- **WATER** switches it on (off by default: with it off the sound is bit-identical to 1.21, and
+  projects saved before 1.22 load with it off). **Water Level** sets its volume. Water plays while
+  the drone has a note on (pad held or Hold) and fades out over ~1.5 s when the drone stops.
+- **Water Scene** chooses what falls: **Drops** (single drops in the key), **Rain** (a patter of
+  small soft drops over a wash, a few big drops, a far thunder when it pours), **Cave** (sparse low
+  drops with dark ping-pong echoes), **Bubbles** (short trains of bubbles that climb the scale,
+  heard from under water), **Ice** (glassy tinkles in the scale, the falling "pew" of lake ice,
+  low creaks). **Scene Amt** is the scene's own control: Drops = how long each drop rings, Rain =
+  intensity (thunder above 60 %), Cave = echo amount, Bubbles = train length, Ice = pews and
+  creaks. **Drop Density** = how often drops / trains / tinkles come.
+- **Drop Source**: **Synth** = a soft sine drop with a tiny upward glide (bubble model after van
+  den Doel 2005); **Real** = a synth replica of two recorded drops: each resonance of the
+  recording was measured once (amplitude and pitch curve, 2 ms steps, `src/NebulaWaterTables.h`)
+  and is replayed by sine oscillators, so the drop is retuned freely and no sample is played.
+  **Drop Notes**: Free (untuned, natural pitches), Scale (Root + Scale), Chord (the drone's notes).
+  Just and Cosmic tuning apply like for the stars.
+- **Bed**: Off / **Hiss** (a soft filtered-noise stream) / **Water** (a recording of running water,
+  darkened to 2.5 kHz, levelled and looped; left and right read it half a loop apart).
+  **Bed Level** sets it. **Waves**: sea waves (a slow swell of filtered noise that opens at the
+  crest, a short foam, a far surf underneath) every **Wave Period** seconds (± 15 %), passing from
+  side to side.
+- **Water Depth** goes from the surface (0) to the abyss (100): the surface layers fade (down to
+  30 %), drops sink an octave below 50 %, the Abyss grows. **Abyss**: deep rumble, pressure and a
+  sub on the Root. **Sonar**: pings on the fifth (sometimes the second) with three echoes, and slow
+  whale-like glides through the scale. **Submerge** puts a low-pass on the whole bus (drone and
+  water): its cutoff follows Depth (6 kHz at the surface to 380 Hz in the abyss), Submerge sets how
+  far towards it (0 = no filter). Abyss, sonar and whales are added after that filter.
+  **Water Width** = stereo width of the water.
+- Soft by design: every event sound has a rounded attack and the scene has its own gentle
+  low-pass (2.2–5 kHz); the factory WTR programs have less than 1 % of their energy above 2 kHz.
+- Deterministic: every decision (when, which note, how loud, where) is a hash of the evolution
+  seed (RE-EVOLVE gives new water) and the 32-sample tick; noise generators are seeded on reset.
+  Each layer is bit-identical at any block size (`tests/watertest.cpp`). The water's position is
+  the sample clock since the instance started, so CAPTURE / RECALL do not replay it.
+- Programs set Water like Colour / Grain / Strings / Texture (a program without Water switches it
+  off). Program Morph morphs the continuous Water parameters (Level, Depth, Density, Scene Amt,
+  Bed Level, Waves, Wave Period, Abyss, Sonar, Submerge, Width); the switches and choices stay A.
+  Not in MUTATE, not a mod-matrix destination.
+- Licences: the drop tables are measurements of "two drops" by freesound_community (Pixabay ID
+  87977) and the bed is a processed copy of "water" by mayankchawda (Pixabay ID 333590), both
+  royalty free under the Pixabay Content License (see Credits). `make_water.py` regenerates both
+  from `design/water/`.
+
 ## Texture source (SAMPLE page, function key 2, sixth page; 1.20)
 A WAV file played by every voice as a slowly scanned, looped, pitched layer: a choir, glass,
 wind, an organ, bells, or your own recordings. Off by default (Tex Mix 0: nothing runs and the
@@ -537,7 +585,7 @@ columns of four, one Q-Link column each.
 |---|---|---|
 | 1 | MAIN / PERFORM / MORPH | MAIN: Drone, Space, Shimmer, Evo Depth · Dream, Memory, Variation, Master · HOLD, RELEASE, Hold Mode, Freeze · Evo Freeze, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below. MORPH (1.14): Morph, Morph Target |
 | 2 | ENGINE / TEXTURE / FILTER / COLOUR / GRAIN / SAMPLE | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright; GRAIN (1.15): Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze; SAMPLE (1.20): Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain · Tex Tone, Tex Width |
-| 3 | HARMONY / STARS / STRINGS | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; STRINGS (1.18): Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune · Root, Scale, Tuning, Planet (Cosmic) |
+| 3 | HARMONY / STARS / STRINGS / WATER | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; STRINGS (1.18): Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune · Root, Scale, Tuning, Planet (Cosmic); WATER (1.22): WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16) |
 | 5 | EVOLVE / ORBIT / EXPRESS | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
 | 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth) |
@@ -672,6 +720,10 @@ parameters stay reserved (ids are permanent).
 | 178–180 | Str Spread / Str Range / Str Detune | 0–100 %, 1 / 2 / 3 Oct, 0–100 % (±12 ct) | 70 %, 2 Oct, 15 % |
 | 181–184 | Tex Mix / Texture / Tex Pitch / Tex Scan | 0–100 %, slot 1–8 (file names), Key −12 / Key / Key +12 / Fixed, 0–100 % | 0 % (off), slot 1, Key, 20 % |
 | 185–188 | Tex Pos / Tex Grain / Tex Tone / Tex Width | 0–100 %, 20–2000 ms, 0–100 % (50 = flat), 0–100 % | 0 %, 300 ms, 50 %, 60 % |
+| 189–192 | WATER / Water Level / Water Scene / Water Depth | Off/On, 0–100 %, Drops / Rain / Cave / Bubbles / Ice, 0–100 % | Off, 70 %, Drops, 0 % |
+| 193–196 | Drop Source / Drop Density / Drop Notes / Scene Amt | Synth / Real, 0–100 %, Free / Scale / Chord, 0–100 % | Real, 35 %, Scale, 50 % |
+| 197–200 | Bed / Bed Level / Waves / Wave Period | Off / Hiss / Water, 0–100 %, 0–100 %, 4–16 s | Hiss, 40 %, 0 %, 9.0 s |
+| 201–204 | Abyss / Sonar / Submerge / Water Width | 0–100 % each | 0 %, 0 %, 0 %, 70 % |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -679,7 +731,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 18);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 19);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -697,6 +749,7 @@ older ones load with the newer features neutral.
 | 40–43 | GRN Stardust Cloud, GRN Octave Halo, GRN Reverse Tides, GRN Glitter Rain | Grain (1.15): a soft sine/triangle pad with a wide, slightly reversed cloud of its own grains; an A minor saw pad with an octave-up grain halo (Lush); a dark tape drone with long, mostly reversed grains an octave down (Memory); E minor-pentatonic Just bells (Lush, +7 shimmer, dotted delay) in a dense rain of short random-pitch grains |
 | 44–46 | SYM Taraf Dawn, SYM Glass Harp, SYM Dusk Strings | Sympathetic strings (1.18): a D Phrygian Just saw/triangle 5th drone with two octaves of bright, slightly detuned strings ringing along; a G Lydian Just sine pad (Lush) over three octaves of glassy, long, wide strings; a dark A minor-pentatonic tape drone with one octave of long, dark, detuned strings (Memory) |
 | 47–49 | MOV Breathing Cloud, MOV Tidal Strings, EXP Cloud Breath | 1.19 Grain / Strings modulation: a soft pad whose grain cloud breathes in and out (LFO 2 → Grn Mix) while the grains grow and shrink (LFO 3 → Grn Size) and scatter (LFO 1 → Grn Spry); a D minor Just drone whose strings swell and fade (LFO 2 → Str Mix), brighten and darken (LFO 3 → Str Brt) and ring longer or shorter (LFO 1 → Str Dcy); a G Lydian Just pad where pad pressure opens an octave-up grain cloud (→ Grn Mix, Grn Dens) and the mod wheel brings in three octaves of strings (→ Str Mix, Str Brt) |
+| 53–58 | WTR Raindrops, WTR Shoreline, WTR Rain Garden, WTR Cave Drips, WTR Abyssal, WTR Ice Lake | Water (1.22): Real drops on the C minor-pentatonic scale over the Hiss stream and a soft sine pad; Synth drops, the recorded Water bed and 10 s sea waves under a wide triangle pad; rain on a C pentatonic sine pad; slow low drops echoing in a cave over a dark drone with a little Abyss; bubbles rising in the deep (Depth 85, Submerge, Abyss, Sonar and whales); ice tinkles, pews and creaks over a bright Lush pad. Level trims are estimates (not yet level-matched like the TEX programs) |
 | 50–52 | TEX Choir Veil, TEX Organ Memory, TEX Bell Garden | Texture (1.20): a soft triangle pad dissolving into the Choir texture (vowels drifting slowly, wide Classic reverb); a dark tape drone on the Organ texture an octave down (Key −12, long smooth windows, Memory); the Bells texture (C pentatonic) scanned at a walking pace over a C Lydian sine pad (Lush, +12 shimmer) |
 | 36–39 | EXP Breath Pad, EXP Swell Choir, EXP Wind Organ, EXP Pressure Glow | Express (play them with pad pressure and the mod wheel): a dark pad that opens and blooms as you press (slow "breathing" glide), wheel = shimmer + detune; a D minor vowel choir where pressure crossfades the layers and fills the Lush reverb; a breathy square organ (hard curve: only firm pressure opens it), wheel = delay feedback + reverb; a G Lydian glow where pressure adds +19 Lush shimmer and brightness over a soft resonator |
 
@@ -730,6 +783,10 @@ matrix 1.4× Init).
 Phase 6: Constellation costs about 7 % on top of a program (STR Constellation 1.78 % → 1.91 % of
 real time on this desktop with 4 stars ringing all the time); with CONSTELL off nothing runs per
 sample.
+1.22: Water costs little: the six WTR programs run at 0.9–1.3 % of real time on the desktop
+(`tests/watertest.cpp`, 3-note chord, 24 s), about the same as the TEX programs; with WATER off
+nothing runs per sample. The heaviest layers are the Rain patter (up to ~30 short sines) and
+two waves overlapping (four filters + foam).
 1.8: Rev Mode Lush costs 1.11–1.12× Classic on the heaviest factory program (8 s render, best
 of 3); Classic runs exactly the 1.7 code.
 
@@ -919,6 +976,9 @@ performance core, Normal: Init 0.95 → 0.83 %, program 25 1.57 → 1.45 %, prog
 worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 
 ## Not implemented yet
+Water (1.22) is not in MUTATE, not a mod-matrix destination and not in Nebula FX; its events run on
+their own clock (not CAPTURE / RECALL, not synced to the MPC tempo). The WTR program levels are
+first estimates.
 The sympathetic strings are not in Nebula FX (possible later step). Grain and Strings parameters
 are not part of MUTATE (1.19 makes Grain Mix / Size / Dens / Spray and Str Mix / Decay / Bright
 mod-matrix / Express destinations; Grain Pitch / Spread / Reverse / Freeze and Str Spread / Range /
@@ -1009,3 +1069,14 @@ Bounce to Audio Track, or the Sampler with Resample source.
   average F1–F3 of adult male speakers (published measurement data). Band-passes are the SDK's
   SVF (Simper); the resonators are feedback comb filters (Karplus & Strong 1983; loop low-pass
   tuned by subtracting its phase delay, Jaffe & Smith 1983).
+- Water (`src/NebulaWater.h`, 1.22): original code by KD, MIT. Synth drop after K. van den Doel,
+  "Physically based models for liquid sounds" (2005: a sine whose pitch rises as the bubble
+  shrinks, exponential decay); TPT state-variable filters (Simper), one-pole filters, xorshift
+  noise (Marsaglia 2003); no code copied. Prototype scripts in `design/water/` (MIT).
+  Sound sources, both from Pixabay, royalty free, Pixabay Content License:
+  - "two drops", by freesound_community, Pixabay ID 87977: only measured (`make_water.py` writes
+    the amplitude / pitch tables of its resonances to `src/NebulaWaterTables.h`); no audio from it
+    is shipped.
+  - "water", by mayankchawda, Pixabay ID 333590: shipped processed as
+    `Content/Water/water_bed.wav` (low-passed 2.5 kHz, high-passed 120 Hz, levelled, declicked,
+    looped; not the original file). The originals are in `design/water/samples_src/`.
