@@ -1011,6 +1011,27 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kBloom, 75}, {kEvoDepth, 20}, {kMemory, 35},
                           {kXfmAmt, 85}, {kXfmMode, 0}, {kXfmTone, 20}});
 
+    // ---- 1.35: ENV = the full amp envelope (Decay / Sustain / Atk and Rel Curve). Level-matched
+    // to Init Nebula with a held chord (tests/envtest.cpp levels).
+    prog("ENV Init", {{kMaster, -1.7f}, {kAttack, 20}, {kAmpDecay, 3000}, {kAmpSus, 60}});
+    prog("ENV Swell Choir", {{kMaster, -10.1f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 2}, {kOsc2Fine, 7},
+                          {kOsc2Level, 50}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 1600}, {kReso, 15},
+                          {kAttack, 8000}, {kAtkCurve, 100}, {kRelease, 12000}, {kRelCurve, 60}, {kRevSize, 90},
+                          {kRevMix, 50}, {kBloom, 70}, {kEvoDepth, 20}, {kDream, 30}});
+    prog("ENV Bowed Glass", {{kMaster, -1.2f}, {kOsc1Wave, 1}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 40}, {kUnison, 2}, {kDetune, 5}, {kSpread, 70}, {kCutoff, 3500}, {kReso, 20},
+                          {kAttack, 1200}, {kAtkCurve, 50}, {kAmpDecay, 5000}, {kAmpSus, 55}, {kRelease, 8000},
+                          {kRelCurve, 30}, {kRevMode, 1}, {kRevSize, 85}, {kRevMix, 45}, {kShimmer, 20}, {kEvoDepth, 15}});
+    prog("ENV Pluck Harp", {{kMaster, 2.5f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                          {kOsc2Level, 35}, {kUnison, 2}, {kDetune, 6}, {kSpread, 75}, {kCutoff, 2500}, {kReso, 15},
+                          {kAttack, 3}, {kAtkCurve, -60}, {kAmpDecay, 1500}, {kAmpSus, 45}, {kRelease, 4000},
+                          {kRelCurve, -40}, {kDroneVox, 10}, {kChordLvl, 60}, {kDlyMix, 30}, {kDlyFb, 45},
+                          {kRevSize, 80}, {kRevMix, 50}, {kStrumAmt, 80}, {kStrumDiv, 7}, {kStrumRing, 250}});
+    prog("ENV Breath Fade", {{kMaster, -8.1f}, {kOsc1Wave, 0}, {kOsc1Morph, 60}, {kOsc2Wave, 1}, {kOsc2Level, 40},
+                          {kUnison, 3}, {kDetune, 7}, {kSpread, 80}, {kCutoff, 1900}, {kNoiseLevel, 20},
+                          {kAttack, 4000}, {kAtkCurve, 75}, {kRelease, 20000}, {kRelCurve, 100}, {kMemory, 30},
+                          {kRevSize, 90}, {kRevMix, 55}, {kBloom, 65}, {kEvoDepth, 15}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -1111,6 +1132,11 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(floatParam ("xfmamt",    "Cross FM",     0.0f, 100.0f, 0.0f, "%", 0));
     addParam(choiceParam("xfmmode",   "XFM Mode",     {"Pairs", "Chain", "Self"}, 0));
     addParam(floatParam ("xfmtone",   "XFM Tone",     0.0f, 100.0f, 60.0f, "%", 0));
+    // 1.35 amp envelope (appended; Sustain 100 % + curves 0 = the 1.34 attack-release envelope).
+    addParam(logParam   ("ampdec",    "Amp Decay",    10.0f, 30000.0f, 2000.0f, "ms", 0));
+    addParam(floatParam ("ampsus",    "Amp Sustain",  0.0f, 100.0f, 100.0f, "%", 0));
+    addParam(floatParam ("atkcurve",  "Atk Curve",    -100.0f, 100.0f, 0.0f, "%", 0));
+    addParam(floatParam ("relcurve",  "Rel Curve",    -100.0f, 100.0f, 0.0f, "%", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the

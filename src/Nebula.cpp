@@ -13,7 +13,8 @@
 //   Voice (max 8, "Voices" limits how many sound):
 //     Osc1 (morph Sine>Tri>Saw>Square, unison 1-7) + Osc2 (same) + Sub sine (-1 oct of Osc1)
 //     pitch = note + octave/semi/fine + Drift (slow random walk per voice) + Wow (tape wobble)
-//     -> stereo SVF low-pass (cutoff + slow filter LFO) -> amp ADSR x velocity
+//     -> stereo SVF low-pass (cutoff + slow filter LFO) -> amp ADSR x velocity (1.35: Decay /
+//        Sustain and Atk / Rel Curve; the defaults are the 1.34 attack-release envelope)
 //   Noise layer: white noise -> band-pass (Noise Tone) x level x sum of voice envelopes
 //   Bus: Low Cut (high-pass 20-200 Hz) -> Air (high shelf) -> Colour (1.10, off by default)
 //        -> Grain cloud (1.15, off by default) -> Sympathetic strings (1.18, off by default)
@@ -305,6 +306,7 @@
 #include "NebulaWater.h"        // 1.22: Water stage
 #include "NebulaMono.h"         // 1.25: Mono Bass
 #include "NebulaPulse.h"        // 1.26: Pulse
+#include "NebulaEnv.h"          // 1.35: amp envelope (Decay / Sustain / curves)
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
 
 #include <algorithm>
@@ -702,6 +704,10 @@ public:
         kXfmAmt,      // 1.34 Cross FM: the voices phase-modulate each other (0 = off)
         kXfmMode,     // 1.34 XFM Mode: Pairs (neighbours by pitch) / Chain (each by the next) / Self (Osc 2 -> Osc 1)
         kXfmTone,     // 1.34 XFM Tone: low-pass on the modulating signal (dark = smooth, bright = harsh)
+        kAmpDecay,    // 1.35 Amp Decay: time from the attack peak down to Amp Sustain
+        kAmpSus,      // 1.35 Amp Sustain: level held while the note (or the drone) is held (100 % = as before)
+        kAtkCurve,    // 1.35 Atk Curve: attack shape, punchy (-) .. natural (0) .. linear (+50) .. swell (+100)
+        kRelCurve,    // 1.35 Rel Curve: decay / release shape, fast fall (-) .. natural (0) .. straight fade (+)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -740,7 +746,8 @@ public:
     //      Shim Intvl +12 when Rev Mode is Classic, where it did nothing before 1.32).
     // v27: same layout; marks the 1.33 subharmonics / polyrhythm parameters (older: off, 1:1).
     // v28: same layout; marks the 1.34 Cross FM parameters (older projects load with Cross FM 0).
-    static constexpr uint32_t kSchemaVersion = 28;
+    // v29: same layout; marks the 1.35 amp envelope parameters (older: Sustain 100 %, curves 0).
+    static constexpr uint32_t kSchemaVersion = 29;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -748,7 +755,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 4400;   // 1.34.0 (1*1000 + 34*100 + 0, monotonic)
+        i.version = 4500;   // 1.35.0 (1*1000 + 35*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1258,8 +1265,9 @@ private:
         float tune = 0.0f, tuneT = 0.0f; // tuning offset of the played note in cents
         float subPh = 0.0f, subInc = 0.0f;
         VoiceLP fl, fr;                  // 1.12.2: SVF low-pass with shared coefficients
-        ADSR env;
+        AmpEnv env;                      // 1.35 (was ADSR: same output at the default curves)
         float envAtk = -1.0f, envRel = -1.0f;   // 1.12.2: last env.set() arguments (-1 = none)
+        float envDec = -1.0f, envSus = -1.0f, envAc = 0.0f, envRc = 0.0f;   // 1.35
         int note = -1;
         float vel = 1.0f, baseHz = 440.0f;
         bool gate = false;       // key (or capture) still down
@@ -1413,6 +1421,7 @@ private:
     float g1L_[kMaxUni] = {}, g1R_[kMaxUni] = {}, g2L_[kMaxUni] = {}, g2R_[kMaxUni] = {};
     float reso_ = 0.15f, lfoDepth_ = 0.0f, lfoInc_ = 0.0f, drift_ = 0.0f, wow_ = 0.0f, noiseTone_ = 2500.0f;
     float ampAtk_ = 2500.0f, ampRel_ = 6000.0f, holdFade_ = 8000.0f;
+    float ampDec_ = 2000.0f, ampSus_ = 1.0f, atkCurve_ = 0.0f, relCurve_ = 0.0f;   // 1.35
     float lowCut_ = 40.0f, airDb_ = 0.0f, drive_ = 0.0f, ensMix_ = 0.0f, ensDepthCur_ = 0.5f;
     float dlyMix_ = 0.0f, dlyTarget_ = 20000.0f, dlyFb_ = 0.4f, dlyTone_ = 3500.0f, revMix_ = 0.4f;
     float freeze_ = 0.0f, freezeT_ = 0.0f, freezeCoef_ = 0.01f;
@@ -1529,7 +1538,8 @@ private:
                                          0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
                                          0.0f, 0.0f,    // 1.32 Shim Blend 0 %, Shim Mode Normal
                                          1.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f,    // 1.33 1/3 off, 1/4 off, 1:1, 1:1
-                                         0.0f, 0.0f, 60.0f};   // 1.34 Cross FM 0 %, Pairs, Tone 60 %
+                                         0.0f, 0.0f, 60.0f,    // 1.34 Cross FM 0 %, Pairs, Tone 60 %
+                                         2000.0f, 100.0f, 0.0f, 0.0f};   // 1.35 Decay 2 s, Sustain 100 %, curves 0
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1655,6 +1665,7 @@ private:
     bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false, stagedPreTex_ = false;
     bool stagedPreWater_ = false, stagedPreLock_ = false, stagedPreMono_ = false, stagedPrePulse_ = false, stagedPreStrum_ = false;
     bool stagedPreFilt_ = false, stagedPreShim_ = false, stagedPreSubh_ = false, stagedPreXfm_ = false;
+    bool stagedPreAmp_ = false;   // 1.35
     // 1.34 Cross FM (audio thread): depth glide (chunk rate, ramped per sample), mode, modulator
     // low-pass coefficient, the modulator of each voice this chunk (-1 = itself, Osc 2 -> Osc 1).
     float xfm_ = 0.0f, xfm0_ = 0.0f, xfmT_ = 0.0f, xfmTone_ = 0.6f, xfmToneSet_ = -1.0f, xfmLpA_ = 1.0f;

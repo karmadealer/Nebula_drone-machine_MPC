@@ -4,7 +4,7 @@ The MPC has six function keys. 1.29 groups Nebula's 20 pages on them by what the
 same function key again cycles its sub-tabs, docs/ui-reference.md 3.5; Q-Links.json Tab = key,
 SubTab = sub-tab):
     1 PLAY    QUICK / PERFORM
-    2 SOUND   ENGINE / TEXTURE / FILTER / RESONATE (Colour + Strings) / OSC MOD (1.33)
+    2 SOUND   ENGINE / TEXTURE / FILTER / AMP (1.35) / RESONATE (Colour + Strings) / OSC MOD (1.33)
     3 LAYERS  HARMONY / STARS / CLOUD (Grain + Texture source) / WATER
     4 SPACE   FX / REVERB
     5 MOTION  EVOLVE / ORBIT / MUTATE (+ Morph) / MOVE
@@ -31,7 +31,7 @@ import skin_build  # noqa: E402
 # Function keys and their sub-tabs, in ui.json page order (1.29: 20 pages, PLAY / SOUND / LAYERS /
 # SPACE / MOTION / MOD; MAIN became QUICK, COLOUR + STRINGS = RESONATE, GRAIN + SAMPLE = CLOUD,
 # MORPH joined MUTATE).
-GROUPS = [["QUICK", "PERFORM"], ["ENGINE", "TEXTURE", "FILTER", "RESONATE", "OSC MOD"], ["HARMONY", "STARS", "CLOUD", "WATER"],
+GROUPS = [["QUICK", "PERFORM"], ["ENGINE", "TEXTURE", "FILTER", "AMP", "RESONATE", "OSC MOD"], ["HARMONY", "STARS", "CLOUD", "WATER"],
           ["FX", "REVERB"], ["EVOLVE", "ORBIT", "MUTATE", "MOVE"], ["LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
 
 # Program Mode Q-Links (knob number: parameter name), laid out like the PERFORM page:
@@ -51,6 +51,7 @@ CAPTIONS = {
     "ENGINE": ["OSC 1", "OSC 1 PITCH", "OSC 2", "OSC 2 PITCH"],
     "TEXTURE": ["UNISON", "MOTION", "DRONE", "AIR"],
     "FILTER": ["FILTER 1", "FILTER 2", "FILTER LFO", "AMP"],
+    "AMP": ["ENVELOPE", "CURVES", "HOLD", ""],
     "RESONATE": ["FORMANT", "RESONATOR", "STRINGS", "STRING SPACE"],
     "OSC MOD": ["SUB 1", "SUB 2", "CROSS FM", ""],
     "HARMONY": ["VOICES", "KEY", "TUNING", "VOICING"],
@@ -70,7 +71,7 @@ CAPTIONS = {
 }
 SUBTITLES = {
     "QUICK": "Space Drone Machine", "PERFORM": "Perform", "ENGINE": "Engine", "TEXTURE": "Texture",
-    "FILTER": "Filter", "RESONATE": "Colour & Strings", "OSC MOD": "Subharmonics & Cross FM", "HARMONY": "Harmony", "STARS": "Constellation",
+    "FILTER": "Filter", "AMP": "Amp Envelope", "RESONATE": "Colour & Strings", "OSC MOD": "Subharmonics & Cross FM", "HARMONY": "Harmony", "STARS": "Constellation",
     "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution",
     "ORBIT": "Tempo, Pulse & Strum", "MUTATE": "Mutate & Morph", "MOVE": "Movement", "LFO": "LFO",
     "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8", "EXPRESS": "Expression",
@@ -88,7 +89,7 @@ FLOW = {
     "pages": {
         "QUICK": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "PERFORM": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
-        "ENGINE": ["VOICES"], "TEXTURE": ["VOICES", "FILTER"], "FILTER": ["FILTER"],
+        "ENGINE": ["VOICES"], "TEXTURE": ["VOICES", "FILTER"], "FILTER": ["FILTER"], "AMP": ["FILTER"],
         "RESONATE": ["COLOUR", "STRINGS"], "OSC MOD": ["VOICES"], "HARMONY": ["VOICES"], "STARS": ["LAYERS"],
         "CLOUD": ["VOICES", "GRAIN"], "WATER": ["LAYERS"], "FX": ["FX"], "REVERB": ["REVERB", "OUT"],
         "EVOLVE": ["MOTION"], "ORBIT": ["MOTION"], "MUTATE": ["MOTION"], "MOVE": ["MOTION"],
@@ -101,7 +102,7 @@ STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD")
 
 # Background seeds: 7 + 13 x page index, except where pinned. Pages keep the seed (and the nebula)
 # they had before 1.29: QUICK = MAIN's, RESONATE = COLOUR's, CLOUD = GRAIN's.
-SEEDS = {"QUICK": 7, "PERFORM": 20, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "RESONATE": 72, "OSC MOD": 306, "CLOUD": 241,
+SEEDS = {"QUICK": 7, "PERFORM": 20, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "AMP": 319, "RESONATE": 72, "OSC MOD": 306, "CLOUD": 241,
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
          "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202}
 

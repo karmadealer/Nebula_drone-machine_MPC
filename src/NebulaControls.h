@@ -51,6 +51,8 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     drift_ = pv(kDrift) * 0.01f;
     wow_ = pv(kWow) * 0.01f;
     ampAtk_ = pv(kAttack); ampRel_ = pv(kRelease); holdFade_ = pv(kHoldFade);
+    ampDec_ = pv(kAmpDecay); ampSus_ = clamp(pv(kAmpSus) / 100.0f, 0.0f, 1.0f);   // 1.35 (100 % = exactly 1)
+    atkCurve_ = clamp(pv(kAtkCurve) * 0.01f, -1.0f, 1.0f); relCurve_ = clamp(pv(kRelCurve) * 0.01f, -1.0f, 1.0f);
     lowCut_ = clamp(pv(kLowCut), 20.0f, 200.0f);
     airDb_ = pv(kAir) * 0.01f * 8.0f;
     drive_ = pv(kDrive) * 0.01f;

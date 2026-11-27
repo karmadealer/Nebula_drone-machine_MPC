@@ -106,7 +106,7 @@ FAMILIES = {
                "Strum", "Strum Mode", "Strum Div", "Strum Ring", "Pulse Poly", "Strum Poly"],
     "level": ["Master", "Output", "Input", "Dry/Wet", "Osc1 Level", "Osc2 Level", "Sub Level", "Noise Level",
               "Chord Level", "Star Level", "CONSTELL", "Rev Mix", "Dly Mix", "Ens Mix", "Grain Mix", "Str Mix",
-              "Tex Mix", "Formant Mix", "Reso Mix", "Amp Attack", "Amp Release", "HOLD", "RELEASE", "Hold Mode",
+              "Tex Mix", "Formant Mix", "Reso Mix", "Amp Attack", "Amp Release", "Amp Decay", "Amp Sustain", "Atk Curve", "Rel Curve", "HOLD", "RELEASE", "Hold Mode",
               "Hold Fade", "WATER", "Water Level", "Bed Level", "Abyss", "Sonar", "Sub1 Level", "Sub2 Level"],
     "tone": ["Cutoff", "Resonance", "Low Cut", "Air", "Tape Drive", "Noise Tone", "Osc1 Wave", "Osc2 Wave",
              "Osc1 Morph", "Osc2 Morph", "Unison", "Detune", "Vowel", "Fmt Shift", "Reso Decay", "Reso Bright",

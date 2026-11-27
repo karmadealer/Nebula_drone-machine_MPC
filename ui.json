@@ -103,6 +103,24 @@
       ]
     },
     {
+      "name": "AMP",
+      "controls": [
+        {"param": "Amp Attack", "widget": "fader"},
+        {"param": "Atk Curve", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Hold Fade", "widget": "fader"},
+        "empty",
+        {"param": "Amp Decay", "widget": "fader"},
+        {"param": "Rel Curve", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Hold Mode", "widget": "switch"},
+        "empty",
+        {"param": "Amp Sustain", "widget": "fader"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "Amp Release", "widget": "fader"}
+      ]
+    },
+    {
       "name": "RESONATE",
       "controls": [
         {"param": "Vowel", "widget": "knob"},

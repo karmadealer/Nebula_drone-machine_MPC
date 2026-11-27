@@ -232,6 +232,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreShim_ = v < 26;
     stagedPreSubh_ = v < 27;
     stagedPreXfm_ = v < 28;
+    stagedPreAmp_ = v < 29;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -505,6 +506,20 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
             out = b;
             return true;
         }
+        // 1.35 amp envelope: the curve's character at its landmarks, "One-shot" at Sustain 0.
+        case kAtkCurve: case kRelCurve:
+        {
+            const int v = (int)std::lround(plain);
+            if (v == 0) { out = "Natural"; return true; }
+            if (index == kAtkCurve && v == 50) { out = "Linear"; return true; }
+            if (index == kAtkCurve && v == 100) { out = "Swell"; return true; }
+            if (index == kRelCurve && v == 100) { out = "Straight"; return true; }
+            if (v == -100) { out = index == kAtkCurve ? "Punchy" : "Fast"; return true; }
+            return withUnit(param(index), plain, out);
+        }
+        case kAmpSus:
+            if (std::lround(plain) == 0) { out = "One-shot"; return true; }
+            return withUnit(param(index), plain, out);
         // 1.30 talking values: wave names, pans, "Off" where 0 switches a layer off, "Mono".
         // (Osc Morph reads its Osc Wave: the MPC refreshes the text when it redraws the page.)
         case kOsc1Morph:  return oscMorph(getInt(kOsc1Wave), plain, out);
@@ -715,6 +730,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.34 (schema < 28): Cross FM 0 (and every later late parameter).
     else if (stagedPreXfm_)
         for (int i = kXfmAmt; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.35 (schema < 29): Sustain 100 %, curves 0 (and every later late parameter).
+    else if (stagedPreAmp_)
+        for (int i = kAmpDecay; i < kNumParams; ++i) set(i, param(i).def);
     // ... and Shim Intvl +12 where Rev Mode is Classic: Classic ignored it before 1.32 (same sound).
     if (stagedPreShim_ && getInt(kRevMode) == 0) set(kShimInt, 0.0f);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }

@@ -278,12 +278,14 @@ inline void Nebula::publishHeld()
 
 // ---- synthesis ---------------------------------------------------------------
 // 1.12.2: ADSR::set() (3 exp per call) only when its arguments change; set() is a pure
-// function of them (decay and sustain are fixed here), so skipping a repeat is exact.
+// function of them, so skipping a repeat is exact. 1.35: + Decay, Sustain and the curves
+// (Sustain 100 % makes the decay a single sample at 1.0 whatever its time: the 1.34 output).
 inline void Nebula::setEnv(Voice& v, float rel)
 {
-    if (sameBits(ampAtk_, v.envAtk) && sameBits(rel, v.envRel)) return;
-    v.envAtk = ampAtk_; v.envRel = rel;
-    v.env.set(ampAtk_, 500.0f, 1.0f, rel);
+    if (sameBits(ampAtk_, v.envAtk) && sameBits(rel, v.envRel) && sameBits(ampDec_, v.envDec)
+        && sameBits(ampSus_, v.envSus) && sameBits(atkCurve_, v.envAc) && sameBits(relCurve_, v.envRc)) return;
+    v.envAtk = ampAtk_; v.envRel = rel; v.envDec = ampDec_; v.envSus = ampSus_; v.envAc = atkCurve_; v.envRc = relCurve_;
+    v.env.set(ampAtk_, ampDec_, ampSus_, rel, atkCurve_, relCurve_);
 }
 
 inline float Nebula::voiceReso() const { return clamp(reso_ + modReso_, 0.0f, 0.9f); }
@@ -444,7 +446,7 @@ inline void Nebula::renderFilterExt(Voice& v, int vi, const float* bl, const flo
     float* cb[2] = {nullptr, nullptr};
     if (comb) { cb[0] = &combBuf_[(size_t)vi * 2 * (size_t)combLen_]; cb[1] = cb[0] + combLen_; }
     const float cd0 = combD0_, cdd = (combD1_ - combD0_) / (float)kChunk, cfb = combFb_, cn = combNorm_;
-    ADSR env = v.env;
+    AmpEnv env = v.env;
     const float vel = v.vel;
     int cw = v.combW;
     for (int i = 0; i < n; ++i)
@@ -882,13 +884,13 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
             }
             if (sideBySide)
             {
-                ADSR env = v.env;
+                AmpEnv env = v.env;
                 const float vel = v.vel;
                 float* const g = vg[vi];
                 // In Sustain every process() returns the same sustain level: one call gives the
                 // value of the whole chunk (same bits); any other stage runs sample by sample.
                 int i = 0;
-                if (env.stage() == ADSR::Stage::Sustain)
+                if (env.stage() == AmpEnv::Stage::Sustain)
                 {
                     const float gs = env.process() * vel * kVoiceGain;
                     for (; i < n; ++i) g[i] = gs;
@@ -904,7 +906,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                 // 1.20.1 (Phase 29, CPU; same output bit for bit): envelope and filter state in
                 // local copies (registers: the output stores cannot alias them), mono / stereo
                 // decided once per chunk instead of per sample. Same calls, same order.
-                ADSR env = v.env;
+                AmpEnv env = v.env;
                 VoiceLP fl = v.fl, fr = v.fr;
                 const float vel = v.vel;
                 float* oL = outL + from;
