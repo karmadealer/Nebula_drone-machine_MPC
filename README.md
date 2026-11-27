@@ -1188,7 +1188,9 @@ worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 ## Not implemented yet
 Water (1.22) is not in MUTATE, not a mod-matrix destination and not in Nebula FX; its events run on
 their own clock (not CAPTURE / RECALL, not synced to the MPC tempo). The WTR program levels are
-first estimates.
+first estimates (kept for bit-identity; matching them is a level change of programs 51, 53–58).
+Mono Bass, Pulse and Strum (1.25–1.27) are not in MUTATE and not mod-matrix destinations; Strum
+steps start on the 32-sample control grid (up to 0.7 ms after the exact beat).
 The sympathetic strings are not in Nebula FX (possible later step). Grain and Strings parameters
 are not part of MUTATE (1.19 makes Grain Mix / Size / Dens / Spray and Str Mix / Decay / Bright
 mod-matrix / Express destinations; Grain Pitch / Spread / Reverse / Freeze and Str Spread / Range /

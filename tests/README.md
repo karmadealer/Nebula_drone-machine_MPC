@@ -332,3 +332,7 @@ Keep harnesses here; never put build outputs in this folder.
   Down / Up/Down (Random: every tone used), >= 20 dB above the others (Goertzel, Hann); the
   played note's fundamental is unchanged by Strum; stopped it free-runs at the host tempo; no
   click at steps or Strum jumps; project / program / 1.26 project; rough CPU.
+- 1.28: the level tables of **graintest** / **stringtest** (`levels`) cover every program from 40 / 44
+  up (now to 99): +-1.5 dB vs Init Nebula, except TEX Organ Memory (51) and WTR 53-58, which keep
+  their 1.20 / 1.22 trims for bit-identity and are allowed -2..+5 dB. stringtest builds with
+  `-Iframework -Iplugins/Nebula/src`.
