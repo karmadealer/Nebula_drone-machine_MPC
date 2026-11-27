@@ -939,6 +939,28 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kBloom, 50}, {kEvoDepth, 25},
                           {kFltFm, 55}, {kFlt2Mode, 3}, {kFlt2Oct, -2.5f}, {kFltRoute, 0}});
 
+    // ---- 1.32: SHM = shimmer intervals for Classic, Shim Blend, Reverse / Swell. Level-matched
+    // to Init Nebula (tests/shimtest.cpp levels).
+    prog("SHM Init", {{kMaster, -6.0f}, {kShimmer, 35}, {kShimBlend, 50}});
+    prog("SHM Fifth Heaven", {{kMaster, -8.7f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 4}, {kDetune, 8}, {kSpread, 80}, {kCutoff, 2600},
+                          {kAttack, 3000}, {kRelease, 12000}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70},
+                          {kShimmer, 40}, {kShimInt, 1}, {kEvoDepth, 20}, {kDream, 25}});
+    prog("SHM Reverse Cathedral", {{kMaster, -9.7f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 40}, {kUnison, 3}, {kDetune, 9}, {kSpread, 75}, {kCutoff, 1800},
+                          {kAttack, 2500}, {kRelease, 12000}, {kRevSize, 95}, {kRevMix, 55}, {kBloom, 80},
+                          {kShimmer, 45}, {kEvoDepth, 20}, {kShimMode, 1}});
+    prog("SHM Swell Choir", {{kMaster, -11.6f}, {kOsc1Wave, 2}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Fine, 8},
+                          {kOsc2Level, 55}, {kUnison, 5}, {kDetune, 12}, {kSpread, 85}, {kCutoff, 2400},
+                          {kAttack, 1200}, {kRelease, 10000}, {kDroneVox, 3}, {kChordLvl, 35}, {kRevMode, 1},
+                          {kShimInt, 2}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 75}, {kShimmer, 40}, {kEvoDepth, 20},
+                          {kShimBlend, 40}, {kShimMode, 2}});
+    prog("SHM Undertow", {{kMaster, -8.7f}, {kOsc1Wave, 1}, {kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Oct, -1},
+                          {kOsc2Level, 40}, {kSubLevel, 30}, {kUnison, 3}, {kDetune, 7}, {kSpread, 70}, {kCutoff, 1500},
+                          {kAttack, 3000}, {kRelease, 14000}, {kRevSize, 95}, {kRevDamp, 55}, {kRevMix, 55},
+                          {kBloom, 70}, {kShimmer, 45}, {kShimInt, 3}, {kEvoDepth, 15}, {kMemory, 25},
+                          {kShimBlend, 35}, {kShimMode, 3}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -1020,6 +1042,9 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(floatParam ("flt2reso",  "Flt2 Reso",    0.0f, 100.0f, 0.0f, "%", 0));
     addParam(choiceParam("fltroute",  "Flt Route",    {"Series", "Parallel"}, 0));
     addParam(floatParam ("fltfm",     "Flt FM",       0.0f, 100.0f, 0.0f, "%", 0));
+    // 1.32 shimmer (appended; Shim Blend 0 + Normal = the 1.31 shimmer).
+    addParam(floatParam ("shimblend", "Shim Blend",   0.0f, 100.0f, 0.0f, "%", 0));
+    addParam(choiceParam("shimmode",  "Shim Mode",    {"Normal", "Reverse", "Swell", "Both"}, 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the

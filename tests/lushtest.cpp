@@ -162,12 +162,13 @@ int main(int argc, char** argv)
     if (iRev < 0 || iInt < 0 || iSize < 0 || iShim < 0 || iBloom < 0 || iFb < 0 || iMix < 0 || iFrz < 0) return 1;
     { Inst in; CHECK(in.e->getParameter(in.e, iRev) == 0.0f && in.e->getParameter(in.e, iInt) == 0.0f, "defaults: Classic, +12 st"); }
 
-    // Classic: default vs explicit Classic, and Shim Intvl ignored.
+    // Classic: default vs explicit Classic. 1.32: Shim Intvl now sets the Classic shimmer too (before
+    // 1.32 Classic ignored it), so +19 must differ.
     const int P = 0; const size_t end = 44100 * 6, tail = 44100 * 3;
     std::vector<float> aL, aR, bL, bR, cL, cR, dL, dR, eL, eR;
     renderProg(P, {}, aL, aR);
     renderProg(P, {{iRev, 0.0f}, {iInt, 2.0f / 3.0f}}, bL, bR);
-    CHECK(diffE(aL, bL, 0, end) == 0.0 && diffE(aR, bR, 0, end) == 0.0, "Classic ignores Shim Intvl (bit-identical)");
+    CHECK(diffE(aL, bL, 0, end) > 0.0 || diffE(aR, bR, 0, end) > 0.0, "Classic plays Shim Intvl (1.32: +19 differs from +12)");
     renderProg(P, {{iRev, 1.0f}}, cL, cR);
     printf("      tail RMS Classic %.4f, Lush %.4f\n", rms(aL, tail, end), rms(cL, tail, end));
     CHECK(diffE(aL, cL, 0, end) > 1e-3 * (1 + rms(aL, tail, end)), "Lush changes the sound");

@@ -73,6 +73,9 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     flt2Oct_ = clamp(pv(kFlt2Oct), -4.0f, 4.0f);
     flt2Reso_ = clamp(pv(kFlt2Reso) * 0.009f, 0.0f, 0.9f);
     fltFmT_ = clamp(pv(kFltFm) * 0.01f, 0.0f, 1.0f);
+    // 1.32 shimmer (applied in fxTick()).
+    shimBlend_ = clamp(pv(kShimBlend) * 0.01f, 0.0f, 1.0f);
+    shimMode_ = clamp(getInt(kShimMode), 0, 3);
 
     // Delay time: synced to the MPC tempo (120 BPM if none) or free.
     double bpm = 120.0;
@@ -358,6 +361,9 @@ inline void Nebula::fxTick(const FxMod& m)
     delay_.set(dlyTarget_, dlyFb_ + m.fb, dlyTone_, m.fb != 0.0f || lastFbMod_ != 0.0f);   // clamped 0..0.95
     lastFbMod_ = m.fb;
     reverb_.setLush(revLush_, shimInt_);
+    // 1.32: Shim Intvl drives the Classic shimmer too when Rev Mode is Classic (Rev Mode Lush in Eco
+    // runs Classic at +12, as before); Blend and Reverse / Swell in both modes.
+    reverb_.setShimmerExt(getInt(kRevMode) == 0 ? shimInt_ : 0, shimBlend_, shimMode_);
     reverb_.set(revSize_, revPre_, revDamp_, m.bloom, m.shim, freeze_);
     ensDepthCur_ = m.ens;
     revSend1_ = clamp(1.0f + m.rev, 0.0f, 2.5f);

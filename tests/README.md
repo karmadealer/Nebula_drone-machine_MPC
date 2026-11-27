@@ -351,3 +351,13 @@ Keep harnesses here; never put build outputs in this folder.
   512 / random bit-identical with every feature on (program 0: program 21's Dream / Memory macros
   glide per block, as since 1.4); project / program / 1.30 project; FLT program levels (+-1.5 dB vs
   Init, `levels` = only this); rough CPU.
+- **shimtest.exe `<new.dll>` [`<1.31 reference dll>`|`-`] [`levels`]** (1.32, build like flttest; ~1 min):
+  Shim Blend / Shim Mode appended after Flt FM, texts; defaults = 1.31 bit for bit (9 programs incl.
+  Lush +7 / +19 / -12 and Eco, stopped / playing, 5 s); a 1.31 project with Classic + Shim Intvl +7
+  loads +12 and sounds as in 1.31, a Lush one keeps +7; intervals in Classic (new) and Lush: the
+  +-35 Hz band at 440 x ratio >= 10 dB over the same band at +12 (a two-head shifter's output is a
+  comb of grain-rate lines, so a single Goertzel bin is not a measure); Blend adds the fifth above
+  (>= 10 dB); Reverse at the interval, level +-6 dB; Swell 50-400 ms after a note >= 10 dB down, 5-7
+  s within 3 dB; 32 extremes x 40 s (Freeze from 20 s) finite and < 1.0; no click at Mode / Blend /
+  interval changes; blocks bit-identical; project / program; SHM levels; rough CPU.
+- lushtest (1.32): "Classic ignores Shim Intvl" became "Classic plays Shim Intvl" (+19 differs).

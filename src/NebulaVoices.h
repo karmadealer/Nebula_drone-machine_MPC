@@ -98,6 +98,7 @@ inline void Nebula::noteOn(int n, int vel)
 {
     if (flySrc_ != 0 && n == flyNote_) { flyReq_ = true; return; }   // Flyby trigger note
     if (!keyDown_[n]) { keyDown_[n] = true; ++keysDown_; }
+    reverb_.swellTrigger();   // 1.32 Shim Mode Swell (ignored otherwise)
     const bool hold = getBool(kHold);
     if (!hold) { startVoice(n, vel, false); return; }
     switch (getInt(kHoldMode))

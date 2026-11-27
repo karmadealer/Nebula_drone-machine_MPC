@@ -250,6 +250,16 @@
 //   Chunk-rate gains (the render already ramps them over each 32-sample chunk), 5 ms smoothing,
 //   20 ms Strum glide. Strum 0 and faded out leaves the chord-tone gains untouched (bit for bit 1.26).
 //
+// 1.31 MULTIMODE FILTER (6 late parameters): Flt Mode LP / BP / HP / Notch / Comb for the voice
+//   filter, a second filter (Flt2 Mode / Offset / Reso) in series or parallel (Flt Route), and Flt
+//   FM (audio-rate cutoff modulation at the osc 1 pitch). LP + Flt2 Off + FM 0 = 1.30 bit for bit.
+//
+// 1.32 SHIMMER (Shim Blend / Shim Mode, late parameters): Shim Intvl now also sets the Classic
+//   shimmer (when Rev Mode is Classic; before 1.32 Classic was always +12), Shim Blend adds a second
+//   shimmer voice a fifth above the interval, Shim Mode Reverse reads the shimmer backwards (long
+//   grains: reverse cascades), Swell ducks the reverb input and the shimmer at every new note and lets
+//   them bloom back. Default (+12, 0, Normal) = 1.31 bit for bit; 1.31 projects with Classic load +12.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -666,6 +676,8 @@ public:
         kFlt2Reso,    // 1.31 Flt2 Reso: filter 2 resonance
         kFltRoute,    // 1.31 Flt Route: filter 2 after filter 1 (Series) or beside it (Parallel)
         kFltFm,       // 1.31 Flt FM: audio-rate cutoff modulation by a sine at the osc 1 pitch
+        kShimBlend,   // 1.32 Shim Blend: a second shimmer voice a fifth above Shim Intvl (0 = off)
+        kShimMode,    // 1.32 Shim Mode: Normal / Reverse (backwards cascade) / Swell (blooms in) / Both
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -700,7 +712,9 @@ public:
     // v23: same layout; marks the 1.26 Pulse parameters (older projects load with Pulse 0).
     // v24: same layout; marks the 1.27 Strum parameters (older projects load with Strum 0).
     // v25: same layout; marks the 1.31 filter parameters (older projects load LP, filter 2 off).
-    static constexpr uint32_t kSchemaVersion = 25;
+    // v26: same layout; marks the 1.32 shimmer parameters (older projects: Shim Blend 0, Normal, and
+    //      Shim Intvl +12 when Rev Mode is Classic, where it did nothing before 1.32).
+    static constexpr uint32_t kSchemaVersion = 26;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -708,7 +722,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 4100;   // 1.31.0 (1*1000 + 31*100 + 0, monotonic)
+        i.version = 4200;   // 1.32.0 (1*1000 + 32*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1475,7 +1489,8 @@ private:
     // Pulse 0 %, 1/8, Sine, 50 %; Strum 0 %, Up, 1/4, 200 %; 1.31 filter LP, Flt2 Off, +1 oct, 0 %,
     // Series, Flt FM 0 %.
     static constexpr float kLateDef[] = {0.0f, 120.0f, 0.0f, 7.0f, 0.0f, 50.0f, 0.0f, 0.0f, 10.0f, 200.0f,
-                                         0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f};
+                                         0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
+                                         0.0f, 0.0f};   // 1.32 Shim Blend 0 %, Shim Mode Normal
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1600,7 +1615,9 @@ private:
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
     bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false, stagedPreTex_ = false;
     bool stagedPreWater_ = false, stagedPreLock_ = false, stagedPreMono_ = false, stagedPrePulse_ = false, stagedPreStrum_ = false;
-    bool stagedPreFilt_ = false;
+    bool stagedPreFilt_ = false, stagedPreShim_ = false;
+    float shimBlend_ = 0.0f;   // 1.32 (readParams -> fxTick)
+    int shimMode_ = 0;
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

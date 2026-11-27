@@ -18,6 +18,10 @@
 //     a pre-shift low-pass; interval +12 / +7 / +19 / -12 st. Classic = the 1.7 code untouched.
 //   - 1.9 TapeHi: 2x oversampled tape saturation, polyphase halfband FIR (Kaiser-windowed sinc,
 //     designed in prepare()).
+//   - 1.32 (Nebula): the Classic two-head shifter at any interval (its sweep speed), Shim Blend
+//     (a second shifter a fifth above the interval), Reverse (two long backwards-reading heads)
+//     and Swell (the reverb input and the shimmer duck at a note and rise again), all through
+//     setShimmerExt() / swellTrigger(); never called (Nebula FX) = the 1.31 code path.
 
 #ifndef NEBULA_FX_H
 #define NEBULA_FX_H
@@ -383,12 +387,16 @@ private:
 
 // ---------------------------------------------------------------------------
 // Octave-up pitch shifter: two crossfaded read heads sweeping a short window.
+// 1.32: any ratio (setRatio: the heads sweep at (ratio - 1) samples per sample; below 1 the delay
+// grows). The default sweep 1 / kWin is the octave of 1.31 and before, the same value bit for bit;
+// a ratio change keeps the delay continuous (only the sweep speed changes): no click.
 // ---------------------------------------------------------------------------
 class OctaveUp
 {
 public:
     void prepare() { d_.prepare(kWin + 8); }
     void reset() { d_.reset(); ph_ = 0.0f; }
+    void setRatio(float r) { inc_ = (r - 1.0f) / kWin; }
     float process(float x)
     {
         d_.write(x);
@@ -396,13 +404,46 @@ public:
         const float a = d_.readLinear(1.0f + kWin * (1.0f - ph_));
         const float b = d_.readLinear(1.0f + kWin * (1.0f - p2));
         const float wa = sin01(ph_ * 0.5f), wb = sin01(p2 * 0.5f);   // sin(pi*ph): 0 at the jumps
-        ph_ += 1.0f / kWin; if (ph_ >= 1.0f) ph_ -= 1.0f;
+        ph_ += inc_; if (ph_ >= 1.0f) ph_ -= 1.0f; else if (ph_ < 0.0f) ph_ += 1.0f;
         return (a * wa * wa + b * wb * wb);
     }
 private:
     static constexpr float kWin = 2048.0f;
     DelayLine d_;
-    float ph_ = 0.0f;
+    float ph_ = 0.0f, inc_ = 1.0f / kWin;
+};
+
+// ---------------------------------------------------------------------------
+// 1.32 ReverseShift: the shimmer read backwards. Two heads half a grain apart start at the newest
+// sample and read towards the past at `ratio` x real time (the delay grows by 1 + ratio samples per
+// sample), each under a sin^2 window (the two windows sum to 1). Each grain plays the last span /
+// (1 + ratio) samples backwards and pitched by the ratio: a reverse cascade. span = 0.5 s; the
+// line is allocated in prepare(). The delay is continuous when the ratio changes.
+// ---------------------------------------------------------------------------
+class ReverseShift
+{
+public:
+    void prepare(double sr)
+    {
+        span_ = (float)(0.5 * sr);
+        d_.prepare((int)span_ + 8);
+        reset();
+    }
+    void reset() { d_.reset(); ph_ = 0.0f; }
+    void setRatio(float r) { inc_ = (1.0f + r) / span_; }
+    float process(float x)
+    {
+        d_.write(x);
+        float p2 = ph_ + 0.5f; if (p2 >= 1.0f) p2 -= 1.0f;
+        const float a = d_.readLinear(1.0f + span_ * ph_);
+        const float b = d_.readLinear(1.0f + span_ * p2);
+        const float wa = sin01(ph_ * 0.5f), wb = sin01(p2 * 0.5f);
+        ph_ += inc_; if (ph_ >= 1.0f) ph_ -= 1.0f;
+        return a * wa * wa + b * wb * wb;
+    }
+private:
+    DelayLine d_;
+    float span_ = 22050.0f, ph_ = 0.0f, inc_ = 3.0f / 22050.0f;
 };
 
 // ---------------------------------------------------------------------------
@@ -505,6 +546,14 @@ public:
             lap_[i].prepare((int)(la[i] * k));
         }
         lshift_.prepare(sr);
+        // 1.32 shimmer extensions (allocated here; idle until setShimmerExt() asks for them).
+        shift2_.prepare(); lshift2_.prepare(sr); rev_[0].prepare(sr); rev_[1].prepare(sr);
+        xStep_ = 1.0f / (0.05f * sr_);                        // Reverse crossfade 50 ms
+        blCoef_ = 1.0f - std::exp(-1.0f / (0.02f * sr_));     // Shim Blend glide ~20 ms
+        swFall_ = 1.0f - std::exp(-1.0f / (0.005f * sr_));    // Swell: duck in ~5 ms
+        swRiseIn_ = 1.0f - std::exp(-1.0f / (0.9f * sr_));    //        input back in ~0.9 s
+        swRiseSh_ = 1.0f - std::exp(-1.0f / (2.5f * sr_));    //        shimmer back in ~2.5 s
+        swHoldLen_ = (int)(0.03f * sr_);
         gValid_ = dampValid_ = false;
         reset();
     }
@@ -520,7 +569,41 @@ public:
         pd_ = pdT_;
         resetLush();
         lushSnap_ = true;   // the next setLush() jumps to its target (load / hard reset)
+        // 1.32: extensions at their targets (no glide on a hard reset), idle lines cleared.
+        shift2_.reset(); lshift2_.reset(); rev_[0].reset(); rev_[1].reset();
+        bl_ = blT_; revX_ = revT_; swIn_ = swSh_ = 1.0f; swHold_ = 0;
+        extOn_ = bl_ > 0.0f || revX_ > 0.0f;
     }
+
+    // 1.32 (Nebula): Classic shimmer interval (0 +12, 1 +7, 2 +19, 3 -12 st, like Shim Intvl),
+    // Shim Blend 0..1 (a second shifter a fifth above the interval, Classic and Lush), mode bits:
+    // 1 = Reverse (backwards heads, 50 ms crossfade), 2 = Swell (swellTrigger() ducks and re-swells
+    // the input and the shimmer). Called every tick after setLush(). Never called = the 1.31 path;
+    // (0, 0, 0) = the 1.31 path too once a Blend / Reverse / Swell has faded out.
+    void setShimmerExt(int classicInterval, float blend, int mode)
+    {
+        static const float ratio[4] = {2.0f, 1.4983071f, 2.9966142f, 0.5f};
+        const int ci = classicInterval < 0 ? 0 : (classicInterval > 3 ? 3 : classicInterval);
+        if (ci != cIv_) { cIv_ = ci; shift_.setRatio(ratio[ci]); }
+        // The active interval (Lush: its own, Classic: ci); Blend's voice = 1.5 x that ratio.
+        const float r = lushT_ > 0.0f ? ratio[interval_] : ratio[ci];
+        if (r != extRatio_)
+        {
+            extRatio_ = r;
+            shift2_.setRatio(r * 1.5f); lshift2_.setRatio(r * 1.5f);
+            rev_[0].setRatio(r); rev_[1].setRatio(r * 1.5f);
+        }
+        const float b = blend < 0.0f ? 0.0f : (blend > 1.0f ? 1.0f : blend);
+        if (b > 0.0f && bl_ == 0.0f && blT_ == 0.0f) { shift2_.reset(); lshift2_.reset(); rev_[1].reset(); }
+        blT_ = b;
+        const float rv = (mode & 1) ? 1.0f : 0.0f;
+        if (rv > 0.0f && revX_ == 0.0f && revT_ == 0.0f) { rev_[0].reset(); rev_[1].reset(); }
+        revT_ = rv;
+        swellOn_ = (mode & 2) != 0;
+        extOn_ = blT_ > 0.0f || bl_ > 0.0f || revT_ > 0.0f || revX_ > 0.0f;
+    }
+    // 1.32 Swell: a new note. Ignored unless Swell is on.
+    void swellTrigger() { if (swellOn_) swHold_ = swHoldLen_; }
 
     // 1.8 Rev Mode, called every tick before set(): lush false = Classic (the 1.7 algorithm,
     // bit-exact), true = Lush. Switching crossfades over ~100 ms. interval: 0 +12, 1 +7,
@@ -582,6 +665,7 @@ public:
     // Returns wet signal in wl/wr.
     void process(float inL, float inR, float& wl, float& wr)
     {
+        if (swellOn_ || swIn_ < 1.0f || swSh_ < 1.0f) { const float g = swellStep(); inL *= g; inR *= g; }   // 1.32
         if (lushOn_) { processLush(inL, inR, wl, wr); return; }
         float x[2];
         input(inL, inR, x);
@@ -615,6 +699,14 @@ public:
 
         // Shimmer: octave up of the tail, band-limited, soft-limited, back into the input.
         if (shim_ <= 0.0f) { shimFb_ = 0.0f; return; }
+        if (extOn_ || swSh_ < 1.0f)   // 1.32: Blend / Reverse / Swell
+        {
+            const float h = shHp_.process(0.5f * (wl + wr));
+            float s = shimExt(h, shift_.process(h), false);
+            s = shLp_.process(s) * shim_ * swShGain();
+            shimFb_ = fbLimit(s, 0.5f);
+            return;
+        }
         float s = shift_.process(shHp_.process(0.5f * (wl + wr)));
         s = shLp_.process(s) * shim_;
         shimFb_ = fbLimit(s, 0.5f);
@@ -781,11 +873,62 @@ private:
 
         if (shim_ <= 0.0f) { shimFb_ = 0.0f; return; }
         const float h = shHp_.process(0.5f * (wl + wr));
+        if (extOn_ || swSh_ < 1.0f)   // 1.32: Blend / Reverse / Swell (the Lush heads after the pre-shift low-pass)
+        {
+            const float hp = lPre_[1].process(lPre_[0].process(h));
+            float s = shimExt(hp, lshift_.process(hp), true);
+            if (a < 1.0f) { const float c = shift_.process(h); s = c + a * (s - c); }
+            s = shLp_.process(s) * shim_ * swShGain();
+            shimFb_ = fbLimit(s, 0.5f);
+            return;
+        }
         float s = lshift_.process(lPre_[1].process(lPre_[0].process(h)));
         if (a < 1.0f) { const float c = shift_.process(h); s = c + a * (s - c); }
         s = shLp_.process(s) * shim_;
         shimFb_ = fbLimit(s, 0.5f);
     }
+
+    // 1.32: the shimmer voice s (from the main shifter, input h) with Blend and Reverse.
+    float shimExt(float h, float s, bool lush)
+    {
+        if (bl_ != blT_)
+        {
+            bl_ += blCoef_ * (blT_ - bl_);
+            if (std::fabs(blT_ - bl_) < 1.0e-5f) bl_ = blT_;
+        }
+        if (revX_ != revT_)
+        {
+            revX_ += revT_ > revX_ ? xStep_ : -xStep_;
+            if ((revT_ > 0.0f && revX_ >= revT_) || (revT_ == 0.0f && revX_ <= 0.0f)) revX_ = revT_;
+        }
+        const float b = bl_, x = revX_;
+        float out = s;
+        if (b > 0.0f) out = s * (1.0f - 0.3f * b) + 0.7f * b * (lush ? lshift2_.process(h) : shift2_.process(h));
+        if (x > 0.0f)
+        {
+            float r = rev_[0].process(h);
+            if (b > 0.0f) r = r * (1.0f - 0.3f * b) + 0.7f * b * rev_[1].process(h);
+            out += x * (r - out);
+        }
+        if (bl_ == 0.0f && revX_ == 0.0f && blT_ == 0.0f && revT_ == 0.0f) extOn_ = false;
+        return out;
+    }
+    // 1.32 Swell, per sample: a note (swellTrigger) holds the target at 0 for 30 ms; both gains
+    // fall in ~5 ms and rise back (input ~0.9 s, shimmer ~2.5 s, squared: a slow bloom). Returns
+    // the input gain; swShGain() the shimmer's. At 1 and not ducking: settles exactly to 1.
+    float swellStep()
+    {
+        const bool duck = swHold_ > 0;
+        if (duck) --swHold_;
+        if (duck) { swIn_ += swFall_ * (0.0f - swIn_); swSh_ += swFall_ * (0.0f - swSh_); }
+        else
+        {
+            if (swIn_ < 1.0f) { swIn_ += swRiseIn_ * (1.0f - swIn_); if (swIn_ > 0.9999f) swIn_ = 1.0f; }
+            if (swSh_ < 1.0f) { swSh_ += swRiseSh_ * (1.0f - swSh_); if (swSh_ > 0.9999f) swSh_ = 1.0f; }
+        }
+        return swIn_ * swIn_;
+    }
+    float swShGain() const { return swSh_ * swSh_; }
 
     DelayLine pre_[2];
     Allpass diff_[2][4], bloom_[2][2];
@@ -810,6 +953,15 @@ private:
     float lushT_ = 0.0f, lushCur_ = 0.0f, lushInc_ = 0.0f;
     int interval_ = 0;
     bool lushOn_ = false, lushSnap_ = true, ratioSet_ = false;
+    // 1.32 shimmer extensions (Nebula)
+    OctaveUp shift2_;
+    LushShift lshift2_;
+    ReverseShift rev_[2];
+    int cIv_ = 0;
+    float extRatio_ = 0.0f, bl_ = 0.0f, blT_ = 0.0f, revX_ = 0.0f, revT_ = 0.0f, xStep_ = 0.0f, blCoef_ = 0.0f;
+    float swIn_ = 1.0f, swSh_ = 1.0f, swFall_ = 0.0f, swRiseIn_ = 0.0f, swRiseSh_ = 0.0f;
+    int swHold_ = 0, swHoldLen_ = 1323;
+    bool swellOn_ = false, extOn_ = false;
 };
 
 // ---------------------------------------------------------------------------
