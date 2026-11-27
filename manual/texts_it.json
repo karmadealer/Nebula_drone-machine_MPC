@@ -23,13 +23,13 @@
           {
             "label": "Voce ×8",
             "boxes": [
-              "Osc 1 + Osc 2 + Sub",
+              "Osc 1 + Osc 2 + Sub + subarmoniche",
               "Texture WAV (in mix)",
-              "Filtro passa-basso + LFO",
+              "Filtro multimodo (+ filtro 2, FM) + LFO",
               "Inviluppo Attack / Release"
             ],
             "strong": [
-              "Osc 1 + Osc 2 + Sub"
+              "Osc 1 + Osc 2 + Sub + subarmoniche"
             ]
           },
           {
@@ -56,7 +56,7 @@
             ]
           }
         ],
-        "flusso_note": "Ogni voce aggiunge le note d'accordo di **Drone Voices** (HARMONY) e un fruscio che segue le note (Noise). Le **stelle** (STARS) entrano nel bus prima degli effetti. **Evoluzione, LFO, Gravity, Flyby, pressione dei pad e mod wheel** non fanno suono: muovono i parametri. Colour, Grain, Strings e Texture sono **spenti di fabbrica** (mix a 0) e non consumano CPU finché non li alzi.",
+        "flusso_note": "Con **Cross FM** (OSC MOD) le voci si modulano tra loro. Ogni voce aggiunge le note d'accordo di **Drone Voices** (HARMONY) e un fruscio che segue le note (Noise). Le **stelle** (STARS) entrano nel bus prima degli effetti. **Evoluzione, LFO, Gravity, Flyby, pressione dei pad e mod wheel** non fanno suono: muovono i parametri. Colour, Grain, Strings e Texture sono **spenti di fabbrica** (mix a 0) e non consumano CPU finché non li alzi.",
         "navigazione": [
           "Le 20 pagine stanno su **sei tasti funzione**, un gruppo per tasto: **1 PLAY** (QUICK, PERFORM), **2 SOUND** (ENGINE, TEXTURE, FILTER, RESONATE), **3 LAYERS** (HARMONY, STARS, CLOUD, WATER), **4 SPACE** (FX, REVERB), **5 MOTION** (EVOLVE, ORBIT, MUTATE, MOVE), **6 MOD** (LFO, MOD 1-4, MOD 5-8, EXPRESS). Premi un tasto per la sua prima pagina; **premi di nuovo lo stesso tasto** per passare alla pagina successiva del gruppo (dopo l'ultima si torna alla prima). In questa scheda ogni pagina riporta il suo tasto e quante volte premerlo.",
           "In alto a destra ogni pagina mostra il **flusso del segnale**: MOTION, poi VOICES → FILTER → COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT. Gli stadi su cui lavora la pagina sono accesi; le pagine di movimento e modulazione accendono MOTION e la linea sotto la catena, perché agiscono su tutto."
@@ -89,7 +89,7 @@
           "scopo": "Spessore e vita del suono: unisono, rumore, aria, instabilità del nastro, numero di voci e Quality (CPU)."
         },
         "FILTER": {
-          "scopo": "Il filtro passa-basso con il suo LFO lento, gli inviluppi di volume e il tempo di dissolvenza dell'Hold."
+          "scopo": "Il filtro della voce (5 modi, un secondo filtro in serie o parallelo, FM del filtro), il suo LFO lento, gli inviluppi di volume e la dissolvenza dell'Hold."
         },
         "RESONATE": {
           "scopo": "Tutto ciò che risuona: il filtro a vocali (A–E–I–O–U) e i risonatori sulle note suonate (Colour), poi le corde simpatiche accordate sulla scala che il drone fa vibrare (Strings).",
@@ -114,13 +114,13 @@
           "scopo": "La catena di effetti prima del riverbero: saturazione a nastro, delay e chorus (ensemble)."
         },
         "REVERB": {
-          "scopo": "Il riverbero shimmer: dimensione, colore, quanto 'sboccia', la coda congelabile e il tipo di Freeze."
+          "scopo": "Il riverbero shimmer: dimensione, intervallo e modi dello shimmer, quanto 'sboccia', la coda congelabile, il mono dei bassi."
         },
         "EVOLVE": {
           "scopo": "Il motore che fa cambiare il suono da solo, i pulsanti per fotografarlo e MUTATE per una variazione istantanea."
         },
         "ORBIT": {
-          "scopo": "Aggancia l'evoluzione al tempo e alla posizione del brano dell'MPC."
+          "scopo": "Aggancia l'evoluzione al tempo dell'MPC; Pulse e Strum a tempo, anche in poliritmo."
         },
         "MUTATE": {
           "scopo": "Variazioni istantanee (MUTATE) con la cronologia delle ultime 8 (MUT BACK / MUT FWD), i blocchi che tengono fuori una famiglia (Lock) e il Morph verso un altro preset (quarta colonna).",
@@ -141,6 +141,9 @@
         },
         "EXPRESS": {
           "scopo": "Fa suonare il drone con le dita: la pressione dei pad e la mod wheel muovono due destinazioni ciascuna."
+        },
+        "OSC MOD": {
+          "scopo": "Subarmoniche dei due oscillatori e Cross FM: le voci che si modulano tra loro."
         }
       },
       "controls": {
@@ -553,7 +556,7 @@
           "consiglio": "Lush costa circa il 10 % di CPU in più."
         },
         "Shim Intvl": {
-          "cosa": "Intervallo dello shimmer: ottava sopra, quinta, ottava+quinta, ottava sotto."
+          "cosa": "Intervallo dello shimmer: ottava sopra, quinta, ottava+quinta, ottava sotto. Dalla 1.32 vale anche in Classic."
         },
         "Freeze Mode": {
           "cosa": "Classic = tiene la coda (può ondeggiare di 1–2 dB); Spectral = 'fotografa' lo spettro e lo suona immobile, senza battimenti.",
@@ -660,6 +663,100 @@
         "Mod# Depth": {
           "cosa": "Quanto e in che verso (100 % su Pitch = ±2 semitoni, su Cutoff = ±3 ottave).",
           "consiglio": "Pochi % bastano su Pitch."
+        },
+        "Flt Mode": {
+          "cosa": "Tipo del filtro 1: LP (passa-basso di sempre), BP (banda), HP (passa-alto), Notch (buco sul cutoff), Comb (risonanza metallica intonata sul Cutoff).",
+          "consiglio": "Comb con Cutoff basso e Resonance alta: un drone che \"canta\" su una nota; l'LFO del filtro lo fa sfrecciare come un flanger."
+        },
+        "Flt2 Mode": {
+          "cosa": "Secondo filtro della voce: Off, LP, BP, HP o Notch.",
+          "consiglio": "Off = il filtro di sempre (suono identico)."
+        },
+        "Flt2 Offset": {
+          "cosa": "Cutoff del filtro 2 in ottave da quello del filtro 1: lo segue in ogni movimento.",
+          "consiglio": "BP a +1.7 ottave in parallelo a un BP: due picchi come una vocale."
+        },
+        "Flt2 Reso": {
+          "cosa": "Risonanza del filtro 2."
+        },
+        "Flt Route": {
+          "cosa": "Series: filtro 1 poi filtro 2 (LP + HP = una banda). Parallel: i due filtri affiancati e sommati."
+        },
+        "Flt FM": {
+          "cosa": "Il cutoff vibra alla frequenza della nota (FM del filtro a velocità audio): ringhio e armoniche brillanti.",
+          "consiglio": "20–40 % su un LP risonante e un saw basso."
+        },
+        "Shim Blend": {
+          "cosa": "Aggiunge una seconda voce di shimmer una quinta sopra l'intervallo (+12 → +19).",
+          "consiglio": "Off = shimmer di sempre."
+        },
+        "Shim Mode": {
+          "cosa": "Normal: cascate che salgono. Reverse: lo shimmer al contrario. Swell: a ogni nota il riverbero si chiude e si riapre lento (come un riverbero inverso). Both: entrambi."
+        },
+        "Mono Bass": {
+          "cosa": "Rende mono i bassi del master sotto Mono Freq (pista più solida, larghezza intatta sopra)."
+        },
+        "Mono Freq": {
+          "cosa": "Sotto questa frequenza il master è mono.",
+          "consiglio": "100–150 Hz per droni con molto sub."
+        },
+        "Pulse": {
+          "cosa": "Gate / tremolo a tempo sul drone prima degli effetti: delay e riverbero suonano nelle pause.",
+          "consiglio": "Off = nessun gate."
+        },
+        "Pulse Div": {
+          "cosa": "Durata di un passo del Pulse (valore di nota del tempo MPC)."
+        },
+        "Pulse Shape": {
+          "cosa": "Forma del Pulse: Sine (tremolo), Gate (on / off), Pluck (attacco e decadimento), Pump (effetto sidechain)."
+        },
+        "Pulse Width": {
+          "cosa": "Parte aperta / posizione / decadimento del passo, secondo la forma."
+        },
+        "Pulse Poly": {
+          "cosa": "Poliritmo del Pulse: N passi nel tempo di M divisioni (3:2 = tre contro due).",
+          "consiglio": "1:1 = come prima."
+        },
+        "Strum": {
+          "cosa": "Le note d'accordo di Drone Voices suonano una alla volta, come un arpeggio lento sopra il drone.",
+          "consiglio": "Serve un accordo in Drone Voices (HARMONY)."
+        },
+        "Strum Mode": {
+          "cosa": "Ordine dell'arpeggio: Up, Down, Up/Down, Random."
+        },
+        "Strum Div": {
+          "cosa": "Tempo tra una nota e la successiva (valore di nota)."
+        },
+        "Strum Ring": {
+          "cosa": "Quanto suona ogni nota dopo il suo passo (in passi): corto = pizzicato, lungo = arpa."
+        },
+        "Strum Poly": {
+          "cosa": "Poliritmo dello Strum: N passi nel tempo di M divisioni.",
+          "consiglio": "Strum 5:4 contro Pulse 1:1: un poliritmo che si ricompone ogni 4 divisioni."
+        },
+        "Sub1 Div": {
+          "cosa": "Subarmonica dell'oscillatore 1: la sua frequenza divisa per 2 … 16, con la sua forma d'onda.",
+          "consiglio": "/3 e /5 su un saw: un coro minore profondo; /12–/16 sulle note basse diventano un ritmo."
+        },
+        "Sub1 Level": {
+          "cosa": "Volume della subarmonica dell'oscillatore 1.",
+          "consiglio": "Off = nessuna subarmonica."
+        },
+        "Sub2 Div": {
+          "cosa": "Subarmonica dell'oscillatore 2 (segue la sua ottava / semitono)."
+        },
+        "Sub2 Level": {
+          "cosa": "Volume della subarmonica dell'oscillatore 2."
+        },
+        "Cross FM": {
+          "cosa": "Le voci si modulano tra loro (FM di fase): il drone modula sé stesso.",
+          "consiglio": "Suona 2–4 note; 20–40 % = colore, oltre 70 % = caos."
+        },
+        "XFM Mode": {
+          "cosa": "Pairs: le voci a coppie dal basso. Chain: ogni voce dalla successiva. Self: in ogni voce l'oscillatore 2 modula l'1 (campane FM)."
+        },
+        "XFM Tone": {
+          "cosa": "Filtro sul segnale che modula: scuro = morbido, chiaro = metallico."
         }
       },
       "programs_intro": [
@@ -718,7 +815,27 @@
         "EXP Cloud Breath": "Sol lidio: la pressione apre una nuvola di granelli all'ottava, la wheel porta dentro le corde.",
         "TEX Choir Veil": "Pad di triangolo che si scioglie nella texture Choir, vocali che derivano piano.",
         "TEX Organ Memory": "Drone di nastro scuro sulla texture Organ un'ottava sotto, finestre lunghe e lisce.",
-        "TEX Bell Garden": "Texture Bells letta a passo lento sopra un pad di sinusoidi in Do lidio (Lush)."
+        "TEX Bell Garden": "Texture Bells letta a passo lento sopra un pad di sinusoidi in Do lidio (Lush).",
+        "FLT Init": "Init Nebula con un passa-banda risonante un'ottava sopra, in parallelo.",
+        "FLT Comb Cathedral": "Drone di saw in un comb a 220 Hz: metallico, spazzato piano dall'LFO del filtro.",
+        "FLT Vowel Twins": "Due passa-banda in parallelo a 1.7 ottave: un doppio picco come una vocale.",
+        "FLT Notch Drift": "Pad saw/square dentro un notch che si muove lento, con un passa-basso dopo.",
+        "FLT FM Growl": "Basso saw saturo con FM del filtro alla frequenza della nota.",
+        "SHM Init": "Init Nebula con più shimmer e una quinta mescolata (Shim Blend).",
+        "SHM Fifth Heaven": "Pad luminoso con lo shimmer Classic una quinta sopra.",
+        "SHM Reverse Cathedral": "Drone saw in una stanza enorme con lo shimmer al contrario.",
+        "SHM Swell Choir": "Coro saw Lush che si apre dopo ogni accordo (+19, Blend, Swell).",
+        "SHM Undertow": "Drone scuro con shimmer un'ottava sotto, al contrario e in swell.",
+        "SBH Init": "Init Nebula con subarmoniche /3 e /4.",
+        "SBH Undertone Choir": "Due saw con subarmoniche /3 e /5: un coro minore profondo.",
+        "SBH Rhythm Divider": "Basso saturo con subarmoniche /12 e /16 che ticchettano come un ritmo lento.",
+        "PLY Three Over Two": "Arpa m7 in quarti contro un pulse pizzicato in ottavi 3:2.",
+        "PLY Five Four Harp": "Arpa maj9 Lush in ottavi a 5:4 sopra un pulse lento in quarti.",
+        "XFM Init": "Init Nebula con le voci che si modulano a coppie.",
+        "XFM Lyra Storm": "Coppie di triangoli saturi che ringhiano e battono tra loro (suona 2 o 4 note).",
+        "XFM Chain Drone": "Accordo saw/triangolo come un anello di modulazione.",
+        "XFM Self Bells": "Campane FM: l'oscillatore 2 un'ottava e una quinta sopra modula l'1.",
+        "XFM Iron Choir": "Coppie di saw scure e pesanti sotto un riverbero lungo."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

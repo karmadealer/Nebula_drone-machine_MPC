@@ -127,10 +127,15 @@
       "controls": [
         {"param": "Sub1 Div", "widget": "knob", "overlay": "menu"},
         {"param": "Sub2 Div", "widget": "knob", "overlay": "menu"},
-        "empty",
+        {"param": "Cross FM", "widget": "knob"},
         "empty",
         {"param": "Sub1 Level", "widget": "fader"},
-        {"param": "Sub2 Level", "widget": "fader"}
+        {"param": "Sub2 Level", "widget": "fader"},
+        {"param": "XFM Mode", "widget": "switch"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "XFM Tone", "widget": "knob"}
       ]
     },
     {

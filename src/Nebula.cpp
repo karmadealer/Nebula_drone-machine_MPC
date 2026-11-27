@@ -266,6 +266,15 @@
 //   Poly: N steps in the time of M divisions (3:2, 4:3, 5:4, ...), so Pulse, Strum and the stars can
 //   run in polyrhythm. Levels 0 and 1:1 = 1.32 bit for bit.
 //
+// 1.34 CROSS FM (Cross FM / XFM Mode / XFM Tone, late parameters): the drone modulates itself, like
+//   the cross-modulated voice pairs of an 8-voice drone organ. Each voice's oscillator sum (mono,
+//   low-passed by XFM Tone) phase-modulates the unison oscillators of another voice, one 32-sample
+//   chunk later (block-size independent): Pairs = voices sorted by pitch modulate each other two by
+//   two, Chain = each voice is modulated by the next one up (the top by the lowest), Self = inside
+//   every voice Osc 2 modulates Osc 1 (no delay). A voice without a partner modulates itself (Self).
+//   Phase modulation is bounded (the oscillator levels never change), so even full feedback cannot
+//   run away. Cross FM 0 = 1.33 bit for bit.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -690,6 +699,9 @@ public:
         kSubh2Lvl,    // 1.33 Sub2 Level (0 = off)
         kPulsePoly,   // 1.33 Pulse Poly: N pulses in the time of M Pulse Divs (1:1 = as before)
         kStrumPoly,   // 1.33 Strum Poly: N strum steps in the time of M Strum Divs (1:1 = as before)
+        kXfmAmt,      // 1.34 Cross FM: the voices phase-modulate each other (0 = off)
+        kXfmMode,     // 1.34 XFM Mode: Pairs (neighbours by pitch) / Chain (each by the next) / Self (Osc 2 -> Osc 1)
+        kXfmTone,     // 1.34 XFM Tone: low-pass on the modulating signal (dark = smooth, bright = harsh)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -727,7 +739,8 @@ public:
     // v26: same layout; marks the 1.32 shimmer parameters (older projects: Shim Blend 0, Normal, and
     //      Shim Intvl +12 when Rev Mode is Classic, where it did nothing before 1.32).
     // v27: same layout; marks the 1.33 subharmonics / polyrhythm parameters (older: off, 1:1).
-    static constexpr uint32_t kSchemaVersion = 27;
+    // v28: same layout; marks the 1.34 Cross FM parameters (older projects load with Cross FM 0).
+    static constexpr uint32_t kSchemaVersion = 28;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -735,7 +748,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 4300;   // 1.33.0 (1*1000 + 33*100 + 0, monotonic)
+        i.version = 4400;   // 1.34.0 (1*1000 + 34*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1256,6 +1269,11 @@ private:
         float strumEnv[kSlots] = {}, strumLvl[kSlots] = {};   // 1.27 Strum: per chord-tone envelope
         VoiceLP f2l, f2r;                // 1.31 filter 2 (own state, coefficients per control tick)
         MorphOsc sh1, sh2;               // 1.33 subharmonics of Osc 1 / Osc 2 (mono, centre)
+        // 1.34 Cross FM: this voice's oscillator sum (mono, low-passed) of the current chunk and of
+        // the previous one (what the other voices read), modulator low-pass states.
+        float xfmCur[kChunk] = {}, xfmPrev[kChunk] = {};
+        float xfmLp = 0.0f, xfmLpU[kMaxUni] = {};
+        float xfmEg = 0.0f;              // envelope x velocity at the chunk start (latched in xfmTick)
         float combLp[2] = {0, 0};        // 1.31 comb: loop damping state (buffer in combBuf_)
         int combW = 0;                   // 1.31 comb write position
         float drift[2] = {0, 0}, driftT[2] = {0, 0};
@@ -1510,7 +1528,8 @@ private:
     static constexpr float kLateDef[] = {0.0f, 120.0f, 0.0f, 7.0f, 0.0f, 50.0f, 0.0f, 0.0f, 10.0f, 200.0f,
                                          0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
                                          0.0f, 0.0f,    // 1.32 Shim Blend 0 %, Shim Mode Normal
-                                         1.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f};   // 1.33 1/3 off, 1/4 off, 1:1, 1:1
+                                         1.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f,    // 1.33 1/3 off, 1/4 off, 1:1, 1:1
+                                         0.0f, 0.0f, 60.0f};   // 1.34 Cross FM 0 %, Pairs, Tone 60 %
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1635,7 +1654,14 @@ private:
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
     bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false, stagedPreTex_ = false;
     bool stagedPreWater_ = false, stagedPreLock_ = false, stagedPreMono_ = false, stagedPrePulse_ = false, stagedPreStrum_ = false;
-    bool stagedPreFilt_ = false, stagedPreShim_ = false, stagedPreSubh_ = false;
+    bool stagedPreFilt_ = false, stagedPreShim_ = false, stagedPreSubh_ = false, stagedPreXfm_ = false;
+    // 1.34 Cross FM (audio thread): depth glide (chunk rate, ramped per sample), mode, modulator
+    // low-pass coefficient, the modulator of each voice this chunk (-1 = itself, Osc 2 -> Osc 1).
+    float xfm_ = 0.0f, xfm0_ = 0.0f, xfmT_ = 0.0f, xfmTone_ = 0.6f, xfmToneSet_ = -1.0f, xfmLpA_ = 1.0f;
+    int xfmMode_ = 0;
+    bool xfmOn_ = false;
+    int xfmSrc_[kMaxVoices] = {};
+    void xfmTick();   // per chunk, in controlTick()
     // 1.33 subharmonics: levels (chunk glide like the sub) and divisors; polyrhythm ratios.
     float subh1_ = 0.0f, subh1T_ = 0.0f, subh2_ = 0.0f, subh2T_ = 0.0f;
     int subh1Div_ = 3, subh2Div_ = 4;

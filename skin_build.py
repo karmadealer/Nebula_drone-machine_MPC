@@ -113,7 +113,8 @@ FAMILIES = {
              "Grain Size", "Grain Dens", "Grain Spray", "Reverse", "Grain Freeze", "Str Decay", "Str Bright",
              "Str Detune", "Texture", "Tex Scan", "Tex Pos", "Tex Grain", "Tex Tone", "Star Tone", "Star Length",
              "Memory", "Drone", "Quality", "Voices", "Water Scene", "Drop Source", "Scene Amt", "Bed",
-             "Flt Mode", "Flt2 Mode", "Flt2 Offset", "Flt2 Reso", "Flt Route", "Flt FM"],
+             "Flt Mode", "Flt2 Mode", "Flt2 Offset", "Flt2 Reso", "Flt Route", "Flt FM",
+             "Cross FM", "XFM Mode", "XFM Tone"],
 }
 FAMILY_PATTERNS = [("motion", ("LFO", "Mod", "Press ", "Wheel "))]   # LFO1 Rate, Mod3 Dest, Press Dest 1, ...
 

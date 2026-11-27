@@ -52,7 +52,7 @@ CAPTIONS = {
     "TEXTURE": ["UNISON", "MOTION", "DRONE", "AIR"],
     "FILTER": ["FILTER 1", "FILTER 2", "FILTER LFO", "AMP"],
     "RESONATE": ["FORMANT", "RESONATOR", "STRINGS", "STRING SPACE"],
-    "OSC MOD": ["SUB 1", "SUB 2", "", ""],
+    "OSC MOD": ["SUB 1", "SUB 2", "CROSS FM", ""],
     "HARMONY": ["VOICES", "KEY", "TUNING", "VOICING"],
     "STARS": ["STARS", "RHYTHM", "COLOUR", "KEY"],
     "CLOUD": ["GRAIN CLOUD", "GRAIN PLAY", "TEXTURE", "TEX MOTION & TONE"],
@@ -70,7 +70,7 @@ CAPTIONS = {
 }
 SUBTITLES = {
     "QUICK": "Space Drone Machine", "PERFORM": "Perform", "ENGINE": "Engine", "TEXTURE": "Texture",
-    "FILTER": "Filter", "RESONATE": "Colour & Strings", "OSC MOD": "Subharmonics", "HARMONY": "Harmony", "STARS": "Constellation",
+    "FILTER": "Filter", "RESONATE": "Colour & Strings", "OSC MOD": "Subharmonics & Cross FM", "HARMONY": "Harmony", "STARS": "Constellation",
     "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution",
     "ORBIT": "Tempo, Pulse & Strum", "MUTATE": "Mutate & Morph", "MOVE": "Movement", "LFO": "LFO",
     "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8", "EXPRESS": "Expression",
@@ -129,7 +129,7 @@ DIMS = {
     "Reso Mix": ["Reso Decay", "Reso Bright"],
     "Pulse": ["Pulse Div", "Pulse Shape", "Pulse Width", "Pulse Poly"],
     "Strum": ["Strum Mode", "Strum Div", "Strum Ring", "Strum Poly"],
-    "Sub1 Level": ["Sub1 Div"], "Sub2 Level": ["Sub2 Div"],
+    "Sub1 Level": ["Sub1 Div"], "Sub2 Level": ["Sub2 Div"], "Cross FM": ["XFM Mode", "XFM Tone"],
     "Gravity": ["Grav Period"],
     "Flt2 Mode": ["Flt2 Offset", "Flt2 Reso", "Flt Route"],
     "Shimmer": ["Shim Intvl", "Shim Blend"],

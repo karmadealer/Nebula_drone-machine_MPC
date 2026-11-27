@@ -987,6 +987,30 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kPulseAmt, 40}, {kPulseDiv, 10}, {kPulseShape, 0}, {kPulseWidth, 50},
                           {kStrumAmt, 90}, {kStrumMode, 2}, {kStrumDiv, 7}, {kStrumRing, 250}, {kStrumPoly, 3}});
 
+    // ---- 1.34: XFM = Cross FM (the voices modulate each other). Play them with chords: every
+    // note is a voice. Level-matched to Init Nebula (tests/xfmtest.cpp levels).
+    prog("XFM Init", {{kMaster, -6.0f}, {kXfmAmt, 35}});
+    prog("XFM Lyra Storm", {{kMaster, -9.8f}, {kOsc1Wave, 1}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Semi, 0},
+                          {kOsc2Fine, 6}, {kOsc2Level, 55}, {kUnison, 2}, {kDetune, 6}, {kSpread, 70}, {kCutoff, 2800},
+                          {kReso, 20}, {kAttack, 1500}, {kRelease, 9000}, {kDrive, 35}, {kDlyMix, 25}, {kDlyFb, 55},
+                          {kRevSize, 85}, {kRevMix, 45}, {kBloom, 60}, {kEvoDepth, 25},
+                          {kXfmAmt, 70}, {kXfmMode, 0}, {kXfmTone, 45}});
+    prog("XFM Chain Drone", {{kMaster, -8.6f}, {kOsc1Wave, 2}, {kOsc1Morph, 10}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 45}, {kUnison, 3}, {kDetune, 8}, {kSpread, 80}, {kCutoff, 1800}, {kReso, 20},
+                          {kAttack, 3000}, {kRelease, 12000}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70},
+                          {kShimmer, 10}, {kEvoDepth, 20}, {kMemory, 20},
+                          {kXfmAmt, 50}, {kXfmMode, 1}, {kXfmTone, 70}});
+    prog("XFM Self Bells", {{kMaster, -9.4f}, {kOsc1Wave, 0}, {kOsc2Wave, 0}, {kOsc2Oct, 1}, {kOsc2Semi, 7},
+                          {kOsc2Fine, 0}, {kOsc2Level, 30}, {kUnison, 2}, {kDetune, 4}, {kSpread, 75}, {kCutoff, 6000},
+                          {kAttack, 40}, {kRelease, 7000}, {kRevMode, 1}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70},
+                          {kShimmer, 15}, {kEvoDepth, 15},
+                          {kXfmAmt, 60}, {kXfmMode, 2}, {kXfmTone, 80}});
+    prog("XFM Iron Choir", {{kMaster, -10.1f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 2}, {kOsc2Fine, 9},
+                          {kOsc2Level, 50}, {kSubLevel, 25}, {kUnison, 4}, {kDetune, 11}, {kSpread, 85}, {kCutoff, 1400},
+                          {kReso, 30}, {kAttack, 3500}, {kRelease, 14000}, {kRevSize, 95}, {kRevDamp, 55}, {kRevMix, 55},
+                          {kBloom, 75}, {kEvoDepth, 20}, {kMemory, 35},
+                          {kXfmAmt, 85}, {kXfmMode, 0}, {kXfmTone, 20}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -1083,6 +1107,10 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(choiceParam("pulsepoly", "Pulse Poly",   polys, 0));
         addParam(choiceParam("strumpoly", "Strum Poly",   polys, 0));
     }
+    // 1.34 Cross FM (appended; Cross FM 0 = the 1.33 sound).
+    addParam(floatParam ("xfmamt",    "Cross FM",     0.0f, 100.0f, 0.0f, "%", 0));
+    addParam(choiceParam("xfmmode",   "XFM Mode",     {"Pairs", "Chain", "Self"}, 0));
+    addParam(floatParam ("xfmtone",   "XFM Tone",     0.0f, 100.0f, 60.0f, "%", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the

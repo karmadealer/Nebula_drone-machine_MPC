@@ -16,7 +16,7 @@ Sei tasti funzione, un gruppo ciascuno; ripremi lo stesso tasto per la pagina su
 | Tasto | Gruppo | Pagine |
 |---|---|---|
 | 1 | PLAY | **QUICK** (gli 8 controlli che modellano il drone + HOLD e i pulsanti del momento) / PERFORM |
-| 2 | SOUND | ENGINE / TEXTURE / FILTER / **RESONATE** (Colour + corde simpatiche) |
+| 2 | SOUND | ENGINE / TEXTURE / FILTER / **RESONATE** (Colour + corde simpatiche) / **OSC MOD** (subarmoniche + Cross FM, 1.33–1.34) |
 | 3 | LAYERS | HARMONY / STARS / **CLOUD** (Grain + Texture) / WATER |
 | 4 | SPACE | FX / REVERB |
 | 5 | MOTION | EVOLVE / ORBIT / MUTATE (con Morph) / MOVE |
@@ -431,6 +431,27 @@ effetti come gli oscillatori. È spento finché non alzi **Tex Mix**.
 8. **Attenzione agli aggiornamenti**: installare una nuova versione di Nebula (copiando sopra la nuova
    cartella `KD - VST - Nebula`, o con `tools/mpc_remote.py … update`) sostituisce anche `Content/`:
    **tieni una copia dei tuoi WAV** e ricopiali dopo l'aggiornamento.
+
+## 6m. Filtri, shimmer, subarmoniche, Cross FM (1.31–1.34)
+Quattro aggiunte al suono; tutte spente di default (i preset e i progetti di prima suonano identici).
+1. **Filtro multimodo** (pagina FILTER, tasto 2 premuto tre volte): **Flt Mode** sceglie LP (quello di
+   sempre), BP, HP, Notch o **Comb** (risonanza metallica intonata sul Cutoff: prova Cutoff basso e
+   Resonance alta). **Flt2 Mode** accende un secondo filtro che segue il primo a **Flt2 Offset** ottave;
+   **Flt Route** Series (uno dopo l'altro) o Parallel (affiancati: due BP = due "vocali"). **Flt FM** fa
+   vibrare il cutoff alla frequenza della nota: ringhio e brillantezza. Prova i preset **FLT**.
+2. **Shimmer** (pagina REVERB, tasto 4 premuto due volte, seconda colonna): **Shim Intvl** ora vale anche
+   in Classic (+12, +7, +19, −12); **Shim Blend** aggiunge una seconda voce una quinta sopra; **Shim Mode**
+   **Reverse** (lo shimmer al contrario), **Swell** (a ogni nota il riverbero si apre lentamente, come un
+   riverbero inverso) o **Both**. Preset **SHM**.
+3. **Subarmoniche** (pagina OSC MOD, tasto 2 premuto cinque volte): **Sub1 Div / Sub1 Level** aggiungono
+   l'oscillatore 1 diviso per 2…16 (Sub2 per l'oscillatore 2), con la sua forma d'onda: /3 e /5 danno un
+   colore minore profondo; divisioni alte sulle note basse diventano un ritmo. **Pulse Poly / Strum Poly**
+   (pagina ORBIT, prima colonna) fanno suonare Pulse e Strum in poliritmo (3:2, 4:3, 5:4…). Preset
+   **SBH** e **PLY**.
+4. **Cross FM** (pagina OSC MOD, terza colonna): le voci si modulano tra loro. Suona un accordo di 2–4
+   note e alza **Cross FM**: **Pairs** (a coppie, dal basso), **Chain** (in catena) o **Self** (dentro ogni
+   voce l'oscillatore 2 modula l'1: campane FM). **XFM Tone** scuro = morbido, chiaro = metallico. Preset
+   **XFM**.
 
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.

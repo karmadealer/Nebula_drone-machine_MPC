@@ -74,6 +74,10 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     subh2Div_ = clamp(getInt(kSubh2Div), 0, 14) + 2;
     subh1T_ = clamp(pv(kSubh1Lvl) * 0.01f, 0.0f, 1.0f) * 0.5f;
     subh2T_ = clamp(pv(kSubh2Lvl) * 0.01f, 0.0f, 1.0f) * 0.5f;
+    // 1.34 Cross FM (xfmTick() glides the depth and maps the voices).
+    xfmT_ = clamp(pv(kXfmAmt) * 0.01f, 0.0f, 1.0f);
+    xfmMode_ = clamp(getInt(kXfmMode), 0, 2);
+    xfmTone_ = clamp(pv(kXfmTone) * 0.01f, 0.0f, 1.0f);
     strumRing_ = clamp(pv(kStrumRing) * 0.01f, 0.1f, 8.0f);
     // 1.31 multimode filter (fltTick() crossfades config changes, glides Flt FM).
     fltT_.m1 = clamp(getInt(kFltMode), 0, 4);

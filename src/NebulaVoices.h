@@ -208,6 +208,9 @@ inline void Nebula::startVoice(int n, int vel, bool held)
         // 1.31: filter 2 and comb state of the new note (the comb line only while the comb runs).
         v.f2l.reset(); v.f2r.reset(); v.combLp[0] = v.combLp[1] = 0.0f; v.combW = 0;
         v.sh1.setPhase(0.0f); v.sh2.setPhase(0.0f);   // 1.33: subharmonics start with the note
+        // 1.34: no Cross FM signal from the voice's previous note.
+        for (int i = 0; i < kChunk; ++i) v.xfmCur[i] = v.xfmPrev[i] = 0.0f;
+        v.xfmLp = 0.0f; for (auto& u : v.xfmLpU) u = 0.0f;
         if (combOn_)
         {
             const int vi = (int)(&v - voices_);
@@ -507,6 +510,48 @@ inline void Nebula::renderFilterExt(Voice& v, int vi, const float* bl, const flo
     v.combW = cw;
 }
 
+// 1.34 Cross FM, once per chunk: depth glide, modulator low-pass, the chunk just rendered becomes
+// the one the other voices read, and the voice map (Pairs / Chain by pitch; -1 = Self). Cross FM 0
+// and faded out: returns at once (render() then runs the 1.33 code).
+inline void Nebula::xfmTick()
+{
+    xfm0_ = xfm_;
+    xfm_ += ctrlCoef_ * (xfmT_ - xfm_);
+    if (std::fabs(xfmT_ - xfm_) < 1.0e-4f) xfm_ = xfmT_;
+    if (xfm_ == 0.0f && xfm0_ == 0.0f) { xfmOn_ = false; return; }
+    if (!xfmOn_)
+    {
+        for (auto& v : voices_)
+        {
+            for (int i = 0; i < kChunk; ++i) v.xfmCur[i] = v.xfmPrev[i] = 0.0f;
+            v.xfmLp = 0.0f; for (auto& u : v.xfmLpU) u = 0.0f;
+        }
+        xfmOn_ = true;
+    }
+    if (!sameBits(xfmTone_, xfmToneSet_))
+    {
+        xfmToneSet_ = xfmTone_;
+        const float fc = std::min(150.0f * std::exp2(7.0f * xfmTone_), 0.45f * sr_);   // 150 Hz .. 19 kHz
+        xfmLpA_ = 1.0f - std::exp(-kTwoPi * fc / sr_);
+    }
+    int ord[kMaxVoices], n = 0;
+    for (int vi = 0; vi < kMaxVoices; ++vi)
+    {
+        Voice& v = voices_[vi];
+        xfmSrc_[vi] = -1;
+        if (!v.env.isActive()) continue;
+        std::memcpy(v.xfmPrev, v.xfmCur, sizeof v.xfmPrev);
+        v.xfmEg = v.env.level() * v.vel;   // latched per chunk: a block split inside the chunk reads the same
+        int j = n++;   // insertion by pitch (note, then slot): the same map whatever the allocation
+        while (j > 0 && (voices_[ord[j - 1]].note > v.note || (voices_[ord[j - 1]].note == v.note && ord[j - 1] > vi))) { ord[j] = ord[j - 1]; --j; }
+        ord[j] = vi;
+    }
+    if (xfmMode_ == 0)
+        for (int j = 0; j + 1 < n; j += 2) { xfmSrc_[ord[j]] = ord[j + 1]; xfmSrc_[ord[j + 1]] = ord[j]; }
+    else if (xfmMode_ == 1 && n > 1)
+        for (int j = 0; j < n; ++j) xfmSrc_[ord[j]] = ord[(j + 1) % n];
+}
+
 inline void Nebula::controlTick()
 {
     modTick(true);
@@ -539,6 +584,7 @@ inline void Nebula::controlTick()
     cutLog_ += c * (cutLogT_ - cutLog_);
     chordLvl_ += c * (chordLvlT_ - chordLvl_);
     strumTick();   // 1.27
+    xfmTick();     // 1.34
     const bool strumOn = strumAmt_ > 0.0f;
     {
         const float x = det_ * modDetMul_ * 0.3f / 1200.0f;
@@ -723,10 +769,55 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
             float* const bl = sideBySide ? vb[vi][0] : blS;
             float* const br = sideBySide ? vb[vi][1] : brS;
             for (int i = 0; i < n; ++i) { bl[i] = 0.0f; br[i] = 0.0f; }
+            // 1.34 Cross FM: phase offsets (cycles) for the unison oscillators of this voice.
+            const bool xfmRun = xfmOn_;
+            const int xsrc = xfmRun ? xfmSrc_[vi] : -1;
+            float xidx[kChunk];
+            if (xfmRun)
+            {
+                const float xd = (xfm_ - xfm0_) / (float)kChunk;
+                for (int i = 0; i < n; ++i) { const float a = xfm0_ + xd * (float)(phase + 1 + i); xidx[i] = 0.45f * a * a; }
+                if (xsrc >= 0)   // Pairs / Chain: the partner's previous chunk moves both oscillators
+                {
+                    const float* src = voices_[xsrc].xfmPrev + phase;
+                    float off[kChunk];
+                    for (int i = 0; i < n; ++i) off[i] = xidx[i] * src[i];
+                    for (int q = 0; q < 2 * nUni_; ++q)
+                    {
+                        float* p = ph[q];
+                        for (int i = 0; i < n; ++i)
+                        {
+                            float x = p[i] + off[i];
+                            if (x >= 1.0f) x -= 1.0f; else if (x < 0.0f) x += 1.0f;
+                            p[i] = x;
+                        }
+                    }
+                }
+            }
             for (int k = 0; k < nUni_; ++k)
             {
-                v.o1[k].renderFrom(w1, f1, ph[2 * k], ya, n);
-                v.o2[k].renderFrom(w2, f2, ph[2 * k + 1], yb, n);
+                if (xfmRun && xsrc < 0)
+                {
+                    // 1.34 Self: Osc 2 (low-passed) modulates Osc 1 of the same unison pair, no delay.
+                    v.o2[k].renderFrom(w2, f2, ph[2 * k + 1], yb, n);
+                    float lp = v.xfmLpU[k];
+                    const float la = xfmLpA_;
+                    float* p = ph[2 * k];
+                    for (int i = 0; i < n; ++i)
+                    {
+                        lp += la * (yb[i] - lp);
+                        float x = p[i] + xidx[i] * clamp(lp, -1.5f, 1.5f);
+                        if (x >= 1.0f) x -= 1.0f; else if (x < 0.0f) x += 1.0f;
+                        p[i] = x;
+                    }
+                    v.xfmLpU[k] = flushDenormal(lp);
+                    v.o1[k].renderFrom(w1, f1, ph[2 * k], ya, n);
+                }
+                else
+                {
+                    v.o1[k].renderFrom(w1, f1, ph[2 * k], ya, n);
+                    v.o2[k].renderFrom(w2, f2, ph[2 * k + 1], yb, n);
+                }
                 const float gl1 = g1L_[k], gl2 = g2L_[k], gr1 = g1R_[k], gr2 = g2R_[k];
                 for (int i = 0; i < n; ++i)
                 {
@@ -775,6 +866,20 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                     }
             }
             if (texRun) tex_.render(v.tx, texBank_, bl, br, n, phase);
+            if (xfmRun)
+            {
+                // 1.34: this voice as a modulator (oscillator sum, mono, low-passed, scaled by its
+                // envelope at the chunk start so a fading voice modulates less), read next chunk.
+                const float eg = v.xfmEg, la = xfmLpA_;
+                float lp = v.xfmLp;
+                float* cur = v.xfmCur + phase;
+                for (int i = 0; i < n; ++i)
+                {
+                    lp += la * (0.5f * (bl[i] + br[i]) - lp);
+                    cur[i] = clamp(lp * eg, -1.5f, 1.5f);
+                }
+                v.xfmLp = flushDenormal(lp);
+            }
             if (sideBySide)
             {
                 ADSR env = v.env;

@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum, 1.28 100 programs 1.29 a clearer touch screen, 1.30 a more telling one, 1.31 a multimode filter, 1.32 shimmer intervals for Classic, Shim Blend and Reverse / Swell shimmer and 1.33 subharmonics and polyrhythms — version 1.33.0 (1.33.0: a subharmonic of each oscillator (/ 2 … / 16, Subharmonicon-like), Pulse Poly / Strum Poly ratios (3:2, 4:3, 5:4 …), a new OSC MOD page, 5 SBH / PLY programs, levels 0 and 1:1 = same sound; 1.32.0: Shim Intvl now also sets the Classic shimmer, Shim Blend adds a voice a fifth above, Shim Mode Reverse / Swell / Both, 5 SHM programs, defaults = same sound (1.31 projects with Classic load +12, which they played); 1.31.0: the voice filter becomes LP / BP / HP / Notch / Comb with a second filter in series or parallel and audio-rate filter FM, 5 FLT programs, LP + Flt2 Off + Flt FM 0 = same sound; 1.30.0: knob arcs in their family colour, icons on the momentary buttons, choice names inside the segments, values with units and names, dimmed controls while their module is off, a colour per group of pages, same sound; 1.29.0: 20 pages in six groups with a QUICK first page, the signal flow on every page and bigger status texts, same sound; 1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum, 1.28 100 programs 1.29 a clearer touch screen, 1.30 a more telling one, 1.31 a multimode filter, 1.32 shimmer intervals for Classic, Shim Blend and Reverse / Swell shimmer, 1.33 subharmonics and polyrhythms and 1.34 cross FM between the voices — version 1.34.0 (1.34.0: Cross FM, the voices phase-modulate each other in pairs, in a chain or Osc 2 → Osc 1 inside each voice, the drone modulates itself, 5 XFM programs, Cross FM 0 = same sound; 1.33.0: a subharmonic of each oscillator (/ 2 … / 16, Subharmonicon-like), Pulse Poly / Strum Poly ratios (3:2, 4:3, 5:4 …), a new OSC MOD page, 5 SBH / PLY programs, levels 0 and 1:1 = same sound; 1.32.0: Shim Intvl now also sets the Classic shimmer, Shim Blend adds a voice a fifth above, Shim Mode Reverse / Swell / Both, 5 SHM programs, defaults = same sound (1.31 projects with Classic load +12, which they played); 1.31.0: the voice filter becomes LP / BP / HP / Notch / Comb with a second filter in series or parallel and audio-rate filter FM, 5 FLT programs, LP + Flt2 Off + Flt FM 0 = same sound; 1.30.0: knob arcs in their family colour, icons on the momentary buttons, choice names inside the segments, values with units and names, dimmed controls while their module is off, a colour per group of pages, same sound; 1.29.0: 20 pages in six groups with a QUICK first page, the signal flow on every page and bigger status texts, same sound; 1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -31,6 +31,7 @@ Detune and Spread) + Sub sine one octave under Osc 1 + (1.33) a subharmonic of O
 (/ 2 … / 16, off by default), crossfaded with a WAV Texture (1.20; off by
 default) → stereo resonant filter (slow filter LFO; 1.31: LP / BP / HP / Notch / Comb, + a second
 filter in series or parallel, + audio-rate filter FM; default the low-pass alone) → amp envelope. Pitch drifts slowly per voice (Drift) and wobbles like tape (Wow).
+(1.34) Cross FM: the voices' oscillator sums phase-modulate each other's unison oscillators (off by default).
 Noise layer: band-pass noise that follows the playing notes.
 Bus: Low Cut → Air shelf → Colour (formant filter, tuned resonator; off by default) → Grain
 (granular cloud from the bus itself; off by default) → Sympathetic strings (off by default) → Tape Drive → Ensemble → Stereo Delay → Shimmer Reverb (+ Freeze)
@@ -331,6 +332,36 @@ Pad pressure and the mod wheel shape the drone while you play.
   same way; the feedback limits are unchanged. Lush costs about 1.1× Classic on the heaviest
   factory program (host-sim timing). Changing Rev Mode / Shim Intvl from their defaults makes a
   capture Approx, like any sound parameter.
+
+## Cross FM (OSC MOD page, function key 2, fifth page, third column; 1.34)
+The drone modulates itself, after the cross-modulated voice pairs of eight-voice drone organs: every
+held note is a voice, and the voices bend each other's waveforms.
+- **Cross FM** (0–100 %, default 0 = off): depth of the phase modulation (up to ±0.45 cycle per unit
+  of modulator at 100 %, squared curve: the first half of the knob is subtle, the top is chaotic).
+- **XFM Mode**: **Pairs** (the sounding voices, sorted by pitch, modulate each other two by two:
+  lowest ↔ second, third ↔ fourth …), **Chain** (each voice is modulated by the next one up, the top
+  one by the lowest: a ring through the chord), **Self** (inside every voice Osc 2 modulates Osc 1 of
+  the same unison pair, at once: classic two-operator FM, with Osc 2's Oct / Semi as the ratio and
+  its Wave as the modulator's shape; Osc 2 Level 0 still modulates). In Pairs / Chain a voice without
+  a partner (a single note, the odd one out) runs Self.
+- **XFM Tone** (0–100 %, default 60 %): a one-pole low-pass on the modulating signal, 150 Hz … 19 kHz:
+  dark = smooth, vocal sidebands; bright = metallic, noisy ones.
+- The modulator is the voice's oscillator sum (both oscillators, chord tones, subs, texture), mono,
+  scaled by its envelope (a fading voice modulates less), read one 32-sample chunk (0.7 ms) later by
+  its partner, so the result does not depend on the MPC's block size and pairs can feed back on each
+  other. Phase modulation never changes an oscillator's level, so even 100 % with full feedback stays
+  bounded (60 s at every extreme: finite, below 0 dBFS, no level growth; `tests/xfmtest.cpp`). The
+  unison oscillators are modulated (both Osc 1 and Osc 2 in Pairs / Chain, Osc 1 in Self); chord
+  tones, subharmonics and the sub sine are not. Glide ~30 ms; no click at depth / mode changes.
+- Cross FM 0 = the 1.33 sound bit for bit (`tests/xfmtest.cpp`, `tests/regressq.cpp`). CPU, 8 voices:
+  Pairs ×1.17, Self ×1.29 of the whole plugin (desktop); nothing runs at 0.
+- Late parameters (programs set them: factory 0 / Pairs / 60 %; CAPTURE sees them; Morph glides
+  Cross FM and XFM Tone, XFM Mode switches at the end). Not in MUTATE, not a mod destination.
+  Projects saved before 1.34 load with Cross FM 0.
+- Programs 115–119: XFM Init (Pairs 35 %), XFM Lyra Storm (two triangles per voice in pairs,
+  driven, with delay: play two or four notes), XFM Chain Drone (a saw/triangle chord as a ring),
+  XFM Self Bells (sine + a sine an octave and a fifth up as two-operator bells), XFM Iron Choir
+  (dark, heavy pairs under a long reverb).
 
 ## Subharmonics and polyrhythms (OSC MOD page, function key 2, fifth page; ORBIT page; 1.33)
 Inspired by the subharmonic synths (oscillators divided down, rhythms divided against each other).
@@ -772,7 +803,7 @@ parameter, its id and its order are unchanged, so projects and automation are no
 | Key | Group | Pages | Contents |
 |---|---|---|---|
 | 1 | PLAY | QUICK / PERFORM | QUICK (1.29): SOUND Osc1 Morph, Cutoff, Drone, Memory · SPACE & MOTION Space, Shimmer, Dream, Evo Depth · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below |
-| 2 | SOUND | ENGINE / TEXTURE / FILTER / RESONATE / OSC MOD | OSC MOD (1.33): SUB 1 Sub1 Div, Sub1 Level · SUB 2 Sub2 Div, Sub2 Level; oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; FILTER (1.31): FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · FILTER LFO LFO Rate, LFO Depth, Low Cut · AMP Amp Attack, Amp Release, Hold Fade; RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
+| 2 | SOUND | ENGINE / TEXTURE / FILTER / RESONATE / OSC MOD | OSC MOD (1.33 / 1.34): SUB 1 Sub1 Div, Sub1 Level · SUB 2 Sub2 Div, Sub2 Level · CROSS FM Cross FM, XFM Mode, XFM Tone; oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; FILTER (1.31): FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · FILTER LFO LFO Rate, LFO Depth, Low Cut · AMP Amp Attack, Amp Release, Hold Fade; RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
 | 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width; WATER (1.22): WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | SPACE | FX / REVERB | tape, ensemble, delay; REVERB (1.32): ROOM Rev Size, Damping, Pre-Delay, Rev Mode · SHIMMER Shimmer, Shim Intvl, Shim Blend, Shim Mode · BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Space, Mono Bass, Mono Freq (On) |
 | 5 | MOTION | EVOLVE / ORBIT / MUTATE / MOVE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On), Pulse Poly, Strum Poly (1.33) · Orbit Sync, Orbit Div (On) or Evo Speed (Off) · Pulse, Pulse Div, Pulse Shape, Pulse Width (1.26) · Strum, Strum Mode, Strum Div, Strum Ring (1.27); MUTATE (1.23): MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod (1.24) · Mutate Harm · Morph, Morph Target (1.14); MOVE: Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note |
@@ -989,6 +1020,7 @@ parameters stay reserved (ids are permanent).
 | 227–228 | Shim Blend / Shim Mode | 0–100 %, Normal / Reverse / Swell / Both | 0 %, Normal |
 | 229–232 | Sub1 Div / Sub1 Level / Sub2 Div / Sub2 Level | 1/2…1/16, 0–100 %, 1/2…1/16, 0–100 % | 1/3, 0 %, 1/4, 0 % |
 | 233–234 | Pulse Poly / Strum Poly | 1:1, 3:2, 4:3, 5:4, 5:3, 7:4, 2:3, 3:4, 4:5 | 1:1, 1:1 |
+| 235–237 | Cross FM / XFM Mode / XFM Tone | 0–100 %, Pairs / Chain / Self, 0–100 % | 0 %, Pairs, 60 % |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -996,7 +1028,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 27);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 28);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -1021,6 +1053,7 @@ older ones load with the newer features neutral.
 | 75–82 | ARP Harp of Saturn, ARP Slow Strum, ARP Music Box, ARP Random Stars, ARP Glass Steps, ARP Dark Pluck, ARP Rain Arp, ARP Strings Harp | Strum (1.27): a maj7 harp in eighths over a triangle drone; a wide m7 strummed up and down on half notes with long ring; a music box (add9 an octave up, 1/16, short ring); a min9 in random order with a Lush tail; Quartal glass steps going down in triplets through the resonator; a dark minor pluck in eighths (Mono Bass, delay); sus2 tones in random sixteenths under rain; a Just sus4 harp in quarters ringing into sympathetic strings |
 | 83–87 | SUB Deep Floor, SUB Club Drone, SUB Vinyl Night, SUB Pressure Wave, SUB Earth Choir | Mono Bass (1.25): low drones that stay mono below 90–200 Hz: a sine floor an octave down with a strong sub; a driven, very wide saw drone with a light beat pump; a worn tape night drone; a half-note pumping pressure wave; a deep vowel choir in Lush |
 | 88–99 | COS Pulsar, COS Quasar Arp, DRM Lullaby Arp, DRM Pulse Clouds, MEL Broken Radio, MEL Strummed Letter, ABY Sonar Pulse, ABY Deep Strum, FRZ Crystal Arp, FRZ Frozen Pulse, GRN Pulse Grain, TEX Choir Steps | The moods with the 1.25–1.27 features: a slow Lush pulsar; a min9 arpeggio in dotted eighths; an add9 lullaby; a grain cloud breathing in dotted quarters; a gated, worn radio; a minor m7 letter strummed down; sonar pings and a whole-note pump in the deep (Mono Bass); a Phrygian minor strum in the abyss; Quartal crystal triplets an octave up; a frozen Lush pad plucked in eighths; an octave-up grain cloud plucked in sixteenths; a maj7 up / down over the Choir texture |
+| 115–119 | XFM Init, XFM Lyra Storm, XFM Chain Drone, XFM Self Bells, XFM Iron Choir | Cross FM (1.34): Init Nebula with the voices modulating each other in pairs; driven triangle pairs with a dark delay that growl and beat against each other (play 2 or 4 notes); a saw/triangle chord as a modulation ring; sine bells from Osc 2 an octave and a fifth up modulating Osc 1 (fast attack, Lush); dark, heavy saw pairs under a long damped reverb |
 | 110–114 | SBH Init, SBH Undertone Choir, SBH Rhythm Divider, PLY Three Over Two, PLY Five Four Harp | Subharmonics and polyrhythms (1.33): Init Nebula with / 3 and / 4 undertones; two detuned saws with / 3 and / 5 undertones (a minor, utonal choir); a driven saw/square bass whose / 12 and / 16 subharmonics tick like a slow rhythm machine; a m7 harp in quarters against a plucked eighth-note pulse at 3:2; a Lush maj9 harp strummed up and down in eighths at 5:4 over a soft quarter-note pulse |
 | 105–109 | SHM Init, SHM Fifth Heaven, SHM Reverse Cathedral, SHM Swell Choir, SHM Undertow | Shimmer voices (1.32): Init Nebula with more shimmer and a fifth blended in; a bright triangle/sine pad with a Classic shimmer a fifth up; a saw drone in a huge room whose shimmer runs backwards; a wide Lush saw choir that blooms after every chord (+19, Blend, Swell); a dark drone with an octave-down shimmer, a fourth below blended in, reversed and swelling |
 | 100–104 | FLT Init, FLT Comb Cathedral, FLT Vowel Twins, FLT Notch Drift, FLT FM Growl | Multimode filter (1.31): Init Nebula with a resonant band-pass an octave up in parallel; a saw drone through a 220 Hz comb (metallic, slowly swept by the filter LFO); two band-passes in parallel 1.7 octaves apart (a vowel-like double peak); a detuned saw/square pad through a slowly sweeping notch with a low-pass after it; a driven saw bass with filter FM at the note's pitch and a high-pass 2.5 octaves under the cutoff |
@@ -1268,6 +1301,16 @@ Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High �
 between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
 the in-order A55 should; the arm64 gain is to be measured on the Live III.
 
+1.34.0: Cross FM (see Cross FM): three late parameters appended after Strum Poly (235–237), the
+CROSS FM column of the OSC MOD page, 5 XFM programs (115–119); data schema 28. Cross FM 0 = the same
+sound bit for bit (`tests/regressq.cpp` vs 1.33.0, `tests/xfmtest.cpp` 18 renders vs 1.33.0); the
+per-chunk work (voice map by pitch, modulator buffers) and the per-sample phase offsets run only
+while Cross FM is up: 8 voices Pairs ×1.17, Self ×1.29 (desktop, program 0). Phase A as a whole
+(1.31–1.34) with every new feature off: `tests/bench.cpp` 1.34.0 vs 1.30.0 interleaved, pinned
+(performance core): ×0.98–1.01 on Init, programs 21 / 25 / 39 and the worst case in Eco / Normal /
+High, i.e. no cost while off. Skin previews of the changed pages (FILTER, REVERB, OSC MOD, ORBIT) by
+`skin_preview.py`; the Italian cheat sheet (`manual/`) covers the 1.31–1.34 controls and programs.
+
 1.33.0: subharmonics and polyrhythms (see Subharmonics and polyrhythms): six late parameters
 appended after Shim Mode (229–234), new OSC MOD page (SOUND key, fifth page: 21 pages), Pulse Poly
 / Strum Poly in the ORBIT page's first column, 5 SBH / PLY programs (110–114); data schema 27.
@@ -1397,6 +1440,9 @@ worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 Water (1.22) is not in MUTATE, not a mod-matrix destination and not in Nebula FX; its events run on
 their own clock (not CAPTURE / RECALL, not synced to the MPC tempo). The WTR program levels are
 first estimates (kept for bit-identity; matching them is a level change of programs 51, 53–58).
+Cross FM (1.34) is not in MUTATE and not a mod destination; it modulates the unison oscillators
+only (not the chord tones, subharmonics or the sub sine); between voices it acts with a 0.7 ms delay
+(one control chunk), so it is not sample-accurate FM (Self is); not in Nebula FX (no voices there).
 The 1.33 subharmonics and Poly ratios are not in MUTATE and not mod destinations; a subharmonic
 starts at phase 0 with its note (not phase-locked to its oscillator's cycles); Poly does not apply
 to the Constellation stars (their own Star Div).
@@ -1469,6 +1515,11 @@ only on the author's computer and is not in this repository. Its results, `Conte
 and `src/NebulaWaterTables.h`, are included, so building does not need it. Only
 re-running `make_water.py` does.
 
+
+**Skin previews** (1.34): `python plugins/Nebula/skin_preview.py <out_dir> [PAGE ...] [--set "Param=index"]`
+renders pages of the generated skin (skins/TUI.json + build/params.json, at the parameter defaults,
+dimmed twins and visibleWhen evaluated) to HTML and, with Edge / Chrome installed, PNG (headless
+screenshot), e.g. `design/preview-1.34/`. A desktop approximation for checking layouts, not the MPC.
 ## Printing the drone
 Internal WAV export is not planned. On the MPC use the track menu Bounce to Sample /
 Bounce to Audio Track, or the Sampler with Resample source.

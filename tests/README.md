@@ -369,3 +369,10 @@ Keep harnesses here; never put build outputs in this folder.
   at level / division changes; Pulse Poly openings (Gate 1/4 at 120 BPM, 16 beats: 16 / 24 / 20 / 10
   for 1:1 / 3:2 / 5:4 / 2:3) and Strum Poly onsets (16 / 21 / 12 for 1:1 / 4:3 / 3:4); blocks
   bit-identical; extremes; project / program / 1.32 project; SBH / PLY levels; rough CPU.
+- **xfmtest.exe `<new.dll>` [`<1.33 reference dll>`|`-`] [`levels`]** (1.34, build like flttest; ~1 min):
+  Cross FM / XFM Mode / XFM Tone appended after Strum Poly, texts; Cross FM 0 = 1.33 bit for bit (9
+  programs x stopped / playing, Mode / Tone moved while 0); Pairs: sum / difference tones of C3 + G3
+  >= 20 dB up; Chain differs from Pairs; Self adds the note's 3rd harmonic >= 20 dB; XFM Tone darkens;
+  6 extremes x 60 s (100 %, 8 voices, saw) finite, < 1.0, no level growth; no click at depth / mode
+  changes; blocks 128 / 37 / 512 / random bit-identical (the modulator's envelope scale is latched
+  per chunk); project / program / 1.33 project; XFM levels; rough CPU.
