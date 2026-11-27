@@ -2,23 +2,23 @@
   "kit": "violet",
   "pages": [
     {
-      "name": "MAIN",
+      "name": "QUICK",
       "controls": [
+        {"param": "Osc1 Morph", "widget": "knob"},
+        {"param": "Space", "widget": "knob"},
+        {"param": "Master", "widget": "fader"},
+        {"param": "Variation", "widget": "knob"},
+        {"param": "Cutoff", "widget": "knob"},
+        {"param": "Shimmer", "widget": "knob"},
+        {"param": "HOLD", "widget": "switch"},
+        {"param": "CAPTURE", "widget": "switch"},
         {"param": "Drone", "widget": "knob"},
         {"param": "Dream", "widget": "knob"},
-        {"param": "HOLD", "widget": "switch"},
-        {"param": "Evo Freeze", "widget": "switch"},
-        {"param": "Space", "widget": "knob"},
-        {"param": "Memory", "widget": "knob"},
         {"param": "RELEASE", "widget": "switch"},
-        {"param": "CAPTURE", "widget": "switch"},
-        {"param": "Shimmer", "widget": "knob"},
-        {"param": "Variation", "widget": "knob"},
-        {"param": "Hold Mode", "widget": "switch"},
         {"param": "RECALL", "widget": "switch"},
+        {"param": "Memory", "widget": "knob"},
         {"param": "Evo Depth", "widget": "knob"},
-        {"param": "Master", "widget": "fader"},
-        {"param": "Freeze", "widget": "switch"},
+        {"param": "Hold Mode", "widget": "switch"},
         {"param": "RE-EVOLVE", "widget": "switch"}
       ]
     },
@@ -41,19 +41,6 @@
         {"param": "Resonance", "widget": "knob"},
         {"param": "Spread", "widget": "knob"},
         {"param": "Master", "widget": "fader"}
-      ]
-    },
-    {
-      "name": "MORPH",
-      "controls": [
-        {"param": "Morph", "widget": "knob"},
-        "empty",
-        "empty",
-        "empty",
-        {"param": "Morph Target", "widget": "slider", "overlay": "menu"},
-        "empty",
-        "empty",
-        "empty"
       ]
     },
     {
@@ -108,58 +95,23 @@
       ]
     },
     {
-      "name": "COLOUR",
+      "name": "RESONATE",
       "controls": [
         {"param": "Vowel", "widget": "knob"},
         {"param": "Reso Mix", "widget": "knob"},
-        "empty",
-        "empty",
+        {"param": "Str Range", "widget": "switch"},
+        {"param": "Str Spread", "widget": "knob"},
         {"param": "Vowel Move", "widget": "knob"},
         {"param": "Reso Decay", "widget": "knob"},
-        "empty",
-        "empty",
+        {"param": "Str Decay", "widget": "knob"},
+        {"param": "Str Detune", "widget": "knob"},
         {"param": "Fmt Shift", "widget": "knob", "polarity": "bipolar"},
         {"param": "Reso Bright", "widget": "knob"},
+        {"param": "Str Bright", "widget": "knob"},
         "empty",
+        {"param": "Formant Mix", "widget": "knob"},
         "empty",
-        {"param": "Formant Mix", "widget": "knob"}
-      ]
-    },
-    {
-      "name": "GRAIN",
-      "controls": [
-        {"param": "Grain Size", "widget": "knob"},
-        {"param": "Grain Pitch", "widget": "slider", "overlay": "menu"},
-        "empty",
-        "empty",
-        {"param": "Grain Dens", "widget": "knob"},
-        {"param": "Reverse", "widget": "knob"},
-        "empty",
-        "empty",
-        {"param": "Grain Spray", "widget": "knob"},
-        {"param": "Grain Spread", "widget": "knob"},
-        "empty",
-        "empty",
-        {"param": "Grain Mix", "widget": "fader"},
-        {"param": "Grain Freeze", "widget": "switch"}
-      ]
-    },
-    {
-      "name": "SAMPLE",
-      "controls": [
-        {"param": "Texture", "widget": "knob"},
-        {"param": "Tex Scan", "widget": "knob"},
-        {"param": "Tex Tone", "widget": "knob"},
-        "empty",
-        {"param": "Tex Pitch", "widget": "switch"},
-        {"param": "Tex Grain", "widget": "knob"},
-        {"param": "Tex Width", "widget": "knob"},
-        "empty",
-        {"param": "Tex Pos", "widget": "knob"},
-        "empty",
-        "empty",
-        "empty",
-        {"param": "Tex Mix", "widget": "fader"}
+        {"param": "Str Mix", "widget": "fader"}
       ]
     },
     {
@@ -200,23 +152,24 @@
       ]
     },
     {
-      "name": "STRINGS",
+      "name": "CLOUD",
       "controls": [
-        {"param": "Str Range", "widget": "switch"},
-        {"param": "Str Spread", "widget": "knob"},
-        {"param": "Root", "widget": "slider", "overlay": "menu"},
-        "empty",
-        {"param": "Str Decay", "widget": "knob"},
-        {"param": "Str Detune", "widget": "knob"},
-        {"param": "Scale", "widget": "slider", "overlay": "menu"},
-        "empty",
-        {"param": "Str Bright", "widget": "knob"},
-        "empty",
-        {"param": "Tuning", "widget": "switch"},
-        "empty",
-        {"param": "Str Mix", "widget": "fader"},
-        "empty",
-        {"param": "Planet", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Tuning", "choice": "Cosmic"}}
+        {"param": "Grain Size", "widget": "knob"},
+        {"param": "Grain Pitch", "widget": "slider", "overlay": "menu"},
+        {"param": "Texture", "widget": "knob"},
+        {"param": "Tex Scan", "widget": "knob"},
+        {"param": "Grain Dens", "widget": "knob"},
+        {"param": "Reverse", "widget": "knob"},
+        {"param": "Tex Pitch", "widget": "switch"},
+        {"param": "Tex Grain", "widget": "knob"},
+        {"param": "Grain Spray", "widget": "knob"},
+        {"param": "Grain Spread", "widget": "knob"},
+        {"param": "Tex Pos", "widget": "knob"},
+        {"param": "Tex Tone", "widget": "knob"},
+        {"param": "Grain Mix", "widget": "fader"},
+        {"param": "Grain Freeze", "widget": "switch"},
+        {"param": "Tex Mix", "widget": "fader"},
+        {"param": "Tex Width", "widget": "knob"}
       ]
     },
     {
@@ -318,31 +271,16 @@
       ]
     },
     {
-      "name": "EXPRESS",
-      "controls": [
-        {"param": "Press Dest 1", "widget": "slider", "overlay": "menu"},
-        {"param": "Press Dest 2", "widget": "slider", "overlay": "menu"},
-        {"param": "Wheel Dest 1", "widget": "slider", "overlay": "menu"},
-        {"param": "Wheel Dest 2", "widget": "slider", "overlay": "menu"},
-        {"param": "Press Amt 1", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Press Amt 2", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Wheel Amt 1", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Wheel Amt 2", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Press Glide", "widget": "knob"},
-        {"param": "Press Curve", "widget": "switch"}
-      ]
-    },
-    {
       "name": "MUTATE",
       "controls": [
         {"param": "MUTATE", "widget": "switch"},
         {"param": "Lock Osc", "widget": "switch"},
         {"param": "Mutate Harm", "widget": "switch"},
-        "empty",
+        {"param": "Morph", "widget": "knob"},
         {"param": "MUT BACK", "widget": "switch"},
         {"param": "Lock Filter", "widget": "switch"},
         "empty",
-        "empty",
+        {"param": "Morph Target", "widget": "slider", "overlay": "menu"},
         {"param": "MUT FWD", "widget": "switch"},
         {"param": "Lock FX", "widget": "switch"},
         "empty",
@@ -417,6 +355,21 @@
         {"param": "Mod6 Depth", "widget": "knob", "polarity": "bipolar"},
         {"param": "Mod7 Depth", "widget": "knob", "polarity": "bipolar"},
         {"param": "Mod8 Depth", "widget": "knob", "polarity": "bipolar"}
+      ]
+    },
+    {
+      "name": "EXPRESS",
+      "controls": [
+        {"param": "Press Dest 1", "widget": "slider", "overlay": "menu"},
+        {"param": "Press Dest 2", "widget": "slider", "overlay": "menu"},
+        {"param": "Wheel Dest 1", "widget": "slider", "overlay": "menu"},
+        {"param": "Wheel Dest 2", "widget": "slider", "overlay": "menu"},
+        {"param": "Press Amt 1", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Press Amt 2", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Wheel Amt 1", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Wheel Amt 2", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Press Glide", "widget": "knob"},
+        {"param": "Press Curve", "widget": "switch"}
       ]
     }
   ]

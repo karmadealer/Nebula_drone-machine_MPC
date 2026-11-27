@@ -10,6 +10,24 @@ primo suono a una performance in 10 minuti. I dettagli completi sono nel [README
    **Enable Enhancements** ed **External Plugin Support**.
 3. Su una traccia plugin scegli **External Plugins → KD → Nebula**.
 
+### Come è organizzato lo schermo (1.29)
+Sei tasti funzione, un gruppo ciascuno; ripremi lo stesso tasto per la pagina successiva:
+
+| Tasto | Gruppo | Pagine |
+|---|---|---|
+| 1 | PLAY | **QUICK** (gli 8 controlli che modellano il drone + HOLD e i pulsanti del momento) / PERFORM |
+| 2 | SOUND | ENGINE / TEXTURE / FILTER / **RESONATE** (Colour + corde simpatiche) |
+| 3 | LAYERS | HARMONY / STARS / **CLOUD** (Grain + Texture) / WATER |
+| 4 | SPACE | FX / REVERB |
+| 5 | MOTION | EVOLVE / ORBIT / MUTATE (con Morph) / MOVE |
+| 6 | MOD | LFO / MOD 1-4 / MOD 5-8 / EXPRESS |
+
+In alto a destra ogni pagina mostra il **flusso del segnale** (MOTION, poi VOICES → FILTER →
+COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT) con accesi gli stadi su cui lavora la
+pagina. HOLD, CAPTURE, RECALL, RE-EVOLVE e MUT BACK / FWD mostrano il loro **stato** in grande,
+in giallo caldo, accanto al nome (Held 2, Exact, Gen 14, 3 steps): si aggiorna quando tocchi il
+controllo o cambi pagina.
+
 ### Come leggere lo schermo (1.21)
 - **Colore di famiglia**: la barretta colorata accanto al nome dice che tipo di controllo è.
   **Oro** = tonalità e note (Root, Scale, Tuning, Planet, accordi, ottave); **azzurro** = spazio
@@ -19,18 +37,19 @@ primo suono a una performance in 10 minuti. I dettagli completi sono nel [README
   (Cutoff, Resonance, Air, Tape Drive, forme d'onda, Colour, carattere di Grain / corde / texture,
   Quality).
 - **Segno di collegamento** (due anelli in alto a destra del controllo): quel parametro compare su
-  più pagine ed è **lo stesso valore**, non una copia. Root su STRINGS e Root su STARS sono la
-  stessa manopola: se la giri su una pagina, cambia anche sulle altre (anche su HARMONY). Lo stesso
-  vale per i controlli della pagina MAIN e PERFORM che ritrovi nelle pagine di dettaglio (Space,
-  Shimmer, Master, Freeze, Evo Depth, Cutoff...).
+  più pagine ed è **lo stesso valore**, non una copia. Root su STARS e Root su HARMONY sono la
+  stessa manopola: se la giri su una pagina, cambia anche sull'altra. Lo stesso vale per i
+  controlli delle pagine QUICK e PERFORM che ritrovi nelle pagine di dettaglio (Space, Shimmer,
+  Master, Evo Depth, Cutoff...).
 - **Valori parlanti**: alcuni switch dicono cosa fanno. Per esempio Hold Mode "Latch: holds"
   (tiene l'accordo), Freeze "On: frozen" (riverbero congelato), Evo Freeze "On: paused"
   (evoluzione ferma), i Sync "On: tempo" (segue il tempo dell'MPC) o "Off: free" (velocità
   libera). I tempi hanno l'unità: "450 ms", "2.5 s", "2.2 kHz", "-6.0 dB".
 
 ## 1. Il primo drone (2 minuti)
-1. Vai alla pagina **MAIN** (tasto funzione 1). Il preset *Init Nebula* è già aperto e "sognante".
-2. Accendi **HOLD**. La modalità predefinita è **Drone**.
+1. Vai alla pagina **QUICK** (tasto funzione 1). Il preset *Init Nebula* è già aperto e "sognante".
+2. Accendi **HOLD** (terza colonna). La modalità predefinita è **Drone**; accanto al nome leggi
+   *Armed*, poi *Held n* con il numero di note tenute.
 3. Suona 2–3 pad (per esempio una nota grave e la sua quinta), poi **togli le dita**: il suono
    continua da solo.
 4. Suona di nuovo una nota tenuta per **toglierla** dal drone; una nuova nota si **aggiunge**
@@ -52,8 +71,10 @@ primo suono a una performance in 10 minuti. I dettagli completi sono nel [README
 In Latch, Drone e Layer il drone **sopravvive allo stop del transport**, al cambio preset e alla
 riapertura del progetto.
 
-## 2. Dare carattere: le macro della pagina MAIN
-Gira i Q-Link della prima colonna e della seconda:
+## 2. Dare carattere: la pagina QUICK
+Le prime due colonne sono gli 8 controlli che contano di più: **Osc1 Morph** (forma d'onda, da
+liscia a ruvida), **Cutoff** (luminosità), **Drone**, **Memory** · **Space**, **Shimmer**, **Dream**,
+**Evo Depth** (quanto si muove da solo). Le quattro macro:
 - **Drone**: più corpo (sub, accordi, rumore) e code più lunghe. 50 % = come da preset.
 - **Space**: più riverbero e delay, più largo. 50 % = come da preset.
 - **Dream**: aperto, largo, fluttuante (chorus, riverbero grande, aria).
@@ -97,7 +118,7 @@ l'evoluzione alla posizione del brano: la stessa battuta dà sempre lo stesso su
 
 Ricetta: Drone Voices *Sus2*, Root *A*, Scale *Dorian*, Tuning *Just*, Harm Drift 30 %.
 
-## 5. Movimento (pagine MOVE / LFO / MOD, tasto 6)
+## 5. Movimento (pagina MOVE, tasto 5; pagine LFO / MOD, tasto 6)
 - **Gravity**: tre "pianeti" lentissimi muovono filtro, panorama e riverbero. Alza Gravity e
   regola **Grav Period** (più lungo = più lento).
 - **FLYBY**: il drone ti passa accanto come una cometa (effetto Doppler, panorama e onda di
@@ -130,7 +151,7 @@ RELEASE, stop o cambio preset smettono di nascerne di nuove e quelle che suonano
 Sono deterministiche: CAPTURE/RECALL riportano anche le stesse stelle, RE-EVOLVE dà un cielo
 nuovo. Preset da provare: **STR Constellation**, **STR Distant Lights**, **STR Night Bells**.
 
-## 6b. Suonarlo con le dita (pagina EXPRESS, tasto 5 premuto due volte)
+## 6b. Suonarlo con le dita (pagina EXPRESS, tasto 6 premuto quattro volte)
 Nei preset di fabbrica, premendo più forte un pad il suono si apre (più filtro e più riverbero);
 la mod wheel (CC 1) aggiunge shimmer e ampiezza stereo.
 1. **Press Dest 1/2** e **Press Amt 1/2**: dove va la pressione e quanto (anche in negativo).
@@ -164,7 +185,7 @@ quello che hai scelto per quella traccia. I progetti vecchi si aprono in Normal.
 Dalla 1.20.1 Nebula usa circa l'11–14 % di CPU in meno in tutte e tre le modalità, con lo stesso
 identico suono (anche i progetti salvati suonano uguali).
 
-## 6e. Colore: vocali e risonanze (pagina COLOUR, tasto 2 premuto tre volte)
+## 6e. Colore: vocali e risonanze (pagina RESONATE, tasto 2 premuto quattro volte, prime due colonne)
 Due effetti di timbro prima del nastro, spenti finché non alzi il loro Mix:
 - **Formant Mix** fa "cantare" il drone come un coro: **Vowel** sceglie la vocale (A, E, I, O,
   U; in mezzo leggi per esempio "A-E 40"), **Vowel Move** la fa scivolare piano da sola seguendo
@@ -201,11 +222,11 @@ con la rotella: **EXP Breath Pad** (si apre e "respira" con la pressione), **EXP
 (coro che si gonfia), **EXP Wind Organ** (organo d'aria: solo una pressione decisa lo apre),
 **EXP Pressure Glow** (la pressione accende lo shimmer). Tutti hanno lo stesso volume di Init.
 
-## 6g. Morph: scivolare verso un altro preset (pagina MORPH, tasto 1 premuto tre volte; 1.14)
+## 6g. Morph: scivolare verso un altro preset (pagina MUTATE, tasto 5 premuto tre volte, quarta colonna; 1.14)
 Il Morph porta il tuo suono, un po' alla volta, verso un preset di fabbrica, senza cambiare preset.
-1. Premi il tasto funzione 1 tre volte (MAIN → PERFORM → **MORPH**).
-2. **Morph Target** (Q-Link 9, menu): scegli il preset di arrivo, per esempio *ABY Sunken Choir*.
-3. Gira **Morph** (Q-Link 13): 0 % = il tuo suono, 100 % = il preset scelto. A metà strada hai un
+1. Premi il tasto funzione 5 tre volte (EVOLVE → ORBIT → **MUTATE**): Morph è nella colonna MORPH.
+2. **Morph Target** (Q-Link 12, menu): scegli il preset di arrivo, per esempio *ABY Sunken Choir*.
+3. Gira **Morph** (Q-Link 16): 0 % = il tuo suono, 100 % = il preset scelto. A metà strada hai un
    ibrido dei due: filtro, inviluppi, effetti, mood, colore, livelli scivolano insieme.
 4. Le manopole continuano a mostrare **il tuo** suono (A): puoi modificarlo anche mentre il Morph
    è a metà. Il Morph non scrive nessun parametro.
@@ -222,14 +243,14 @@ Il Morph porta il tuo suono, un po' alla volta, verso un preset di fabbrica, sen
 - Idea: automatizza **Morph** nel sequencer per far "viaggiare" il drone da un preset all'altro
   in 16 o 32 battute.
 
-## 6h. Grain: una nuvola di granelli del drone (pagina GRAIN, tasto 2 premuto cinque volte; 1.15)
+## 6h. Grain: una nuvola di granelli del drone (pagina CLOUD, tasto 3 premuto tre volte, prime due colonne; 1.15)
 Il Grain registra il drone stesso (gli ultimi ~3 secondi) e lo risuona a pezzettini brevi,
 "granelli", sparsi nello stereo: una nuvola che respira sopra il suono. È spento finché non alzi
 **Grain Mix**.
-1. Premi il tasto funzione 2 cinque volte (ENGINE → TEXTURE → FILTER → COLOUR → **GRAIN**).
+1. Premi il tasto funzione 3 tre volte (HARMONY → STARS → **CLOUD**).
 2. Suona un accordo (o tienilo con HOLD) e alza **Grain Mix** (Q-Link in basso a sinistra):
    50 % = drone + nuvola, 100 % = solo la nuvola.
-3. Colonna **CLOUD**: **Grain Size** (20–500 ms: corti = polvere luccicante, lunghi = onde lente),
+3. Colonna **GRAIN CLOUD**: **Grain Size** (20–500 ms: corti = polvere luccicante, lunghi = onde lente),
    **Grain Dens** (granelli al secondo, 1–40), **Grain Spray** (quanto indietro nel tempo
    pescano: alto = nuvola sfocata, senza tempo).
 4. Colonna **PLAY**: **Grain Pitch** (0, +12, +7, −12 semitoni oppure **Random**, uno di questi a
@@ -270,13 +291,13 @@ scegliere un altro modo di congelare.
 - CPU: con Spectral congelato circa +5 % sul preset più pesante (in *Eco* la FFT è più piccola);
   quando non è congelato non costa nulla.
 
-## 6j. Corde simpatiche: le corde che suonano da sole (pagina STRINGS, tasto 3 premuto tre volte; 1.18)
+## 6j. Corde simpatiche: le corde che suonano da sole (pagina RESONATE, tasto 2 premuto quattro volte, ultime due colonne; 1.18)
 Come nel sitar o nella viola d'amore: un banco di corde accordate sulla **tonalità** che nessuno
 pizzica. È il drone a farle vibrare: una corda suona solo se nel drone c'è la sua nota (o una sua
 armonica), si gonfia piano mentre tieni l'accordo e continua a risuonare dopo. È spento finché
 non alzi **Str Mix**.
-1. Premi il tasto funzione 3 tre volte (HARMONY → STARS → **STRINGS**).
-2. Suona un accordo (o tienilo con HOLD) e alza **Str Mix** (fader in basso a sinistra): le corde
+1. Premi il tasto funzione 2 quattro volte (ENGINE → TEXTURE → FILTER → **RESONATE**).
+2. Suona un accordo (o tienilo con HOLD) e alza **Str Mix** (fader in fondo alla terza colonna): le corde
    si aggiungono sopra il suono asciutto (100 % ≈ +1 dB con i valori predefiniti).
 3. Colonna **STRINGS**: **Str Range** (1, 2 o 3 ottave di corde dal Do3 in su, partendo dalla
    tonica), **Str Decay** (quanto suonano, 1–30 s), **Str Bright** (scuro = resta solo la
@@ -284,12 +305,12 @@ non alzi **Str Mix**.
 4. Colonna **SPACE**: **Str Spread** (quanto il banco si apre nello stereo: corde gravi a sinistra,
    acute a destra) e **Str Detune** (una piccola stonatura fissa per corda, fino a ±12 cent:
    battimenti lenti contro il drone).
-5. Colonna **KEY**: **Root**, **Scale** e **Tuning** (e **Planet** in *Cosmic*) sono gli stessi
-   della pagina HARMONY: le corde seguono la tonalità. Con *Free* le corde sono tonica, seconda,
+5. La tonalità si sceglie sulla pagina **HARMONY** (tasto 3): **Root**, **Scale** e **Tuning** (e
+   **Planet** in *Cosmic*); le corde la seguono. Con *Free* le corde sono tonica, seconda,
    quarta e quinta. Cambiando tonalità le corde si riaccordano sfumando, senza glissati.
 - Corde: *Eco* 6, *Normal* 12, *High* 16. Se la scala ha più note, vincono le più consonanti
   (toniche, quinte, quarte…).
-- Differenza dal **Reso** della pagina COLOUR: il Reso sono 6 risonatori in un'ottava che seguono
+- Differenza dal **Reso** (seconda colonna di RESONATE): il Reso sono 6 risonatori in un'ottava che seguono
   le note che **suoni**; le corde stanno ferme sulla **scala**, su più ottave, risuonano anche su
   note che nessuno suona (nel test un terzo dell'energia è su note non suonate), durano di più
   (fino a 30 s) e sono larghe nello stereo. Puoi usarli insieme.
@@ -312,8 +333,8 @@ In fondo a ogni menu **Dest** (Mod1–8 Dest, Press Dest 1/2, Wheel Dest 1/2) ci
   (quanto indietro pescano, ±60 %);
 - **Str Mix** (quanto si sentono le corde, ±60 %), **Str Dcy** (quanto suonano a lungo, fino a ±2
   ottave), **Str Brt** (corde più scure o più brillanti, ±60 %).
-Si sommano alle manopole delle pagine GRAIN e STRINGS e restano nei loro limiti. Prova così:
-1. Pagina **GRAIN**: Grain Mix 30 %. Pagina **MOD**: Mod1 Src *LFO 2*, Dest *Grn Mix*, Depth 50 %:
+Si sommano alle manopole delle pagine CLOUD e RESONATE e restano nei loro limiti. Prova così:
+1. Pagina **CLOUD**: Grain Mix 30 %. Pagina **MOD**: Mod1 Src *LFO 2*, Dest *Grn Mix*, Depth 50 %:
    la nuvola respira, entra ed esce lentamente.
 2. Mod2 Src *LFO 3*, Dest *Grn Size*, Depth 40 %: i granelli si allungano e si accorciano.
 3. Pagina **EXPRESS**: Press Dest 1 *Grn Mix*, Press Amt 1 70 %; Wheel Dest 1 *Str Mix*, Wheel Amt 1
@@ -331,23 +352,23 @@ Si sommano alle manopole delle pagine GRAIN e STRINGS e restano nei loro limiti.
   destinazione: registrala di nuovo. Lo stesso vale per **Morph Target** (ora 50 preset).
 - Lo Spectral Freeze non ha una destinazione (non ha una manopola continua).
 
-## 6l. Texture: suonare un file WAV con ogni nota (pagina SAMPLE, tasto 2 premuto sei volte; 1.20)
+## 6l. Texture: suonare un file WAV con ogni nota (pagina CLOUD, tasto 3 premuto tre volte, ultime due colonne; 1.20)
 Ogni voce può suonare un **file WAV** al posto (o insieme) degli oscillatori: un coro, del vetro,
 il vento, un organo, delle campane, oppure le tue registrazioni. Il file viene letto lentamente,
 in loop, all'altezza della nota che suoni, e passa dal filtro, dall'inviluppo e da tutti gli
 effetti come gli oscillatori. È spento finché non alzi **Tex Mix**.
-1. Premi il tasto funzione 2 sei volte (ENGINE → TEXTURE → FILTER → COLOUR → GRAIN → **SAMPLE**).
-2. Suona un accordo (o tienilo con HOLD) e alza **Tex Mix** (fader in basso a sinistra): 0 = solo
+1. Premi il tasto funzione 3 tre volte (HARMONY → STARS → **CLOUD**).
+2. Suona un accordo (o tienilo con HOLD) e alza **Tex Mix** (fader in fondo alla terza colonna): 0 = solo
    oscillatori, 50 % = metà e metà, 100 % = solo la texture. Il volume resta simile.
-3. Colonna **SOURCE**: **Texture** sceglie il file (slot 1–8: *Choir*, *Glass*, *Wind*, *Organ*,
+3. Colonna **TEXTURE**: **Texture** sceglie il file (slot 1–8: *Choir*, *Glass*, *Wind*, *Organ*,
    *Bells* sono quelli di fabbrica, *Empty* = una texture interna generata); **Tex Pitch**: *Key*
    (segue la nota), *Key −12* / *Key +12* (un'ottava sotto / sopra), *Fixed* (sempre l'altezza
    del file); **Tex Pos**: da che punto del file parte.
-4. Colonna **MOTION**: **Tex Scan** è la velocità con cui scorre il file (0 = fermo su un punto,
+4. Colonna **TEX MOTION & TONE**: **Tex Scan** è la velocità con cui scorre il file (0 = fermo su un punto,
    "congelato", 100 % = velocità reale); **Tex Grain** è la lunghezza delle due finestre che
    leggono il file (corte = granuloso e animato, lunghe = morbido, più vicino all'originale).
    Altezza e velocità sono indipendenti: puoi fermare la texture senza fermare il suono.
-5. Colonna **COLOUR**: **Tex Tone** (50 % = neutro, meno = più scuro, più = più brillante) e
+5. Stessa colonna, in basso: **Tex Tone** (50 % = neutro, meno = più scuro, più = più brillante) e
    **Tex Width** (larghezza stereo; 0 % = mono).
 - Cambiare texture o posizione non fa click: le finestre nuove leggono il nuovo file e le vecchie
   sfumano. Il loop è già sfumato quando il file viene caricato.

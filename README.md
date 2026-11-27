@@ -2,12 +2,12 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum and 1.28 100 programs — version 1.28.0 (1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum, 1.28 100 programs and 1.29 a clearer touch screen — version 1.29.0 (1.29.0: 20 pages in six groups with a QUICK first page, the signal flow on every page and bigger status texts, same sound; 1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
 scales, slow Harmonic Drift and Equal / Just / Cosmic tuning, two mixable moods (Dream and
-Memory), a performance MAIN page, a modulation matrix (4 LFOs, 8 slots), three slow "Gravity"
+Memory), a QUICK first page with the controls that matter most, a modulation matrix (4 LFOs, 8 slots), three slow "Gravity"
 planets, a Doppler "Flyby", a "Constellation" voice that plays sparse bell-like stars in the
 drone's key, a Colour stage (vowel formant filter and a resonator bank tuned to the notes you
 play), a Grain stage (a granular cloud made from the drone itself), a bank of sympathetic strings
@@ -121,7 +121,7 @@ to Detune, Cutoff, Layer or Shimmer); and the Colour stage.
   once to refresh the page (`requestDisplayUpdate`). A project load writes the switch too but is
   recognised (parameters arrive in order) and never mutates.
 
-### MUTATE locks (MUTATE page, function key 5, fourth page, second column; 1.24)
+### MUTATE locks (MUTATE page, function key 5, third page, second column; 1.24)
 Four switches that keep a whole family out of MUTATE. Off (default) = MUTATE as before.
 - **Lock Osc**: Osc1 / Osc2 Wave, Morph and Level, Osc2 Oct / Semi / Fine, Detune, Spread, Sub Level,
   Noise Level / Tone, Drone Voices, Chord Level.
@@ -138,7 +138,7 @@ Four switches that keep a whole family out of MUTATE. Off (default) = MUTATE as 
   them, MUT BACK / FWD leave them alone; saved with the project (projects saved before 1.24 load
   with every lock off).
 
-### MUT BACK / MUT FWD (MUTATE page, function key 5, fourth page; 1.23)
+### MUT BACK / MUT FWD (MUTATE page, function key 5, third page; 1.23)
 Undo and redo for MUTATE. Nebula remembers the last **8** presses of MUTATE that changed
 something (a press at Mutate Amt 0 changes nothing and is not stored).
 - **MUT BACK** (every press): the parameters the last mutation changed go back to their values
@@ -204,7 +204,7 @@ sound for a moment after a recall).
   (~0.3 s); nothing jumps.
 - Projects saved before Phase 3 load with harmony neutral (Drone Voices Off, Equal, drift 0).
 
-## Moods and macros (MAIN page)
+## Moods and macros (QUICK page)
 Four macros sit on top of the parameters (they move several of them at once and glide ~60 ms):
 - **Drone** (50 % = as programmed): more sub, chord tones and noise, longer release and Hold
   Fade, lower Low Cut; below 50 % thinner and shorter.
@@ -217,7 +217,7 @@ Four macros sit on top of the parameters (they move several of them at once and 
 - Dream and Memory high together = a distant, dreamy memory (wide but dark).
 At their defaults the macros change nothing: Phase 1–3 programs sound exactly as before.
 
-## Movement (MOVE / LFO / MOD pages, function key 6)
+## Movement (MOVE page, function key 5, fourth page; LFO / MOD pages, function key 6)
 - **LFO 1–4**: Sine, Triangle, Saw, Square, S&H (new random value each cycle) or Smooth (random
   walk joined by smooth curves); 0.002–5 Hz (slow rates show as a period: "40 s", "8.3 min").
   Saw, Square and S&H edges are softened (~50 ms) so they never click.
@@ -294,7 +294,7 @@ mixed into Nebula's own output.
   RELEASE, program change, CONSTELL off or a project load only stop new stars; ringing ones fade
   out naturally. Evo Freeze does not stop the stars.
 
-## Express (EXPRESS page, function key 5, second page)
+## Express (EXPRESS page, function key 6, fourth page)
 Pad pressure and the mod wheel shape the drone while you play.
 - **Pressure** = the MIDI aftertouch the track receives: channel aftertouch, or poly aftertouch
   (the hardest-pressed pad wins). A pad's poly pressure goes back to 0 when the pad is released;
@@ -424,7 +424,7 @@ A rhythmic gate / tremolo on the drone, locked to the MPC tempo.
   factory programs stop before it). Changing it from Normal makes a capture Approx (Eco and High
   sound slightly different).
 
-## Colour (COLOUR page, function key 2, fourth page)
+## Colour (RESONATE page, function key 2, fourth page, first two columns)
 A timbre stage on the synth bus, after Low Cut / Air and before the tape. Off by default (both
 mixes 0: the stage does not run at all and the sound is bit-identical to 1.9). Projects saved
 before 1.10.0 (data schema < 11) load Colour off.
@@ -448,7 +448,7 @@ before 1.10.0 (data schema < 11) load Colour off.
   every existing destination and invalidate saved captures). Vowel Move is the built-in motion.
 - Selecting a program sets its Colour (the older programs turn it off); Quality is still kept.
 
-## Grain (GRAIN page, function key 2, fifth page; 1.15)
+## Grain (CLOUD page, function key 3, third page, first two columns; 1.15)
 A granular cloud made from the drone itself, on the synth bus after Colour and before the tape
 (so the grains go through tape, ensemble, delay and the shimmer reverb). Off by default (Grain
 Mix 0: the stage does not run at all and the sound is bit-identical to 1.14). Projects saved
@@ -481,7 +481,7 @@ before 1.15.0 (data schema < 15) load Grain off.
   Freeze are discrete and stay A. Not in MUTATE (a mutation never turns Grain on). Since 1.19
   Grain Mix / Size / Dens / Spray are mod-matrix / Express destinations (Grn ..., see Movement).
 
-## Sympathetic strings (STRINGS page, function key 3, third page; 1.18)
+## Sympathetic strings (RESONATE page, function key 2, fourth page, last two columns; 1.18)
 A bank of strings tuned to the Harmony key that nobody plucks: the drone makes them ring, like
 the sympathetic strings of a sitar, sarangi or viola d'amore. On the synth bus after Grain and
 before the tape (the strings go through tape, ensemble, delay and reverb). Off by default (Str
@@ -508,15 +508,16 @@ before 1.18.0 (data schema < 17) load the strings off.
   the 4th / 8th partial of a C5 string) + loss low-pass (Bright) + loop gain < 1 (hard limit
   0.9995). Changing Root / Scale / Range / Quality restrings: a string fades out in 60 ms and
   starts on its new note (no pitch sweeps); a Just / Cosmic retune glides.
-- **Not the Colour Reso.** The Colour resonator (COLOUR page) is 6 combs in one octave (C3–C4)
+- **Not the Colour Reso.** The Colour resonator (RESONATE page, second column) is 6 combs in one octave (C3–C4)
   that follow the pitch classes you *play*; the strings are fixed on the *scale* across up to 3
   octaves and answer sympathetically, stiff, longer (up to 30 s vs 12 s) and spread in stereo.
   Measured on the same C–E–G drone (`tests/stringtest.cpp`): in the ringing tail 32 % of the
   strings' energy is on notes nobody plays (Reso 7 %); ring-out with the defaults 4.9 s vs 1.9 s;
   L/R correlation 0.68 vs 0.75; log-spectral distance of the tails 20.8 dB. They can be used
   together (Colour comes first).
-- The STRINGS page repeats Root, Scale, Tuning (and Planet when Cosmic) from HARMONY: the strings
-  follow the key, so you can retune them from there.
+- The strings follow Root, Scale, Tuning (and Planet when Cosmic) of the HARMONY page. Up to 1.28
+  the STRINGS page repeated them; since 1.29 the strings share the RESONATE page with Colour and
+  the key is set on HARMONY (or STARS).
 - Selecting a program sets its Strings values (the older programs turn them off); Quality is
   kept. Program Morph morphs Str Mix / Decay / Bright / Spread / Detune; Str Range is discrete
   and stays A. Not in MUTATE (a mutation never turns the strings on). Since 1.19 Str Mix /
@@ -573,7 +574,7 @@ through tape, ensemble, delay and the reverb). Everything is synthesised; the on
   royalty free under the Pixabay Content License (see Credits). `make_water.py` regenerates both
   from `design/water/`.
 
-## Texture source (SAMPLE page, function key 2, sixth page; 1.20)
+## Texture source (CLOUD page, function key 3, third page, last two columns; 1.20)
 A WAV file played by every voice as a slowly scanned, looped, pitched layer: a choir, glass,
 wind, an organ, bells, or your own recordings. Off by default (Tex Mix 0: nothing runs and the
 sound is bit-identical to 1.19). Projects saved before 1.20.0 (data schema < 18) load it off.
@@ -642,7 +643,7 @@ sound is bit-identical to 1.19). Projects saved before 1.20.0 (data schema < 18)
    `KD - VST - Nebula` folder over the old one, or `tools/mpc_remote.py … update`) replaces
    `Content/` too: keep a copy of your WAVs and copy them back after an update.
 
-## Program Morph (MORPH page, function key 1, third page; 1.14)
+## Program Morph (MUTATE page, function key 5, third page, fourth column; 1.14)
 **Morph Target** picks a factory program (B); **Morph** (0–100 %) moves the sound from your
 current settings (A: the values on screen) towards it. Morph never writes parameters: the knobs
 keep showing A, so you can keep editing A while morphing, and automating Morph is smooth.
@@ -670,25 +671,45 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
   Nebula's own load while Morph is above 0 (desktop measurement). A morphed sound can of course
   cost more than A if B turns on something A had off (Colour, Lush, more stars).
 - Not a Program Mode Q-Link: the 16 Program Mode Q-Links stay as they were (adding Morph would
-  have moved them). Morph is on the MORPH page (Q-Link 13; Morph Target on Q-Link 9).
+  have moved them). Morph is on the MUTATE page, fourth column (Q-Link 16; Morph Target on Q-Link 12).
 
 ## Pages and Q-Links
-Six function keys; press a key again for its next page (sub-tabs). Every page is laid out in
-columns of four, one Q-Link column each.
+Six function keys, one group each; press a key again for its next page (sub-tabs). Every page is
+laid out in columns of four, one Q-Link column each. 1.29 reorganised the 23 pages into 20 (MAIN
+became QUICK; COLOUR + STRINGS = RESONATE; GRAIN + SAMPLE = CLOUD; MORPH joined MUTATE); every
+parameter, its id and its order are unchanged, so projects and automation are not affected.
 
-| Key | Pages | Contents |
-|---|---|---|
-| 1 | MAIN / PERFORM / MORPH | MAIN: Drone, Space, Shimmer, Evo Depth · Dream, Memory, Variation, Master · HOLD, RELEASE, Hold Mode, Freeze · Evo Freeze, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below. MORPH (1.14): Morph, Morph Target |
-| 2 | ENGINE / TEXTURE / FILTER / COLOUR / GRAIN / SAMPLE | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright; GRAIN (1.15): Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze; SAMPLE (1.20): Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain · Tex Tone, Tex Width |
-| 3 | HARMONY / STARS / STRINGS / WATER | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; STRINGS (1.18): Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune · Root, Scale, Tuning, Planet (Cosmic); WATER (1.22): WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
-| 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16), Mono Bass · Mono Freq (On) (1.25) |
-| 5 | EVOLVE / ORBIT / EXPRESS / MUTATE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off) · Pulse, Pulse Div, Pulse Shape, Pulse Width (1.26) · Strum, Strum Mode, Strum Div, Strum Ring (1.27); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve; MUTATE (1.23): MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod (1.24) · Mutate Harm |
-| 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth) |
+| Key | Group | Pages | Contents |
+|---|---|---|---|
+| 1 | PLAY | QUICK / PERFORM | QUICK (1.29): SOUND Osc1 Morph, Cutoff, Drone, Memory · SPACE & MOTION Space, Shimmer, Dream, Evo Depth · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below |
+| 2 | SOUND | ENGINE / TEXTURE / FILTER / RESONATE | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
+| 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width; WATER (1.22): WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
+| 4 | SPACE | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16), Mono Bass · Mono Freq (On) (1.25) |
+| 5 | MOTION | EVOLVE / ORBIT / MUTATE / MOVE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off) · Pulse, Pulse Div, Pulse Shape, Pulse Width (1.26) · Strum, Strum Mode, Strum Div, Strum Ring (1.27); MUTATE (1.23): MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod (1.24) · Mutate Harm · Morph, Morph Target (1.14); MOVE: Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note |
+| 6 | MOD | LFO / MOD 1-4 / MOD 5-8 / EXPRESS | one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
+
+**Signal flow on every page (1.29).** Top right, every page shows Nebula's chain as a row of pills:
+MOTION, then VOICES → FILTER → COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT. The stages
+the page works on are lit (RESONATE lights COLOUR and STRINGS, CLOUD lights VOICES and GRAIN, the
+motion and modulation pages light MOTION and the line under the chain, because they act on every
+stage; QUICK and PERFORM light the stages their controls reach). VOICES = oscillators, sub, noise,
+harmony tones and the texture source (played per voice); FILTER = voice filter and envelope, Low
+Cut, Air; LAYERS = stars and water, mixed in before the FX; OUT = Master, Mono Bass, limiter.
+The strip is drawn in the page background and its names are labels above the column captions:
+nothing in it takes a touch.
+
+**Status texts (1.29).** The switches whose value is a state show it big, in a warm colour, beside
+their name: HOLD (Off / Armed / Held n), CAPTURE (Exact / Approx: whether RECALL reproduces the
+moment exactly), RECALL (Ready), RE-EVOLVE (Gen n, the evolution's generation) and MUT BACK /
+MUT FWD (how many steps of the MUTATE history are left: n steps / None). The texts are the same as
+before (`formatValue`); the MPC asks for them when it redraws the control: after a press, a turn,
+a page change. They are never pushed from the audio thread (1.12 showed that the MPC does not
+re-read values written there), so "Held n" can lag behind notes you play until the next redraw.
 
 The 16 Q-Links (PERFORM page, and the plugin's Program Mode Q-Links), columns top to bottom:
 Drift, Wow, Evo Speed, Evo Depth · Osc1 Morph, Unison, Cutoff, Resonance · Shimmer, Bloom,
 Space, Spread (width) · Dream, Memory, Variation, Master. HOLD, RELEASE, FREEZE and RE-EVOLVE
-are buttons (MAIN page); like every parameter they can also be mapped to pads/notes with the
+are buttons (QUICK page; FREEZE on REVERB); like every parameter they can also be mapped to pads/notes with the
 MPC's own MIDI learn / automation.
 
 Limits of the MPC skin format: there is no preset-name display or output meter widget, so the
@@ -727,12 +748,12 @@ The MPC skin has no tooltips, so 1.21 makes every control say a little more abou
   The table is `FAMILIES` in `skin_build.py`; a new parameter must be added there (the skin build
   stops otherwise).
 - **Linked mark** (two rings, top right of the control): the same parameter is on more than one
-  page. It is **one value**, not a copy: turn Root on STRINGS and Root on STARS and HARMONY moves
-  too. Nebula's linked controls: Drone, Dream, Space, Memory, Shimmer, Variation, Evo Depth,
-  Master, Freeze, Evo Freeze, CAPTURE, RECALL, RE-EVOLVE (MAIN + their own page), Drift, Wow,
-  Unison, Spread, Osc1 Morph, Bloom, Evo Speed, Cutoff, Resonance (PERFORM + their page), Root,
-  Scale, Tuning, Planet (HARMONY / STARS / STRINGS), Stability (HARMONY + EVOLVE), Orbit and Orbit
-  Len (EVOLVE + ORBIT). The list is worked out from `ui.json` on every skin build.
+  page. It is **one value**, not a copy: turn Root on STARS and Root on HARMONY moves too.
+  Nebula's linked controls (1.29): Osc1 Morph, Cutoff, Drone, Memory, Space, Shimmer, Dream, Evo
+  Depth, Master, Variation, CAPTURE, RECALL, RE-EVOLVE (QUICK + their own page), Drift, Wow,
+  Unison, Spread, Bloom, Evo Speed, Resonance (PERFORM + their page), Root, Scale (HARMONY +
+  STARS), Stability (HARMONY + EVOLVE), MUTATE, Mutate Amt, Mutate Harm (EVOLVE + MUTATE), Orbit
+  and Orbit Len (EVOLVE + ORBIT). The list is worked out from `ui.json` on every skin build.
 - **Talking values**: some switches and choices say what they do in their value field ("Choice:
   meaning", the part before ':' is the old name): Hold Mode Normal: pedal / Latch: holds / Drone:
   adds / Layer: on top; Freeze On: frozen; Evo Freeze On: paused; Grain Freeze On: holds; Orbit
@@ -1105,6 +1126,17 @@ Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High �
 between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
 the in-order A55 should; the arm64 gain is to be measured on the Live III.
 
+1.29.0: clearer touch screen, skin only (see Pages and Q-Links). The 23 pages become 20 in six
+groups on the function keys (PLAY / SOUND / LAYERS / SPACE / MOTION / MOD): MAIN becomes QUICK
+(the eight controls that shape the drone, then HOLD and the MOMENT buttons), COLOUR + STRINGS =
+RESONATE, GRAIN + SAMPLE = CLOUD, MORPH moves into MUTATE; EXPRESS moves to key 6, MOVE to key 5.
+Every page shows the signal flow with its own stages lit; HOLD, CAPTURE, RECALL, RE-EVOLVE and MUT
+BACK / FWD show their state big beside their name. Parameters, ids, order, defaults, programs and
+Program Mode Q-Links unchanged; the engine is the 1.28.0 code (only the version number changes), so
+the sound is the same bit for bit (`tests/regress.cpp`, `tests/regressq.cpp` vs 1.28.0). The
+skin build gained `flow=` and `status=` in `skin_build.py` (Nebula FX does not use them and its
+skin is unchanged).
+
 1.28.0: 41 more programs (59 → 100; see Programs): an Init per family (GRN, SYM, TEX, WTR, COL,
 STR, PLS, ARP, SUB), the new PLS (Pulse), ARP (Strum) and SUB (Mono Bass) families and twelve mood
 programs that use them. Programs 0–58 are unchanged (`tests/regressq.cpp` 365 runs bit-identical
@@ -1201,7 +1233,7 @@ CAPTURE / RECALL (a recalled moment replays the texture from wherever the scan i
 MIDI output is not possible on the MPC (the host discards plugin
 MIDI), so Flyby cannot send notes (it can only be triggered by incoming ones) and Constellation
 plays inside Nebula instead of on another track. Stars start on the 32-sample control grid
-(up to 0.7 ms after the exact beat). No preset-name display or level meter on the MAIN page
+(up to 0.7 ms after the exact beat). No preset-name display or level meter on the QUICK page
 (no such widget in the MPC skin format).
 
 ## Build

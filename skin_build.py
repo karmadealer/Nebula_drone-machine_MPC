@@ -48,6 +48,25 @@ SEG_Y = 60             # radio: segment buttons from y 60 (art.SEG_H 64 -> ends 
 COLCAP_Y = art.PANEL_Y - 23   # 1.21: column captions 47..69, above the panel (they used to cover the first row's top)
 LOGO_Y = 12                   # 1.21: logo / subtitle 10 px higher, to make room for the column captions
 
+# 1.29 signal-flow strip (top right of every page, build(flow=...)): a "motion" pill, then the
+# audio chain as pills joined by arrows; a line under the chain from the motion pill (motion acts on
+# every stage). The stages a page works on are lit. Pills, arrows and line are in the background
+# JPEG; the stage names are Labels (above the column captions, far from every control).
+FLOW_X0, FLOW_X1 = 520, 1254
+FLOW_Y, FLOW_H = 8, 22
+FLOW_GAP, FLOW_MOTION_GAP = 12, 18
+FLOW_LINE_Y = 37
+FLOW_LIT, FLOW_DIM = "fffff6ff", "ff8c82ac"
+SUBTITLE_W_FLOW = FLOW_X0 - 8 - (26 + 176 + 16)   # the subtitle ends before the strip
+
+# 1.29 status pads (build(status=...)): switches whose value text is a state (Held 2, Exact, Gen 14,
+# 3 steps) show the value big and warm in the row above the pad (HOLD, a 2-way segment switch
+# because its On text is "Armed", shows it right of its name). The texts come from formatValue,
+# which the MPC asks for when it redraws the control (a press, a page change): never pushed from
+# the audio thread (1.12: the MPC does not re-read values written by process()).
+STATUS_INK = "ffffdf9e"
+STATUS = set()
+
 # 1.21 families: one accent colour per kind of control (skin_art.FAMILY_RGB). Same names mean the
 # same thing in Nebula and Nebula FX. Rule of thumb: "how much of a layer you hear" (Mix / Level /
 # Master) = level; a layer's own character = tone, its stereo place = space, its pitch = key.
@@ -171,15 +190,22 @@ def fader_def(overlay, bipolar, fam, linked):
 # not change). So no Label (nor any other entry) may overlap a Button: text goes beside or above,
 # and the Button is the last child of its component. 1.11.1-1.20.1 drew the pad name / value and the
 # segment captions ON the buttons, which made every switch ignore touch and mouse.
-def pad_def(overlay, fam, linked):
+def pad_def(overlay, fam, linked, status=False):
     """Bool switch as a performance pad: name (left) and value (right) above the pad, nothing on it.
-    1.21: value 18 pt and wider ("On: frozen"); the link mark ends the header row."""
+    1.21: value 18 pt and wider ("On: frozen"); the link mark ends the header row.
+    1.29 status pad: name 18 pt, value 26 pt SemiBold in STATUS_INK (the state is the point)."""
     y = HEADER_H
     children = [focus_child(), accent(fam, 6, 11)]
-    children += [entry("name", "Label", label("Name", INK, 21.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
-                       bounds(18, 8, 130, 30), "No", "Show", "Always"),
-                 entry("value", "Label", label("Value", VIOLET_HI, 18.0, "right verticallyCentred"),
-                       bounds(148, 8, 104 if linked else 126, 30), "No", "Show", "Always")]
+    if status:
+        children += [entry("name", "Label", label("Name", INK, 18.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
+                           bounds(18, 8, 112, 30), "No", "Show", "Always"),
+                     entry("value", "Label", label("Value", STATUS_INK, 26.0, "right verticallyCentred", style="SemiBold"),
+                           bounds(130, 4, 122 if linked else 144, 38), "No", "Show", "Always")]
+    else:
+        children += [entry("name", "Label", label("Name", INK, 21.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
+                           bounds(18, 8, 130, 30), "No", "Show", "Always"),
+                     entry("value", "Label", label("Value", VIOLET_HI, 18.0, "right verticallyCentred"),
+                           bounds(148, 8, 104 if linked else 126, 30), "No", "Show", "Always")]
     if linked:
         children.append(link_mark(fam, 258, 12))
     children.append(entry("pad", "Button", gen_ui.button_data(art.PAD_ON, art.PAD_OFF, 1, 1),
@@ -192,7 +218,7 @@ def seg_positions(n):
     return w, [18 + i * (w + 4) for i in range(n)]
 
 
-def radio_def(overlay, choices, talk, fam, linked):
+def radio_def(overlay, choices, talk, fam, linked, status=False):
     """2-4 way choice: name on top, the choice captions in a row under it, the segment buttons below
     the captions (never under them). 1.21: one definition per parameter, so the captions are the
     control's own children (as page entries they covered the cell: touch rule); a talking value
@@ -200,7 +226,12 @@ def radio_def(overlay, choices, talk, fam, linked):
     n = len(choices)
     w, xs = seg_positions(n)
     children = [focus_child(), accent(fam, 6, 8)]
-    if talk:
+    if status:   # 1.29: HOLD (Off / Armed / Held n): the state, big and warm, right of the name
+        children += [entry("name", "Label", label("Name", INK, 18.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
+                           bounds(18, 6, 112, 28), "No", "Show", "Always"),
+                     entry("value", "Label", label("Value", STATUS_INK, 24.0, "right verticallyCentred", style="SemiBold"),
+                           bounds(130, 2, 122 if linked else 144, 34), "No", "Show", "Always")]
+    elif talk:
         children += [entry("name", "Label", label("Name", INK, 21.0, "left verticallyCentred", style="SemiBold"),
                            bounds(18, 6, 120, 28), "No", "Show", "Always"),
                      entry("value", "Label", label("Value", VIOLET_HI, 18.0, "right verticallyCentred"),
@@ -324,12 +355,15 @@ def def_spec(ctl, col, shared):
     base = d[:-4] if menu else d
     if base in ("knobUni", "knobBi"):
         base = "%s%d" % (base, col)
+    if base == "toggle" and ctl.param.name in STATUS:
+        base = "toggleStatus"
     fam = family_of(ctl.param.name)
     linked = ctl.param.name in shared
     spec = {"base": base, "menu": menu, "family": fam, "linked": linked, "choices": None, "talk": bool(ctl.param.talk)}
     name = base
     if base.startswith("radio"):
         spec["choices"] = list(ctl.param.choices)
+        spec["status"] = ctl.param.name in STATUS
         name += " " + ctl.param.name
     name += " " + fam + (" linked" if linked else "") + (" Menu" if menu else "")
     return name, spec
@@ -348,11 +382,30 @@ def page_columns(page):
     return rows
 
 
-def tab_component(page, bg_file, captions, subtitle, defs_used, shared):
+def flow_pills(flow):
+    """[(name, x, w)] of the signal-flow strip: the motion pill, then the chain."""
+    n = len(flow["chain"])
+    w = (FLOW_X1 - FLOW_X0 - FLOW_MOTION_GAP - (n - 1) * FLOW_GAP) // (n + 1)
+    pills = [(flow["motion"], FLOW_X0, w)]
+    x = FLOW_X0 + w + FLOW_MOTION_GAP
+    for name in flow["chain"]:
+        pills.append((name, x, w))
+        x += w + FLOW_GAP
+    return pills
+
+
+def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=None, lit=()):
     children = [entry("background", "Image", image_data(bg_file), bounds(0, 0, art.W, art.H), "No", "Show", "Always")]
     lw = art.logo_width()
     children.append(entry("subtitle", "Label", label("Text", MUTED, 17.0, "left bottom", subtitle, case="Upper Case"),
-                          bounds(26 + lw + 16, LOGO_Y - 4, 520, 30), "No", "Show", "Always"))
+                          bounds(26 + lw + 16, LOGO_Y - 4, SUBTITLE_W_FLOW if flow else 520, 30), "No", "Show", "Always"))
+    if flow:
+        for name, x, w in flow_pills(flow):
+            on = name in lit
+            children.append(entry("flow %s" % name, "Label",
+                                  label("Text", FLOW_LIT if on else FLOW_DIM, 13.0, "horizontallyCentred verticallyCentred", name,
+                                        style="SemiBold" if on else "Regular", case="Upper Case"),
+                                  bounds(x, FLOW_Y, w, FLOW_H), "No", "Show", "Always"))
     rows = page_columns(page)
     panels = []
     for c, cap in enumerate(captions):
@@ -404,10 +457,10 @@ def build_definition(name, spec):
         return knob_def(overlay, int(base[-1]), bip, fam, linked)
     if base in ("faderUni", "faderBi"):
         return fader_def(overlay, base == "faderBi", fam, linked)
-    if base == "toggle":
-        return pad_def(overlay, fam, linked)
+    if base in ("toggle", "toggleStatus"):
+        return pad_def(overlay, fam, linked, base == "toggleStatus")
     if base.startswith("radio"):
-        return radio_def(overlay, spec["choices"], spec["talk"], fam, linked)
+        return radio_def(overlay, spec["choices"], spec["talk"], fam, linked, spec.get("status", False))
     if base == "sliderWithFocus":
         return list_def(overlay, fam, linked)
     raise SystemExit("skin_build: no design for component %s" % name)
@@ -450,13 +503,23 @@ def shared_params(pages):
     return {n for n, pg in seen.items() if len(pg) > 1}
 
 
-def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None):
+def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None,
+          flow=None, status=()):
     """Writes TUI.json, Q-Links.json and the PNGs into out_dir (wiped first).
 
     groups: function keys -> page names (sub-tabs), in ui.json page order.
     captions: page -> 4 column captions ("" = none); subtitles: page -> text.
     program_qlinks: {knob number: parameter name} or None (keep the first 16 parameters).
+    flow (1.29): {"motion": name, "chain": [stage, ...], "pages": {page: [lit stage, ...]}} or None.
+    status (1.29): switch parameter names drawn as status pads (big value text).
     """
+    STATUS.clear()
+    STATUS.update(status)
+    if flow:
+        known = set(flow["chain"]) | {flow["motion"]}
+        for pn, lit in flow["pages"].items():
+            if set(lit) - known:
+                raise SystemExit("skin_build: flow stages %s of page %s are not in the chain" % (sorted(set(lit) - known), pn))
     params = talking_params(gen_ui.load_params(os.path.join(project_dir, "build", "params.json")))
     # 1.28: Morph Target lists the factory programs (100). host_sim dump finds choices by probing
     # 64 / 128 normalised steps, so a list this long comes out as "float": take the names from the
@@ -490,10 +553,13 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     for ti, page in enumerate(pages):
         caps = captions.get(page.name, ["", "", "", ""])
         bg = "bg_%s.jpg" % page.name.lower().replace(" ", "").replace("-", "_")
-        comp, qb, rows = tab_component(page, bg, caps, subtitles.get(page.name, page.name), defs_used, shared)
+        lit = set(flow["pages"].get(page.name, ())) if flow else set()
+        if flow and page.name not in flow["pages"]:
+            raise SystemExit("skin_build: page %s has no flow stages (flow['pages'])" % page.name)
+        comp, qb, rows = tab_component(page, bg, caps, subtitles.get(page.name, page.name), defs_used, shared, flow, lit)
         seed = (seeds or {}).get(page.name, 7 + 13 * ti)
         bg_caps = [caps[c] if rows[c] else "" for c in range(4)]
-        render_page_background(os.path.join(out_dir, bg), seed, bg_caps, rows, page.name in constellation)
+        render_page_background(os.path.join(out_dir, bg), seed, bg_caps, rows, page.name in constellation, flow, lit)
         key, sub = slot[page.name]
         tabs.append(obj(("version", 1), ("tabName", page.name), ("fnKeyIndex", key), ("fnKeySubIndex", sub),
                         ("componentDefinition", comp), ("qlinkBoundsData", qb)))
@@ -551,12 +617,50 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     return names
 
 
-def render_page_background(path, seed, caps, rows, constellation):
+def render_page_background(path, seed, caps, rows, constellation, flow=None, lit=()):
     cv = art.Canvas(art.W, art.H)
     art.paint_space(cv, seed, constellation)
     draw_panels_rows(cv, caps, rows)
     art.draw_logo(cv, 26, LOGO_Y)
+    if flow:
+        draw_flow(cv, flow, lit)
     art.write_image(path, cv.rows())
+
+
+def draw_flow(cv, flow, lit):
+    """1.29 signal-flow strip: pills (lit = violet glow), chevrons between the chain stages, and the
+    motion line under the chain with a tick into every stage (bright when the motion pill is lit)."""
+    import numpy as np
+    pills = flow_pills(flow)
+    motion_on = flow["motion"] in lit
+    mx, mw = pills[0][1], pills[0][2]
+    x_end = pills[-1][1] + pills[-1][2] // 2
+    line_a = 0.85 if motion_on else 0.28
+    line_rgb = art.hexrgb("cdb1ff" if motion_on else "8a72c8")
+    # motion line: down from the motion pill, along under the chain, a tick up into each stage
+    sd = art.sd_segment(cv, mx + mw / 2, FLOW_Y + FLOW_H, mx + mw / 2, FLOW_LINE_Y)
+    sd = np.minimum(sd, art.sd_segment(cv, mx + mw / 2, FLOW_LINE_Y, x_end, FLOW_LINE_Y))
+    for _name, x, w in pills[1:]:
+        sd = np.minimum(sd, art.sd_segment(cv, x + w / 2, FLOW_Y + FLOW_H, x + w / 2, FLOW_LINE_Y))
+    if motion_on:
+        cv.add(line_rgb, np.clip(art.blur(art.cov(sd - 1.0), 3.0) * 0.8, 0, 0.6))
+    cv.over(line_rgb, art.cov(sd - 0.7) * line_a)
+    # chevrons between chain stages
+    cy = FLOW_Y + FLOW_H / 2
+    for (_a, xa, wa), (_b, xb, _wb) in zip(pills[1:-1], pills[2:]):
+        gx = (xa + wa + xb) / 2
+        d = np.minimum(art.sd_segment(cv, gx - 2.5, cy - 4.5, gx + 2.5, cy), art.sd_segment(cv, gx + 2.5, cy, gx - 2.5, cy + 4.5))
+        cv.over(art.hexrgb("bea0ff"), art.cov(d - 0.8) * 0.6)
+    # pills
+    for name, x, w in pills:
+        sd = art.sd_rrect(cv, x, FLOW_Y, w, FLOW_H, FLOW_H / 2)
+        if name in lit:
+            cv.add(art.hexrgb("9b5cff"), np.clip(art.blur(art.cov(sd), 5.0) * 0.9, 0, 0.7))
+            cv.over(art.hexrgb("6c3fd6"), art.cov(sd) * 0.95)
+            cv.over(art.hexrgb("e2ccff"), art.cov(np.abs(sd) - 0.6) * 0.85)
+        else:
+            cv.over(art.hexrgb("120a24"), art.cov(sd) * 0.85)
+            cv.over(art.hexrgb("bea0ff"), art.cov(np.abs(sd) - 0.5) * 0.25)
 
 
 def draw_panels_rows(cv, caps, rows):

@@ -1,9 +1,17 @@
 """make_skins.py - Nebula's Plugin Skins in the agreed "Proposta A" design (design/index.html).
 
-The MPC has six function keys. Nebula groups its pages on all six (key 6 = MOVE / LFO / MOD 1-4 /
-MOD 5-8, Phase 5; key 3 = HARMONY / STARS, Phase 6, + STRINGS, 1.18, + WATER, 1.22; key 2 = ENGINE / TEXTURE / FILTER / COLOUR, 1.10, + GRAIN, 1.15, + SAMPLE, 1.20) using documented sub-tabs (docs/ui-reference.md 3.5: pressing the same
-function key again cycles its sub-tabs; Q-Links.json Tab = key, SubTab = sub-tab), and sets the
-"Program Mode Q-Links" to the 16 performance controls instead of the first 16 parameters.
+The MPC has six function keys. 1.29 groups Nebula's 20 pages on them by what they do (pressing the
+same function key again cycles its sub-tabs, docs/ui-reference.md 3.5; Q-Links.json Tab = key,
+SubTab = sub-tab):
+    1 PLAY    QUICK / PERFORM
+    2 SOUND   ENGINE / TEXTURE / FILTER / RESONATE (Colour + Strings)
+    3 LAYERS  HARMONY / STARS / CLOUD (Grain + Texture source) / WATER
+    4 SPACE   FX / REVERB
+    5 MOTION  EVOLVE / ORBIT / MUTATE (+ Morph) / MOVE
+    6 MOD     LFO / MOD 1-4 / MOD 5-8 / EXPRESS
+and sets the "Program Mode Q-Links" to the 16 performance controls instead of the first 16
+parameters. Every page shows the signal flow (FLOW, top right) with its own stages lit, and the
+switches whose value is a state (STATUS: Held n, Exact / Approx, Gen n, n steps) as status pads.
 
 ui.json stays the source of which parameter sits where; skin_build.py draws the pages (nebula
 background, glass panel per Q-Link column, planet knobs, pads, segments) with skin_art.py.
@@ -20,9 +28,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import skin_build  # noqa: E402
 
-# Function keys and their sub-tabs, in ui.json page order.
-GROUPS = [["MAIN", "PERFORM", "MORPH"], ["ENGINE", "TEXTURE", "FILTER", "COLOUR", "GRAIN", "SAMPLE"], ["HARMONY", "STARS", "STRINGS", "WATER"], ["FX", "REVERB"], ["EVOLVE", "ORBIT", "EXPRESS", "MUTATE"],
-          ["MOVE", "LFO", "MOD 1-4", "MOD 5-8"]]
+# Function keys and their sub-tabs, in ui.json page order (1.29: 20 pages, PLAY / SOUND / LAYERS /
+# SPACE / MOTION / MOD; MAIN became QUICK, COLOUR + STRINGS = RESONATE, GRAIN + SAMPLE = CLOUD,
+# MORPH joined MUTATE).
+GROUPS = [["QUICK", "PERFORM"], ["ENGINE", "TEXTURE", "FILTER", "RESONATE"], ["HARMONY", "STARS", "CLOUD", "WATER"],
+          ["FX", "REVERB"], ["EVOLVE", "ORBIT", "MUTATE", "MOVE"], ["LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
 
 # Program Mode Q-Links (knob number: parameter name), laid out like the PERFORM page:
 # columns top to bottom = Q-Links 13, 9, 5, 1 / 14, 10, 6, 2 / ...
@@ -36,49 +46,69 @@ PROGRAM_QLINKS = {
 
 # Column captions (Q-Link columns, left to right); "" = no caption.
 CAPTIONS = {
-    "MAIN": ["SHAPE", "MOOD", "HOLD", "MOMENT"],
+    "QUICK": ["SOUND", "SPACE & MOTION", "HOLD", "MOMENT"],
     "PERFORM": ["MOTION", "TONE", "SPACE", "MOOD"],
-    "MORPH": ["MORPH", "", "", ""],
     "ENGINE": ["OSC 1", "OSC 1 PITCH", "OSC 2", "OSC 2 PITCH"],
     "TEXTURE": ["UNISON", "MOTION", "DRONE", "AIR"],
     "FILTER": ["FILTER", "AMP", "RESONANCE", "RELEASE"],
-    "COLOUR": ["FORMANT", "RESONATOR", "", ""],
-    "GRAIN": ["CLOUD", "PLAY", "", ""],
-    "SAMPLE": ["SOURCE", "MOTION", "COLOUR", ""],
+    "RESONATE": ["FORMANT", "RESONATOR", "STRINGS", "STRING SPACE"],
     "HARMONY": ["VOICES", "KEY", "TUNING", "VOICING"],
     "STARS": ["STARS", "RHYTHM", "COLOUR", "KEY"],
-    "STRINGS": ["STRINGS", "SPACE", "KEY", ""],
+    "CLOUD": ["GRAIN CLOUD", "GRAIN PLAY", "TEXTURE", "TEX MOTION & TONE"],
     "WATER": ["WATER", "DROPS", "BED & SEA", "DEEP"],
     "FX": ["TAPE", "DELAY", "ECHO", "ENSEMBLE"],
     "REVERB": ["ROOM", "SHIMMER", "SEND", "SPACE & MONO"],
     "EVOLVE": ["EVOLUTION", "ORBIT", "MOMENT", "MUTATE"],
     "ORBIT": ["ORBIT", "TEMPO", "PULSE", "STRUM"],
-    "EXPRESS": ["PRESSURE 1", "PRESSURE 2", "WHEEL 1", "WHEEL 2"],
-    "MUTATE": ["MUTATE", "LOCKS", "KEY", ""],
+    "MUTATE": ["MUTATE", "LOCKS", "KEY", "MORPH"],
     "MOVE": ["GRAVITY", "FLYBY", "PATH", "TARGET"],
     "LFO": ["LFO 1", "LFO 2", "LFO 3", "LFO 4"],
     "MOD 1-4": ["SLOT 1", "SLOT 2", "SLOT 3", "SLOT 4"],
     "MOD 5-8": ["SLOT 5", "SLOT 6", "SLOT 7", "SLOT 8"],
+    "EXPRESS": ["PRESSURE 1", "PRESSURE 2", "WHEEL 1", "WHEEL 2"],
 }
 SUBTITLES = {
-    "MAIN": "Space Drone Machine", "PERFORM": "Perform", "MORPH": "Program Morph", "ENGINE": "Engine", "TEXTURE": "Texture",
-    "FILTER": "Filter", "COLOUR": "Colour", "GRAIN": "Grain Cloud", "SAMPLE": "Texture Source", "HARMONY": "Harmony", "STARS": "Constellation", "STRINGS": "Sympathetic Strings", "WATER": "Water",
-    "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution", "ORBIT": "Tempo, Pulse & Strum", "EXPRESS": "Expression", "MUTATE": "Mutate & Undo",
-    "MOVE": "Movement", "LFO": "LFO", "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8",
+    "QUICK": "Space Drone Machine", "PERFORM": "Perform", "ENGINE": "Engine", "TEXTURE": "Texture",
+    "FILTER": "Filter", "RESONATE": "Colour & Strings", "HARMONY": "Harmony", "STARS": "Constellation",
+    "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution",
+    "ORBIT": "Tempo, Pulse & Strum", "MUTATE": "Mutate & Morph", "MOVE": "Movement", "LFO": "LFO",
+    "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8", "EXPRESS": "Expression",
 }
 
-# Background seeds: 7 + 13 x page index, except where pinned. 1.13 inserted ORBIT after EVOLVE,
-# 1.14 MORPH after PERFORM (key 1, third sub-tab), 1.15 GRAIN after COLOUR (key 2, fifth), 1.18 STRINGS after STARS (key 3,
-# third), 1.20 SAMPLE after GRAIN (key 2, sixth), 1.22 WATER after STRINGS (key 3, fourth), 1.23 MUTATE after EXPRESS (key 5,
-# fourth): every other page keeps the seed (and the background) it had before.
-SEEDS = {"MAIN": 7, "PERFORM": 20, "MORPH": 228, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "COLOUR": 72, "GRAIN": 241, "SAMPLE": 267,
-         "HARMONY": 85, "STARS": 21, "STRINGS": 254, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
+# 1.29 signal flow (top right of every page): the audio chain of src/Nebula.cpp ("Signal flow") and
+# the stages each page works on. VOICES = oscillators, sub, noise, harmony tones, texture source
+# (per voice); FILTER = voice filter + amp envelope, Low Cut, Air; COLOUR / GRAIN / STRINGS = the bus
+# stages; LAYERS = stars and water, mixed in before the FX; FX = tape, ensemble, delay; REVERB =
+# shimmer reverb and Freeze; OUT = Master, Mono Bass, limiter. MOTION = evolution, Orbit, MUTATE,
+# Morph, movement, LFOs, mod matrix and Express, which act on every stage.
+FLOW = {
+    "motion": "MOTION",
+    "chain": ["VOICES", "FILTER", "COLOUR", "GRAIN", "STRINGS", "LAYERS", "FX", "REVERB", "OUT"],
+    "pages": {
+        "QUICK": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
+        "PERFORM": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
+        "ENGINE": ["VOICES"], "TEXTURE": ["VOICES", "FILTER"], "FILTER": ["FILTER"],
+        "RESONATE": ["COLOUR", "STRINGS"], "HARMONY": ["VOICES"], "STARS": ["LAYERS"],
+        "CLOUD": ["VOICES", "GRAIN"], "WATER": ["LAYERS"], "FX": ["FX"], "REVERB": ["REVERB", "OUT"],
+        "EVOLVE": ["MOTION"], "ORBIT": ["MOTION"], "MUTATE": ["MOTION"], "MOVE": ["MOTION"],
+        "LFO": ["MOTION"], "MOD 1-4": ["MOTION"], "MOD 5-8": ["MOTION"], "EXPRESS": ["MOTION"],
+    },
+}
+
+# 1.29 status pads: switches whose value text is a state (NebulaState.h formatValue).
+STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD")
+
+# Background seeds: 7 + 13 x page index, except where pinned. Pages keep the seed (and the nebula)
+# they had before 1.29: QUICK = MAIN's, RESONATE = COLOUR's, CLOUD = GRAIN's.
+SEEDS = {"QUICK": 7, "PERFORM": 20, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "RESONATE": 72, "CLOUD": 241,
+         "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
          "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202}
 
 
 def main():
     names = skin_build.build(HERE, os.path.join(HERE, "skins"), GROUPS, CAPTIONS, SUBTITLES,
-                             constellation=("STARS",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS)
+                             constellation=("STARS",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
+                             flow=FLOW, status=STATUS)
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 
