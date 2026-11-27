@@ -19,6 +19,8 @@
 //   v13: same layout (marks the 1.13 tempo-sync parameters)
 //   v18: + u8 1, u8 length, Texture file name ("" = an empty slot): the slot is found again by
 //        name, a missing file plays the built-in texture (and its name is kept for the next save)
+//   v20: + u8 1, u8 steps, u8 position, steps x {u16 n, n x {u16 parameter, f32 before, f32 after}}
+//        (1.23 MUTATE history, oldest step first, normalised values of the parameters it changed)
 inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
 {
     // 1.13.1: loaded but not yet applied by the audio thread: save what was loaded (as Nebula FX).
@@ -66,6 +68,26 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
     out.push_back(1);
     out.push_back((uint8_t)tn.size());
     out.insert(out.end(), tn.begin(), tn.end());
+    // v20: the MUTATE history (waits for a press in progress).
+    const bool locked = histLock();
+    out.push_back(1);
+    out.push_back((uint8_t)histN_);
+    out.push_back((uint8_t)histPos_);
+    auto putF = [&](float f) { uint32_t b; std::memcpy(&b, &f, 4); put32(out, b); };
+    for (int k = 0; k < histN_; ++k)
+    {
+        const MutStep& e = hist_[k];
+        int c = 0;
+        for (int i = 0; i < kNumParams; ++i) c += e.before[i] != e.after[i];
+        out.push_back((uint8_t)c); out.push_back((uint8_t)(c >> 8));
+        for (int i = 0; i < kNumParams; ++i)
+            if (e.before[i] != e.after[i])
+            {
+                out.push_back((uint8_t)i); out.push_back((uint8_t)(i >> 8));
+                putF(e.before[i]); putF(e.after[i]);
+            }
+    }
+    if (locked) mutating_.store(false, std::memory_order_release);
 }
 
 inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
@@ -88,6 +110,10 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     }
     stagedCount_ = count;
     uint32_t mutLoaded = 0;
+    // 1.23: the MUTATE history of the project (v20; older projects: empty), set at the end.
+    struct HistEntry { int n; uint16_t idx[kNumParams]; float b[kNumParams], a[kNumParams]; };
+    std::vector<HistEntry> histIn;
+    int histPosIn = 0;
     stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false; stagedHasStar_ = false;
     if (v >= 3 && size >= pos + 1 + 28 && data[pos] == 1)
     {
@@ -150,6 +176,32 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                             texMissingName_ = tn;
                             texMissing_.store(getInt(kTexSlot), std::memory_order_relaxed);
                         }
+                        pos += 2 + data[pos + 1];
+                        // v20: MUTATE history. Read whole or not at all (a damaged block = empty).
+                        if (v >= 20 && size >= pos + 3 && data[pos] == 1)
+                        {
+                            const int steps = std::min((int)data[pos + 1], kHist);
+                            size_t q = pos + 3;
+                            bool ok = data[pos + 2] <= steps;
+                            for (int k = 0; k < steps && ok; ++k)
+                            {
+                                if (size < q + 2) { ok = false; break; }
+                                HistEntry e;
+                                e.n = (int)data[q] | ((int)data[q + 1] << 8);
+                                q += 2;
+                                if (e.n > kNumParams || size < q + (size_t)e.n * 10) { ok = false; break; }
+                                for (int j = 0; j < e.n; ++j, q += 10)
+                                {
+                                    const int i = (int)data[q] | ((int)data[q + 1] << 8);
+                                    const float fb = getF(data + q + 2, 0.0f, 1.0f), fa = getF(data + q + 6, 0.0f, 1.0f);
+                                    if (i >= kNumParams) { ok = false; break; }
+                                    e.idx[j] = (uint16_t)i; e.b[j] = fb; e.a[j] = fa;
+                                }
+                                histIn.push_back(e);
+                            }
+                            if (ok) histPosIn = data[pos + 2];
+                            else histIn.clear();
+                        }
                     }
                 }
             }
@@ -175,6 +227,30 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
+    // 1.23: the loaded MUT BACK / FWD values are not presses; the history is the project's. A
+    // step's untouched parameters hold the loaded values on both sides (never written by it).
+    lastBackBtn_.store(getBool(kMutBack), std::memory_order_relaxed);
+    lastFwdBtn_.store(getBool(kMutFwd), std::memory_order_relaxed);
+    if (histLock())
+    {
+        histN_ = (int)histIn.size();
+        histPos_ = histN_ > 0 ? histPosIn : 0;
+        for (int k = 0; k < histN_; ++k)
+        {
+            MutStep& e = hist_[k];
+            for (int i = 0; i < kNumParams; ++i) e.before[i] = e.after[i] = getNormalised(i);
+            for (int j = 0; j < histIn[(size_t)k].n; ++j)
+            {
+                e.before[histIn[(size_t)k].idx[j]] = histIn[(size_t)k].b[j];
+                e.after[histIn[(size_t)k].idx[j]] = histIn[(size_t)k].a[j];
+            }
+        }
+        histPublish();
+        mutating_.store(false, std::memory_order_release);
+    }
+    // 1.23: the state load's in-order run ends here, so the next write (a press of the parameter
+    // after the last one the project has) is never mistaken for part of it.
+    writeRun_.store(-1, std::memory_order_relaxed);
     loadedExtra_.assign(data, data + size);
     loadedPending_.store(true, std::memory_order_release);
     stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
@@ -212,9 +288,26 @@ inline void Nebula::parameterChanged(int index, float plain)
         }
         return;
     }
+    // 1.23 MUT BACK / MUT FWD: a press (same rule as MUTATE) undoes / redoes one history step.
+    if (index == kMutBack || index == kMutFwd)
+    {
+        const bool on = plain >= 0.5f;
+        const bool was = (index == kMutBack ? lastBackBtn_ : lastFwdBtn_).exchange(on, std::memory_order_relaxed);
+        if (!inRun && on != was && !mutating_.exchange(true, std::memory_order_acquire))
+        {
+            if (index == kMutBack && histPos_ > 0) histApply(--histPos_, false);
+            else if (index == kMutFwd && histPos_ < histN_) histApply(histPos_++, true);
+            histPublish();
+            mutating_.store(false, std::memory_order_release);
+            requestDisplayUpdate();
+        }
+        return;
+    }
     if (!inRun || index != kQuality - 1) return;
     const int pr = currentProgram();
     writeRun_.store(-1, std::memory_order_relaxed);   // the Colour / Sync writes below are not a run
+    // 1.23: a program (or a state load, which sets its own history afterwards) starts a new history.
+    if (histLock()) { histClear(); mutating_.store(false, std::memory_order_release); }
     if (pr >= 0 && pr < (int)colProg_.size())
     {
         for (int k = 0; k < kNumColour; ++k) set(kVowel + k, colProg_[(size_t)pr][(size_t)k]);
@@ -241,6 +334,16 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
     if (index == kOutL || index == kOutR) { out = "-"; return true; }
     // 1.20: the project's texture file is not in Content/Textures (the built-in texture plays).
     if (index == kTexSlot && (int)std::lround(plain) == texMissing_.load(std::memory_order_relaxed)) { out = "Missing"; return true; }
+    // 1.23: how many steps MUT BACK / MUT FWD can still go, once there is a history (before
+    // that the default Off / On, so tools still see plain switches, like CAPTURE).
+    if (index == kMutBack || index == kMutFwd)
+    {
+        const int p = histPosSnap_.load(std::memory_order_relaxed), hn = histNSnap_.load(std::memory_order_relaxed);
+        if (hn == 0) return false;
+        const int k = index == kMutBack ? p : hn - p;
+        out = k <= 0 ? "None" : (std::to_string(k) + (k == 1 ? " step" : " steps"));
+        return true;
+    }
     if (index == kHold)
     {
         const int n = heldCountSnap_.load(std::memory_order_relaxed);
@@ -517,18 +620,18 @@ inline void Nebula::adoptEvoState()
     if (stagedPreMorph_) { set(kMorphTgt, param(kMorphTgt).def); set(kMorph, param(kMorph).def); }
     // Projects saved before 1.15 (schema < 15): Grain off (every Grain param at default).
     if (stagedPreGrain_)
-        for (int i = kGrainMix; i < kNumParams; ++i) set(i, param(i).def);
+        for (int i = kGrainMix; i < kStageEnd; ++i) set(i, param(i).def);
     // Projects saved before 1.16 (schema < 16): Freeze Mode Classic.
     if (stagedPreSpec_) set(kFreezeMode, param(kFreezeMode).def);
     // Projects saved before 1.18 (schema < 17): Strings off (every Strings param at default).
     if (stagedPreStr_)
-        for (int i = kStrMix; i < kNumParams; ++i) set(i, param(i).def);
+        for (int i = kStrMix; i < kStageEnd; ++i) set(i, param(i).def);
     // Projects saved before 1.20 (schema < 18): Texture off (every Texture param at default).
     if (stagedPreTex_)
-        for (int i = kTexMix; i < kNumParams; ++i) set(i, param(i).def);
+        for (int i = kTexMix; i < kStageEnd; ++i) set(i, param(i).def);
     // Projects saved before 1.22 (schema < 19): Water off (every Water param at default).
     if (stagedPreWater_)
-        for (int i = kWaterOn; i < kNumParams; ++i) set(i, param(i).def);
+        for (int i = kWaterOn; i < kStageEnd; ++i) set(i, param(i).def);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played

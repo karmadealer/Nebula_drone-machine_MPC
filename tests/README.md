@@ -292,3 +292,15 @@ Keep harnesses here; never put build outputs in this folder.
   For a regressq A/B of the vector code against the scalar fallback build a DLL with
   `-DNEBULA_SCALAR` (same flags otherwise); both must be bit-identical to the previous version,
   plain and with `-mcpu=x86_64_v3` (FMA).
+
+- **undotest.exe `<new.dll>` `[<1.22 reference dll>]`** (1.23, build like muttest with `-Iframework`;
+  ~10 s): MUT BACK / MUT FWD. Params appended after Water Width, plain Off / On texts while the
+  history is empty; empty history: BACK / FWD change nothing, Amt 0 adds no step; 3 presses then
+  BACK x4 / FWD x4 land bit-exactly on the stored parameter sets; MUTATE after BACK drops the redo
+  steps and is a new variation, same sequence in a fresh instance = same parameters; 10 presses
+  keep 8 steps; an edit of a parameter MUTATE never touches survives BACK; project round trip
+  (history and position restored, BACK / FWD / next MUTATE = the original instance's, a save right
+  after a load = the loaded chunk, buttons saved On are no press); program change clears the
+  history; CAPTURE status Exact -> Approx -> Exact after BACK; no click outliers at MUTATE / BACK /
+  FWD while playing; with the reference DLL a 1.22 project loads with an empty history and its
+  next MUTATE equals 1.22's. Value texts are read after one block (the audio thread publishes them).

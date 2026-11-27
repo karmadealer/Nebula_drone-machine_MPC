@@ -325,6 +325,24 @@
       ]
     },
     {
+      "name": "MUTATE",
+      "controls": [
+        {"param": "MUTATE", "widget": "switch"},
+        "empty",
+        {"param": "Mutate Harm", "widget": "switch"},
+        "empty",
+        {"param": "MUT BACK", "widget": "switch"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "MUT FWD", "widget": "switch"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "Mutate Amt", "widget": "knob"}
+      ]
+    },
+    {
       "name": "MOVE",
       "controls": [
         {"param": "Gravity", "widget": "knob"},

@@ -767,6 +767,9 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(floatParam ("sonar",     "Sonar",        0.0f, 100.0f, kWaterDef[13], "%", 0));
     addParam(floatParam ("submerge",  "Submerge",     0.0f, 100.0f, kWaterDef[14], "%", 0));
     addParam(floatParam ("waterwidth","Water Width",  0.0f, 100.0f, kWaterDef[15], "%", 0));
+    // 1.23 MUTATE history (performance buttons: every press acts, never in programs or the sound).
+    addParam(boolParam  ("mutback",   "MUT BACK",     false));
+    addParam(boolParam  ("mutfwd",    "MUT FWD",      false));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -901,6 +904,9 @@ inline float Nebula::shapeGain(float p)
 
 inline void Nebula::mutate()
 {
+    // 1.23: the values before this press; the step is stored below if the press changed any.
+    float before[kNumParams];
+    for (int i = 0; i < kNumParams; ++i) before[i] = getNormalised(i);
     const uint32_t n = mutCount_.load(std::memory_order_relaxed) + 1;
     mutCount_.store(n, std::memory_order_relaxed);
     const float a = clamp(get(kMutAmt) * 0.01f, 0.0f, 1.0f);
@@ -1005,5 +1011,70 @@ inline void Nebula::mutate()
         mutF(n, a, kResoDecay, 1.0f, 6.0f);
         mutF(n, a, kResoBright, 20.0f, 80.0f);
     }
+    // 1.23 history: a press that changed something becomes the newest step; the redo steps after
+    // the current position are dropped; a full history forgets its oldest step.
+    bool changed = false;
+    for (int i = 0; i < kNumParams && !changed; ++i)
+        changed = i != kMutate && i != kMutBack && i != kMutFwd && getNormalised(i) != before[i];
+    if (changed)
+    {
+        if (histPos_ == kHist)
+        {
+            for (int k = 1; k < kHist; ++k) hist_[k - 1] = hist_[k];
+            histPos_ = kHist - 1;
+        }
+        MutStep& e = hist_[histPos_];
+        for (int i = 0; i < kNumParams; ++i) { e.before[i] = before[i]; e.after[i] = getNormalised(i); }
+        histN_ = ++histPos_;
+        histPublish();
+    }
     requestDisplayUpdate();   // documented: the host re-reads names / values (once per press)
+}
+
+// ---- 1.23 MUTATE history -------------------------------------------------------------
+// Step k of the history: forward = set the parameters it changed to their values after it (redo),
+// else back to their values before it (undo). Only the parameters that step changed are written,
+// so later edits of other parameters stay. A mod route changes at depth 0 (depth first to 0, then
+// source / destination, then the depth), like mutate() itself, so no route jumps in at full depth.
+inline void Nebula::histApply(int step, bool forward)
+{
+    const MutStep& e = hist_[step];
+    const float* from = forward ? e.before : e.after;
+    const float* to = forward ? e.after : e.before;
+    bool slotAmt[kNumParams] = {};
+    for (int m = 0; m < Move::kSlots; ++m)
+    {
+        const int src = kM1Src + 3 * m, dst = src + 1, amt = src + 2;
+        slotAmt[amt] = true;
+        if (from[src] != to[src] || from[dst] != to[dst]) set(amt, 0.0f);
+    }
+    slotAmt[kMutate] = slotAmt[kMutBack] = slotAmt[kMutFwd] = true;   // buttons: never written here
+    for (int i = 0; i < kNumParams; ++i)
+        if (!slotAmt[i] && from[i] != to[i]) setNormalised(i, to[i]);
+    for (int m = 0; m < Move::kSlots; ++m)
+    {
+        const int src = kM1Src + 3 * m, dst = src + 1, amt = src + 2;
+        if (from[amt] != to[amt] || from[src] != to[src] || from[dst] != to[dst]) setNormalised(amt, to[amt]);
+    }
+}
+
+inline void Nebula::histClear()
+{
+    histN_ = histPos_ = 0;
+    histPublish();
+}
+
+inline void Nebula::histPublish()
+{
+    histPosPend_.store(histPos_, std::memory_order_relaxed);
+    histNPend_.store(histN_, std::memory_order_relaxed);
+}
+
+// The history belongs to the thread holding mutating_ (the press guard). Program changes, state
+// loads and saves (UI / host thread, never the audio thread) wait for a press in progress.
+inline bool Nebula::histLock()
+{
+    for (int tries = 0; tries < 1000000; ++tries)
+        if (!mutating_.exchange(true, std::memory_order_acquire)) return true;
+    return false;
 }

@@ -60,7 +60,7 @@ FAMILIES = {
               "Grain Spread", "Str Spread", "Tex Width", "Water Depth", "Submerge", "Water Width"],
     "motion": ["Evo Speed", "Evo Depth", "Randomness", "Stability", "Movement", "Variation", "Evo Freeze", "Orbit",
                "Orbit Len", "Orbit Sync", "Orbit Div", "Evo Sync", "Evo Div", "Evo Grain", "CAPTURE", "RECALL",
-               "RE-EVOLVE", "MUTATE", "Mutate Amt", "LFO Rate", "LFO Depth", "Gravity", "Grav Period", "FLYBY",
+               "RE-EVOLVE", "MUTATE", "Mutate Amt", "MUT BACK", "MUT FWD", "LFO Rate", "LFO Depth", "Gravity", "Grav Period", "FLYBY",
                "Fly Speed", "Fly Dist", "Fly Dir", "Fly Source", "Drift", "Wow", "Morph", "Morph Target",
                "Press Glide", "Press Curve", "Vowel Move", "Star Sync", "Star Div", "Star Rate", "Star Density",
                "Drop Density", "Waves", "Wave Period"],
@@ -431,7 +431,8 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     """
     params = talking_params(gen_ui.load_params(os.path.join(project_dir, "build", "params.json")))
     table = gen_ui.ParamTable(params)
-    pages, _style, _ki, _fr, _kit = gen_ui.load_ui(os.path.join(project_dir, "ui.json"), table)
+    # SDK 1.1's load_ui() returns one more value (Q-Link groups); Nebula lays its pages out itself.
+    pages, _style, _ki, _fr, _kit = gen_ui.load_ui(os.path.join(project_dir, "ui.json"), table)[:5]
     names = [p.name for p in pages]
     flat = [n for g in groups for n in g]
     if names != flat:

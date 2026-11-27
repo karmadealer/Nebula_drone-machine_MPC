@@ -19,6 +19,9 @@ inline void Nebula::handleEvoControls()
     curHash_ = soundHashCached();
     const int status = !capValid_ ? 0 : (curHash_ == capHash_ ? 1 : 2);
     statusSnap_.store(status, std::memory_order_relaxed);
+    // 1.23: MUT BACK / FWD value texts (see histPosPend_).
+    histPosSnap_.store(histPosPend_.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    histNSnap_.store(histNPend_.load(std::memory_order_relaxed), std::memory_order_relaxed);
 }
 
 // Hash of everything that shapes the sound (parameters except performance switches,
@@ -35,6 +38,7 @@ inline uint32_t Nebula::soundHash() const
         if (i >= kPrsDst1 && i <= kPrsCurve) continue;
         // 1.11 Mutate controls do not shape the sound (their results are ordinary parameters).
         if (i >= kMutate && i < kLfo1Sync) continue;
+        if (i == kMutBack || i == kMutFwd) continue;   // 1.23 MUTATE history buttons
         // 1.13 tempo sync: a Div counts only while its Sync is on (the rule below skips defaults).
         if (i > kLfo1Sync && i <= kOrbDiv && ((i - kLfo1Sync) & 1) && !getBool(i - 1)) continue;
         // 1.14 Morph: the target counts only while Morph is above 0 (Morph itself: rule below).

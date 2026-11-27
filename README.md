@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) and 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) — version 1.22.2 (1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) and 1.23 MUTATE undo / redo — version 1.23.0 (1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -13,7 +13,7 @@ drone's key, a Colour stage (vowel formant filter and a resonator bank tuned to 
 play), a Grain stage (a granular cloud made from the drone itself), a bank of sympathetic strings
 tuned to the key that the drone makes ring, a Texture source that plays WAV files (5 factory
 textures or your own) pitched on every voice, a MUTATE button for instant
-variations, Program Morph, a Water stage (soft water drops tuned to the key, rain, a cave, rising
+variations (with BACK / FWD through the last 8), Program Morph, a Water stage (soft water drops tuned to the key, rain, a cave, rising
 bubbles, ice, sea waves and the abyss, all synthesised), and 59 factory programs in fourteen families.
 
 ## Requirements
@@ -113,13 +113,37 @@ to Detune, Cutoff, Layer or Shimmer); and the Colour stage.
   the Express routes, Osc 1 pitch (the drone stays in its register) and any Pitch route.
 - Deterministic: the random numbers are a hash of a press counter saved with the project (data
   schema 12), so after reloading a project the same presses give exactly the same sounds.
-  It is not an undo: to go back, reload the program or the saved project.
+  To go back, use MUT BACK (1.23, below).
 - Every jump glides like a program change (no clicks, measured). Like the other buttons, every
   press counts. Not part of the programs: a program change keeps Mutate Amt / Harm.
 - Technical: the MPC writes the switch from its UI thread; Nebula applies the mutation there with
   the framework's thread-safe parameter writes (never from the audio thread) and asks the MPC
   once to refresh the page (`requestDisplayUpdate`). A project load writes the switch too but is
   recognised (parameters arrive in order) and never mutates.
+
+### MUT BACK / MUT FWD (MUTATE page, function key 5, fourth page; 1.23)
+Undo and redo for MUTATE. Nebula remembers the last **8** presses of MUTATE that changed
+something (a press at Mutate Amt 0 changes nothing and is not stored).
+- **MUT BACK** (every press): the parameters the last mutation changed go back to their values
+  before it. Press again to go back further, up to 8 steps.
+- **MUT FWD** (every press): redoes the step undone last, up to where you were.
+- Only what the mutation changed is written back: a knob MUTATE never touches (Amp Attack, say)
+  keeps any edit you made after the mutation. A parameter that MUTATE did change goes back to its
+  value before the mutation, even if you edited it afterwards (BACK is a snapshot of that press).
+- MUTATE after BACK starts a new branch: the redo steps are dropped and the press is a **new**
+  variation (the press counter keeps counting; FWD is how to get the undone one back). This
+  keeps MUTATE deterministic: the counter saved with the project still gives the same sounds for
+  the same presses after a reload.
+- The value field reads how far each button can go ("3 steps", "1 step", "None"; plain Off / On
+  until there is a history). CAPTURE / RECALL see the parameters as usual: going BACK to the
+  parameters of a capture makes it Exact again.
+- Saved with the project (data schema 20): reopen it and BACK / FWD continue from where you were.
+  A program change starts an empty history; projects saved before 1.23 load with an empty one.
+  Loading a project, a program or a preset is never a press.
+- Jumps glide like a MUTATE press (no click, measured); a mod route that changes is switched at
+  depth 0 first. Like MUTATE it runs on the MPC's UI thread with thread-safe parameter writes and
+  asks the MPC once to refresh the page; the sound itself is untouched (same sound bit for bit
+  while the buttons are not pressed).
 
 How "exact" is exact: the evolution is a pure function of seed and evolution clock, advanced by
 sample count (never wall time), and all control work runs on an absolute 32/128-sample grid, so
@@ -587,7 +611,7 @@ columns of four, one Q-Link column each.
 | 2 | ENGINE / TEXTURE / FILTER / COLOUR / GRAIN / SAMPLE | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright; GRAIN (1.15): Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze; SAMPLE (1.20): Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain · Tex Tone, Tex Width |
 | 3 | HARMONY / STARS / STRINGS / WATER | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; STRINGS (1.18): Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune · Root, Scale, Tuning, Planet (Cosmic); WATER (1.22): WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16) |
-| 5 | EVOLVE / ORBIT / EXPRESS | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
+| 5 | EVOLVE / ORBIT / EXPRESS / MUTATE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve; MUTATE (1.23): MUTATE, MUT BACK, MUT FWD, Mutate Amt · Mutate Harm |
 | 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth) |
 
 The 16 Q-Links (PERFORM page, and the plugin's Program Mode Q-Links), columns top to bottom:
@@ -729,6 +753,7 @@ parameters stay reserved (ids are permanent).
 | 193–196 | Drop Source / Drop Density / Drop Notes / Scene Amt | Synth / Real, 0–100 %, Free / Scale / Chord, 0–100 % | Real, 35 %, Scale, 50 % |
 | 197–200 | Bed / Bed Level / Waves / Wave Period | Off / Hiss / Water, 0–100 %, 0–100 %, 4–16 s | Hiss, 40 %, 0 %, 9.0 s |
 | 201–204 | Abyss / Sonar / Submerge / Water Width | 0–100 % each | 0 %, 0 %, 0 %, 70 % |
+| 205–206 | MUT BACK / MUT FWD | press (every press acts) | - |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -736,7 +761,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 19);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 20);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -996,6 +1021,15 @@ CPU, desktop, % of real time, 1.22.1 → 1.22.2 interleaved, best of 3 (`tests/b
 Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High −4.3 % (every program
 between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
 the in-order A55 should; the arm64 gain is to be measured on the Live III.
+
+1.23.0: MUTATE undo / redo (see MUT BACK / MUT FWD): two buttons appended after Water Width
+(parameters 205–206; ids, order, ranges and defaults of every other parameter unchanged), a new
+MUTATE page (function key 5, fourth page), data schema 20 (the history is saved with the project).
+Same sound bit for bit while the buttons are not pressed (`tests/regressq.cpp` 365 runs vs 1.22.2);
+`tests/undotest.cpp` checks the undo / redo walk, the 8-step limit, the new branch after BACK,
+determinism, project round trip, old projects, program change, CAPTURE status and clicks. No
+work in the audio path (the history lives on the UI thread; the audio thread copies two
+integers per block for the value texts; `tests/bench.cpp` vs 1.22.2: ×0.995–1.009, i.e. unchanged). The skin build now also runs with SDK 1.1's `gen_ui`.
 
 1.21.0: clearer controls, skin and value texts only (see Pages and Q-Links, Reading the skin): a
 family colour bar beside every control's name, a linked mark on the 29 controls that appear on more

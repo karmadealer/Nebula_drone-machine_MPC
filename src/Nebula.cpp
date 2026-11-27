@@ -211,6 +211,18 @@
 //   their values are applied with the Colour ones. Continuous Tex params morph; Texture and Tex
 //   Pitch stay A. Not in MUTATE, not a mod destination. Schema < 18 loads Texture off.
 //
+// 1.23 MUTATE HISTORY (MUT BACK / MUT FWD, appended after Water Width): every MUTATE press that
+//   changes something stores the normalised values of all parameters before and after it (last 8).
+//   MUT BACK sets the parameters that press changed back to their values before it, MUT FWD sets
+//   them to the values after it (the other parameters, and any later edit of an untouched one, stay).
+//   A new MUTATE after BACK drops the redo steps. On the UI thread like MUTATE (thread-safe writes,
+//   requestDisplayUpdate), in the same mutating_ guard. The press counter is not rewound: a MUTATE
+//   after BACK continues the sequence (a new variation; FWD brings back the undone one), so the
+//   saved counter still gives the same parameters after a reload. The history is saved with the
+//   project (extra state v20); a program change clears it. Loading a project, a program or an old
+//   project never counts as a press. Not in the sound: the sound only changes through the
+//   parameters it writes.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -587,8 +599,14 @@ public:
         kSonar,       // sonar pings and whale glides (0 = none)
         kSubmerge,    // low-pass on the whole drone + water bus, cutoff from Depth (0 = off)
         kWaterWidth,  // stereo width of the water
+        // ---- 1.23 MUTATE history (performance buttons: never in programs, never in the sound) ----
+        kMutBack,     // MUT BACK: every press undoes the last mutation (history of 8)
+        kMutFwd,      // MUT FWD: every press redoes the mutation undone last
         kNumParams
     };
+    // 1.23: the old-project resets of the 1.15-1.22 stages ("every param from X to the end") stop
+    // here, so they never write a later button (a button write is a press, see parameterChanged).
+    static constexpr int kStageEnd = kWaterWidth + 1;
 
     enum HoldMode { kModeNormal = 0, kModeLatch, kModeDrone, kModeLayer };
 
@@ -610,7 +628,8 @@ public:
     // v17: same layout; marks the 1.18 Strings parameters (older projects load Strings off).
     // v18: + u8 1, u8 length, Texture file name (the slot is found again by name on load).
     // v19: same layout; marks the 1.22 Water parameters (older projects load with Water off).
-    static constexpr uint32_t kSchemaVersion = 19;
+    // v20: + u8 1, MUTATE history (1.23; older projects load with an empty history).
+    static constexpr uint32_t kSchemaVersion = 20;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -618,7 +637,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 3202;   // 1.22.2 (1*1000 + 22*100 + 2, monotonic)
+        i.version = 3300;   // 1.23.0 (1*1000 + 23*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1121,6 +1140,11 @@ private:
     void mutC(uint32_t n, float a, float p, int i, std::initializer_list<int> set_);
     static float shapeGain(float p);
     void mutate();
+    // 1.23 MUTATE history (NebulaSetup.h). UI thread, inside the mutating_ guard.
+    void histApply(int step, bool forward);
+    void histClear();
+    void histPublish();
+    bool histLock();   // spin on mutating_ (never the audio thread); false = gave up
 
     // Defined in NebulaControls.h.
     void readParams(const mpc::ProcessContext* ctx);
@@ -1336,6 +1360,18 @@ private:
     std::atomic<int> writeRun_{-1};
     std::atomic<uint32_t> mutCount_{0};                    // 1.11: MUTATE presses (extra state v12)
     std::atomic<bool> lastMutBtn_{false}, mutating_{false};                        // in-order parameter writes seen (see parameterChanged)
+    // 1.23 MUTATE history: the normalised values of every parameter before / after each of the
+    // last kHist mutations that changed something (oldest first). histPos_ = steps that can be
+    // undone; entries from histPos_ to histN_ can be redone. Owned by the thread holding mutating_.
+    static constexpr int kHist = 8;
+    struct MutStep { float before[kNumParams]; float after[kNumParams]; };
+    MutStep hist_[kHist];
+    int histN_ = 0, histPos_ = 0;
+    // For the value texts: histPublish() writes the pending pair, the audio thread copies it to the
+    // shown pair once per block (handleEvoControls), like the CAPTURE status. So a host that probes
+    // the buttons' texts without running audio (the SDK's parameter dump) sees plain Off / On.
+    std::atomic<int> histPosPend_{0}, histNPend_{0}, histPosSnap_{0}, histNSnap_{0};
+    std::atomic<bool> lastBackBtn_{false}, lastFwdBtn_{false};
     int quality_ = kQNormal;
     float hiCur_ = 0.0f, hiT_ = 0.0f, hiStep_ = 1.0f / 1323.0f;
     Ensemble ens_;

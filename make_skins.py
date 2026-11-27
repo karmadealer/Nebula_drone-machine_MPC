@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 import skin_build  # noqa: E402
 
 # Function keys and their sub-tabs, in ui.json page order.
-GROUPS = [["MAIN", "PERFORM", "MORPH"], ["ENGINE", "TEXTURE", "FILTER", "COLOUR", "GRAIN", "SAMPLE"], ["HARMONY", "STARS", "STRINGS", "WATER"], ["FX", "REVERB"], ["EVOLVE", "ORBIT", "EXPRESS"],
+GROUPS = [["MAIN", "PERFORM", "MORPH"], ["ENGINE", "TEXTURE", "FILTER", "COLOUR", "GRAIN", "SAMPLE"], ["HARMONY", "STARS", "STRINGS", "WATER"], ["FX", "REVERB"], ["EVOLVE", "ORBIT", "EXPRESS", "MUTATE"],
           ["MOVE", "LFO", "MOD 1-4", "MOD 5-8"]]
 
 # Program Mode Q-Links (knob number: parameter name), laid out like the PERFORM page:
@@ -54,6 +54,7 @@ CAPTIONS = {
     "EVOLVE": ["EVOLUTION", "ORBIT", "MOMENT", "MUTATE"],
     "ORBIT": ["ORBIT", "TEMPO", "", ""],
     "EXPRESS": ["PRESSURE 1", "PRESSURE 2", "WHEEL 1", "WHEEL 2"],
+    "MUTATE": ["MUTATE", "", "KEY", ""],
     "MOVE": ["GRAVITY", "FLYBY", "PATH", "TARGET"],
     "LFO": ["LFO 1", "LFO 2", "LFO 3", "LFO 4"],
     "MOD 1-4": ["SLOT 1", "SLOT 2", "SLOT 3", "SLOT 4"],
@@ -62,17 +63,17 @@ CAPTIONS = {
 SUBTITLES = {
     "MAIN": "Space Drone Machine", "PERFORM": "Perform", "MORPH": "Program Morph", "ENGINE": "Engine", "TEXTURE": "Texture",
     "FILTER": "Filter", "COLOUR": "Colour", "GRAIN": "Grain Cloud", "SAMPLE": "Texture Source", "HARMONY": "Harmony", "STARS": "Constellation", "STRINGS": "Sympathetic Strings", "WATER": "Water",
-    "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution", "ORBIT": "Orbit & Tempo", "EXPRESS": "Expression",
+    "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution", "ORBIT": "Orbit & Tempo", "EXPRESS": "Expression", "MUTATE": "Mutate & Undo",
     "MOVE": "Movement", "LFO": "LFO", "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8",
 }
 
 # Background seeds: 7 + 13 x page index, except where pinned. 1.13 inserted ORBIT after EVOLVE,
 # 1.14 MORPH after PERFORM (key 1, third sub-tab), 1.15 GRAIN after COLOUR (key 2, fifth), 1.18 STRINGS after STARS (key 3,
-# third), 1.20 SAMPLE after GRAIN (key 2, sixth), 1.22 WATER after STRINGS (key 3, fourth): every other page keeps the seed (and the
-# background) it had before.
+# third), 1.20 SAMPLE after GRAIN (key 2, sixth), 1.22 WATER after STRINGS (key 3, fourth), 1.23 MUTATE after EXPRESS (key 5,
+# fourth): every other page keeps the seed (and the background) it had before.
 SEEDS = {"MAIN": 7, "PERFORM": 20, "MORPH": 228, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "COLOUR": 72, "GRAIN": 241, "SAMPLE": 267,
          "HARMONY": 85, "STARS": 21, "STRINGS": 254, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
-         "EXPRESS": 150, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202}
+         "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202}
 
 
 def main():
