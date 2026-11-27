@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) and 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) — version 1.22.0 (1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) and 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) — version 1.22.2 (1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -606,6 +606,11 @@ the NEBULA logo, one glass panel per Q-Link column with a caption (the MPC's foc
 panel), planet knobs (a violet hue per column, a knurled bezel with a pointer notch, an 11-tick
 scale and a satellite on a 270° orbit; the planet brightens with the value), glowing faders, big
 performance pads for buttons, segment buttons for 2-4 way choices and a value box for menus.
+Since 1.22.1 a touch on a menu opens its list panel over the page: every choice as a button (the
+current one lit), a touch on a choice selects it, a touch elsewhere on the panel closes it; Enter /
+the data-wheel push opens the knob overlay. The MPC's own list (MenuOverlay) opens empty for VST
+plugins on MPC OS 3.10.1, so 1.11.1–1.22.0 menus worked only with the Q-Links and the data wheel.
+1.22.1 changes only the skin, the sound is the same bit for bit.
 Since 1.20.2 no text is drawn on a button: a pad has its name and value in a row above it, a
 segment switch has its choice names in a row above the segments. On the MPC a label lying on a
 button takes the touch and the button never gets it, so in 1.11.1–1.20.1 the pads and segments
@@ -787,6 +792,12 @@ sample.
 (`tests/watertest.cpp`, 3-note chord, 24 s), about the same as the TEX programs; with WATER off
 nothing runs per sample. The heaviest layers are the Rain patter (up to ~30 short sines) and
 two waves overlapping (four filters + foam).
+1.22.2: less CPU, same sound (see the 1.22.2 note below): about 5 % less (each program 2–9 %) on
+the desktop (mean of the 59 programs, Normal: 1.02 → 0.97 %; worst case Normal 2.62 → 2.48 %),
+more expected on the in-order Cortex-A55 of the Live III (not yet measured on hardware). Colour,
+Grain and Strings switched off cost exactly what they cost before they were ever on (measured:
+ratio 1.00), and a dying tail (reverb, Lush, Classic / Spectral Freeze released, resonators,
+strings, grain, delay feedback) keeps the CPU flat until it is silent (`tests/offtest.cpp`).
 1.8: Rev Mode Lush costs 1.11–1.12× Classic on the heaviest factory program (8 s render, best
 of 3); Classic runs exactly the 1.7 code.
 
@@ -952,6 +963,40 @@ texture on every voice (Tex Mix 100, Grain 80 ms, Scan 50 %, Width 100 %):
 Heaviest program 25 with the texture on: ×1.10. TEX programs (Normal, 3-note chord, 30 s): 1.2–1.4 %
 desktop (Init ≈ 0.9 %). Memory: 5.3 MB per instance for the factory textures (44.1 kHz).
 
+1.22.2: same sound, less CPU (aimed at the MPC Live III, arm64). Every program and Quality mode
+renders bit-identical output to 1.22.1 (`tests/regressq.cpp` 365 runs, also in a fused
+multiply-add build as on arm64 and with the vector code switched off; `regress` 25 × 2); build
+flags, parameters, ids, order, ranges and defaults unchanged. What changed (`src/NebulaSimd.h`):
+- the phase accumulators of the oscillators (unison Osc 1 / Osc 2, the chord-tone pairs and the
+  sub) run four per NEON register with several registers side by side (the same add / compare /
+  subtract per lane as the scalar loop);
+- the voices' low-pass filters run after the voice loop, two voices (L + R) per register and two
+  registers side by side, instead of one voice at a time (one voice's filter is a chain of
+  dependent multiply-adds that waits on its own latency on an in-order core);
+- a voice in its Sustain stage computes its envelope gain once per 32-sample chunk.
+The 32-bit MPCs (arm32) run the 1.22.1 scalar code unchanged. Checked and left as they are:
+Colour, Grain and Strings already skip all per-sample work at mix 0 and stop 0.3 s / 3 ms after
+their mix reaches 0 (`tests/offtest.cpp`, section A); denormals: the framework sets flush-to-zero
+around every process() call on arm64, arm32 and x86, and with it every tail decays to exact
+silence at flat CPU (section B). Without flush-to-zero (process() called directly on x86, a case
+that does not happen on the MPC) a released Freeze ends in a subnormal limit cycle in the shimmer /
+FDN loop at about 3× the CPU, so Nebula relies on the framework's flush there; a per-sample flush
+in the loop would cost CPU on the MPC for nothing.
+CPU, desktop, % of real time, 1.22.1 → 1.22.2 interleaved, best of 3 (`tests/bench.cpp`; MPC core
+≈ ×15–25):
+
+| Case | performance core, Normal | efficiency core: Normal | Eco | High |
+|---|---|---|---|---|
+| Init | 0.78 → 0.75 % | 1.45 → 1.38 % | 1.45 → 1.38 % | 1.76 → 1.69 % |
+| Prog 21 | 1.05 → 0.98 % | 1.82 → 1.70 % | 1.73 → 1.62 % | 2.13 → 2.01 % |
+| Prog 25 | 1.38 → 1.32 % | 2.44 → 2.30 % | 1.94 → 1.84 % | 2.66 → 2.53 % |
+| Prog 39 | 1.17 → 1.10 % | 2.08 → 1.94 % | 1.66 → 1.55 % | 2.38 → 2.25 % |
+| Worst case | 2.62 → 2.48 % | 4.49 → 4.17 % | 3.38 → 3.08 % | 4.80 → 4.46 % |
+
+Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High −4.3 % (every program
+between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
+the in-order A55 should; the arm64 gain is to be measured on the Live III.
+
 1.21.0: clearer controls, skin and value texts only (see Pages and Q-Links, Reading the skin): a
 family colour bar beside every control's name, a linked mark on the 29 controls that appear on more
 than one page, talking values on 18 switches / choices and units on times, frequencies and levels,
@@ -1020,7 +1065,8 @@ Source files (`plugins/Nebula/src/`; the build compiles `Nebula.cpp`, which incl
 - `NebulaVoices.h`: Hold system, MIDI / Express, voice allocation, synthesis and render.
 - Standalone DSP headers: `NebulaFx.h` (bus effects, reverbs, TapeHi), `NebulaEvolve.h`,
   `NebulaMove.h` (also used by Nebula FX through `../../src/`), `NebulaHarmony.h`,
-  `NebulaStars.h`, `NebulaColour.h`, `NebulaGrain.h`, `NebulaSpectral.h`, `NebulaStrings.h`.
+  `NebulaStars.h`, `NebulaColour.h`, `NebulaGrain.h`, `NebulaSpectral.h`, `NebulaStrings.h`,
+  `NebulaSimd.h` (1.22.2: 4-lane NEON helpers for the voice render, scalar fallback).
 The five member-function headers are not standalone: `Nebula.cpp` includes them after the class.
 
 The touch UI is `skins/` (copied as-is by the build). After changing `ui.json` or parameters:
@@ -1071,6 +1117,8 @@ Bounce to Audio Track, or the Sampler with Resample source.
   all implemented from scratch. 1.9 Quality High: 2× oversampling with a halfband FIR designed
   in code (windowed sinc with a Kaiser window, Kaiser 1974; Bessel I0 by its power series),
   polyphase up/down; original code, MIT.
+- 4-lane helpers (`src/NebulaSimd.h`, 1.22.2): original code by KD, MIT; compiler vector types
+  (GCC / Clang vector extensions) that become NEON on arm64, no third-party code.
 - Sympathetic strings (`src/NebulaStrings.h`): original code by KD, MIT. Karplus & Strong
   (1983) plucked-string loop, extended as in Jaffe & Smith (1983): first-order allpass
   interpolation for the fractional delay (Thiran 1971), an allpass for string stiffness and a

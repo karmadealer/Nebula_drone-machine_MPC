@@ -275,3 +275,20 @@ Keep harnesses here; never put build outputs in this folder.
   without Water because the Dream / Memory macro glide runs per block, as since 1.4); WATER off
   returns to the sound of an instance without water. With a wav folder it writes each WTR program.
 
+- **offtest.exe `[a|b]`** (1.22.2, no DLL argument: compiles Nebula.cpp in, private members opened;
+  `BENCH_CPU=<n>` pins it; ~2.5 min). (A) Colour / Grain / Strings: never run at mix 0, stop running
+  after their mix goes to 0 (Colour 0.28 s glide, Grain / Strings one 128-sample ramp), and an
+  instance that had the stage on (4 s, longest decays) costs what an instance that never had it on
+  costs (8 s interleaved, best of 5, ratio < 1.04). (B) dying tails (Init reverb, Rev Size / Mix 100
+  + Shimmer, Lush, Classic / Spectral Freeze released, Colour Reso 12 s + Formant, Strings 30 s,
+  Grain, delay feedback + Ensemble + Tape, programs 25 / 45): 3 s chord, release, 150 s in 1 s
+  windows; FTZ on (processReplacing, as on the MPC): CPU flat (max 10 s window / first < 1.5), no
+  subnormal output, the second at which the output is exactly silent; then the same with
+  Nebula::process() called directly and FTZ / DAZ cleared (printed only: shows which tails rely on
+  the framework's flush; 1.22.2: Freeze released -> a subnormal limit cycle in the shimmer / FDN
+  loop, ~3x CPU).
+  `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/offtest.cpp -o <tmp>/offtest.exe`
+- 1.22.2: the voice render uses `src/NebulaSimd.h` (NEON on arm64, SSE on the x86-64 test build).
+  For a regressq A/B of the vector code against the scalar fallback build a DLL with
+  `-DNEBULA_SCALAR` (same flags otherwise); both must be bit-identical to the previous version,
+  plain and with `-mcpu=x86_64_v3` (FMA).

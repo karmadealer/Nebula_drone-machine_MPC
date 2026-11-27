@@ -424,6 +424,15 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         {
             int sv[kMaxVoices], ns = 0;
             for (int vi = 0; vi < kMaxVoices; ++vi) if (voices_[vi].env.isActive()) sv[ns++] = vi;
+#if NEBULA_SIMD
+            // 1.22.2: arm64 (NEON): the sub phases of up to 8 voices in two vector registers (NebulaSimd.h,
+            // same adds / wraps per lane: bit-identical).
+            {
+                float* ph[kMaxVoices]; float inc[kMaxVoices]; float* out[kMaxVoices];
+                for (int q = 0; q < ns; ++q) { Voice& v = voices_[sv[q]]; ph[q] = &v.subPh; inc[q] = v.subInc; out[q] = subP[sv[q]]; }
+                phaseRun(ph, inc, out, ns, n);
+            }
+#else
             int j = 0;
             for (; j + 4 <= ns; j += 4)
             {
@@ -463,7 +472,22 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                 float* t0 = subP[sv[j]];
                 for (int i = 0; i < n; ++i) { t0[i] = v.subPh; v.subPh += v.subInc; if (v.subPh >= 1.0f) v.subPh -= 1.0f; }
             }
+#endif
         }
+
+        // 1.22.2 (CPU; same output bit for bit): with NEON (arm64) the voices' low-pass filters
+        // run after the voice loop, all voices side by side (VoiceLP::run); each voice keeps its
+        // oscillator sum (vb) and envelope gains (vg) until then, and the voices are added to the
+        // output in the same order with the same expression. Mono output and arm32: as before.
+#if NEBULA_SIMD
+        const bool sideBySide = outR != outL;
+        constexpr int kSb = kMaxVoices;
+#else
+        const bool sideBySide = false;
+        constexpr int kSb = 1;
+#endif
+        float vb[kSb][2][kChunk], vg[kSb][kChunk];
+        int fv[kMaxVoices], nfv = 0;
 
         for (int vi = 0; vi < kMaxVoices; ++vi)
         {
@@ -490,7 +514,9 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
             for (int k = 0; k < na; ++k) { oscs[no++] = &act[k]->oL; oscs[no++] = &act[k]->oR; }
             float ph[kOscs][kChunk];
             MorphOsc::advance(oscs, no, &ph[0][0], n);
-            float bl[kChunk], br[kChunk], ya[kChunk], yb[kChunk];
+            float blS[kChunk], brS[kChunk], ya[kChunk], yb[kChunk];
+            float* const bl = sideBySide ? vb[vi][0] : blS;
+            float* const br = sideBySide ? vb[vi][1] : brS;
             for (int i = 0; i < n; ++i) { bl[i] = 0.0f; br[i] = 0.0f; }
             for (int k = 0; k < nUni_; ++k)
             {
@@ -531,6 +557,24 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                     }
             }
             if (texRun) tex_.render(v.tx, texBank_, bl, br, n, phase);
+            if (sideBySide)
+            {
+                ADSR env = v.env;
+                const float vel = v.vel;
+                float* const g = vg[vi];
+                // In Sustain every process() returns the same sustain level: one call gives the
+                // value of the whole chunk (same bits); any other stage runs sample by sample.
+                int i = 0;
+                if (env.stage() == ADSR::Stage::Sustain)
+                {
+                    const float gs = env.process() * vel * kVoiceGain;
+                    for (; i < n; ++i) g[i] = gs;
+                }
+                for (; i < n; ++i) g[i] = env.process() * vel * kVoiceGain;
+                v.env = env;
+                fv[nfv++] = vi;
+            }
+            else
             {
                 // 1.20.1 (Phase 29, CPU; same output bit for bit): envelope and filter state in
                 // local copies (registers: the output stores cannot alias them), mono / stereo
@@ -560,6 +604,30 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
             if (!v.env.isActive()) { v.held = false; v.gate = false; v.note = -1; }
         }
 
+#if NEBULA_SIMD
+        if (nfv > 0)
+        {
+            VoiceLP* fl[2 * kMaxVoices]; float* fx[2 * kMaxVoices];
+            for (int q = 0; q < nfv; ++q)
+            {
+                Voice& v = voices_[fv[q]];
+                fl[2 * q] = &v.fl; fx[2 * q] = vb[fv[q]][0];
+                fl[2 * q + 1] = &v.fr; fx[2 * q + 1] = vb[fv[q]][1];
+            }
+            VoiceLP::run(fl, fx, 2 * nfv, n);
+            float* oL = outL + from;
+            float* oR = outR + from;
+            for (int q = 0; q < nfv; ++q)
+            {
+                const float* yl = vb[fv[q]][0]; const float* yr = vb[fv[q]][1]; const float* g = vg[fv[q]];
+                for (int i = 0; i < n; ++i)
+                {
+                    oL[i] += yl[i] * g[i];
+                    oR[i] += yr[i] * g[i];
+                }
+            }
+        }
+#endif
         if (texRun) tex_.advance(n);
         if (starsActive_) renderStars(outL, outR, from, n, phase);
 

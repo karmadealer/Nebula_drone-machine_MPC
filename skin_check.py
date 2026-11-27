@@ -64,6 +64,24 @@ def check(tui, page_w=1280, page_h=628):
             return False
         return bool(_get(comp, "actions"))
 
+    def check_panel(comp, path, r):
+        """1.22.1 list panel (skin_build.list_panel_def): shown over the page while open, so the page's
+        cells do not count. Inside it a Label may lie under a Button only as an EARLIER sibling (drawn
+        below it: the touch reaches the topmost entry, the button); a Label after a Button it overlaps
+        would take the touch, as in 1.11.1-1.20.1."""
+        kids = _get(comp, "componentsData") or []
+        for i, a in enumerate(kids):
+            ta = _get(_get(a, "componentData"), "type")
+            ra = _rect(a)
+            if not _inside(ra, (0, 0, r[2], r[3])):
+                problems.append("%s/%s: bounds outside the panel" % (path, _get(_get(a, "componentData"), "name")))
+            if ta not in DRAWN:
+                continue
+            for b in kids[:i]:
+                if _get(_get(b, "componentData"), "type") in WIDGETS and _overlap(ra, _rect(b)):
+                    problems.append("%s/%s: drawn over the button %s (it must come before it)"
+                                    % (path, _get(_get(a, "componentData"), "name"), _get(_get(b, "componentData"), "name")))
+
     def walk(children, ox, oy, pw, ph, path, ancestors, items):
         for i, e in enumerate(children or []):
             cd = _get(e, "componentData")
@@ -74,6 +92,9 @@ def check(tui, page_w=1280, page_h=628):
                 problems.append("%s: bounds %s outside its parent (%d x %d)" % (here, " ".join(map(str, r)), pw, ph))
             ar = (ox + r[0], oy + r[1], r[2], r[3])
             focus = _get(_get(e, "bounds"), "acceptsHWFocus") == "Yes"
+            if typ in defs and any("/Local/2/list" in h for h in _get(_get(e, "bounds"), "additionalInvalidatingHandles") or []):
+                check_panel(defs[typ], here, r)   # 1.22.1 list panel: hidden until opened, checked on its own
+                continue
             if typ in defs:
                 comp = defs[typ]
                 cell = is_cell(comp) or focus

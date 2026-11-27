@@ -226,7 +226,77 @@ def list_def(overlay, fam, linked):
                       bounds(36, 52, 196, art.LIST_H), "No", "Show", "Always")]
     if linked:
         children.append(link_mark(fam, 258, 14))
-    return component_definition(control_actions(overlay), children, "00000000")
+    # 1.22.1: a touch opens the control's list panel (handle "Open" = its Local switch, list_panel_def)
+    # and selects the Q-Link; Enter / data-wheel push still opens the knob overlay.
+    acts = [action("Mouse Down", "Toggle Switch", "Open", ""), action("Mouse Down", "Q-Link", "Data", ""),
+            action("Enter Pressed", "Show Overlay", "Data", overlay)]
+    return component_definition(acts, children, "00000000")
+
+
+# 1.22.1 list panels. The MPC's MenuOverlay opens EMPTY on MPC OS 3.10.1 for every VST plugin (also
+# the SDK's StereoDelay example), so a list control opens its own panel instead: a page-sized entry,
+# last on the tab (drawn over the cells), shown while the Local handle Local/2/list<index> is 1
+# (IndexedEnabling). The page-sized panel is a see-through dim layer that takes every touch (a touch
+# outside the list toggles the Local handle back to 0 and closes it); the list itself is a card
+# anchored to the touched cell, like a drop-down: it starts at the cell's row (moved up when it would
+# leave the screen) and in its column; a list wider than a column grows towards the middle of the
+# screen (from the left column to the right, from the right column to the left, centred on a middle
+# column). One radio Button per choice (the same Button type as the segment switches, which take
+# touch) with the choice name in a Label drawn UNDER the button (an earlier sibling): the touch goes
+# to the topmost entry, the button. The same parameter in another cell (Root on HARMONY / STARS /
+# STRINGS) gets its own panel definition, one per (column, row).
+LIST_ROWS_MAX, LIST_ROW_H, LIST_GAP, LIST_COL_GAP = 10, 50, 5, 12
+LIST_PAD, LIST_HEAD, LIST_MARGIN = 10, 46, 8
+LIST_DIM = "a6040209"    # the dim layer over the page while a list is open
+LIST_ROW_SIZES = set()   # (w, h) of the row images the panels use; build() renders them
+LIST_CARD_SIZES = set()  # (w, h) of the card images
+
+
+def list_local(param):
+    return "Local/2/list%d" % param.index
+
+
+def list_card_rect(n, col, row):
+    """(x, y, w, h, ncol, nrow, cw) of the list card of n choices opened from cell (col, row)."""
+    ncol = max(1, -(-n // LIST_ROWS_MAX))
+    nrow = -(-n // ncol)
+    inner = art.COL_W - 2 * LIST_PAD
+    if ncol > 1:
+        inner = min(inner, (art.W - 2 * LIST_MARGIN - 2 * LIST_PAD - (ncol - 1) * LIST_COL_GAP) // ncol)
+    w = ncol * inner + (ncol - 1) * LIST_COL_GAP + 2 * LIST_PAD
+    h = LIST_HEAD + nrow * (LIST_ROW_H + LIST_GAP) - LIST_GAP + LIST_PAD
+    cx = art.COL_X[col]
+    if w <= art.COL_W:
+        x = cx
+    elif col == 0:
+        x = cx
+    elif col == 3:
+        x = cx + art.COL_W - w
+    else:
+        x = cx + (art.COL_W - w) // 2
+    x = max(LIST_MARGIN, min(x, art.W - LIST_MARGIN - w))
+    y = max(LIST_MARGIN, min(art.PANEL_Y + row * art.CELL_H, art.H - LIST_MARGIN - h))
+    return x, y, w, h, ncol, nrow, inner
+
+
+def list_panel_def(choices, col, row):
+    n = len(choices)
+    x0, y0, w, h, ncol, nrow, cw = list_card_rect(n, col, row)
+    LIST_ROW_SIZES.add((cw, LIST_ROW_H))
+    LIST_CARD_SIZES.add((w, h))
+    on, off = "listrow_%dx%d_on.png" % (cw, LIST_ROW_H), "listrow_%dx%d_off.png" % (cw, LIST_ROW_H)
+    children = [entry("card", "Image", image_data("listcard_%dx%d.png" % (w, h)), bounds(x0, y0, w, h), "No", "Show", "Always"),
+                entry("title", "Label", label("Name", INK, 22.0, "left verticallyCentred", style="SemiBold"),
+                      bounds(x0 + 18, y0 + 6, w - 36, 36), "No", "Show", "Always")]
+    size = 20.0 if ncol <= 3 else (17.0 if ncol <= 4 else 15.0)
+    for k, choice in enumerate(choices):
+        c, r = divmod(k, nrow)
+        x, y = x0 + LIST_PAD + c * (cw + LIST_COL_GAP), y0 + LIST_HEAD + r * (LIST_ROW_H + LIST_GAP)
+        children.append(entry("choice %d" % k, "Label", label("Text", INK, size, "left verticallyCentred", choice),
+                              bounds(x + 14, y, cw - 22, LIST_ROW_H), "No", "Show", "Always"))
+        children.append(entry("row %d" % k, "Button", gen_ui.button_data(on, off, k, n),
+                              bounds(x, y, cw, LIST_ROW_H), "No", "Show", "Always"))
+    return component_definition([action("Mouse Down", "Toggle Switch", "Open", "")], children, LIST_DIM)
 
 
 def def_spec(ctl, col, shared):
@@ -267,6 +337,7 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared):
     children.append(entry("subtitle", "Label", label("Text", MUTED, 17.0, "left bottom", subtitle, case="Upper Case"),
                           bounds(26 + lw + 16, LOGO_Y - 4, 520, 30), "No", "Show", "Always"))
     rows = page_columns(page)
+    panels = []
     for c, cap in enumerate(captions):
         if cap and rows[c]:
             children.append(entry("caption %d" % c, "Label", label("Text", VIOLET_HI, 15.0, "horizontallyCentred verticallyCentred", cap,
@@ -288,15 +359,29 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared):
         name, spec = def_spec(ctl, c, shared)
         if name not in defs_used:
             defs_used[name] = spec
+        remap = [("Data", ctl.param.handle)]
+        if spec["menu"]:
+            remap.append(("Open", list_local(ctl.param)))
+            pname = "list %s c%d r%d" % (ctl.param.name, c, r)
+            if pname not in defs_used:
+                defs_used[pname] = {"base": "listPanel", "choices": list(ctl.param.talk or ctl.param.choices), "col": c, "row": r}
+            panels.append(entry(pname, pname, obj(("version", 1), ("handleName", "Data")), bounds(0, 0, art.W, art.H),
+                                "No", "Hide", "Always", remap=[("Data", ctl.param.handle), ("Open", list_local(ctl.param))],
+                                invalidating=["IndexedEnabling/1/2/" + list_local(ctl.param)]))
         children.append(entry(ctl.param.name, name, obj(("version", 1), ("handleName", "Data")), bounds(x, y, art.COL_W, art.CELL_H),
-                              "Yes", "Hide", "Always", remap=[("Data", ctl.param.handle)], invalidating=invalidating))
+                              "Yes", "Hide", "Always", remap=remap, invalidating=invalidating))
+    children += panels   # 1.22.1: last, so an open list panel is drawn over (and takes the touches of) the cells
     qb = [bounds(art.COL_X[c], art.PANEL_Y, art.COL_W, rows[c] * art.CELL_H) for c in range(4) if rows[c]]
     return component_definition([], children, "ff05030b"), qb, rows
 
 
 def build_definition(name, spec):
+    if spec["base"] == "listPanel":
+        return list_panel_def(spec["choices"], spec["col"], spec["row"])
     base, fam, linked = spec["base"], spec["family"], spec["linked"]
-    overlay = "menu overlay" if spec["menu"] else ("knob overlay bipolar" if "Bi" in base else "knob overlay")
+    # 1.22.1: a list's Enter / data-wheel push opens the knob overlay (the MPC's MenuOverlay opens
+    # empty); a touch opens its list panel (list_def, list_panel_def).
+    overlay = "knob overlay" if spec["menu"] else ("knob overlay bipolar" if "Bi" in base else "knob overlay")
     if base.startswith("knobUni") or base.startswith("knobBi"):
         bip = base.startswith("knobBi")
         return knob_def(overlay, int(base[-1]), bip, fam, linked)
@@ -377,6 +462,15 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
                         ("componentDefinition", comp), ("qlinkBoundsData", qb)))
 
     defs = [(n, build_definition(n, spec)) for n, spec in defs_used.items()]
+    for w, h in sorted(LIST_ROW_SIZES):   # 1.22.1 list panel rows, one pair per row size
+        for on in (True, False):
+            p = os.path.join(cache, "listrow_%dx%d_%s.png" % (w, h, "on" if on else "off"))
+            if not os.path.isfile(p):
+                art.render_list_row(p, w, h, on)
+    for w, h in sorted(LIST_CARD_SIZES):
+        p = os.path.join(cache, "listcard_%dx%d.png" % (w, h))
+        if not os.path.isfile(p):
+            art.render_list_card(p, w, h)
     defs.append(("knob overlay", gen_ui.overlay_component("KnobOverlay", gen_ui.knob_overlay_data(False), OVERLAY_BG)))
     defs.append(("knob overlay bipolar", gen_ui.overlay_component("KnobOverlay", gen_ui.knob_overlay_data(True), OVERLAY_BG)))
     defs.append(("menu overlay", gen_ui.overlay_component("MenuOverlay", gen_ui.menu_overlay_data(), OVERLAY_BG)))

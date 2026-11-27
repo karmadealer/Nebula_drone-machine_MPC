@@ -570,6 +570,33 @@ def render_list_box(path):
     write_png(path, cv.rows())
 
 
+def render_list_row(path, w, h, on):
+    """1.22.1 list panel row (a radio Button). The choice name is a Label drawn UNDER the button, so
+    both images stay see-through; never fully transparent (alpha > 0 everywhere), so the whole row
+    takes the touch whatever hit test the MPC's Button uses."""
+    cv = Canvas(w, h)
+    sd = sd_rrect(cv, 1, 1, w - 2, h - 2, 10)
+    inside = cov(sd)
+    if on:
+        cv.over(hexrgb("8a55f0"), inside * 0.42)
+        cv.over(hexrgb("e9dcff"), cov(np.abs(sd + 1) - 1) * 0.9)
+    else:
+        cv.over(hexrgb("1a1030"), inside * 0.22)
+        cv.over(hexrgb("a46bff"), cov(np.abs(sd + 1) - 1) * 0.35)
+    cv.px[..., 3] = np.maximum(cv.px[..., 3], 0.06)
+    write_png(path, cv.rows())
+
+
+def render_list_card(path, w, h):
+    """1.22.1 list card: the drop-down's own background (title row + choice rows), over the dim layer."""
+    cv = Canvas(w, h)
+    sd = sd_rrect(cv, 1, 1, w - 2, h - 2, 14)
+    cv.over(hexrgb("0e081c"), cov(sd) * 0.97)
+    cv.over(hexrgb("a46bff"), cov(np.abs(sd + 1) - 1) * 0.6)
+    cv.over(hexrgb("a46bff"), cov(np.abs(cv.y - 44.5) - 0.5) * (cv.x > 14) * (cv.x < w - 14) * 0.25)
+    write_png(path, cv.rows())
+
+
 def render_family_bar(path, rgb):
     cv = Canvas(FAM_W, FAM_H)
     cv.over(hexrgb(rgb), cov(sd_rrect(cv, 0.5, 0.5, FAM_W - 1, FAM_H - 1, 2.5)) * 0.95)

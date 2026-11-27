@@ -5,7 +5,7 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.8.0 (1.8.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.7.2: switches respond to touch again, same sound; 1.7.1: same sound as 1.7.0, less CPU; 31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
+**Status: 1.8.3 (1.8.3: MPC Sample Knob FX mapping, same sound; 1.8.2: menus open a list panel on touch (the MPC's own list opened empty), same sound; 1.8.1: text labels show again; 1.8.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.7.2: switches respond to touch again, same sound; 1.7.1: same sound as 1.7.0, less CPU; 31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
 Spectral Freeze, 1.6 Evo Grain, 1.7 sympathetic Strings; Morph 0, Grain Mix 0, Freeze Mode Classic,
 Evo Grain Off and Str Mix 0 = the 1.2.1 sound bit for bit).
 Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress, fxgraintest,
@@ -21,6 +21,28 @@ Grain and 1.7 Strings are not yet tested there.**
    `plugins/Nebula/build/KD - VST - Nebula/` into a folder named **`VST2 Plugins`** on an MPC
    drive (SD card, USB drive or internal drive). Each plugin is its own folder; keep the names.
 4. Nebula FX: in an insert effect slot choose **KD → Nebula FX**. Nebula: on a plugin track choose **External Plugins → KD → Nebula**.
+
+### MPC Sample (Knob FX)
+Nebula FX also runs on the **MPC Sample** (firmware **v1.4.0 or later**) as a Knob FX. Nebula, the
+instrument, does not: the MPC Sample loads effects only.
+1. On the MPC Sample: **MIDI Config → Dev Enhancements (Beta)**, turn on **Dev Enhancements (Beta)**
+   and then **Custom Plug-In Support**.
+2. Put a microSD card in it, connect it to the computer with USB and enter **SD Card Access** mode
+   from the **Project** screen.
+3. Copy `build/KD - VST - Nebula FX/` into **`VST2 Plugins`** at the top of the card, eject the
+   card on the computer, then leave SD Card Access mode.
+4. Nebula FX appears at the bottom of the **FX Select** list.
+
+There is no edit screen on the MPC Sample: the three knobs are the whole UI.
+
+| Knob | Normal | With SHIFT |
+|---|---|---|
+| 1 | Mix (Dry/Wet) | Delay (Dly Mix) |
+| 2 | Size | Evolve (Evo Depth) |
+| 3 | Shimmer | Tape (Tape Drive) |
+
+Every other parameter stays at program 0 (*Nebula Space*). The mapping refers to parameter
+indices, so it is as permanent as the parameter order.
 
 Effects receive no MIDI on the MPC: everything in Nebula FX is a parameter, so it is played with
 the Q-Links, the touch screen or track automation. Freeze is a latch switch.

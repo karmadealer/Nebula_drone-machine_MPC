@@ -210,6 +210,12 @@
 //   Skipped entirely while Tex Mix is 0 (default = bit-exact 1.19). Programs 50-52 (TEX) use it;
 //   their values are applied with the Colour ones. Continuous Tex params morph; Texture and Tex
 //   Pitch stay A. Not in MUTATE, not a mod destination. Schema < 18 loads Texture off.
+//
+// 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
+//   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
+//   side, and the voices' low-pass filters run after the voice loop two voices per register
+//   (VoiceLP::run); a voice in Sustain computes its envelope gain once per chunk. arm32 keeps the
+//   1.22.1 scalar code; NEBULA_SCALAR forces it anywhere.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -283,7 +289,90 @@ public:
         return v2;
     }
 
+#if NEBULA_SIMD
+    // 1.22.2 (CPU; same output bit for bit): m filters side by side, x[j] filtered in place over n
+    // samples (= n calls of f[j]->process()). Four filters share one vector register (NEON on
+    // arm64) and two registers run interleaved, so the core overlaps 8 recurrences
+    // (one voice alone is a chain of dependent multiply-adds that waits on its own latency).
+    // n <= kMaxRun. Two registers (8 filters = 4 voices) at a time: 2 x (3 coefficients + 2
+    // states + 4 samples) + temporaries fit the 32 NEON registers (three would spill to the stack).
+    static constexpr int kMaxRun = 32;
+    static void run(VoiceLP* const* f, float* const* x, int m, int n)
+    {
+        int j = 0;
+        for (; m - j > 4; j += 8) runG<2>(f + j, x + j, m - j < 8 ? m - j : 8, n);
+        if (m - j > 0) runG<1>(f + j, x + j, m - j, n);
+    }
+#endif
+
 private:
+#if NEBULA_SIMD
+    template <int G>
+    static void runG(VoiceLP* const* f, float* const* x, int m, int n)
+    {
+        using nebula::F4; using nebula::f4load; using nebula::f4store; using nebula::f4transpose;
+        constexpr int L = 4 * G;
+        alignas(16) float a1[L], a2[L], a3[L], s1[L], s2[L];
+        // Unused lanes: a filter with a2 = a3 = 0 on a silent pad (it stays silent: no branches).
+        float pad[kMaxRun] = {};
+        float* xs[L];
+        for (int j = 0; j < L; ++j)
+        {
+            const bool on = j < m;
+            a1[j] = on ? f[j]->c_.a1 : 1.0f; a2[j] = on ? f[j]->c_.a2 : 0.0f; a3[j] = on ? f[j]->c_.a3 : 0.0f;
+            s1[j] = on ? f[j]->ic1eq_ : 0.0f; s2[j] = on ? f[j]->ic2eq_ : 0.0f;
+            xs[j] = on ? x[j] : pad;
+        }
+        F4 c1[G], c2[G], c3[G], ic1[G], ic2[G];
+        for (int g = 0; g < G; ++g)
+        {
+            c1[g] = f4load(a1 + 4 * g); c2[g] = f4load(a2 + 4 * g); c3[g] = f4load(a3 + 4 * g);
+            ic1[g] = f4load(s1 + 4 * g); ic2[g] = f4load(s2 + 4 * g);
+        }
+        int i = 0;
+        for (; i + 4 <= n; i += 4)
+        {
+            F4 v[G][4];
+            for (int g = 0; g < G; ++g)
+            {
+                for (int k = 0; k < 4; ++k) v[g][k] = f4load(xs[4 * g + k] + i);
+                f4transpose(v[g][0], v[g][1], v[g][2], v[g][3]);   // v[g][k] = sample i + k of the 4 filters
+            }
+            for (int k = 0; k < 4; ++k)
+                for (int g = 0; g < G; ++g)
+                {
+                    const F4 v3 = v[g][k] - ic2[g];
+                    const F4 v1 = c1[g] * ic1[g] + c2[g] * v3;
+                    const F4 v2 = ic2[g] + c2[g] * ic1[g] + c3[g] * v3;
+                    ic1[g] = 2.0f * v1 - ic1[g];
+                    ic2[g] = 2.0f * v2 - ic2[g];
+                    v[g][k] = v2;
+                }
+            for (int g = 0; g < G; ++g)
+            {
+                f4transpose(v[g][0], v[g][1], v[g][2], v[g][3]);
+                for (int k = 0; k < 4; ++k) f4store(xs[4 * g + k] + i, v[g][k]);
+            }
+        }
+        for (; i < n; ++i)
+        {
+            alignas(16) float in[L];
+            for (int j = 0; j < L; ++j) in[j] = xs[j][i];
+            for (int g = 0; g < G; ++g)
+            {
+                const F4 v3 = f4load(in + 4 * g) - ic2[g];
+                const F4 v1 = c1[g] * ic1[g] + c2[g] * v3;
+                const F4 v2 = ic2[g] + c2[g] * ic1[g] + c3[g] * v3;
+                ic1[g] = 2.0f * v1 - ic1[g];
+                ic2[g] = 2.0f * v2 - ic2[g];
+                f4store(in + 4 * g, v2);
+            }
+            for (int j = 0; j < m; ++j) xs[j][i] = in[j];
+        }
+        for (int g = 0; g < G; ++g) { f4store(s1 + 4 * g, ic1[g]); f4store(s2 + 4 * g, ic2[g]); }
+        for (int j = 0; j < m; ++j) { f[j]->ic1eq_ = s1[j]; f[j]->ic2eq_ = s2[j]; }
+    }
+#endif
     float sr_ = 44100.0f, nyq_ = 21609.0f;
     VoiceLPCoeffs c_;
     float ic1eq_ = 0.0f, ic2eq_ = 0.0f;
@@ -529,7 +618,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 3200;   // 1.22.0 (1*1000 + 22*100 + 0, monotonic)
+        i.version = 3202;   // 1.22.2 (1*1000 + 22*100 + 2, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;

@@ -210,7 +210,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1801;                             // 1.8.1
+        i.version = 1803;                             // 1.8.3
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;

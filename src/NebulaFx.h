@@ -27,6 +27,7 @@
 #include "dsp/onepole.h"
 #include "dsp/oscillator.h"
 #include "dsp/noise.h"
+#include "NebulaSimd.h"
 
 #include <algorithm>
 #include <cmath>
@@ -119,8 +120,20 @@ public:
     // The phase half of render() for m oscillators at once: osc j's phases go to
     // t[j * kMaxRender + i]. Each oscillator does exactly the adds of process(); four run side by
     // side so an in-order core (Cortex-A55) overlaps their add -> compare -> wrap chains.
+    // 1.22.2: on arm64 (NEON) four oscillators share one vector register (same adds, compares
+    // and subtracts per lane: bit-identical); arm32 keeps the scalar chains below.
     static void advance(MorphOsc* const* o, int m, float* t, int n)
     {
+#if NEBULA_SIMD
+        constexpr int kMax = 32;
+        float* ph[kMax]; float inc[kMax]; float* out[kMax];
+        for (int j0 = 0; j0 < m; j0 += kMax)
+        {
+            const int k = m - j0 < kMax ? m - j0 : kMax;
+            for (int q = 0; q < k; ++q) { ph[q] = &o[j0 + q]->phase_; inc[q] = o[j0 + q]->inc_; out[q] = t + (j0 + q) * kMaxRender; }
+            phaseRun(ph, inc, out, k, n);
+        }
+#else
         int j = 0;
         for (; j + 4 <= m; j += 4)
         {
@@ -160,6 +173,7 @@ public:
             for (int i = 0; i < n; ++i) { t0[i] = p; p += d; if (p >= 1.0f) p -= 1.0f; }
             o[j]->phase_ = p;
         }
+#endif
     }
 
 private:
