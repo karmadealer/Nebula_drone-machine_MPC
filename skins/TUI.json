@@ -63203,6 +63203,34 @@
                     "Off",
                     "On"
                 ]
+            },
+            {
+                "key": "Parameter 207",
+                "value": [
+                    "Off",
+                    "On"
+                ]
+            },
+            {
+                "key": "Parameter 208",
+                "value": [
+                    "Off",
+                    "On"
+                ]
+            },
+            {
+                "key": "Parameter 209",
+                "value": [
+                    "Off",
+                    "On"
+                ]
+            },
+            {
+                "key": "Parameter 210",
+                "value": [
+                    "Off",
+                    "On"
+                ]
             }
         ],
         "info": {
@@ -73950,6 +73978,44 @@
                             "version": 2,
                             "componentData": {
                                 "version": 1,
+                                "name": "caption 1",
+                                "type": "Label",
+                                "data": {
+                                    "version": 1,
+                                    "textStyle": {
+                                        "version": 1,
+                                        "font": {
+                                            "version": 1,
+                                            "name": "Titillium Web",
+                                            "style": "SemiBold",
+                                            "height": 15.0
+                                        },
+                                        "colour": "ffd2b6ff",
+                                        "justification": "horizontallyCentred verticallyCentred",
+                                        "case": "Upper Case"
+                                    },
+                                    "type": "Text",
+                                    "handleName": "Data",
+                                    "text": "LOCKS"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "356 47 70 22"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
                                 "name": "caption 2",
                                 "type": "Label",
                                 "data": {
@@ -74017,6 +74083,35 @@
                             "version": 2,
                             "componentData": {
                                 "version": 1,
+                                "name": "Lock Osc",
+                                "type": "toggle motion",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 207"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "338 70 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
                                 "name": "Mutate Harm",
                                 "type": "toggle key linked",
                                 "data": {
@@ -74075,6 +74170,35 @@
                             "version": 2,
                             "componentData": {
                                 "version": 1,
+                                "name": "Lock Filter",
+                                "type": "toggle motion",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 208"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "338 203 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
                                 "name": "MUT FWD",
                                 "type": "toggle motion",
                                 "data": {
@@ -74098,6 +74222,35 @@
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
                                 "bounds": "26 336 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Lock FX",
+                                "type": "toggle motion",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 209"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "338 336 292 133"
                             }
                         },
                         {
@@ -74128,11 +74281,41 @@
                                 "boundsType": "Absolute",
                                 "bounds": "26 469 292 133"
                             }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Lock Mod",
+                                "type": "toggle motion",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 210"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "338 469 292 133"
+                            }
                         }
                     ]
                 },
                 "qlinkBoundsData": [
                     "26 70 292 532",
+                    "338 70 292 532",
                     "650 70 292 133"
                 ]
             },

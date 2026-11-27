@@ -602,6 +602,11 @@ public:
         // ---- 1.23 MUTATE history (performance buttons: never in programs, never in the sound) ----
         kMutBack,     // MUT BACK: every press undoes the last mutation (history of 8)
         kMutFwd,      // MUT FWD: every press redoes the mutation undone last
+        // ---- 1.24 MUTATE locks (On = MUTATE leaves that family as it is; never in the sound) ----
+        kLockOsc,     // Lock Osc: waves, morphs, levels, Osc2 pitch, Detune, Spread, Sub, Noise, Drone Voices, Chord Lvl
+        kLockFlt,     // Lock Filter: Cutoff, Reso, filter LFO, Air, Colour (vowel, formants, resonator)
+        kLockFx,      // Lock FX: Drive, Ensemble, Delay, Reverb, Bloom, Shimmer
+        kLockMod,     // Lock Mod: mod-matrix LFO rates / shapes and the mod slots
         kNumParams
     };
     // 1.23: the old-project resets of the 1.15-1.22 stages ("every param from X to the end") stop
@@ -629,7 +634,8 @@ public:
     // v18: + u8 1, u8 length, Texture file name (the slot is found again by name on load).
     // v19: same layout; marks the 1.22 Water parameters (older projects load with Water off).
     // v20: + u8 1, MUTATE history (1.23; older projects load with an empty history).
-    static constexpr uint32_t kSchemaVersion = 20;
+    // v21: same layout; marks the 1.24 MUTATE locks (older projects load with every lock off).
+    static constexpr uint32_t kSchemaVersion = 21;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -637,7 +643,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 3300;   // 1.23.0 (1*1000 + 23*100 + 0, monotonic)
+        i.version = 3400;   // 1.24.0 (1*1000 + 24*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1468,7 +1474,7 @@ private:
     bool stagedPreQual_ = false;
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
     bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false, stagedPreTex_ = false;
-    bool stagedPreWater_ = false;
+    bool stagedPreWater_ = false, stagedPreLock_ = false;
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

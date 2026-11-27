@@ -328,18 +328,19 @@
       "name": "MUTATE",
       "controls": [
         {"param": "MUTATE", "widget": "switch"},
-        "empty",
+        {"param": "Lock Osc", "widget": "switch"},
         {"param": "Mutate Harm", "widget": "switch"},
         "empty",
         {"param": "MUT BACK", "widget": "switch"},
-        "empty",
+        {"param": "Lock Filter", "widget": "switch"},
         "empty",
         "empty",
         {"param": "MUT FWD", "widget": "switch"},
+        {"param": "Lock FX", "widget": "switch"},
         "empty",
         "empty",
-        "empty",
-        {"param": "Mutate Amt", "widget": "knob"}
+        {"param": "Mutate Amt", "widget": "knob"},
+        {"param": "Lock Mod", "widget": "switch"}
       ]
     },
     {

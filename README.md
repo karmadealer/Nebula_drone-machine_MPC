@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) and 1.23 MUTATE undo / redo — version 1.23.0 (1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo and 1.24 MUTATE locks — version 1.24.0 (1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -120,6 +120,23 @@ to Detune, Cutoff, Layer or Shimmer); and the Colour stage.
   the framework's thread-safe parameter writes (never from the audio thread) and asks the MPC
   once to refresh the page (`requestDisplayUpdate`). A project load writes the switch too but is
   recognised (parameters arrive in order) and never mutates.
+
+### MUTATE locks (MUTATE page, function key 5, fourth page, second column; 1.24)
+Four switches that keep a whole family out of MUTATE. Off (default) = MUTATE as before.
+- **Lock Osc**: Osc1 / Osc2 Wave, Morph and Level, Osc2 Oct / Semi / Fine, Detune, Spread, Sub Level,
+  Noise Level / Tone, Drone Voices, Chord Level.
+- **Lock Filter**: Cutoff, Resonance, LFO Rate / Depth (the filter LFO), Air, and the Colour page
+  (Vowel, Vowel Move, Fmt Shift, Formant Mix, Reso Mix / Decay / Bright).
+- **Lock FX**: Tape Drive, Ensemble / Ens Depth, Dly Feedbk / Tone / Mix, Rev Size, Damping, Bloom,
+  Shimmer, Rev Mix.
+- **Lock Mod**: LFO1–4 Rate / Shape and the eight mod slots (Src, Dest, Depth).
+- Mutate Harm still decides Root / Scale / Tuning / Voicing / Chord Oct / Harm Drift on its own.
+  With all four locks on and Mutate Harm off, MUTATE changes nothing (and adds no undo step).
+- A locked family does not shift the others: the unlocked parameters get exactly what they would
+  get with no lock (every random number depends only on the press and the parameter).
+- Locks are your settings, not part of the sound: a program change keeps them, CAPTURE ignores
+  them, MUT BACK / FWD leave them alone; saved with the project (projects saved before 1.24 load
+  with every lock off).
 
 ### MUT BACK / MUT FWD (MUTATE page, function key 5, fourth page; 1.23)
 Undo and redo for MUTATE. Nebula remembers the last **8** presses of MUTATE that changed
@@ -611,7 +628,7 @@ columns of four, one Q-Link column each.
 | 2 | ENGINE / TEXTURE / FILTER / COLOUR / GRAIN / SAMPLE | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright; GRAIN (1.15): Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze; SAMPLE (1.20): Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain · Tex Tone, Tex Width |
 | 3 | HARMONY / STARS / STRINGS / WATER | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; STRINGS (1.18): Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune · Root, Scale, Tuning, Planet (Cosmic); WATER (1.22): WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16) |
-| 5 | EVOLVE / ORBIT / EXPRESS / MUTATE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve; MUTATE (1.23): MUTATE, MUT BACK, MUT FWD, Mutate Amt · Mutate Harm |
+| 5 | EVOLVE / ORBIT / EXPRESS / MUTATE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve; MUTATE (1.23): MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod (1.24) · Mutate Harm |
 | 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth) |
 
 The 16 Q-Links (PERFORM page, and the plugin's Program Mode Q-Links), columns top to bottom:
@@ -754,6 +771,7 @@ parameters stay reserved (ids are permanent).
 | 197–200 | Bed / Bed Level / Waves / Wave Period | Off / Hiss / Water, 0–100 %, 0–100 %, 4–16 s | Hiss, 40 %, 0 %, 9.0 s |
 | 201–204 | Abyss / Sonar / Submerge / Water Width | 0–100 % each | 0 %, 0 %, 0 %, 70 % |
 | 205–206 | MUT BACK / MUT FWD | press (every press acts) | - |
+| 207–210 | Lock Osc / Lock Filter / Lock FX / Lock Mod | Off/On each | Off |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -1021,6 +1039,16 @@ CPU, desktop, % of real time, 1.22.1 → 1.22.2 interleaved, best of 3 (`tests/b
 Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High −4.3 % (every program
 between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
 the in-order A55 should; the arm64 gain is to be measured on the Live III.
+
+1.24.0: MUTATE locks (see MUTATE locks): four switches appended after MUT FWD (parameters
+207–210; nothing else changed), in the free column of the MUTATE page; data schema 21 (marks that
+the project has them; older projects load with every lock off). With every lock off MUTATE gives
+the 1.23 parameters bit for bit (`tests/locktest.cpp`, 28 runs x 12 presses vs 1.23.0) and the
+sound is the same bit for bit (`tests/regressq.cpp` 365 runs vs 1.22.2). `tests/locktest.cpp`
+also checks that each lock keeps its family at every press while the other parameters get what an
+unlocked press gives, that MUTATE writes nothing outside the families, BACK / FWD, program change,
+project round trip, CAPTURE and 1.23 projects. No audio-path work (`tests/bench.cpp` vs 1.23.0:
+×1.000–1.021, i.e. noise).
 
 1.23.0: MUTATE undo / redo (see MUT BACK / MUT FWD): two buttons appended after Water Width
 (parameters 205–206; ids, order, ranges and defaults of every other parameter unchanged), a new

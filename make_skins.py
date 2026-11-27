@@ -54,7 +54,7 @@ CAPTIONS = {
     "EVOLVE": ["EVOLUTION", "ORBIT", "MOMENT", "MUTATE"],
     "ORBIT": ["ORBIT", "TEMPO", "", ""],
     "EXPRESS": ["PRESSURE 1", "PRESSURE 2", "WHEEL 1", "WHEEL 2"],
-    "MUTATE": ["MUTATE", "", "KEY", ""],
+    "MUTATE": ["MUTATE", "LOCKS", "KEY", ""],
     "MOVE": ["GRAVITY", "FLYBY", "PATH", "TARGET"],
     "LFO": ["LFO 1", "LFO 2", "LFO 3", "LFO 4"],
     "MOD 1-4": ["SLOT 1", "SLOT 2", "SLOT 3", "SLOT 4"],

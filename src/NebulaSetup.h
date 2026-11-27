@@ -770,6 +770,11 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.23 MUTATE history (performance buttons: every press acts, never in programs or the sound).
     addParam(boolParam  ("mutback",   "MUT BACK",     false));
     addParam(boolParam  ("mutfwd",    "MUT FWD",      false));
+    // 1.24 MUTATE locks (appended; Off = MUTATE as in 1.23).
+    addParam(boolParam  ("mutlkosc",  "Lock Osc",     false));
+    addParam(boolParam  ("mutlkflt",  "Lock Filter",  false));
+    addParam(boolParam  ("mutlkfx",   "Lock FX",      false));
+    addParam(boolParam  ("mutlkmod",  "Lock Mod",     false));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -859,6 +864,7 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
 // change. Kept: Master, HOLD / Hold Mode / Fade, envelopes, Unison / Voices / Quality (CPU),
 // evolution, moods, movement switches, stars, Express routes, Rev Mode, Osc1 pitch and, unless
 // Mutate Harm is on, Root / Scale / Tuning / Voicing / Chord Oct (and only open chords).
+// 1.24: Lock Osc / Filter / FX / Mod keep a whole family (see the 1.24 note in Nebula.cpp).
 // Deterministic: every random number is a hash of (press counter, parameter, salt); the
 // counter is saved in the project (extra state v12), so after a reload the same presses give
 // the same parameters. Jumps glide like a program change (30 ms control glide, evolution
@@ -911,8 +917,12 @@ inline void Nebula::mutate()
     mutCount_.store(n, std::memory_order_relaxed);
     const float a = clamp(get(kMutAmt) * 0.01f, 0.0f, 1.0f);
     const bool harm = getBool(kMutHarm);
+    // 1.24 locks: a family that is locked is skipped (the others get the same values as unlocked).
+    const bool lkOsc = getBool(kLockOsc), lkFlt = getBool(kLockFlt), lkFx = getBool(kLockFx), lkMod = getBool(kLockMod);
     if (a > 0.0f)
     {
+      if (!lkOsc)
+      {
         // Oscillators (Osc1 pitch kept: the drone stays in its register). The level is mutated
         // as an "effective" level (level x shape gain), so a new wave keeps the loudness in range.
         const float e1 = get(kOsc1Level) * shapeGain((float)getInt(kOsc1Wave) + get(kOsc1Morph) * 0.01f);
@@ -934,12 +944,30 @@ inline void Nebula::mutate()
         mutF(n, a, kSubLevel, 0.0f, 25.0f);
         mutF(n, a, kNoiseLevel, 0.0f, 14.0f);
         mutF(n, a, kNoiseTone, 1000.0f, 6000.0f);
+        // Drone Voices: open chords only, unless Mutate Harm (then any chord + the harmony).
+        if (harm) mutC(n, a, 0.5f, kDroneVox, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12});
+        else mutC(n, a, 0.5f, kDroneVox, {0, 1, 2, 3, 4, 5, 6});
+        mutF(n, a, kChordLvl, 20.0f, 30.0f);
+      }
+      if (!lkFlt)
+      {
         mutF(n, a, kAir, 20.0f, 60.0f);
         // Filter.
         mutF(n, a, kCutoff, 900.0f, 4500.0f);
         mutF(n, a, kReso, 0.0f, 30.0f);
         mutF(n, a, kLfoRate, 0.02f, 0.3f);
         mutF(n, a, kLfoDepth, 10.0f, 45.0f);
+        // Colour.
+        mutF(n, a, kVowel, 0.0f, 100.0f);
+        mutF(n, a, kVowelMove, 0.0f, 60.0f);
+        mutF(n, a, kFmtShift, -3.0f, 3.0f);
+        mutF(n, a, kFmtMix, 0.0f, 35.0f);
+        mutF(n, a, kResoMix, 0.0f, 20.0f);
+        mutF(n, a, kResoDecay, 1.0f, 6.0f);
+        mutF(n, a, kResoBright, 20.0f, 80.0f);
+      }
+      if (!lkFx)
+      {
         // FX amounts (Rev Mode kept: CPU).
         mutF(n, a, kDrive, 5.0f, 25.0f);
         mutF(n, a, kEnsMix, 20.0f, 50.0f);
@@ -952,10 +980,7 @@ inline void Nebula::mutate()
         mutF(n, a, kBloom, 35.0f, 65.0f);
         mutF(n, a, kShimmer, 5.0f, 30.0f);
         mutF(n, a, kRevMix, 40.0f, 50.0f);
-        // Drone Voices: open chords only, unless Mutate Harm (then any chord + the harmony).
-        if (harm) mutC(n, a, 0.5f, kDroneVox, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12});
-        else mutC(n, a, 0.5f, kDroneVox, {0, 1, 2, 3, 4, 5, 6});
-        mutF(n, a, kChordLvl, 20.0f, 30.0f);
+      }
         if (harm)
         {
             mutC(n, a, 0.5f, kRoot, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
@@ -965,6 +990,8 @@ inline void Nebula::mutate()
             mutC(n, a, 0.3f, kChordOct, {-1, 0, 1});
             mutF(n, a, kHarmDrift, 0.0f, 35.0f);
         }
+      if (!lkMod)
+      {
         // LFO rates (and gentle shapes) of the mod matrix.
         for (int l = 0; l < Move::kLfos; ++l)
         {
@@ -1002,14 +1029,7 @@ inline void Nebula::mutate()
                 ++routed;
             }
         }
-        // Colour.
-        mutF(n, a, kVowel, 0.0f, 100.0f);
-        mutF(n, a, kVowelMove, 0.0f, 60.0f);
-        mutF(n, a, kFmtShift, -3.0f, 3.0f);
-        mutF(n, a, kFmtMix, 0.0f, 35.0f);
-        mutF(n, a, kResoMix, 0.0f, 20.0f);
-        mutF(n, a, kResoDecay, 1.0f, 6.0f);
-        mutF(n, a, kResoBright, 20.0f, 80.0f);
+      }
     }
     // 1.23 history: a press that changed something becomes the newest step; the redo steps after
     // the current position are dropped; a full history forgets its oldest step.

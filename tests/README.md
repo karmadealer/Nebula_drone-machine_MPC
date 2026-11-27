@@ -304,3 +304,11 @@ Keep harnesses here; never put build outputs in this folder.
   history; CAPTURE status Exact -> Approx -> Exact after BACK; no click outliers at MUTATE / BACK /
   FWD while playing; with the reference DLL a 1.22 project loads with an empty history and its
   next MUTATE equals 1.22's. Value texts are read after one block (the audio thread publishes them).
+- **locktest.exe `<new.dll>` `[<1.23 reference dll>]`** (1.24, build like muttest with `-Iframework`):
+  Lock Osc / Filter / FX / Mod appended after MUT FWD, Off by default; with every lock off the same
+  presses give the 1.23 parameters bit for bit (7 programs x Amt 100 / 40 % x Harm Off / On x 12
+  presses); MUTATE writes nothing outside the four families (+ harmony with Mutate Harm); each lock
+  (and combinations) keeps its family at every press while the other parameters equal an unlocked
+  instance's; all locked: no change, no history step (Harm On: only the harmony moves); BACK / FWD
+  after a locked press; program change and project keep the locks; CAPTURE stays Exact; same sound
+  with locks on / off; a 1.23 project loads with every lock off.

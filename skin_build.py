@@ -60,7 +60,7 @@ FAMILIES = {
               "Grain Spread", "Str Spread", "Tex Width", "Water Depth", "Submerge", "Water Width"],
     "motion": ["Evo Speed", "Evo Depth", "Randomness", "Stability", "Movement", "Variation", "Evo Freeze", "Orbit",
                "Orbit Len", "Orbit Sync", "Orbit Div", "Evo Sync", "Evo Div", "Evo Grain", "CAPTURE", "RECALL",
-               "RE-EVOLVE", "MUTATE", "Mutate Amt", "MUT BACK", "MUT FWD", "LFO Rate", "LFO Depth", "Gravity", "Grav Period", "FLYBY",
+               "RE-EVOLVE", "MUTATE", "Mutate Amt", "MUT BACK", "MUT FWD", "Lock Osc", "Lock Filter", "Lock FX", "Lock Mod", "LFO Rate", "LFO Depth", "Gravity", "Grav Period", "FLYBY",
                "Fly Speed", "Fly Dist", "Fly Dir", "Fly Source", "Drift", "Wow", "Morph", "Morph Target",
                "Press Glide", "Press Curve", "Vowel Move", "Star Sync", "Star Div", "Star Rate", "Star Density",
                "Drop Density", "Waves", "Wave Period"],

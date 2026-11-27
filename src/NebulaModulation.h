@@ -39,6 +39,7 @@ inline uint32_t Nebula::soundHash() const
         // 1.11 Mutate controls do not shape the sound (their results are ordinary parameters).
         if (i >= kMutate && i < kLfo1Sync) continue;
         if (i == kMutBack || i == kMutFwd) continue;   // 1.23 MUTATE history buttons
+        if (i >= kLockOsc && i <= kLockMod) continue;  // 1.24 MUTATE locks (settings, not sound)
         // 1.13 tempo sync: a Div counts only while its Sync is on (the rule below skips defaults).
         if (i > kLfo1Sync && i <= kOrbDiv && ((i - kLfo1Sync) & 1) && !getBool(i - 1)) continue;
         // 1.14 Morph: the target counts only while Morph is above 0 (Morph itself: rule below).

@@ -224,6 +224,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreStr_ = v < 17;
     stagedPreTex_ = v < 18;
     stagedPreWater_ = v < 19;
+    stagedPreLock_ = v < 21;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -632,6 +633,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.22 (schema < 19): Water off (every Water param at default).
     if (stagedPreWater_)
         for (int i = kWaterOn; i < kStageEnd; ++i) set(i, param(i).def);
+    // Projects saved before 1.24 (schema < 21): every MUTATE lock off.
+    if (stagedPreLock_)
+        for (int i = kLockOsc; i <= kLockMod; ++i) set(i, param(i).def);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
