@@ -714,6 +714,207 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kWaterOn, 1}, {kWaterLvl, 75}, {kWaterScene, 4}, {kDropDens, 40}, {kDropNotes, 1},
                           {kSceneAmt, 40}, {kWaterBed, 1}, {kBedLvl, 20}, {kWaterWidth, 85}});
 
+    // ---- 1.28: 41 more programs (100 in all). Each engine family gets an Init (the stage on at
+    // its plain settings over Init Nebula), and the 1.25-1.27 features get their own families:
+    // PLS = Pulse, ARP = Strum, SUB = Mono Bass. Master trims level-match them to Init Nebula
+    // (tests/graintest.cpp levels: within +-1.5 dB, 3-note chord, 10-30 s, Pulse free at 120 BPM).
+    // Inits.
+    prog("GRN Init", {{kMaster, -6.5f}, {kGrainMix, 50}});
+    prog("SYM Init", {{kMaster, -7.4f}, {kStrMix, 50}});
+    prog("TEX Init", {{kMaster, -6.0f}, {kTexMix, 60}, {kTexSlot, (float)texSlotOf("01 Choir.wav")}});
+    prog("WTR Init", {{kMaster, -6.0f}, {kWaterOn, 1}});
+    prog("COL Init", {{kMaster, -5.7f}, {kVowel, 30}, {kFmtMix, 40}, {kResoMix, 15}});
+    prog("STR Init", {{kMaster, -6.0f}, {kStarOn, 1}});
+    prog("PLS Init", {{kMaster, -3.6f}, {kPulseAmt, 60}, {kPulseDiv, 10}});
+    prog("ARP Init", {{kMaster, -6.0f}, {kDroneVox, 10}, {kChordLvl, 60}, {kStrumAmt, 80}});
+    prog("SUB Init", {{kMaster, -6.0f}, {kSubLevel, 40}, {kMonoBass, 1}, {kMonoFreq, 120}});
+    // PLS: Pulse.
+    prog("PLS Heartbeat Nebula", {{kMaster, -5.3f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 9}, {kSpread, 75}, {kCutoff, 1800},
+                          {kAttack, 2500}, {kRelease, 9000}, {kRevSize, 80}, {kRevMix, 45}, {kBloom, 60},
+                          {kShimmer, 15}, {kEvoDepth, 20}, {kDream, 30},
+                          {kPulseAmt, 55}, {kPulseDiv, 10}, {kPulseShape, 0}, {kPulseWidth, 50}});
+    prog("PLS Tape Gate", {{kMaster, -2.8f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 2}, {kOsc2Fine, 7},
+                          {kOsc2Level, 50}, {kUnison, 5}, {kDetune, 14}, {kSpread, 80}, {kCutoff, 2600}, {kReso, 15},
+                          {kAttack, 1500}, {kRelease, 8000}, {kDrive, 45}, {kWow, 25}, {kDlyDiv, 7}, {kDlyFb, 35},
+                          {kDlyMix, 18}, {kRevSize, 70}, {kRevMix, 35}, {kEvoDepth, 25}, {kMemory, 30},
+                          {kPulseAmt, 85}, {kPulseDiv, 4}, {kPulseShape, 1}, {kPulseWidth, 45}});
+    prog("PLS Pluck Sequence", {{kMaster, 1.4f}, {kOsc1Wave, 2}, {kOsc1Morph, 40}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70}, {kCutoff, 2400},
+                          {kAttack, 1500}, {kRelease, 9000}, {kDroneVox, 9}, {kChordLvl, 50}, {kScale, 1},
+                          {kDlyDiv, 9}, {kDlyFb, 45}, {kDlyMix, 22}, {kRevSize, 80}, {kRevMix, 40}, {kBloom, 55},
+                          {kEvoDepth, 20},
+                          {kPulseAmt, 90}, {kPulseDiv, 7}, {kPulseShape, 2}, {kPulseWidth, 40}});
+    prog("PLS Pump Horizon", {{kMaster, -7.8f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 2}, {kOsc2Oct, -1},
+                          {kOsc2Level, 45}, {kSubLevel, 30}, {kUnison, 6}, {kDetune, 16}, {kSpread, 90},
+                          {kCutoff, 3000}, {kAttack, 2000}, {kRelease, 10000}, {kDroneVox, 3}, {kChordLvl, 35},
+                          {kRevMode, 1}, {kRevSize, 85}, {kRevMix, 45}, {kBloom, 70}, {kShimmer, 20},
+                          {kEvoDepth, 20}, {kMonoBass, 1}, {kMonoFreq, 110},
+                          {kPulseAmt, 80}, {kPulseDiv, 10}, {kPulseShape, 3}, {kPulseWidth, 60}});
+    prog("PLS Slow Breath", {{kMaster, -10.1f}, {kOsc1Wave, 0}, {kOsc1Morph, 60}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 3}, {kDetune, 7}, {kSpread, 70}, {kCutoff, 2000}, {kAir, 45},
+                          {kAttack, 4000}, {kRelease, 12000}, {kRevSize, 90}, {kRevMix, 55}, {kBloom, 75},
+                          {kShimmer, 25}, {kEvoDepth, 20}, {kDream, 40},
+                          {kPulseAmt, 45}, {kPulseDiv, 15}, {kPulseShape, 0}, {kPulseWidth, 50}});
+    prog("PLS Ice Stutter", {{kMaster, -3.8f}, {kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 6}, {kSpread, 85}, {kCutoff, 3500}, {kAir, 30},
+                          {kAttack, 2500}, {kRelease, 12000}, {kDroneVox, 3}, {kChordLvl, 30}, {kRevMode, 1},
+                          {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70}, {kShimmer, 15}, {kEvoDepth, 15},
+                          {kWaterOn, 1}, {kWaterLvl, 60}, {kWaterScene, 4}, {kDropDens, 35}, {kWaterBed, 1},
+                          {kBedLvl, 20},
+                          {kPulseAmt, 70}, {kPulseDiv, 4}, {kPulseShape, 2}, {kPulseWidth, 60}});
+    prog("PLS Dub Chord", {{kMaster, 2.7f}, {kOsc1Wave, 2}, {kOsc1Morph, 25}, {kOsc2Wave, 1}, {kOsc2Oct, 0},
+                          {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 10}, {kSpread, 60}, {kCutoff, 1600}, {kReso, 20},
+                          {kAttack, 1200}, {kRelease, 9000}, {kDroneVox, 7}, {kChordLvl, 55}, {kScale, 1},
+                          {kDrive, 30}, {kDlyDiv, 9}, {kDlyFb, 62}, {kDlyTone, 1800}, {kDlyMix, 30},
+                          {kRevSize, 75}, {kRevMix, 35}, {kEvoDepth, 15}, {kMonoBass, 1}, {kMonoFreq, 150},
+                          {kPulseAmt, 85}, {kPulseDiv, 12}, {kPulseShape, 2}, {kPulseWidth, 30}});
+    // ARP: Strum (the chord tones step, the drone holds).
+    prog("ARP Harp of Saturn", {{kMaster, -4.4f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 7}, {kSpread, 75}, {kCutoff, 2800},
+                          {kAttack, 2500}, {kRelease, 12000}, {kDroneVox, 10}, {kChordLvl, 70}, {kVoicing, 1},
+                          {kRevSize, 85}, {kRevMix, 50}, {kBloom, 65}, {kShimmer, 20}, {kEvoDepth, 15}, {kDream, 30},
+                          {kStrumAmt, 85}, {kStrumMode, 0}, {kStrumDiv, 7}, {kStrumRing, 300}});
+    prog("ARP Slow Strum", {{kMaster, -12.0f}, {kOsc1Wave, 2}, {kOsc1Morph, 40}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 10}, {kSpread, 70}, {kCutoff, 1900},
+                          {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 8}, {kChordLvl, 65}, {kVoicing, 2},
+                          {kRevSize, 85}, {kRevMix, 50}, {kBloom, 70}, {kShimmer, 10}, {kEvoDepth, 20},
+                          {kStrumAmt, 70}, {kStrumMode, 2}, {kStrumDiv, 13}, {kStrumRing, 600}});
+    prog("ARP Music Box", {{kMaster, -3.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 20}, {kUnison, 2}, {kDetune, 5}, {kSpread, 60}, {kCutoff, 4000}, {kAir, 50},
+                          {kAttack, 1500}, {kRelease, 10000}, {kDroneVox, 11}, {kChordLvl, 80}, {kChordOct, 1},
+                          {kRevSize, 80}, {kRevMix, 45}, {kBloom, 55}, {kShimmer, 25}, {kEvoDepth, 10},
+                          {kStrumAmt, 95}, {kStrumMode, 0}, {kStrumDiv, 4}, {kStrumRing, 80}});
+    prog("ARP Random Stars", {{kMaster, -8.1f}, {kOsc1Wave, 1}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 8}, {kSpread, 85}, {kCutoff, 3200},
+                          {kAttack, 2500}, {kRelease, 12000}, {kDroneVox, 9}, {kChordLvl, 65}, {kVoicing, 1},
+                          {kRevMode, 1}, {kRevSize, 90}, {kRevMix, 55}, {kBloom, 75}, {kShimmer, 30},
+                          {kEvoDepth, 15}, {kDream, 40},
+                          {kStrumAmt, 90}, {kStrumMode, 3}, {kStrumDiv, 7}, {kStrumRing, 150}});
+    prog("ARP Glass Steps", {{kMaster, -12.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 60}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 6}, {kSpread, 75}, {kCutoff, 3600},
+                          {kAttack, 2000}, {kRelease, 10000}, {kDroneVox, 12}, {kChordLvl, 65},
+                          {kVowel, 60}, {kResoMix, 25}, {kResoDecay, 4.0f}, {kResoBright, 70},
+                          {kRevSize, 85}, {kRevMix, 50}, {kBloom, 65}, {kShimmer, 15}, {kEvoDepth, 15},
+                          {kStrumAmt, 85}, {kStrumMode, 1}, {kStrumDiv, 5}, {kStrumRing, 200}});
+    prog("ARP Dark Pluck", {{kMaster, -7.9f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 2}, {kOsc2Oct, -1},
+                          {kOsc2Level, 40}, {kSubLevel, 25}, {kUnison, 4}, {kDetune, 12}, {kSpread, 70},
+                          {kCutoff, 1300}, {kReso, 20}, {kAttack, 2000}, {kRelease, 10000}, {kDroneVox, 7},
+                          {kChordLvl, 70}, {kScale, 1}, {kDrive, 25}, {kDlyDiv, 9}, {kDlyFb, 40}, {kDlyMix, 18},
+                          {kRevSize, 75}, {kRevMix, 40}, {kEvoDepth, 20}, {kMonoBass, 1}, {kMonoFreq, 140},
+                          {kStrumAmt, 90}, {kStrumMode, 0}, {kStrumDiv, 7}, {kStrumRing, 100}});
+    prog("ARP Rain Arp", {{kMaster, -4.1f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 30}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70}, {kCutoff, 2000},
+                          {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 4}, {kChordLvl, 60},
+                          {kRevSize, 80}, {kRevMix, 40}, {kBloom, 60}, {kShimmer, 8}, {kEvoDepth, 15},
+                          {kWaterOn, 1}, {kWaterLvl, 60}, {kWaterScene, 1}, {kDropDens, 40}, {kDropNotes, 1},
+                          {kWaterBed, 1}, {kBedLvl, 35},
+                          {kStrumAmt, 80}, {kStrumMode, 3}, {kStrumDiv, 4}, {kStrumRing, 120}});
+    prog("ARP Strings Harp", {{kMaster, -4.4f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, -1},
+                          {kOsc2Level, 30}, {kUnison, 3}, {kDetune, 8}, {kSpread, 65}, {kCutoff, 1800},
+                          {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 5}, {kChordLvl, 65}, {kTuning, 1},
+                          {kRevSize, 80}, {kRevMix, 40}, {kBloom, 60}, {kEvoDepth, 15},
+                          {kStrMix, 55}, {kStrDecay, 10.0f}, {kStrBright, 65}, {kStrSpread, 80},
+                          {kStrumAmt, 80}, {kStrumMode, 0}, {kStrumDiv, 10}, {kStrumRing, 400}});
+    // SUB: Mono Bass (deep drones that stay mono below Mono Freq).
+    prog("SUB Deep Floor", {{kMaster, -3.5f}, {kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc1Oct, -1}, {kOsc2Wave, 1},
+                          {kOsc2Level, 30}, {kSubLevel, 45}, {kUnison, 4}, {kDetune, 12}, {kSpread, 90},
+                          {kCutoff, 900}, {kAttack, 3000}, {kRelease, 12000}, {kRevSize, 80}, {kRevMix, 35},
+                          {kBloom, 50}, {kShimmer, 5}, {kEvoDepth, 20}, {kMonoBass, 1}, {kMonoFreq, 100}});
+    prog("SUB Club Drone", {{kMaster, -7.2f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc1Oct, -1}, {kOsc2Wave, 2},
+                          {kOsc2Fine, 9}, {kOsc2Level, 45}, {kSubLevel, 35}, {kUnison, 6}, {kDetune, 18},
+                          {kSpread, 95}, {kCutoff, 1500}, {kReso, 15}, {kAttack, 1500}, {kRelease, 8000},
+                          {kDrive, 35}, {kRevSize, 70}, {kRevMix, 30}, {kEvoDepth, 25}, {kMonoBass, 1},
+                          {kMonoFreq, 160}, {kPulseAmt, 35}, {kPulseDiv, 10}, {kPulseShape, 3}, {kPulseWidth, 50}});
+    prog("SUB Vinyl Night", {{kMaster, -4.8f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc1Oct, -1}, {kOsc2Wave, 0},
+                          {kOsc2Level, 35}, {kSubLevel, 30}, {kUnison, 3}, {kDetune, 10}, {kSpread, 80},
+                          {kCutoff, 1100}, {kAttack, 3000}, {kRelease, 10000}, {kWow, 35}, {kDrift, 40},
+                          {kMemory, 45}, {kDrive, 25}, {kRevSize, 75}, {kRevMix, 40}, {kEvoDepth, 20},
+                          {kMonoBass, 1}, {kMonoFreq, 200}});
+    prog("SUB Pressure Wave", {{kMaster, -8.5f}, {kOsc1Wave, 2}, {kOsc1Morph, 50}, {kOsc1Oct, -1}, {kOsc2Wave, 1},
+                          {kOsc2Oct, 1}, {kOsc2Level, 30}, {kSubLevel, 40}, {kUnison, 5}, {kDetune, 14},
+                          {kSpread, 85}, {kCutoff, 1700}, {kAttack, 2000}, {kRelease, 10000}, {kDroneVox, 1},
+                          {kChordLvl, 35}, {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65}, {kEvoDepth, 20},
+                          {kMonoBass, 1}, {kMonoFreq, 120},
+                          {kPulseAmt, 70}, {kPulseDiv, 13}, {kPulseShape, 3}, {kPulseWidth, 70}});
+    prog("SUB Earth Choir", {{kMaster, -9.5f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc1Oct, -1}, {kOsc2Wave, 2},
+                          {kOsc2Level, 35}, {kSubLevel, 35}, {kUnison, 5}, {kDetune, 12}, {kSpread, 85},
+                          {kCutoff, 2400}, {kAttack, 4000}, {kRelease, 12000}, {kDroneVox, 3}, {kChordLvl, 40},
+                          {kVowel, 40}, {kVowelMove, 30}, {kFmtMix, 45}, {kRevMode, 1}, {kRevSize, 90},
+                          {kRevMix, 50}, {kBloom, 70}, {kShimmer, 10}, {kEvoDepth, 20}, {kMonoBass, 1},
+                          {kMonoFreq, 90}});
+    // The mood families with the new features.
+    prog("COS Pulsar", {{kMaster, -6.8f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 5}, {kDetune, 12}, {kSpread, 90}, {kCutoff, 2500},
+                          {kAttack, 4000}, {kRelease, 14000}, {kDroneVox, 2}, {kChordLvl, 35}, {kRevMode, 1},
+                          {kRevSize, 95}, {kRevMix, 55}, {kBloom, 85}, {kShimmer, 35}, {kEvoDepth, 25}, {kDream, 45},
+                          {kPulseAmt, 50}, {kPulseDiv, 13}, {kPulseShape, 0}, {kPulseWidth, 50}});
+    prog("COS Quasar Arp", {{kMaster, -10.8f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 5}, {kDetune, 12}, {kSpread, 90}, {kCutoff, 2800},
+                          {kAttack, 3500}, {kRelease, 14000}, {kDroneVox, 9}, {kChordLvl, 60}, {kVoicing, 2},
+                          {kRevMode, 1}, {kRevSize, 95}, {kRevMix, 55}, {kBloom, 80}, {kShimmer, 30}, {kEvoDepth, 20},
+                          {kStrumAmt, 75}, {kStrumMode, 2}, {kStrumDiv, 9}, {kStrumRing, 400}});
+    prog("DRM Lullaby Arp", {{kMaster, -8.7f}, {kOsc1Wave, 0}, {kOsc1Morph, 40}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 7}, {kSpread, 70}, {kCutoff, 2400}, {kAir, 45},
+                          {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 11}, {kChordLvl, 65}, {kRevSize, 85},
+                          {kRevMix, 50}, {kBloom, 70}, {kShimmer, 25}, {kEvoDepth, 15}, {kDream, 50},
+                          {kStrumAmt, 75}, {kStrumMode, 2}, {kStrumDiv, 10}, {kStrumRing, 300}});
+    prog("DRM Pulse Clouds", {{kMaster, -8.8f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 35}, {kUnison, 5}, {kDetune, 10}, {kSpread, 85}, {kCutoff, 2200}, {kAir, 40},
+                          {kAttack, 4000}, {kRelease, 12000}, {kRevSize, 90}, {kRevMix, 55}, {kBloom, 75},
+                          {kShimmer, 20}, {kEvoDepth, 25}, {kDream, 45},
+                          {kGrainMix, 35}, {kGrainSize, 180}, {kGrainDens, 12}, {kGrainSpray, 40}, {kGrainSprd, 80},
+                          {kPulseAmt, 40}, {kPulseDiv, 12}, {kPulseShape, 0}, {kPulseWidth, 40}});
+    prog("MEL Broken Radio", {{kMaster, -5.3f}, {kOsc1Wave, 2}, {kOsc1Morph, 50}, {kOsc2Wave, 2}, {kOsc2Fine, -8},
+                          {kOsc2Level, 40}, {kUnison, 3}, {kDetune, 14}, {kSpread, 60}, {kNoiseLevel, 12},
+                          {kNoiseTone, 2500}, {kCutoff, 1400}, {kReso, 25}, {kAttack, 2000}, {kRelease, 9000},
+                          {kWow, 40}, {kDrift, 45}, {kMemory, 55}, {kDrive, 40}, {kDlyDiv, 7}, {kDlyFb, 45},
+                          {kDlyMix, 20}, {kRevSize, 70}, {kRevMix, 35}, {kEvoDepth, 30},
+                          {kPulseAmt, 65}, {kPulseDiv, 4}, {kPulseShape, 1}, {kPulseWidth, 70}});
+    prog("MEL Strummed Letter", {{kMaster, -7.4f}, {kOsc1Wave, 1}, {kOsc1Morph, 50}, {kOsc2Wave, 2}, {kOsc2Oct, -1},
+                          {kOsc2Fine, -5}, {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 12}, {kSpread, 65},
+                          {kCutoff, 1500}, {kAttack, 2500}, {kRelease, 10000}, {kWow, 30}, {kDrift, 35},
+                          {kMemory, 40}, {kDroneVox, 8}, {kChordLvl, 60}, {kScale, 1}, {kRevSize, 80},
+                          {kRevMix, 45}, {kBloom, 55}, {kEvoDepth, 20},
+                          {kStrumAmt, 70}, {kStrumMode, 1}, {kStrumDiv, 13}, {kStrumRing, 500}});
+    prog("ABY Sonar Pulse", {{kMaster, -5.3f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc1Oct, -1}, {kOsc2Wave, 1},
+                          {kOsc2Level, 30}, {kSubLevel, 35}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80},
+                          {kCutoff, 900}, {kAttack, 4000}, {kRelease, 14000}, {kRevSize, 90}, {kRevDamp, 70},
+                          {kRevMix, 50}, {kBloom, 60}, {kEvoDepth, 20},
+                          {kWaterOn, 1}, {kWaterLvl, 60}, {kWaterScene, 2}, {kWaterDepth, 70}, {kAbyss, 40},
+                          {kSonar, 40}, {kWaterBed, 1}, {kBedLvl, 25}, {kMonoBass, 1}, {kMonoFreq, 110},
+                          {kPulseAmt, 55}, {kPulseDiv, 15}, {kPulseShape, 3}, {kPulseWidth, 80}});
+    prog("ABY Deep Strum", {{kMaster, -8.7f}, {kOsc1Wave, 2}, {kOsc1Morph, 40}, {kOsc1Oct, -1}, {kOsc2Wave, 1},
+                          {kOsc2Level, 35}, {kSubLevel, 30}, {kUnison, 4}, {kDetune, 12}, {kSpread, 80},
+                          {kCutoff, 1200}, {kAttack, 3500}, {kRelease, 12000}, {kDroneVox, 7}, {kChordLvl, 65},
+                          {kScale, 3}, {kRevSize, 90}, {kRevDamp, 65}, {kRevMix, 50}, {kBloom, 65}, {kEvoDepth, 20},
+                          {kMonoBass, 1}, {kMonoFreq, 130},
+                          {kStrumAmt, 75}, {kStrumMode, 0}, {kStrumDiv, 13}, {kStrumRing, 500}});
+    prog("FRZ Crystal Arp", {{kMaster, -10.3f}, {kOsc1Wave, 0}, {kOsc1Morph, 60}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 20}, {kUnison, 3}, {kDetune, 5}, {kSpread, 85}, {kCutoff, 4200}, {kAir, 55},
+                          {kAttack, 2500}, {kRelease, 14000}, {kDroneVox, 12}, {kChordLvl, 70}, {kChordOct, 1},
+                          {kRevMode, 1}, {kRevSize, 95}, {kRevMix, 55}, {kBloom, 80}, {kShimmer, 30}, {kEvoDepth, 10},
+                          {kStrumAmt, 85}, {kStrumMode, 0}, {kStrumDiv, 5}, {kStrumRing, 250}});
+    prog("FRZ Frozen Pulse", {{kMaster, -4.0f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 4}, {kDetune, 6}, {kSpread, 85}, {kCutoff, 3800},
+                          {kAttack, 3500}, {kRelease, 14000}, {kStability, 100}, {kRevMode, 1}, {kRevSize, 95},
+                          {kRevMix, 60}, {kBloom, 85}, {kShimmer, 30}, {kEvoDepth, 10}, {kDream, 40},
+                          {kPulseAmt, 60}, {kPulseDiv, 7}, {kPulseShape, 2}, {kPulseWidth, 70}});
+    prog("GRN Pulse Grain", {{kMaster, -1.2f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 3}, {kDetune, 9}, {kSpread, 80}, {kCutoff, 2600},
+                          {kAttack, 2500}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 35}, {kRevSize, 85},
+                          {kRevMix, 45}, {kBloom, 65}, {kShimmer, 15}, {kEvoDepth, 20},
+                          {kGrainMix, 55}, {kGrainSize, 90}, {kGrainDens, 18}, {kGrainPitch, 1}, {kGrainSpray, 50},
+                          {kGrainSprd, 85},
+                          {kPulseAmt, 70}, {kPulseDiv, 4}, {kPulseShape, 2}, {kPulseWidth, 50}});
+    prog("TEX Choir Steps", {{kMaster, -8.9f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70}, {kCutoff, 3000},
+                          {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 10}, {kChordLvl, 55}, {kRevSize, 85},
+                          {kRevMix, 45}, {kBloom, 70}, {kShimmer, 10}, {kEvoDepth, 15},
+                          {kTexMix, 55}, {kTexSlot, (float)texSlotOf("01 Choir.wav")}, {kTexPitch, 1}, {kTexScan, 20},
+                          {kTexGrain, 450}, {kTexTone, 45}, {kTexWidth, 75},
+                          {kStrumAmt, 70}, {kStrumMode, 2}, {kStrumDiv, 10}, {kStrumRing, 350}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));

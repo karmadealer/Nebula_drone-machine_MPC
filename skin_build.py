@@ -21,6 +21,7 @@ the generator's grid and kit graphics with the agreed design:
 All TUI objects keep the versions / key orders of tools/gen_ui.py (the documented format).
 """
 import os
+import re
 import shutil
 import sys
 
@@ -248,6 +249,16 @@ def list_def(overlay, fam, linked):
 # to the topmost entry, the button. The same parameter in another cell (Root on HARMONY / STARS /
 # STRINGS) gets its own panel definition, one per (column, row).
 LIST_ROWS_MAX, LIST_ROW_H, LIST_GAP, LIST_COL_GAP = 10, 50, 5, 12
+# 1.28: a list of more than 60 choices (Morph Target: the 100 programs) uses compact rows, so it
+# needs fewer, wider columns and the names stay readable.
+LIST_LONG, LIST_ROWS_MAX_LONG, LIST_ROW_H_LONG, LIST_GAP_LONG = 60, 15, 32, 3
+
+
+def list_geom(n):
+    """(rows per column, row height, row gap) for a list of n choices."""
+    if n > LIST_LONG:
+        return LIST_ROWS_MAX_LONG, LIST_ROW_H_LONG, LIST_GAP_LONG
+    return LIST_ROWS_MAX, LIST_ROW_H, LIST_GAP
 LIST_PAD, LIST_HEAD, LIST_MARGIN = 10, 46, 8
 LIST_DIM = "a6040209"    # the dim layer over the page while a list is open
 LIST_ROW_SIZES = set()   # (w, h) of the row images the panels use; build() renders them
@@ -260,13 +271,14 @@ def list_local(param):
 
 def list_card_rect(n, col, row):
     """(x, y, w, h, ncol, nrow, cw) of the list card of n choices opened from cell (col, row)."""
-    ncol = max(1, -(-n // LIST_ROWS_MAX))
+    rows_max, row_h, gap = list_geom(n)
+    ncol = max(1, -(-n // rows_max))
     nrow = -(-n // ncol)
     inner = art.COL_W - 2 * LIST_PAD
     if ncol > 1:
         inner = min(inner, (art.W - 2 * LIST_MARGIN - 2 * LIST_PAD - (ncol - 1) * LIST_COL_GAP) // ncol)
     w = ncol * inner + (ncol - 1) * LIST_COL_GAP + 2 * LIST_PAD
-    h = LIST_HEAD + nrow * (LIST_ROW_H + LIST_GAP) - LIST_GAP + LIST_PAD
+    h = LIST_HEAD + nrow * (row_h + gap) - gap + LIST_PAD
     cx = art.COL_X[col]
     if w <= art.COL_W:
         x = cx
@@ -284,20 +296,23 @@ def list_card_rect(n, col, row):
 def list_panel_def(choices, col, row):
     n = len(choices)
     x0, y0, w, h, ncol, nrow, cw = list_card_rect(n, col, row)
-    LIST_ROW_SIZES.add((cw, LIST_ROW_H))
+    _rows_max, row_h, gap = list_geom(n)
+    LIST_ROW_SIZES.add((cw, row_h))
     LIST_CARD_SIZES.add((w, h))
-    on, off = "listrow_%dx%d_on.png" % (cw, LIST_ROW_H), "listrow_%dx%d_off.png" % (cw, LIST_ROW_H)
+    on, off = "listrow_%dx%d_on.png" % (cw, row_h), "listrow_%dx%d_off.png" % (cw, row_h)
     children = [entry("card", "Image", image_data("listcard_%dx%d.png" % (w, h)), bounds(x0, y0, w, h), "No", "Show", "Always"),
                 entry("title", "Label", label("Name", INK, 22.0, "left verticallyCentred", style="SemiBold"),
                       bounds(x0 + 18, y0 + 6, w - 36, 36), "No", "Show", "Always")]
     size = 20.0 if ncol <= 3 else (17.0 if ncol <= 4 else 15.0)
+    if n > LIST_LONG:
+        size = 14.0
     for k, choice in enumerate(choices):
         c, r = divmod(k, nrow)
-        x, y = x0 + LIST_PAD + c * (cw + LIST_COL_GAP), y0 + LIST_HEAD + r * (LIST_ROW_H + LIST_GAP)
+        x, y = x0 + LIST_PAD + c * (cw + LIST_COL_GAP), y0 + LIST_HEAD + r * (row_h + gap)
         children.append(entry("choice %d" % k, "Label", label("Text", INK, size, "left verticallyCentred", choice),
-                              bounds(x + 14, y, cw - 22, LIST_ROW_H), "No", "Show", "Always"))
+                              bounds(x + 14, y, cw - 22, row_h), "No", "Show", "Always"))
         children.append(entry("row %d" % k, "Button", gen_ui.button_data(on, off, k, n),
-                              bounds(x, y, cw, LIST_ROW_H), "No", "Show", "Always"))
+                              bounds(x, y, cw, row_h), "No", "Show", "Always"))
     return component_definition([action("Mouse Down", "Toggle Switch", "Open", "")], children, LIST_DIM)
 
 
@@ -398,6 +413,17 @@ def build_definition(name, spec):
     raise SystemExit("skin_build: no design for component %s" % name)
 
 
+def program_names(project_dir):
+    """Factory program names in order, from the prog("...") calls in src/NebulaSetup.h."""
+    path = os.path.join(project_dir, "src", "NebulaSetup.h")
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return None
+    return re.findall(r'^\s+prog\("([^"]+)"', text, re.M) or None
+
+
 def talking_params(params):
     """1.21 talking values (NebulaText.h): p.talk = the plugin's value texts ("Latch: holds"), shown
     by the value field (replacementStrings); p.choices = the short names before the ':' ("Latch"),
@@ -432,6 +458,14 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     program_qlinks: {knob number: parameter name} or None (keep the first 16 parameters).
     """
     params = talking_params(gen_ui.load_params(os.path.join(project_dir, "build", "params.json")))
+    # 1.28: Morph Target lists the factory programs (100). host_sim dump finds choices by probing
+    # 64 / 128 normalised steps, so a list this long comes out as "float": take the names from the
+    # program list in the source (same order as the parameter's choices).
+    progs = program_names(project_dir)
+    for p in params:
+        if p.name == "Morph Target" and not p.is_discrete and progs:
+            p.kind = "choice"
+            p.choices = progs
     table = gen_ui.ParamTable(params)
     # SDK 1.1's load_ui() returns one more value (Q-Link groups); Nebula lays its pages out itself.
     pages, _style, _ki, _fr, _kit = gen_ui.load_ui(os.path.join(project_dir, "ui.json"), table)[:5]

@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse and 1.27 Strum — version 1.27.0 (1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum and 1.28 100 programs — version 1.28.0 (1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -836,7 +836,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 20);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 24);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -856,10 +856,18 @@ older ones load with the newer features neutral.
 | 47–49 | MOV Breathing Cloud, MOV Tidal Strings, EXP Cloud Breath | 1.19 Grain / Strings modulation: a soft pad whose grain cloud breathes in and out (LFO 2 → Grn Mix) while the grains grow and shrink (LFO 3 → Grn Size) and scatter (LFO 1 → Grn Spry); a D minor Just drone whose strings swell and fade (LFO 2 → Str Mix), brighten and darken (LFO 3 → Str Brt) and ring longer or shorter (LFO 1 → Str Dcy); a G Lydian Just pad where pad pressure opens an octave-up grain cloud (→ Grn Mix, Grn Dens) and the mod wheel brings in three octaves of strings (→ Str Mix, Str Brt) |
 | 53–58 | WTR Raindrops, WTR Shoreline, WTR Rain Garden, WTR Cave Drips, WTR Abyssal, WTR Ice Lake | Water (1.22): Real drops on the C minor-pentatonic scale over the Hiss stream and a soft sine pad; Synth drops, the recorded Water bed and 10 s sea waves under a wide triangle pad; rain on a C pentatonic sine pad; slow low drops echoing in a cave over a dark drone with a little Abyss; bubbles rising in the deep (Depth 85, Submerge, Abyss, Sonar and whales); ice tinkles, pews and creaks over a bright Lush pad. Level trims are estimates (not yet level-matched like the TEX programs) |
 | 50–52 | TEX Choir Veil, TEX Organ Memory, TEX Bell Garden | Texture (1.20): a soft triangle pad dissolving into the Choir texture (vowels drifting slowly, wide Classic reverb); a dark tape drone on the Organ texture an octave down (Key −12, long smooth windows, Memory); the Bells texture (C pentatonic) scanned at a walking pace over a C Lydian sine pad (Lush, +12 shimmer) |
+| 59–67 | GRN Init, SYM Init, TEX Init, WTR Init, COL Init, STR Init, PLS Init, ARP Init, SUB Init | 1.28: one Init per family, each Init Nebula with only that family's stage switched on at plain settings (Grain 50 %, Strings 50 %, the Choir texture, Water on, a vowel + formant + resonator, Constellation on, Pulse 60 % on quarters, Strum 80 % over a maj7, Sub 40 % with Mono Bass at 120 Hz): start here to build one |
+| 68–74 | PLS Heartbeat Nebula, PLS Tape Gate, PLS Pluck Sequence, PLS Pump Horizon, PLS Slow Breath, PLS Ice Stutter, PLS Dub Chord | Pulse (1.26): a soft quarter-note heartbeat tremolo; a driven saw drone chopped in 1/16 with a 1/8 echo; a C minor min9 pad plucked in eighths; a wide saw pad ducking on every beat (Pump, Mono Bass, Lush); a whole-note breathing sine pad; ice tinkles over a 1/16 plucked Lush pad; a minor chord plucked on dotted quarters into a long dub delay (Mono Bass) |
+| 75–82 | ARP Harp of Saturn, ARP Slow Strum, ARP Music Box, ARP Random Stars, ARP Glass Steps, ARP Dark Pluck, ARP Rain Arp, ARP Strings Harp | Strum (1.27): a maj7 harp in eighths over a triangle drone; a wide m7 strummed up and down on half notes with long ring; a music box (add9 an octave up, 1/16, short ring); a min9 in random order with a Lush tail; Quartal glass steps going down in triplets through the resonator; a dark minor pluck in eighths (Mono Bass, delay); sus2 tones in random sixteenths under rain; a Just sus4 harp in quarters ringing into sympathetic strings |
+| 83–87 | SUB Deep Floor, SUB Club Drone, SUB Vinyl Night, SUB Pressure Wave, SUB Earth Choir | Mono Bass (1.25): low drones that stay mono below 90–200 Hz: a sine floor an octave down with a strong sub; a driven, very wide saw drone with a light beat pump; a worn tape night drone; a half-note pumping pressure wave; a deep vowel choir in Lush |
+| 88–99 | COS Pulsar, COS Quasar Arp, DRM Lullaby Arp, DRM Pulse Clouds, MEL Broken Radio, MEL Strummed Letter, ABY Sonar Pulse, ABY Deep Strum, FRZ Crystal Arp, FRZ Frozen Pulse, GRN Pulse Grain, TEX Choir Steps | The moods with the 1.25–1.27 features: a slow Lush pulsar; a min9 arpeggio in dotted eighths; an add9 lullaby; a grain cloud breathing in dotted quarters; a gated, worn radio; a minor m7 letter strummed down; sonar pings and a whole-note pump in the deep (Mono Bass); a Phrygian minor strum in the abyss; Quartal crystal triplets an octave up; a frozen Lush pad plucked in eighths; an octave-up grain cloud plucked in sixteenths; a maj7 up / down over the Choir texture |
 | 36–39 | EXP Breath Pad, EXP Swell Choir, EXP Wind Organ, EXP Pressure Glow | Express (play them with pad pressure and the mod wheel): a dark pad that opens and blooms as you press (slow "breathing" glide), wheel = shimmer + detune; a D minor vowel choir where pressure crossfades the layers and fills the Lush reverb; a breathy square organ (hard curve: only firm pressure opens it), wheel = delay feedback + reverb; a G Lydian glow where pressure adds +19 Lush shimmer and brightness over a soft resonator |
 
 All factory programs are level-matched to Init Nebula (1.11 bank, 1.15 GRN, 1.18 SYM, 1.19 and 1.20 TEX
-programs: within 0.2 dB RMS, 3-note chord; EXP Cloud Breath without pressure / wheel). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
+programs: within 0.2 dB RMS, 3-note chord; EXP Cloud Breath without pressure / wheel; the 1.28 programs
+within 0.1 dB, Pulse and Strum free-running at 120 BPM), except TEX Organ Memory (+1.8 dB) and the WTR
+programs 53–58 (−1.6 … +4.6 dB): their trims are kept as in 1.20 / 1.22 so they stay bit-identical
+(a level fix would change their sound; see Not implemented yet). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
 reverb (see Quality).
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
@@ -1096,6 +1104,16 @@ CPU, desktop, % of real time, 1.22.1 → 1.22.2 interleaved, best of 3 (`tests/b
 Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High −4.3 % (every program
 between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
 the in-order A55 should; the arm64 gain is to be measured on the Live III.
+
+1.28.0: 41 more programs (59 → 100; see Programs): an Init per family (GRN, SYM, TEX, WTR, COL,
+STR, PLS, ARP, SUB), the new PLS (Pulse), ARP (Strum) and SUB (Mono Bass) families and twelve mood
+programs that use them. Programs 0–58 are unchanged (`tests/regressq.cpp` 365 runs bit-identical
+vs 1.22.2). The new ones are level-matched to Init Nebula within 0.1 dB and run 30 s finite and
+unclipped (`tests/graintest.cpp levels`); the level tables of `graintest` / `stringtest` now allow
+TEX Organ Memory and WTR 53–58 their known offsets (−2 … +5 dB) and keep ±1.5 dB for all others.
+Morph Target lists 100 programs: the skin build takes the names from the source (host_sim's dump
+only recognises up to 64 choices) and draws lists longer than 60 entries with compact rows
+(7 columns). No code change in the engine.
 
 1.27.0: Strum (see Strum): four late parameters appended after Pulse Width (217–220; nothing
 else changed), fourth column of the ORBIT page (now "Tempo, Pulse & Strum"); data schema 24
