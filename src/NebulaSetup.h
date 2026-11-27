@@ -915,6 +915,30 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kTexGrain, 450}, {kTexTone, 45}, {kTexWidth, 75},
                           {kStrumAmt, 70}, {kStrumMode, 2}, {kStrumDiv, 10}, {kStrumRing, 350}});
 
+    // ---- 1.31: FLT = the multimode voice filter (Flt Mode, filter 2, Flt Route, Flt FM). Master
+    // trims level-match them to Init Nebula like the 1.28 bank (tests/flttest.cpp levels).
+    prog("FLT Init", {{kMaster, -3.0f}, {kFlt2Mode, 2}, {kFlt2Oct, 1.0f}, {kFlt2Reso, 40}, {kFltRoute, 1}});
+    prog("FLT Comb Cathedral", {{kMaster, -7.6f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 45}, {kUnison, 3}, {kDetune, 7}, {kSpread, 75}, {kCutoff, 220}, {kReso, 55},
+                          {kLfoRate, 0.05f}, {kLfoDepth, 20}, {kAttack, 3000}, {kRelease, 12000}, {kRevSize, 90},
+                          {kRevMix, 50}, {kBloom, 70}, {kShimmer, 10}, {kEvoDepth, 20},
+                          {kFltMode, 4}});
+    prog("FLT Vowel Twins", {{kMaster, -2.1f}, {kOsc1Wave, 2}, {kOsc1Morph, 10}, {kOsc2Wave, 2}, {kOsc2Fine, 9},
+                          {kOsc2Level, 60}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 650}, {kReso, 55},
+                          {kLfoRate, 0.07f}, {kLfoDepth, 25}, {kAttack, 2500}, {kRelease, 10000}, {kRevSize, 80},
+                          {kRevMix, 40}, {kBloom, 60}, {kEvoDepth, 25}, {kDream, 25},
+                          {kFltMode, 1}, {kFlt2Mode, 2}, {kFlt2Oct, 1.7f}, {kFlt2Reso, 60}, {kFltRoute, 1}});
+    prog("FLT Notch Drift", {{kMaster, -9.8f}, {kOsc1Wave, 2}, {kOsc1Morph, 50}, {kOsc2Wave, 3}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 5}, {kDetune, 12}, {kSpread, 85}, {kCutoff, 1200}, {kReso, 30},
+                          {kLfoRate, 0.04f}, {kLfoDepth, 60}, {kAttack, 3000}, {kRelease, 12000}, {kRevSize, 85},
+                          {kRevMix, 45}, {kBloom, 65}, {kShimmer, 15}, {kEvoDepth, 20}, {kMemory, 20},
+                          {kFltMode, 3}, {kFlt2Mode, 1}, {kFlt2Oct, 2.0f}, {kFlt2Reso, 20}});
+    prog("FLT FM Growl", {{kMaster, -4.2f}, {kOsc1Wave, 2}, {kOsc2Wave, 2}, {kOsc2Oct, -1}, {kOsc2Level, 50},
+                          {kSubLevel, 30}, {kUnison, 3}, {kDetune, 6}, {kSpread, 60}, {kCutoff, 500}, {kReso, 45},
+                          {kAttack, 2000}, {kRelease, 9000}, {kDrive, 25}, {kRevSize, 75}, {kRevMix, 35},
+                          {kBloom, 50}, {kEvoDepth, 25},
+                          {kFltFm, 55}, {kFlt2Mode, 3}, {kFlt2Oct, -2.5f}, {kFltRoute, 0}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -989,6 +1013,13 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(choiceParam("strummode", "Strum Mode",   {"Up", "Down", "Up/Down", "Random"}, 0));
     addParam(choiceParam("strumdiv",  "Strum Div",    divisionNames(), 10));
     addParam(floatParam ("strumring", "Strum Ring",   10.0f, 800.0f, 200.0f, "%", 0));
+    // 1.31 multimode filter (appended; LP + Flt2 Off + Flt FM 0 = the 1.30 filter, bit for bit).
+    addParam(choiceParam("fltmode",   "Flt Mode",     {"LP", "BP", "HP", "Notch", "Comb"}, 0));
+    addParam(choiceParam("flt2mode",  "Flt2 Mode",    {"Off", "LP", "BP", "HP", "Notch"}, 0));
+    addParam(floatParam ("flt2oct",   "Flt2 Offset",  -4.0f, 4.0f, 1.0f, "oct", 1));
+    addParam(floatParam ("flt2reso",  "Flt2 Reso",    0.0f, 100.0f, 0.0f, "%", 0));
+    addParam(choiceParam("fltroute",  "Flt Route",    {"Series", "Parallel"}, 0));
+    addParam(floatParam ("fltfm",     "Flt FM",       0.0f, 100.0f, 0.0f, "%", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the

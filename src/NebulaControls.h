@@ -66,6 +66,13 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     strumMode_ = clamp(getInt(kStrumMode), 0, 3);
     strumBeats_ = std::max(0.01f, divisionBeats(getInt(kStrumDiv)));
     strumRing_ = clamp(pv(kStrumRing) * 0.01f, 0.1f, 8.0f);
+    // 1.31 multimode filter (fltTick() crossfades config changes, glides Flt FM).
+    fltT_.m1 = clamp(getInt(kFltMode), 0, 4);
+    fltT_.m2 = clamp(getInt(kFlt2Mode), 0, 4);
+    fltT_.route = fltT_.m2 != 0 ? clamp(getInt(kFltRoute), 0, 1) : 0;   // no filter 2: route moot
+    flt2Oct_ = clamp(pv(kFlt2Oct), -4.0f, 4.0f);
+    flt2Reso_ = clamp(pv(kFlt2Reso) * 0.009f, 0.0f, 0.9f);
+    fltFmT_ = clamp(pv(kFltFm) * 0.01f, 0.0f, 1.0f);
 
     // Delay time: synced to the MPC tempo (120 BPM if none) or free.
     double bpm = 120.0;

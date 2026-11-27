@@ -336,3 +336,18 @@ Keep harnesses here; never put build outputs in this folder.
   up (now to 99): +-1.5 dB vs Init Nebula, except TEX Organ Memory (51) and WTR 53-58, which keep
   their 1.20 / 1.22 trims for bit-identity and are allowed -2..+5 dB. stringtest builds with
   `-Iframework -Iplugins/Nebula/src`.
+
+- **nebharness.h** (1.31): shared helpers of the 1.31+ harnesses (VST2 host with a transport,
+  parameters by name, plain-value setters `linN` / `logN` / `chN`, Goertzel tone / band energies,
+  peak / finite / largest-step checks, random block sizes with `render(.., -1)`).
+- **flttest.exe `<new.dll>` [`<1.30 reference dll>`|`-`] [`levels`]** (1.31, build like muttest with
+  `-Iframework`; ~20 s): the multimode filter. Params appended after Strum Ring with their texts;
+  LP / Flt2 Off / Flt FM 0 = 1.30 bit for bit (9 programs x stopped / playing, 4 s, filter 2 knobs
+  moved while Off) and an LP -> HP + FM -> LP excursion comes back to the 1.30 level; band
+  energies of a C2 saw through 1 kHz in every mode (HP / BP / Notch shapes, levels -15..+3 dB of
+  LP); Comb peaks at the Cutoff's multiples (harmonic 4 vs 2 at 261.6 Hz); Series / Parallel filter
+  2; Flt2 Reso; Flt FM brightens at a similar level; 30 extreme cases x 20 s finite and < 1.0; no
+  click at Flt Mode / Flt2 Mode / Route changes (largest step vs steady renders); blocks 128 / 37 /
+  512 / random bit-identical with every feature on (program 0: program 21's Dream / Memory macros
+  glide per block, as since 1.4); project / program / 1.30 project; FLT program levels (+-1.5 dB vs
+  Init, `levels` = only this); rough CPU.

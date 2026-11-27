@@ -204,6 +204,13 @@ inline void Nebula::startVoice(int n, int vel, bool held)
         for (int j = 0; j < 2; ++j) { v.drift[j] = v.driftT[j] = 0.0f; v.driftCnt[j] = 0; }
         for (auto& s : v.slots) { s.g = s.gT = s.a0 = s.a1 = 0.0f; }
         for (int k = 0; k < kSlots; ++k) v.strumEnv[k] = v.strumLvl[k] = 0.0f;   // 1.27
+        // 1.31: filter 2 and comb state of the new note (the comb line only while the comb runs).
+        v.f2l.reset(); v.f2r.reset(); v.combLp[0] = v.combLp[1] = 0.0f; v.combW = 0;
+        if (combOn_)
+        {
+            const int vi = (int)(&v - voices_);
+            std::fill(combBuf_.begin() + (size_t)vi * 2 * (size_t)combLen_, combBuf_.begin() + (size_t)(vi + 1) * 2 * (size_t)combLen_, 0.0f);
+        }
         assignTones(v, true);    // chord tones start with the note (the amp envelope fades them in)
     }
     else assignTones(v, false);
@@ -372,6 +379,130 @@ inline void Nebula::strumTick()
     }
 }
 
+// 1.31 multimode filter, once per chunk (after cutHz_): config crossfade (15 ms), Flt FM glide,
+// filter 2 coefficients (once for all voices, cached) and the comb delay / feedback. With LP,
+// Flt2 Off and Flt FM 0 (settled) fltExt_ is false and render() runs the 1.30 code.
+inline void Nebula::fltTick()
+{
+    if (fltFade1_ >= 1.0f) fltPrev_ = fltCur_;
+    if (fltT_ != fltCur_) { fltPrev_ = fltCur_; fltCur_ = fltT_; fltFade1_ = 0.0f; }
+    fltFade0_ = fltFade1_;
+    if (fltFade1_ < 1.0f) fltFade1_ = std::min(1.0f, fltFade1_ + (float)kChunk / (0.015f * sr_));
+    fltFm0_ = fltFm_;
+    fltFm_ += ctrlCoef_ * (fltFmT_ - fltFm_);
+    if (std::fabs(fltFmT_ - fltFm_) < 1.0e-4f) fltFm_ = fltFmT_;
+    const FltCfg& c = fltCur_; const FltCfg& p = fltPrev_;
+    fltExt_ = c.m1 != 0 || c.m2 != 0 || p.m1 != 0 || p.m2 != 0 || fltFm_ != 0.0f || fltFm0_ != 0.0f || fltFade0_ < 1.0f;
+    if (!fltExt_) { combOn_ = false; return; }
+    if (c.m2 != 0 || p.m2 != 0)
+    {
+        if (!sameBits(flt2Oct_, flt2OctSet_)) { flt2OctSet_ = flt2Oct_; flt2Mul_ = std::exp2(flt2Oct_); }
+        const float cut2 = clamp(cutHz_ * flt2Mul_, 20.0f, 20000.0f);
+        if (!sameBits(cut2, flt2CutSet_) || !sameBits(flt2Reso_, flt2ResSet_))
+        { flt2CutSet_ = cut2; flt2ResSet_ = flt2Reso_; lp2C_ = voices_[0].fl.coeffs(cut2, flt2Reso_); }
+    }
+    if (c.m1 == 4 || p.m1 == 4)
+    {
+        const float d = clamp(sr_ / clamp(cutHz_, 30.0f, 0.25f * sr_), 2.0f, (float)combLen_ / 1.6f);
+        if (!combOn_)
+        {
+            std::fill(combBuf_.begin(), combBuf_.end(), 0.0f);
+            for (auto& v : voices_) { v.combLp[0] = v.combLp[1] = 0.0f; v.combW = 0; }
+            combOn_ = true; combD0_ = combD1_ = d;
+        }
+        else { combD0_ = combD1_; combD1_ = d; }
+        combFb_ = 0.35f + 0.6f * voiceReso() / 0.9f;     // 0.35 .. 0.95 from Resonance
+        combNorm_ = std::sqrt(1.0f - combFb_ * combFb_); // average gain 1
+    }
+    else combOn_ = false;
+}
+
+// 1.31: one voice through the extended filter (filter 1 mode, filter 2, route, Flt FM, comb),
+// with the envelope, into the output: the place of the plain low-pass loop of render(). The
+// previous and the current config are both computed while a change crossfades (same filter
+// states: the SVF gives all its outputs at once). Flt FM: g -> g (1 + m) / (1 - m), m = depth x
+// a sine at osc 1's pitch (twice the sub phase), one division per sample for both channels.
+inline void Nebula::renderFilterExt(Voice& v, int vi, const float* bl, const float* br, const float* sp,
+                                    float* oL, float* oR, int n, int phase)
+{
+    const bool stereo = oR != oL;
+    const FltCfg c = fltCur_, p = fltPrev_;
+    const bool fade = fltFade0_ < 1.0f;
+    const float fa = fltFade0_, fd = (fltFade1_ - fltFade0_) / (float)kChunk;
+    const float fm0 = fltFm0_, fmd = (fltFm_ - fltFm0_) / (float)kChunk;
+    const bool fm = fltFm_ != 0.0f || fltFm0_ != 0.0f;
+    const VoiceLPCoeffs k1 = v.fl.get(), k2 = lp2C_;
+    const bool svf1 = c.m1 != 4 || p.m1 != 4, comb = combOn_, f2 = c.m2 != 0 || p.m2 != 0;
+    const int mask = combLen_ - 1;
+    float* cb[2] = {nullptr, nullptr};
+    if (comb) { cb[0] = &combBuf_[(size_t)vi * 2 * (size_t)combLen_]; cb[1] = cb[0] + combLen_; }
+    const float cd0 = combD0_, cdd = (combD1_ - combD0_) / (float)kChunk, cfb = combFb_, cn = combNorm_;
+    ADSR env = v.env;
+    const float vel = v.vel;
+    int cw = v.combW;
+    for (int i = 0; i < n; ++i)
+    {
+        const float g = env.process() * vel * kVoiceGain;
+        const float t = (float)(phase + 1 + i);
+        float a1 = k1.a1, a2 = k1.a2, a3 = k1.a3, b1 = k2.a1, b2 = k2.a2, b3 = k2.a3, dm = 0.0f;
+        if (fm)
+        {
+            dm = 0.75f * (fm0 + fmd * t) * sin01(2.0f * sp[i]);
+            const float u = 1.0f + dm, w = 1.0f - dm, ww = w * w;
+            { const float gu = k1.g * u, inv = 1.0f / (ww + gu * (gu + k1.k * w)); a1 = ww * inv; a2 = gu * w * inv; a3 = gu * gu * inv; }
+            if (f2) { const float gu = k2.g * u, inv = 1.0f / (ww + gu * (gu + k2.k * w)); b1 = ww * inv; b2 = gu * w * inv; b3 = gu * gu * inv; }
+        }
+        const float f = fade ? fa + fd * t : 1.0f;
+        for (int ch = 0; ch < (stereo ? 2 : 1); ++ch)
+        {
+            const float x = ch ? br[i] : bl[i];
+            float lo = 0.0f, bd = 0.0f, cy = 0.0f;
+            if (svf1) (ch ? v.fr : v.fl).step(x, a1, a2, a3, bd, lo);
+            if (comb)
+            {
+                float* buf = cb[ch];
+                float d = cd0 + cdd * t;
+                if (fm) d *= 1.0f - 0.5f * dm;
+                const float rp = (float)cw - d + (float)combLen_;
+                const int r0 = (int)rp;
+                const float fr = rp - (float)r0;
+                const float a = buf[r0 & mask], b = buf[(r0 + 1) & mask];
+                float& lp = v.combLp[ch];
+                lp = flushDenormal(lp + 0.6f * (a + fr * (b - a) - lp));
+                const float y = x + cfb * lp;
+                buf[cw] = y;
+                cy = y * cn;
+            }
+            auto sel1 = [&](int m) {
+                switch (m) { case 0: return lo; case 1: return k1.k * bd; case 2: return x - k1.k * bd - lo;
+                             case 3: return x - k1.k * bd; default: return cy; } };
+            const float y1c = sel1(c.m1);
+            float out;
+            if (f2)
+            {
+                const float in2 = c.route == 0 ? y1c : x;
+                float lo2 = 0.0f, bd2 = 0.0f;
+                (ch ? v.f2r : v.f2l).step(in2, b1, b2, b3, bd2, lo2);
+                auto comb2 = [&](const FltCfg& q, float y1) {
+                    if (q.m2 == 0) return y1;
+                    const float y2 = q.m2 == 1 ? lo2 : (q.m2 == 2 ? k2.k * bd2 : (q.m2 == 3 ? in2 - k2.k * bd2 - lo2 : in2 - k2.k * bd2));
+                    return q.route == 0 ? y2 : 0.70710678f * (y1 + y2); };
+                out = comb2(c, y1c);
+                if (fade) { const float o0 = comb2(p, sel1(p.m1)); out = o0 + f * (out - o0); }
+            }
+            else
+            {
+                out = y1c;
+                if (fade) { const float o0 = sel1(p.m1); out = o0 + f * (out - o0); }
+            }
+            (ch ? oR : oL)[i] += out * g;
+        }
+        if (comb) cw = (cw + 1) & mask;
+    }
+    v.env = env;
+    v.combW = cw;
+}
+
 inline void Nebula::controlTick()
 {
     modTick(true);
@@ -412,6 +543,7 @@ inline void Nebula::controlTick()
     // Filter LFO (sine) and wow (slow) + flutter (fast); phases live in evo_ (captured).
     const float lfo = fastSin01(evo_.filtPh) + lfoOff_;
     cutHz_ = clamp(std::exp2(cutLog_ + lfo * lfoDepth_ + modCut_), 30.0f, 19000.0f);
+    fltTick();   // 1.31: touches nothing while the filter is the plain low-pass
     wowCents_ = wowValue(wow_, evo_.wowPh, evo_.flPh) + wowOff_;
 
     if (!sameBits(noiseTone_, noiseToneSet_))
@@ -541,7 +673,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         // oscillator sum (vb) and envelope gains (vg) until then, and the voices are added to the
         // output in the same order with the same expression. Mono output and arm32: as before.
 #if NEBULA_SIMD
-        const bool sideBySide = outR != outL;
+        const bool sideBySide = outR != outL && !fltExt_;   // 1.31: the extended filter runs per voice
         constexpr int kSb = kMaxVoices;
 #else
         const bool sideBySide = false;
@@ -635,6 +767,8 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                 v.env = env;
                 fv[nfv++] = vi;
             }
+            else if (fltExt_)
+                renderFilterExt(v, vi, bl, br, subP[vi], outL + from, outR + from, n, phase);   // 1.31
             else
             {
                 // 1.20.1 (Phase 29, CPU; same output bit for bit): envelope and filter state in

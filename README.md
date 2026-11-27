@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum, 1.28 100 programs 1.29 a clearer touch screen and 1.30 a more telling one — version 1.30.0 (1.30.0: knob arcs in their family colour, icons on the momentary buttons, choice names inside the segments, values with units and names, dimmed controls while their module is off, a colour per group of pages, same sound; 1.29.0: 20 pages in six groups with a QUICK first page, the signal flow on every page and bigger status texts, same sound; 1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum, 1.28 100 programs 1.29 a clearer touch screen, 1.30 a more telling one and 1.31 a multimode filter — version 1.31.0 (1.31.0: the voice filter becomes LP / BP / HP / Notch / Comb with a second filter in series or parallel and audio-rate filter FM, 5 FLT programs, LP + Flt2 Off + Flt FM 0 = same sound; 1.30.0: knob arcs in their family colour, icons on the momentary buttons, choice names inside the segments, values with units and names, dimmed controls while their module is off, a colour per group of pages, same sound; 1.29.0: 20 pages in six groups with a QUICK first page, the signal flow on every page and bigger status texts, same sound; 1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -28,7 +28,8 @@ bubbles, ice, sea waves and the abyss, all synthesised), and 59 factory programs
 ## Signal flow
 Voice (up to 8): Osc 1 + Osc 2 (each morphs Sine → Triangle → Saw → Square, unison 1–7 with
 Detune and Spread) + Sub sine one octave under Osc 1, crossfaded with a WAV Texture (1.20; off by
-default) → stereo resonant low-pass (slow filter LFO) → amp envelope. Pitch drifts slowly per voice (Drift) and wobbles like tape (Wow).
+default) → stereo resonant filter (slow filter LFO; 1.31: LP / BP / HP / Notch / Comb, + a second
+filter in series or parallel, + audio-rate filter FM; default the low-pass alone) → amp envelope. Pitch drifts slowly per voice (Drift) and wobbles like tape (Wow).
 Noise layer: band-pass noise that follows the playing notes.
 Bus: Low Cut → Air shelf → Colour (formant filter, tuned resonator; off by default) → Grain
 (granular cloud from the bus itself; off by default) → Sympathetic strings (off by default) → Tape Drive → Ensemble → Stereo Delay → Shimmer Reverb (+ Freeze)
@@ -329,6 +330,37 @@ Pad pressure and the mod wheel shape the drone while you play.
   same way; the feedback limits are unchanged. Lush costs about 1.1× Classic on the heaviest
   factory program (host-sim timing). Changing Rev Mode / Shim Intvl from their defaults makes a
   capture Approx, like any sound parameter.
+
+## Multimode filter (FILTER page, function key 2, third page; 1.31)
+The voice filter (one per voice, stereo, before the amp envelope) gets modes, a second filter and
+filter FM. With Flt Mode LP, Flt2 Mode Off and Flt FM 0 (the defaults, every program before 1.31)
+it is the 1.30 low-pass, bit for bit (`tests/flttest.cpp`, `tests/regressq.cpp`).
+- **Flt Mode** (filter 1): **LP** (the 12 dB state-variable low-pass), **BP** (band-pass, peak at
+  unity: Resonance narrows it), **HP** (high-pass), **Notch** (a hole at the cutoff), **Comb** (a
+  feedback comb tuned to Cutoff: peaks at the Cutoff frequency and its multiples, Resonance =
+  feedback 0.35–0.95, a damped loop, level-compensated; low Cutoff values = a pitched, metallic
+  resonance; the filter LFO, evolution and mod matrix sweep it like a flanger). All modes come from
+  the same state-variable filter, so the cutoff modulation (LFO, evolution lane 0, mod matrix,
+  Memory / Dream) moves every mode.
+- **Flt2 Mode** (filter 2: **Off** / LP / BP / HP / Notch), **Flt2 Offset** (−4…+4 oct from filter
+  1's cutoff, default +1: filter 2 follows every movement of filter 1), **Flt2 Reso** (0–100 %).
+- **Flt Route**: **Series** (filter 1 → filter 2: e.g. LP + HP = a band, LP + Notch = a moving
+  hole) or **Parallel** (both from the oscillators, mixed at −3 dB each: BP + BP = two formant
+  peaks, LP + HP = a scooped middle).
+- **Flt FM** (0–100 %): audio-rate cutoff modulation by a sine at the pitch of Osc 1 (from the
+  sub oscillator's phase, no extra oscillator): the cutoff swings up to ±2.8 octaves per cycle
+  (g → g (1 + m) / (1 − m)), which adds bright sidebands and growl at the note's own pitch; on the
+  Comb it vibrates the comb delay. Glides (~30 ms).
+- Mode, Flt2 Mode and Route changes crossfade over 15 ms (no click, measured); the comb lines
+  are cleared when the comb starts and on every new note.
+- CPU: the plain low-pass keeps the NEON path; anything else runs a per-voice scalar loop
+  (desktop, 8 voices: BP + filter 2 + Flt FM ×1.6 of the voice section's time, Comb ×1.2). See CPU.
+- Part of the sound: late parameters (every program sets them, factory LP / Off / 0), CAPTURE
+  sees them, Morph glides Flt2 Offset / Flt2 Reso / Flt FM (the modes and Route switch at the
+  end). Not in MUTATE, not mod-matrix destinations (the Cutoff / Reso destinations still move
+  filter 1, and filter 2 through Flt2 Offset). Projects saved before 1.31 load with LP, Flt2 Off.
+- Programs 100–104 (FLT): FLT Init (BP filter 2 an octave up, parallel), FLT Comb Cathedral,
+  FLT Vowel Twins, FLT Notch Drift, FLT FM Growl.
 
 ## Strum (ORBIT page, function key 5, second page, fourth column; 1.27)
 The chord tones of **Drone Voices** play one at a time in a slow arpeggio while the drone itself
@@ -682,7 +714,7 @@ parameter, its id and its order are unchanged, so projects and automation are no
 | Key | Group | Pages | Contents |
 |---|---|---|---|
 | 1 | PLAY | QUICK / PERFORM | QUICK (1.29): SOUND Osc1 Morph, Cutoff, Drone, Memory · SPACE & MOTION Space, Shimmer, Dream, Evo Depth · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below |
-| 2 | SOUND | ENGINE / TEXTURE / FILTER / RESONATE | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
+| 2 | SOUND | ENGINE / TEXTURE / FILTER / RESONATE | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; FILTER (1.31): FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · FILTER LFO LFO Rate, LFO Depth, Low Cut · AMP Amp Attack, Amp Release, Hold Fade; RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
 | 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width; WATER (1.22): WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | SPACE | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16), Mono Bass · Mono Freq (On) (1.25) |
 | 5 | MOTION | EVOLVE / ORBIT / MUTATE / MOVE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off) · Pulse, Pulse Div, Pulse Shape, Pulse Width (1.26) · Strum, Strum Mode, Strum Div, Strum Ring (1.27); MUTATE (1.23): MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod (1.24) · Mutate Harm · Morph, Morph Target (1.14); MOVE: Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note |
@@ -894,6 +926,8 @@ parameters stay reserved (ids are permanent).
 | 211–212 | Mono Bass / Mono Freq | Off/On, 40–400 Hz | Off, 120 Hz |
 | 213–216 | Pulse / Pulse Div / Pulse Shape / Pulse Width | 0–100 %, 1/64…2/1, Sine / Gate / Pluck / Pump, 5–95 % | 0 %, 1/8, Sine, 50 % |
 | 217–220 | Strum / Strum Mode / Strum Div / Strum Ring | 0–100 %, Up / Down / Up/Down / Random, 1/64…2/1, 10–800 % | 0 %, Up, 1/4, 200 % |
+| 221–223 | Flt Mode / Flt2 Mode / Flt2 Offset | LP / BP / HP / Notch / Comb, Off / LP / BP / HP / Notch, −4…+4 oct | LP, Off, +1.0 oct |
+| 224–226 | Flt2 Reso / Flt Route / Flt FM | 0–100 %, Series / Parallel, 0–100 % | 0 %, Series, 0 % |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -901,7 +935,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 24);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 25);
 older ones load with the newer features neutral.
 
 | # | Name | Character |
@@ -926,6 +960,7 @@ older ones load with the newer features neutral.
 | 75–82 | ARP Harp of Saturn, ARP Slow Strum, ARP Music Box, ARP Random Stars, ARP Glass Steps, ARP Dark Pluck, ARP Rain Arp, ARP Strings Harp | Strum (1.27): a maj7 harp in eighths over a triangle drone; a wide m7 strummed up and down on half notes with long ring; a music box (add9 an octave up, 1/16, short ring); a min9 in random order with a Lush tail; Quartal glass steps going down in triplets through the resonator; a dark minor pluck in eighths (Mono Bass, delay); sus2 tones in random sixteenths under rain; a Just sus4 harp in quarters ringing into sympathetic strings |
 | 83–87 | SUB Deep Floor, SUB Club Drone, SUB Vinyl Night, SUB Pressure Wave, SUB Earth Choir | Mono Bass (1.25): low drones that stay mono below 90–200 Hz: a sine floor an octave down with a strong sub; a driven, very wide saw drone with a light beat pump; a worn tape night drone; a half-note pumping pressure wave; a deep vowel choir in Lush |
 | 88–99 | COS Pulsar, COS Quasar Arp, DRM Lullaby Arp, DRM Pulse Clouds, MEL Broken Radio, MEL Strummed Letter, ABY Sonar Pulse, ABY Deep Strum, FRZ Crystal Arp, FRZ Frozen Pulse, GRN Pulse Grain, TEX Choir Steps | The moods with the 1.25–1.27 features: a slow Lush pulsar; a min9 arpeggio in dotted eighths; an add9 lullaby; a grain cloud breathing in dotted quarters; a gated, worn radio; a minor m7 letter strummed down; sonar pings and a whole-note pump in the deep (Mono Bass); a Phrygian minor strum in the abyss; Quartal crystal triplets an octave up; a frozen Lush pad plucked in eighths; an octave-up grain cloud plucked in sixteenths; a maj7 up / down over the Choir texture |
+| 100–104 | FLT Init, FLT Comb Cathedral, FLT Vowel Twins, FLT Notch Drift, FLT FM Growl | Multimode filter (1.31): Init Nebula with a resonant band-pass an octave up in parallel; a saw drone through a 220 Hz comb (metallic, slowly swept by the filter LFO); two band-passes in parallel 1.7 octaves apart (a vowel-like double peak); a detuned saw/square pad through a slowly sweeping notch with a low-pass after it; a driven saw bass with filter FM at the note's pitch and a high-pass 2.5 octaves under the cutoff |
 | 36–39 | EXP Breath Pad, EXP Swell Choir, EXP Wind Organ, EXP Pressure Glow | Express (play them with pad pressure and the mod wheel): a dark pad that opens and blooms as you press (slow "breathing" glide), wheel = shimmer + detune; a D minor vowel choir where pressure crossfades the layers and fills the Lush reverb; a breathy square organ (hard curve: only firm pressure opens it), wheel = delay feedback + reverb; a G Lydian glow where pressure adds +19 Lush shimmer and brightness over a soft resonator |
 
 All factory programs are level-matched to Init Nebula (1.11 bank, 1.15 GRN, 1.18 SYM, 1.19 and 1.20 TEX
@@ -1170,6 +1205,14 @@ Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High �
 between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
 the in-order A55 should; the arm64 gain is to be measured on the Live III.
 
+1.31.0: multimode filter (see Multimode filter): six late parameters appended after Strum Ring
+(221–226), FILTER page rearranged (FILTER 1 / FILTER 2 / FILTER LFO / AMP), 5 FLT programs
+(100–104); data schema 25. LP + Flt2 Off + Flt FM 0 = the same sound bit for bit
+(`tests/regressq.cpp` 611 runs vs 1.30.0, `tests/flttest.cpp` 18 renders vs 1.30.0). The plain
+low-pass keeps the 1.22.2 NEON path (unchanged CPU); the extended filter runs per voice in scalar
+code: desktop, 8 voices, program 0: BP + filter 2 + Flt FM ×1.59, Comb ×1.19 of the plain
+low-pass render (whole plugin). Flt FM costs one division per sample per voice.
+
 1.30.0: a more telling touch screen, skin and value texts only (see "A more telling screen" under
 Pages and Q-Links): knob arcs and fader fills in the family colour, icons on the momentary pads,
 choice names inside taller segment buttons, % / cents / names in the value texts (`NebulaText.h`,
@@ -1277,6 +1320,9 @@ worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 Water (1.22) is not in MUTATE, not a mod-matrix destination and not in Nebula FX; its events run on
 their own clock (not CAPTURE / RECALL, not synced to the MPC tempo). The WTR program levels are
 first estimates (kept for bit-identity; matching them is a level change of programs 51, 53–58).
+The 1.31 filter modes, filter 2 and Flt FM are not in MUTATE and not mod-matrix destinations (a
+route to Cutoff / Reso moves them through filter 1); the Comb is tuned by Cutoff, not by the
+note (no key tracking); Nebula FX has no multimode filter.
 Mono Bass, Pulse and Strum (1.25–1.27) are not in MUTATE and not mod-matrix destinations; Strum
 steps start on the 32-sample control grid (up to 0.7 ms after the exact beat).
 The sympathetic strings are not in Nebula FX (possible later step). Grain and Strings parameters

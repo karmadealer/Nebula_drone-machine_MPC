@@ -298,7 +298,7 @@ using namespace nebula;
 // low-pass output, drive 1: voices never set a drive), but the coefficients can be computed
 // once and copied: every voice and both channels get the same cutoff and resonance at a control
 // tick, so the tan() runs once per tick instead of twice per voice. Bit-identical to SVF.
-struct VoiceLPCoeffs { float a1 = 1.0f, a2 = 0.0f, a3 = 0.0f; };
+struct VoiceLPCoeffs { float a1 = 1.0f, a2 = 0.0f, a3 = 0.0f, g = 0.0f, k = 2.0f; };   // 1.31: + g, k
 
 class VoiceLP
 {
@@ -315,10 +315,22 @@ public:
         c.a1 = 1.0f / (1.0f + g * (g + k));
         c.a2 = g * c.a1;
         c.a3 = g * c.a2;
+        c.g = g; c.k = k;   // 1.31: for the other outputs and Flt FM (the low-pass ignores them)
         return c;
     }
     void set(const VoiceLPCoeffs& c) { c_ = c; }
+    const VoiceLPCoeffs& get() const { return c_; }
     void reset() { ic1eq_ = ic2eq_ = 0.0f; }
+    // 1.31 multimode: one step of the same SVF with the given coefficients (FM: per sample), band
+    // (v1) and low (v2) out; high = x - k v1 - v2, notch = x - k v1, normalised band = k v1.
+    void step(float x, float a1, float a2, float a3, float& v1, float& v2)
+    {
+        const float v3 = x - ic2eq_;
+        v1 = a1 * ic1eq_ + a2 * v3;
+        v2 = ic2eq_ + a2 * ic1eq_ + a3 * v3;
+        ic1eq_ = 2.0f * v1 - ic1eq_;
+        ic2eq_ = 2.0f * v2 - ic2eq_;
+    }
     // = SVF::process(x, Lowpass).
     float process(float x)
     {
@@ -648,6 +660,12 @@ public:
         kStrumMode,   // 1.27 Strum Mode: Up / Down / Up/Down / Random order of the chord tones
         kStrumDiv,    // 1.27 Strum Div: time from one tone to the next (note division)
         kStrumRing,   // 1.27 Strum Ring: how long a tone rings after its step (% of a step)
+        kFltMode,     // 1.31 Flt Mode: voice filter 1 LP / BP / HP / Notch / Comb (LP = the 1.30 filter)
+        kFlt2Mode,    // 1.31 Flt2 Mode: second voice filter Off / LP / BP / HP / Notch
+        kFlt2Oct,     // 1.31 Flt2 Offset: filter 2 cutoff in octaves from filter 1's (moves with it)
+        kFlt2Reso,    // 1.31 Flt2 Reso: filter 2 resonance
+        kFltRoute,    // 1.31 Flt Route: filter 2 after filter 1 (Series) or beside it (Parallel)
+        kFltFm,       // 1.31 Flt FM: audio-rate cutoff modulation by a sine at the osc 1 pitch
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -681,7 +699,8 @@ public:
     // v22: same layout; marks the 1.25 Mono Bass parameters (older projects load with it off).
     // v23: same layout; marks the 1.26 Pulse parameters (older projects load with Pulse 0).
     // v24: same layout; marks the 1.27 Strum parameters (older projects load with Strum 0).
-    static constexpr uint32_t kSchemaVersion = 24;
+    // v25: same layout; marks the 1.31 filter parameters (older projects load LP, filter 2 off).
+    static constexpr uint32_t kSchemaVersion = 25;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -689,7 +708,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 4000;   // 1.30.0 (1*1000 + 30*100 + 0, monotonic)
+        i.version = 4100;   // 1.31.0 (1*1000 + 31*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -704,6 +723,7 @@ public:
     {
         sr_ = (float)sampleRate;
         busCache_ = lpValid_ = false; noiseToneSet_ = -1.0f;   // 1.12.2: rate-dependent caches
+        flt2CutSet_ = -1.0f;                                      // 1.31: filter 2 coefficients
         for (auto& v : voices_)
         {
             v.fl.setSampleRate(sampleRate); v.fr.setSampleRate(sampleRate);
@@ -729,6 +749,14 @@ public:
         water_.prepare(sr_);   // 1.22: echo lines allocated here (never in process())
         mono_.prepare(sr_);    // 1.25
         pulse_.prepare(sr_);   // 1.26
+        // 1.31 comb filter lines: longest delay = 1 / 30 Hz (+ FM swing), power of two per line.
+        {
+            int len = 1;
+            while (len < (int)(sr_ / 30.0f * 1.6f) + 8) len <<= 1;
+            combLen_ = len;
+            combBuf_.assign((size_t)kMaxVoices * 2 * (size_t)len, 0.0f);
+            combOn_ = false;
+        }
         for (auto& v : voices_) { v.tx.h[0].d = nullptr; v.tx.h[1].d = nullptr; }
         dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
         master_.setTime(30.0f, sampleRate);
@@ -759,7 +787,7 @@ public:
         if (hardResetPending_)
         {
             hardResetPending_ = false;
-            for (auto& v : voices_) { v.env.reset(); v.fl.reset(); v.fr.reset(); v.note = -1; v.gate = v.held = false; }
+            for (auto& v : voices_) { v.env.reset(); v.fl.reset(); v.fr.reset(); v.f2l.reset(); v.f2r.reset(); v.note = -1; v.gate = v.held = false; }
             std::memset(keyDown_, 0, sizeof(keyDown_)); keysDown_ = 0;
             clock_ = 0;
             morph_.snap(get(kMorph) * 0.01f, getInt(kMorphTgt), clock_);   // 1.14: no glide on open
@@ -794,6 +822,9 @@ public:
             tex_.reset();   // 1.20: mix at its value (no glide on open), scan from 0
             water_.reset();   // 1.22: levels at their values, noise generators reseeded
             mono_.reset(pv(kMonoBass) >= 0.5f, pv(kMonoFreq));   // 1.25: at its value, no fade
+            // 1.31 filter: at its settings, no crossfade; comb lines cleared.
+            fltCur_ = fltPrev_ = fltT_; fltFade0_ = fltFade1_ = 1.0f; fltFm_ = fltFm0_ = fltFmT_;
+            std::fill(combBuf_.begin(), combBuf_.end(), 0.0f); combOn_ = false;
             pulse_.reset();   // 1.26: fades in from 0 (20 ms), phase from the song position
             spec_.reset();
             dcL_.reset(); dcR_.reset();
@@ -1191,6 +1222,9 @@ private:
         bool fadeRel = false;    // released by the Hold system: use Hold Fade
         uint32_t order = 0;
         float strumEnv[kSlots] = {}, strumLvl[kSlots] = {};   // 1.27 Strum: per chord-tone envelope
+        VoiceLP f2l, f2r;                // 1.31 filter 2 (own state, coefficients per control tick)
+        float combLp[2] = {0, 0};        // 1.31 comb: loop damping state (buffer in combBuf_)
+        int combW = 0;                   // 1.31 comb write position
         float drift[2] = {0, 0}, driftT[2] = {0, 0};
         int driftCnt[2] = {0, 0};
         Xorshift32 rng;
@@ -1420,10 +1454,28 @@ private:
     int64_t strumStep_ = -1;
     int strumMode_ = 0;
     void strumTick();   // once per chunk, before the chord-tone gains (NebulaVoices.h)
+    // 1.31 multimode filter (audio thread). A config = filter 1 mode, filter 2 mode, route; a
+    // change crossfades from the previous config (15 ms). fltExt_ = this chunk needs the extended
+    // voice filter (anything but the plain low-pass): else the 1.30 render runs untouched.
+    struct FltCfg { int m1 = 0, m2 = 0, route = 0; bool operator!=(const FltCfg& o) const { return m1 != o.m1 || m2 != o.m2 || route != o.route; } };
+    FltCfg fltT_, fltCur_, fltPrev_;
+    float fltFade0_ = 1.0f, fltFade1_ = 1.0f;          // crossfade prev -> cur over this chunk
+    float fltFm_ = 0.0f, fltFmT_ = 0.0f, fltFm0_ = 0.0f;  // Flt FM depth (chunk glide; 0 = off)
+    float flt2Oct_ = 0.0f, flt2Reso_ = 0.0f, flt2CutSet_ = -1.0f, flt2ResSet_ = -1.0f, flt2OctSet_ = 99.0f, flt2Mul_ = 2.0f;
+    VoiceLPCoeffs lp2C_;
+    bool fltExt_ = false, combOn_ = false;
+    float combD0_ = 100.0f, combD1_ = 100.0f, combFb_ = 0.5f, combNorm_ = 1.0f;
+    std::vector<float> combBuf_;                           // kMaxVoices x 2 x combLen_ (prepare())
+    int combLen_ = 0;
+    void fltTick();                                        // per chunk, in controlTick()
+    void renderFilterExt(Voice& v, int vi, const float* bl, const float* br, const float* sp,
+                         float* oL, float* oR, int n, int phase);
     std::vector<std::vector<float>> lateProg_;             // 1.25+: late values of each factory program
     // Late defaults (the programs are built before these parameters exist): Mono Bass Off, 120 Hz;
-    // Pulse 0 %, 1/8, Sine, 50 %; Strum 0 %, Up, 1/4, 200 %.
-    static constexpr float kLateDef[] = {0.0f, 120.0f, 0.0f, 7.0f, 0.0f, 50.0f, 0.0f, 0.0f, 10.0f, 200.0f};
+    // Pulse 0 %, 1/8, Sine, 50 %; Strum 0 %, Up, 1/4, 200 %; 1.31 filter LP, Flt2 Off, +1 oct, 0 %,
+    // Series, Flt FM 0 %.
+    static constexpr float kLateDef[] = {0.0f, 120.0f, 0.0f, 7.0f, 0.0f, 50.0f, 0.0f, 0.0f, 10.0f, 200.0f,
+                                         0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f};
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1548,6 +1600,7 @@ private:
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
     bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false, stagedPreTex_ = false;
     bool stagedPreWater_ = false, stagedPreLock_ = false, stagedPreMono_ = false, stagedPrePulse_ = false, stagedPreStrum_ = false;
+    bool stagedPreFilt_ = false;
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

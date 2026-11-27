@@ -228,6 +228,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreMono_ = v < 22;
     stagedPrePulse_ = v < 23;
     stagedPreStrum_ = v < 24;
+    stagedPreFilt_ = v < 25;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -467,6 +468,30 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kQuality:    return pick(kQualityText, plain, out);
         case kFreezeMode: return pick(kFreezeModeText, plain, out);
         case kRevMode:    return pick(kRevModeText, plain, out);
+        // 1.31 multimode filter.
+        case kFltMode:
+        {
+            static const char* const t[5] = {"LP: smooth", "BP: band", "HP: thin", "Notch: hollow", "Comb: metallic"};
+            return pick(t, plain, out);
+        }
+        case kFlt2Mode:
+        {
+            static const char* const t[5] = {"Off", "LP: smooth", "BP: band", "HP: thin", "Notch: hollow"};
+            return pick(t, plain, out);
+        }
+        case kFltRoute:
+        {
+            static const char* const t[2] = {"Series: 1 > 2", "Parallel: 1 + 2"};
+            return pick(t, plain, out);
+        }
+        case kFlt2Oct:
+        {
+            char b[32];
+            const float r = std::round(plain * 10.0f) / 10.0f;
+            std::snprintf(b, sizeof b, r > 0.0f ? "+%.1f oct" : "%.1f oct", (double)(r == 0.0f ? 0.0f : r));
+            out = b;
+            return true;
+        }
         // 1.30 talking values: wave names, pans, "Off" where 0 switches a layer off, "Mono".
         // (Osc Morph reads its Osc Wave: the MPC refreshes the text when it redraws the page.)
         case kOsc1Morph:  return oscMorph(getInt(kOsc1Wave), plain, out);
@@ -478,7 +503,7 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kWaterDepth: case kWaves: case kAbyss: case kSonar: case kSubmerge: case kGrainRev:
         case kMorph: case kShimmer: case kEnsMix: case kDlyMix: case kNoiseLevel: case kSubLevel:
         case kDrive: case kDrift: case kWow: case kEvoDepth: case kMutAmt: case kLfoDepth:
-        case kChordLvl:
+        case kChordLvl: case kFltFm:
             return offAtZero(param(index), plain, out);
         case kSpread: case kStarWidth: case kGrainSprd: case kStrSpread: case kTexWidth: case kWaterWidth:
             return monoAtZero(param(index), plain, out);
@@ -665,6 +690,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.27 (schema < 24): Strum 0 (and every later late parameter).
     else if (stagedPreStrum_)
         for (int i = kStrumAmt; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.31 (schema < 25): filter LP, filter 2 off (and every later late parameter).
+    else if (stagedPreFilt_)
+        for (int i = kFltMode; i < kNumParams; ++i) set(i, param(i).def);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played

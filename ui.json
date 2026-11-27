@@ -85,13 +85,21 @@
       "name": "FILTER",
       "controls": [
         {"param": "Cutoff", "widget": "knob"},
+        {"param": "Flt2 Mode", "widget": "knob", "overlay": "menu"},
+        {"param": "LFO Rate", "widget": "knob"},
         {"param": "Amp Attack", "widget": "fader"},
         {"param": "Resonance", "widget": "knob"},
-        {"param": "Amp Release", "widget": "fader"},
-        {"param": "LFO Rate", "widget": "knob"},
-        {"param": "Hold Fade", "widget": "fader"},
+        {"param": "Flt2 Offset", "widget": "knob", "polarity": "bipolar"},
         {"param": "LFO Depth", "widget": "knob"},
-        {"param": "Low Cut", "widget": "knob"}
+        {"param": "Amp Release", "widget": "fader"},
+        {"param": "Flt Mode", "widget": "knob", "overlay": "menu"},
+        {"param": "Flt2 Reso", "widget": "knob"},
+        {"param": "Low Cut", "widget": "knob"},
+        {"param": "Hold Fade", "widget": "fader"},
+        {"param": "Flt FM", "widget": "knob"},
+        {"param": "Flt Route", "widget": "switch"},
+        "empty",
+        "empty"
       ]
     },
     {
