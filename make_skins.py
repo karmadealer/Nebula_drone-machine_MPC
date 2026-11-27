@@ -50,7 +50,7 @@ CAPTIONS = {
     "STRINGS": ["STRINGS", "SPACE", "KEY", ""],
     "WATER": ["WATER", "DROPS", "BED & SEA", "DEEP"],
     "FX": ["TAPE", "DELAY", "ECHO", "ENSEMBLE"],
-    "REVERB": ["ROOM", "SHIMMER", "SEND", "SPACE"],
+    "REVERB": ["ROOM", "SHIMMER", "SEND", "SPACE & MONO"],
     "EVOLVE": ["EVOLUTION", "ORBIT", "MOMENT", "MUTATE"],
     "ORBIT": ["ORBIT", "TEMPO", "", ""],
     "EXPRESS": ["PRESSURE 1", "PRESSURE 2", "WHEEL 1", "WHEEL 2"],

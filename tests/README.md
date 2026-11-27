@@ -312,3 +312,9 @@ Keep harnesses here; never put build outputs in this folder.
   instance's; all locked: no change, no history step (Harm On: only the harmony moves); BACK / FWD
   after a locked press; program change and project keep the locks; CAPTURE stays Exact; same sound
   with locks on / off; a 1.23 project loads with every lock off.
+- **monotest.exe `<new.dll>` `[<1.24 reference dll>]`** (1.25, build like muttest with `-Iframework`):
+  Mono Bass / Mono Freq appended after Lock Mod (Off, 120 Hz); Off = 1.24 bit for bit (7 programs x
+  3 s, Mono Freq moved while Off); On at 80 / 120 / 250 Hz: side below fc/2 down >= 20 dB, side
+  above 4 fc within 0.5 dB, mid change < -40 dB (8th-order measuring filters); no click at On /
+  Off / Mono Freq jumps (largest step vs the same render without events); project keeps it, a
+  program change sets the program's value, a 1.24 project loads Off; rough CPU On vs Off.

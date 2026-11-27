@@ -143,7 +143,7 @@ int main(int argc, char** argv)
     {
         Inst a;
         CHECK(iLock[0] == iFwd + 1 && iLock[1] == iFwd + 2 && iLock[2] == iFwd + 3 && iLock[3] == iFwd + 4
-              && a.e->numParams == iFwd + 5, "Lock Osc / Filter / FX / Mod appended after MUT FWD (last parameters)");
+              && a.e->numParams >= iFwd + 5, "Lock Osc / Filter / FX / Mod appended after MUT FWD");
         bool ok = true;
         for (int k = 0; k < 4; ++k) ok = ok && a.get(iLock[k]) == 0.0f && a.text(iLock[k]) == "Off";
         a.set(iLock[0], 1.0f);

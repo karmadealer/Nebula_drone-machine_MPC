@@ -63231,6 +63231,13 @@
                     "Off",
                     "On"
                 ]
+            },
+            {
+                "key": "Parameter 211",
+                "value": [
+                    "Off",
+                    "On"
+                ]
             }
         ],
         "info": {
@@ -71641,7 +71648,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SPACE"
+                                    "text": "SPACE & MONO"
                                 }
                             },
                             "handle remapping": {
@@ -71654,7 +71661,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 70 22"
+                                "bounds": "980 47 144 22"
                             }
                         },
                         {
@@ -71954,6 +71961,35 @@
                             "version": 2,
                             "componentData": {
                                 "version": 1,
+                                "name": "Mono Bass",
+                                "type": "toggle space",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 211"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "962 336 292 133"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
                                 "name": "Freeze Mode",
                                 "type": "radio2 Freeze Mode space",
                                 "data": {
@@ -71978,6 +72014,38 @@
                                 "boundsType": "Absolute",
                                 "bounds": "338 469 292 133"
                             }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "Mono Freq",
+                                "type": "knobUni3 space",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 212"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 2,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "962 469 292 133",
+                                "additionalInvalidatingHandles": [
+                                    "IndexedEnabling/1/2/Parameter 211"
+                                ]
+                            }
                         }
                     ]
                 },
@@ -71985,7 +72053,7 @@
                     "26 70 292 399",
                     "338 70 292 532",
                     "650 70 292 266",
-                    "962 70 292 266"
+                    "962 70 292 532"
                 ]
             },
             {

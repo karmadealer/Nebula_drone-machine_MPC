@@ -225,6 +225,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreTex_ = v < 18;
     stagedPreWater_ = v < 19;
     stagedPreLock_ = v < 21;
+    stagedPreMono_ = v < 22;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -320,6 +321,8 @@ inline void Nebula::parameterChanged(int index, float plain)
         for (int k = 0; k < kNumTex; ++k) set(kTexMix + k, texProg_[(size_t)pr][(size_t)k]);
         // 1.22: Water values of the program (default = Water off), likewise.
         for (int k = 0; k < kNumWater; ++k) set(kWaterOn + k, waterProg_[(size_t)pr][(size_t)k]);
+        // 1.25+: late values of the program (default = every late feature off), likewise.
+        for (int k = 0; k < kNumLate; ++k) set(kLateFirst + k, lateProg_[(size_t)pr][(size_t)k]);
     }
     // 1.13: every program is free-running (its LFO Rates and Evo Speed are the sound): Sync Off.
     // A state load writes its own Sync values later in the run, so they win.
@@ -636,6 +639,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.24 (schema < 21): every MUTATE lock off.
     if (stagedPreLock_)
         for (int i = kLockOsc; i <= kLockMod; ++i) set(i, param(i).def);
+    // Projects saved before 1.25 (schema < 22): Mono Bass off (and every later late parameter).
+    if (stagedPreMono_)
+        for (int i = kLateFirst; i < kNumParams; ++i) set(i, param(i).def);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played

@@ -775,6 +775,9 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(boolParam  ("mutlkflt",  "Lock Filter",  false));
     addParam(boolParam  ("mutlkfx",   "Lock FX",      false));
     addParam(boolParam  ("mutlkmod",  "Lock Mod",     false));
+    // 1.25 Mono Bass (appended; Off = the 1.24 sound).
+    addParam(boolParam  ("monobass",  "Mono Bass",    false));
+    addParam(logParam   ("monofreq",  "Mono Freq",    40.0f, 400.0f, 120.0f, "Hz", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -795,11 +798,13 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         for (int k = 0; k < kNumStr; ++k) morph_.setValue(*this, g, kStrMix + k, strProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumTex; ++k) morph_.setValue(*this, g, kTexMix + k, texProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumWater; ++k) morph_.setValue(*this, g, kWaterOn + k, waterProg_[(size_t)g][(size_t)k]);
+        for (int k = 0; k < kNumLate; ++k) morph_.setValue(*this, g, kLateFirst + k, lateProg_[(size_t)g][(size_t)k]);
     }
     // 1.15: the continuous Grain params morph too (Grain Pitch / Grain Freeze are discrete: stay A).
     // 1.18: so do the continuous Strings params (Str Range is discrete: stays A).
     // 1.20: and the continuous Texture params (Texture / Tex Pitch are discrete: stay A).
     // 1.22: and the continuous Water params (WATER, Scene, Drop Source / Notes, Bed: stay A).
+    // 1.25: and the late ones (Mono Freq; Mono Bass is discrete: stays A).
     for (int i = 0; i < kNumParams; ++i)
         if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || i >= kGrainMix) && param(i).kind == mpc::Param::Kind::Float)
             morph_.morphParam(i);
@@ -831,6 +836,9 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     // 1.22: Water values (defaults from kWaterDef: Water off).
     std::array<float, kNumWater> wat;
     for (int k = 0; k < kNumWater; ++k) wat[(size_t)k] = kWaterDef[k];
+    // 1.25+: late values (defaults: every late feature off).
+    std::vector<float> late((size_t)kNumLate);
+    for (int k = 0; k < kNumLate; ++k) late[(size_t)k] = kLateDef[k];
     // 1.7 Express, same in every factory program (a program may override them):
     // press harder = brighter and wetter; wheel up = more shimmer and width.
     v[(size_t)kPrsAmt1] = 35.0f;   // -> Cutoff
@@ -845,6 +853,7 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
         else if (p.first >= kStrMix && p.first < kStrMix + kNumStr) str[(size_t)(p.first - kStrMix)] = p.second;
         else if (p.first >= kTexMix && p.first < kTexMix + kNumTex) tex[(size_t)(p.first - kTexMix)] = p.second;
         else if (p.first >= kWaterOn && p.first < kWaterOn + kNumWater) wat[(size_t)(p.first - kWaterOn)] = p.second;
+        else if (p.first >= kLateFirst && p.first < kNumParams) late[(size_t)(p.first - kLateFirst)] = p.second;
     }
     addProgram(name, v);
     colProg_.push_back(col);
@@ -852,6 +861,7 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     strProg_.push_back(str);
     texProg_.push_back(tex);
     waterProg_.push_back(wat);
+    lateProg_.push_back(late);
     progNames_.push_back(name);
     progVals_.push_back(v);
 }

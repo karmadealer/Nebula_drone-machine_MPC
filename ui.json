@@ -268,9 +268,11 @@
         {"param": "Rev Mode", "widget": "switch"},
         {"param": "Shim Intvl", "widget": "switch", "visibleWhen": {"param": "Rev Mode", "choice": "Lush"}},
         "empty",
+        {"param": "Mono Bass", "widget": "switch"},
         "empty",
+        {"param": "Freeze Mode", "widget": "switch"},
         "empty",
-        {"param": "Freeze Mode", "widget": "switch"}
+        {"param": "Mono Freq", "widget": "knob", "visibleWhen": {"param": "Mono Bass", "choice": "On"}}
       ]
     },
     {

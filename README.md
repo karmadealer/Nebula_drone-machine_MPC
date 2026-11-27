@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo and 1.24 MUTATE locks — version 1.24.0 (1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks and 1.25 Mono Bass — version 1.25.0 (1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -330,6 +330,20 @@ Pad pressure and the mod wheel shape the drone while you play.
   factory program (host-sim timing). Changing Rev Mode / Shim Intvl from their defaults makes a
   capture Approx, like any sound parameter.
 
+## Mono Bass (REVERB page, function key 4, second page, fourth column; 1.25)
+- **Mono Bass** (Off / On, default Off): below **Mono Freq** both outputs carry the same signal.
+  Use it when the drone goes to a club system, a mono sub, a vinyl cut, or when wide, detuned
+  low notes make the low end smear. Above Mono Freq the stereo image is untouched.
+- **Mono Freq** (40–400 Hz, default 120 Hz; shown while Mono Bass is On).
+- How: mid / side on the master after the reverb, the side through a 24 dB / octave high-pass
+  at Mono Freq; the mid (and so the mono sum) is not changed. On / Off fades in 20 ms and Mono
+  Freq glides (about 50 ms): no click (measured).
+- Off = the same sound bit for bit as 1.24 (the stage is skipped). On costs two filters per
+  sample (desktop: about +5 % of the instance with Mono Bass On, nothing when Off).
+- Part of the sound: every program sets it (the factory programs: Off, 120 Hz), CAPTURE and
+  Morph see it (Mono Freq glides, Mono Bass switches at the end), MUTATE leaves it alone.
+  Projects saved before 1.25 load with Mono Bass Off.
+
 ## Spectral Freeze (REVERB page, function key 4, second page; 1.16)
 **Freeze Mode** (second column, bottom, under Freeze and Shim Intvl) chooses what Freeze does:
 - **Classic** (default): the reverb loop is held losslessly, as before 1.16 (bit-identical to
@@ -627,7 +641,7 @@ columns of four, one Q-Link column each.
 | 1 | MAIN / PERFORM / MORPH | MAIN: Drone, Space, Shimmer, Evo Depth · Dream, Memory, Variation, Master · HOLD, RELEASE, Hold Mode, Freeze · Evo Freeze, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below. MORPH (1.14): Morph, Morph Target |
 | 2 | ENGINE / TEXTURE / FILTER / COLOUR / GRAIN / SAMPLE | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright; GRAIN (1.15): Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze; SAMPLE (1.20): Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain · Tex Tone, Tex Width |
 | 3 | HARMONY / STARS / STRINGS / WATER | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; STRINGS (1.18): Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune · Root, Scale, Tuning, Planet (Cosmic); WATER (1.22): WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
-| 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16) |
+| 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16), Mono Bass · Mono Freq (On) (1.25) |
 | 5 | EVOLVE / ORBIT / EXPRESS / MUTATE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve; MUTATE (1.23): MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod (1.24) · Mutate Harm |
 | 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth) |
 
@@ -772,6 +786,7 @@ parameters stay reserved (ids are permanent).
 | 201–204 | Abyss / Sonar / Submerge / Water Width | 0–100 % each | 0 %, 0 %, 0 %, 70 % |
 | 205–206 | MUT BACK / MUT FWD | press (every press acts) | - |
 | 207–210 | Lock Osc / Lock Filter / Lock FX / Lock Mod | Off/On each | Off |
+| 211–212 | Mono Bass / Mono Freq | Off/On, 40–400 Hz | Off, 120 Hz |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -1039,6 +1054,16 @@ CPU, desktop, % of real time, 1.22.1 → 1.22.2 interleaved, best of 3 (`tests/b
 Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High −4.3 % (every program
 between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
 the in-order A55 should; the arm64 gain is to be measured on the Live III.
+
+1.25.0: Mono Bass (see Mono Bass): two parameters appended after Lock Mod (211–212; nothing
+else changed), on the REVERB page (fourth column, SPACE & MONO); data schema 22 (older projects
+load with Mono Bass Off). They are the first "late" sound parameters: every program sets them
+(factory: Off, 120 Hz). Off = the same sound bit for bit (`tests/monotest.cpp`: 7 programs x 3 s
+vs 1.24.0; `tests/regressq.cpp` 365 runs vs 1.22.2). `tests/monotest.cpp` also measures On at
+80 / 120 / 250 Hz (side below Mono Freq / 2 down 23–32 dB, side above 4 x Mono Freq within
+0.1 dB, mid changed by less than −60 dB), clicks at On / Off / Freq jumps (none), program change,
+project round trip and 1.24 projects. CPU with Mono Bass Off: `tests/bench.cpp` vs 1.24.0
+×0.97–1.04 (noise); On: about +5 % of the instance (desktop).
 
 1.24.0: MUTATE locks (see MUTATE locks): four switches appended after MUT FWD (parameters
 207–210; nothing else changed), in the free column of the MUTATE page; data schema 21 (marks that
