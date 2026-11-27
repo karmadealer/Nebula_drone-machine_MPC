@@ -52,7 +52,7 @@ CAPTIONS = {
     "FX": ["TAPE", "DELAY", "ECHO", "ENSEMBLE"],
     "REVERB": ["ROOM", "SHIMMER", "SEND", "SPACE & MONO"],
     "EVOLVE": ["EVOLUTION", "ORBIT", "MOMENT", "MUTATE"],
-    "ORBIT": ["ORBIT", "TEMPO", "PULSE", ""],
+    "ORBIT": ["ORBIT", "TEMPO", "PULSE", "STRUM"],
     "EXPRESS": ["PRESSURE 1", "PRESSURE 2", "WHEEL 1", "WHEEL 2"],
     "MUTATE": ["MUTATE", "LOCKS", "KEY", ""],
     "MOVE": ["GRAVITY", "FLYBY", "PATH", "TARGET"],
@@ -63,7 +63,7 @@ CAPTIONS = {
 SUBTITLES = {
     "MAIN": "Space Drone Machine", "PERFORM": "Perform", "MORPH": "Program Morph", "ENGINE": "Engine", "TEXTURE": "Texture",
     "FILTER": "Filter", "COLOUR": "Colour", "GRAIN": "Grain Cloud", "SAMPLE": "Texture Source", "HARMONY": "Harmony", "STARS": "Constellation", "STRINGS": "Sympathetic Strings", "WATER": "Water",
-    "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution", "ORBIT": "Orbit, Tempo & Pulse", "EXPRESS": "Expression", "MUTATE": "Mutate & Undo",
+    "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution", "ORBIT": "Tempo, Pulse & Strum", "EXPRESS": "Expression", "MUTATE": "Mutate & Undo",
     "MOVE": "Movement", "LFO": "LFO", "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8",
 }
 

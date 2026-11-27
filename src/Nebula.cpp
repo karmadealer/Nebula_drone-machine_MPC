@@ -242,6 +242,14 @@
 //   stopped. 2 ms gain glide, 20 ms Amt glide: no clicks. Pulse 0 and faded out skips the stage
 //   (output bit for bit 1.25).
 //
+// 1.27 STRUM (Strum / Strum Mode / Strum Div / Strum Ring, late parameters): the chord tones of
+//   Drone Voices play one at a time in a slow arpeggio (Up / Down / Up/Down / Random, sorted by
+//   pitch) while the drone itself (Osc 1 / 2, sub, layers) keeps sounding. Each step restarts that
+//   tone's envelope; it rings for Strum Ring (% of a step) and the others sit at 1 - Strum. Step
+//   clock like Pulse: song position while the MPC plays, free at the MPC tempo when stopped.
+//   Chunk-rate gains (the render already ramps them over each 32-sample chunk), 5 ms smoothing,
+//   20 ms Strum glide. Strum 0 and faded out leaves the chord-tone gains untouched (bit for bit 1.26).
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -636,6 +644,10 @@ public:
         kPulseDiv,    // 1.26 Pulse Div: step length (note division of the MPC tempo)
         kPulseShape,  // 1.26 Pulse Shape: Sine / Gate / Pluck / Pump
         kPulseWidth,  // 1.26 Pulse Width: open part / dip position / decay / rise (% of a step)
+        kStrumAmt,    // 1.27 Strum: how far the chord tones play one at a time (0 = off)
+        kStrumMode,   // 1.27 Strum Mode: Up / Down / Up/Down / Random order of the chord tones
+        kStrumDiv,    // 1.27 Strum Div: time from one tone to the next (note division)
+        kStrumRing,   // 1.27 Strum Ring: how long a tone rings after its step (% of a step)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -668,7 +680,8 @@ public:
     // v21: same layout; marks the 1.24 MUTATE locks (older projects load with every lock off).
     // v22: same layout; marks the 1.25 Mono Bass parameters (older projects load with it off).
     // v23: same layout; marks the 1.26 Pulse parameters (older projects load with Pulse 0).
-    static constexpr uint32_t kSchemaVersion = 23;
+    // v24: same layout; marks the 1.27 Strum parameters (older projects load with Strum 0).
+    static constexpr uint32_t kSchemaVersion = 24;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -676,7 +689,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 3600;   // 1.26.0 (1*1000 + 26*100 + 0, monotonic)
+        i.version = 3700;   // 1.27.0 (1*1000 + 27*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1177,6 +1190,7 @@ private:
         bool held = false;       // owned by the Hold system
         bool fadeRel = false;    // released by the Hold system: use Hold Fade
         uint32_t order = 0;
+        float strumEnv[kSlots] = {}, strumLvl[kSlots] = {};   // 1.27 Strum: per chord-tone envelope
         float drift[2] = {0, 0}, driftT[2] = {0, 0};
         int driftCnt[2] = {0, 0};
         Xorshift32 rng;
@@ -1400,10 +1414,16 @@ private:
     Water water_;                                          // 1.22 Water stage
     MonoBass mono_;                                        // 1.25 Mono Bass (master)
     Pulse pulse_;                                          // 1.26 Pulse (drone bus, before the FX)
+    // 1.27 Strum (chunk rate, audio thread): Amt and its glide, step clock in steps, settings.
+    float strumAmt_ = 0.0f, strumAmtT_ = 0.0f, strumRing_ = 2.0f;
+    double strumPh_ = 0.0, strumBeats_ = 1.0;
+    int64_t strumStep_ = -1;
+    int strumMode_ = 0;
+    void strumTick();   // once per chunk, before the chord-tone gains (NebulaVoices.h)
     std::vector<std::vector<float>> lateProg_;             // 1.25+: late values of each factory program
     // Late defaults (the programs are built before these parameters exist): Mono Bass Off, 120 Hz;
-    // Pulse 0 %, 1/8, Sine, 50 %.
-    static constexpr float kLateDef[] = {0.0f, 120.0f, 0.0f, 7.0f, 0.0f, 50.0f};
+    // Pulse 0 %, 1/8, Sine, 50 %; Strum 0 %, Up, 1/4, 200 %.
+    static constexpr float kLateDef[] = {0.0f, 120.0f, 0.0f, 7.0f, 0.0f, 50.0f, 0.0f, 0.0f, 10.0f, 200.0f};
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1527,7 +1547,7 @@ private:
     bool stagedPreQual_ = false;
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
     bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false, stagedPreTex_ = false;
-    bool stagedPreWater_ = false, stagedPreLock_ = false, stagedPreMono_ = false, stagedPrePulse_ = false;
+    bool stagedPreWater_ = false, stagedPreLock_ = false, stagedPreMono_ = false, stagedPrePulse_ = false, stagedPreStrum_ = false;
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

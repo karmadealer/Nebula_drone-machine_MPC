@@ -325,3 +325,10 @@ Keep harnesses here; never put build outputs in this folder.
   ppq 3.3 (closed >= 40 dB down); stopped it free-runs at the host tempo / 120 BPM (openings
   counted); 50 % = about -6 dB; every shape moves the level >= 20 dB; no click at gate edges or
   Pulse jumps; project / program / 1.25 project; rough CPU.
+- **strumtest.exe `<new.dll>` `[<1.26 reference dll>]`** (1.27, build like muttest with `-Iframework`;
+  host transport): Strum / Mode / Div / Ring appended after Pulse Width (0 %, Up, 1/4, 200 %);
+  Strum 0 = 1.26 bit for bit (6 programs with a chord x stopped / playing, settings moved while
+  0); maj7 on C3, chord tones only, 1/4 at 120 BPM playing: the loudest tone per step follows Up /
+  Down / Up/Down (Random: every tone used), >= 20 dB above the others (Goertzel, Hann); the
+  played note's fundamental is unchanged by Strum; stopped it free-runs at the host tempo; no
+  click at steps or Strum jumps; project / program / 1.26 project; rough CPU.

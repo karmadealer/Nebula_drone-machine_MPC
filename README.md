@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass and 1.26 Pulse — version 1.26.0 (1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse and 1.27 Strum — version 1.27.0 (1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -329,6 +329,25 @@ Pad pressure and the mod wheel shape the drone while you play.
   same way; the feedback limits are unchanged. Lush costs about 1.1× Classic on the heaviest
   factory program (host-sim timing). Changing Rev Mode / Shim Intvl from their defaults makes a
   capture Approx, like any sound parameter.
+
+## Strum (ORBIT page, function key 5, second page, fourth column; 1.27)
+The chord tones of **Drone Voices** play one at a time in a slow arpeggio while the drone itself
+(Osc 1 / 2, sub, noise, layers) keeps sounding underneath. Needs a Drone Voices chord (Off = no
+chord tones = nothing to strum).
+- **Strum** (0–100 %, default 0 = off): 100 % = only the stepped tone sounds, the others wait;
+  50 % = the others stay at half level and the stepped tone stands out.
+- **Strum Mode**: **Up**, **Down** (by pitch), **Up/Down** (ping-pong), **Random** (deterministic:
+  the same song position gives the same tone).
+- **Strum Div** (1/64 … 2/1, default 1/4): time from one tone to the next, a note value of the
+  MPC tempo. Slow strums: 1/2 or 1/1; arpeggios: 1/8 or 1/16.
+- **Strum Ring** (10–800 %, default 200 %): how long each tone rings after its step (the time to
+  fall 60 dB, in steps): short = plucked arpeggio, long = the tones overlap like a strummed harp.
+- Clock like Pulse: song position while the MPC plays (a step on every Strum Div of the bar),
+  free at the MPC tempo (120 BPM when the host gives none) when stopped.
+- No clicks (5 ms rise, measured); Strum 0 = the same sound bit for bit as 1.26; CPU unchanged.
+- Part of the sound: every program sets it (factory: 0, Up, 1/4, 200 %), CAPTURE sees it, Morph
+  glides Strum and Strum Ring (Mode and Div switch at the end), MUTATE leaves it alone. Projects
+  saved before 1.27 load with Strum 0.
 
 ## Pulse (ORBIT page, function key 5, second page, third column; 1.26)
 A rhythmic gate / tremolo on the drone, locked to the MPC tempo.
@@ -663,7 +682,7 @@ columns of four, one Q-Link column each.
 | 2 | ENGINE / TEXTURE / FILTER / COLOUR / GRAIN / SAMPLE | oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; filter, LFO, envelopes, Low Cut; Colour: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright; GRAIN (1.15): Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze; SAMPLE (1.20): Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain · Tex Tone, Tex Width |
 | 3 | HARMONY / STARS / STRINGS / WATER | chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; STRINGS (1.18): Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune · Root, Scale, Tuning, Planet (Cosmic); WATER (1.22): WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | FX / REVERB | tape, ensemble, delay; reverb, Bloom, Shimmer, Freeze, Space, Rev Mode, Shim Intvl (Lush), Freeze Mode (1.16), Mono Bass · Mono Freq (On) (1.25) |
-| 5 | EVOLVE / ORBIT / EXPRESS / MUTATE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off) · Pulse, Pulse Div, Pulse Shape, Pulse Width (1.26); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve; MUTATE (1.23): MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod (1.24) · Mutate Harm |
+| 5 | EVOLVE / ORBIT / EXPRESS / MUTATE | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On) · Orbit Sync, Orbit Div (On) or Evo Speed (Off) · Pulse, Pulse Div, Pulse Shape, Pulse Width (1.26) · Strum, Strum Mode, Strum Div, Strum Ring (1.27); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve; MUTATE (1.23): MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod (1.24) · Mutate Harm |
 | 6 | MOVE / LFO / MOD 1-4 / MOD 5-8 | Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note; one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth) |
 
 The 16 Q-Links (PERFORM page, and the plugin's Program Mode Q-Links), columns top to bottom:
@@ -809,6 +828,7 @@ parameters stay reserved (ids are permanent).
 | 207–210 | Lock Osc / Lock Filter / Lock FX / Lock Mod | Off/On each | Off |
 | 211–212 | Mono Bass / Mono Freq | Off/On, 40–400 Hz | Off, 120 Hz |
 | 213–216 | Pulse / Pulse Div / Pulse Shape / Pulse Width | 0–100 %, 1/64…2/1, Sine / Gate / Pluck / Pump, 5–95 % | 0 %, 1/8, Sine, 50 % |
+| 217–220 | Strum / Strum Mode / Strum Div / Strum Ring | 0–100 %, Up / Down / Up/Down / Random, 1/64…2/1, 10–800 % | 0 %, Up, 1/4, 200 % |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -1076,6 +1096,15 @@ CPU, desktop, % of real time, 1.22.1 → 1.22.2 interleaved, best of 3 (`tests/b
 Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High −4.3 % (every program
 between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
 the in-order A55 should; the arm64 gain is to be measured on the Live III.
+
+1.27.0: Strum (see Strum): four late parameters appended after Pulse Width (217–220; nothing
+else changed), fourth column of the ORBIT page (now "Tempo, Pulse & Strum"); data schema 24
+(older projects load with Strum 0). Strum 0 = the same sound bit for bit (`tests/strumtest.cpp`:
+6 programs with a chord x stopped / playing x 3 s vs 1.26.0, settings moved while 0;
+`tests/regressq.cpp` 365 runs vs 1.22.2). `tests/strumtest.cpp` also checks the tone order of
+every mode (loudest tone 21–38 dB above the others), that the drone's own note is untouched
+(< 0.1 dB), the free clock when stopped, clicks (none), programs, projects and 1.26 projects.
+CPU: `tests/bench.cpp` vs 1.26.0 ×0.97–1.02 (noise); Strum on: unchanged (chunk-rate gains).
 
 1.26.0: Pulse (see Pulse): four late parameters appended after Mono Freq (213–216; nothing else
 changed), third column of the ORBIT page; data schema 23 (older projects load with Pulse 0).

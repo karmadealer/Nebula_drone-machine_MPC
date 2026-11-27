@@ -203,6 +203,7 @@ inline void Nebula::startVoice(int n, int vel, bool held)
         v.fl.reset(); v.fr.reset();
         for (int j = 0; j < 2; ++j) { v.drift[j] = v.driftT[j] = 0.0f; v.driftCnt[j] = 0; }
         for (auto& s : v.slots) { s.g = s.gT = s.a0 = s.a1 = 0.0f; }
+        for (int k = 0; k < kSlots; ++k) v.strumEnv[k] = v.strumLvl[k] = 0.0f;   // 1.27
         assignTones(v, true);    // chord tones start with the note (the amp envelope fades them in)
     }
     else assignTones(v, false);
@@ -316,6 +317,61 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
 
 // Control tick on the absolute 32-sample grid: evolution, smoothing, filter LFO, wow,
 // noise filter, per-voice control. Every 4th tick also the unison layout and FX values.
+// 1.27 Strum, once per chunk: Strum glide, step clock (song position while playing, else free
+// at the tempo), and on a new step the next chord tone of every sounding voice restarts its
+// envelope; then every envelope decays (Strum Ring) and is smoothed (5 ms). Idle (Strum 0 and
+// faded out): returns at once and the chord-tone gains are left as they were (bit for bit).
+inline void Nebula::strumTick()
+{
+    if (strumAmt_ == 0.0f && strumAmtT_ == 0.0f) { strumStep_ = -1; return; }
+    const float glide = (float)kChunk / (0.020f * sr_);
+    if (strumAmt_ < strumAmtT_) strumAmt_ = std::min(strumAmtT_, strumAmt_ + glide);
+    else if (strumAmt_ > strumAmtT_) strumAmt_ = std::max(strumAmtT_, strumAmt_ - glide);
+    const double pps = ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_;
+    if (starSong_)
+        strumPh_ = (blockPpq_ + (double)(clock_ - blockClock_) * pps) / strumBeats_;
+    else
+        strumPh_ += (double)kChunk * pps / strumBeats_;
+    const int64_t step = (int64_t)std::floor(strumPh_);
+    const bool fire = step != strumStep_;
+    strumStep_ = step;
+    const float stepSmp = (float)(strumBeats_ / pps);
+    // Ring: the envelope falls 60 dB in Strum Ring x one step.
+    const float dec = std::exp(-6.9078f * (float)kChunk / std::max(1.0f, strumRing_ * stepSmp));
+    const float att = 1.0f - std::exp(-(float)kChunk / (0.005f * sr_));
+    for (auto& v : voices_)
+    {
+        if (!v.env.isActive()) continue;
+        if (fire)
+        {
+            // Sounding chord tones, sorted by pitch (low to high).
+            int idx[kSlots]; int n = 0;
+            for (int k = 0; k < kSlots; ++k)
+                if (v.slots[k].gT > 0.0f)
+                {
+                    int j = n++;
+                    while (j > 0 && v.slots[idx[j - 1]].off > v.slots[k].off) { idx[j] = idx[j - 1]; --j; }
+                    idx[j] = k;
+                }
+            if (n > 0)
+            {
+                int pos;
+                const int64_t s = step < 0 ? 0 : step;
+                if (strumMode_ == 1) pos = n - 1 - (int)(s % n);
+                else if (strumMode_ == 2 && n > 1) { const int p = (int)(s % (2 * n - 2)); pos = p < n ? p : 2 * n - 2 - p; }
+                else if (strumMode_ == 3) pos = (int)(mutHash((uint32_t)s * 0x9E3779B9u + (uint32_t)v.note) % (uint32_t)n);
+                else pos = (int)(s % n);
+                v.strumEnv[idx[pos]] = 1.0f;
+            }
+        }
+        for (int k = 0; k < kSlots; ++k)
+        {
+            v.strumLvl[k] += att * (v.strumEnv[k] - v.strumLvl[k]);
+            v.strumEnv[k] *= dec;
+        }
+    }
+}
+
 inline void Nebula::controlTick()
 {
     modTick(true);
@@ -344,6 +400,8 @@ inline void Nebula::controlTick()
     sub_ += c * (subT_ - sub_); noise_ += c * (noiseT_ - noise_);
     cutLog_ += c * (cutLogT_ - cutLog_);
     chordLvl_ += c * (chordLvlT_ - chordLvl_);
+    strumTick();   // 1.27
+    const bool strumOn = strumAmt_ > 0.0f;
     {
         const float x = det_ * modDetMul_ * 0.3f / 1200.0f;
         if (!sameBits(x, chordDetX_)) { chordDetX_ = x; chordDet_ = std::exp2(x); }   // exp2(0) = 1 = initial
@@ -387,6 +445,9 @@ inline void Nebula::controlTick()
                 s.a0 = s.a1;
                 s.a1 = s.g * chordLvl_ * 0.5f;
             }
+            if (strumOn)   // 1.27: the other tones sit at 1 - Strum, the stepped one rings
+                for (int k = 0; k < kSlots; ++k)
+                    v.slots[k].a1 *= 1.0f - strumAmt_ + strumAmt_ * v.strumLvl[k];
             updateVoiceControl(v, &lp);
             envSum += v.env.level() * v.vel;
         }

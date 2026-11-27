@@ -61,6 +61,11 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     det_ = pv(kDetune); spr_ = pv(kSpread) * 0.01f;
     pan1_ = pv(kOsc1Pan) * 0.01f; pan2_ = pv(kOsc2Pan) * 0.01f;
     lvl1_ = pv(kOsc1Level) * 0.01f; lvl2_ = pv(kOsc2Level) * 0.01f;
+    // 1.27 Strum settings (the step clock runs in strumTick()).
+    strumAmtT_ = clamp(pv(kStrumAmt) * 0.01f, 0.0f, 1.0f);
+    strumMode_ = clamp(getInt(kStrumMode), 0, 3);
+    strumBeats_ = std::max(0.01f, divisionBeats(getInt(kStrumDiv)));
+    strumRing_ = clamp(pv(kStrumRing) * 0.01f, 0.1f, 8.0f);
 
     // Delay time: synced to the MPC tempo (120 BPM if none) or free.
     double bpm = 120.0;
