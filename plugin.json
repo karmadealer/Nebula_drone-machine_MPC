@@ -1,7 +1,7 @@
 {
   "name": "Nebula",
   "manufacturer": "KD",
-  "version": "1.32.0",
+  "version": "1.33.0",
   "format": "vst2",
   "kind": "instrument",
   "uid": "KVZT",
@@ -10,7 +10,7 @@
   "category": "Synth",
   "file32": "VST/nebula-arm32.so",
   "file64": "VST/nebula-arm64.so",
-  "description": "Nebula: ambient drone machine with Hold system, evolution, harmony, Dream/Memory moods, movement, Constellation star voice, Colour formant/resonator stage, granular Grain cloud, sympathetic strings, WAV texture source, Water (drops, rain, cave, bubbles, ice, waves, abyss), MUTATE, Program Morph, a multimode voice filter (LP / BP / HP / Notch / Comb, second filter, filter FM) and shimmer reverb (any interval, blend, reverse, swell) with Classic or Spectral Freeze.",
+  "description": "Nebula: ambient drone machine with Hold system, evolution, harmony, Dream/Memory moods, movement, Constellation star voice, Colour formant/resonator stage, granular Grain cloud, sympathetic strings, WAV texture source, Water (drops, rain, cave, bubbles, ice, waves, abyss), MUTATE, Program Morph, subharmonics, polyrhythms, a multimode voice filter (LP / BP / HP / Notch / Comb, second filter, filter FM) and shimmer reverb (any interval, blend, reverse, swell) with Classic or Spectral Freeze.",
   "author": "KD",
   "url": "",
   "license": "MIT"

@@ -123,6 +123,17 @@
       ]
     },
     {
+      "name": "OSC MOD",
+      "controls": [
+        {"param": "Sub1 Div", "widget": "knob", "overlay": "menu"},
+        {"param": "Sub2 Div", "widget": "knob", "overlay": "menu"},
+        "empty",
+        "empty",
+        {"param": "Sub1 Level", "widget": "fader"},
+        {"param": "Sub2 Level", "widget": "fader"}
+      ]
+    },
+    {
       "name": "HARMONY",
       "controls": [
         {"param": "Drone Voices", "widget": "slider", "overlay": "menu"},
@@ -268,11 +279,11 @@
         {"param": "Orbit Div", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Orbit Sync", "choice": "On"}},
         {"param": "Pulse Div", "widget": "knob", "overlay": "menu"},
         {"param": "Strum Mode", "widget": "knob", "overlay": "menu"},
-        "empty",
+        {"param": "Pulse Poly", "widget": "knob", "overlay": "menu"},
         {"param": "Evo Speed", "widget": "knob", "visibleWhen": {"param": "Orbit Sync", "choice": "Off"}},
         {"param": "Pulse Shape", "widget": "knob", "overlay": "menu"},
         {"param": "Strum Div", "widget": "knob", "overlay": "menu"},
-        "empty",
+        {"param": "Strum Poly", "widget": "knob", "overlay": "menu"},
         "empty",
         {"param": "Pulse Width", "widget": "knob"},
         {"param": "Strum Ring", "widget": "knob"}

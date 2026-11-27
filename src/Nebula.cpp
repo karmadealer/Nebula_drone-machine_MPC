@@ -260,6 +260,12 @@
 //   grains: reverse cascades), Swell ducks the reverb input and the shimmer at every new note and lets
 //   them bloom back. Default (+12, 0, Normal) = 1.31 bit for bit; 1.31 projects with Classic load +12.
 //
+// 1.33 SUBHARMONICS + POLYRHYTHMS (6 late parameters): per voice a subharmonic of Osc 1 (Sub1 Div
+//   / 2 .. / 16, Sub1 Level) and one of Osc 2 (Sub2 ...), in their oscillator's shape, mono into the
+//   voice filter (Subharmonicon-like undertones; low divisions become rhythmic). Pulse Poly / Strum
+//   Poly: N steps in the time of M divisions (3:2, 4:3, 5:4, ...), so Pulse, Strum and the stars can
+//   run in polyrhythm. Levels 0 and 1:1 = 1.32 bit for bit.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -678,6 +684,12 @@ public:
         kFltFm,       // 1.31 Flt FM: audio-rate cutoff modulation by a sine at the osc 1 pitch
         kShimBlend,   // 1.32 Shim Blend: a second shimmer voice a fifth above Shim Intvl (0 = off)
         kShimMode,    // 1.32 Shim Mode: Normal / Reverse (backwards cascade) / Swell (blooms in) / Both
+        kSubh1Div,    // 1.33 Sub1 Div: subharmonic of Osc 1, its frequency / 2 .. / 16
+        kSubh1Lvl,    // 1.33 Sub1 Level (0 = off)
+        kSubh2Div,    // 1.33 Sub2 Div: subharmonic of Osc 2, / 2 .. / 16
+        kSubh2Lvl,    // 1.33 Sub2 Level (0 = off)
+        kPulsePoly,   // 1.33 Pulse Poly: N pulses in the time of M Pulse Divs (1:1 = as before)
+        kStrumPoly,   // 1.33 Strum Poly: N strum steps in the time of M Strum Divs (1:1 = as before)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -714,7 +726,8 @@ public:
     // v25: same layout; marks the 1.31 filter parameters (older projects load LP, filter 2 off).
     // v26: same layout; marks the 1.32 shimmer parameters (older projects: Shim Blend 0, Normal, and
     //      Shim Intvl +12 when Rev Mode is Classic, where it did nothing before 1.32).
-    static constexpr uint32_t kSchemaVersion = 26;
+    // v27: same layout; marks the 1.33 subharmonics / polyrhythm parameters (older: off, 1:1).
+    static constexpr uint32_t kSchemaVersion = 27;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -722,7 +735,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 4200;   // 1.32.0 (1*1000 + 32*100 + 0, monotonic)
+        i.version = 4300;   // 1.33.0 (1*1000 + 33*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1068,7 +1081,12 @@ public:
         // 1.25 Mono Bass: skipped entirely while Off and faded out (bit-identical to 1.24).
         const bool monoRun = mono_.begin(pv(kMonoBass) >= 0.5f, pv(kMonoFreq), n);
         // 1.26 Pulse: skipped entirely while Pulse is 0 and faded out (bit-identical to 1.25).
-        const bool pulseRun = pulse_.begin(pv(kPulseAmt) * 0.01f, mpc::dsp::divisionBeats(getInt(kPulseDiv)),
+        float pulseBeats = mpc::dsp::divisionBeats(getInt(kPulseDiv));
+        {   // 1.33 Pulse Poly: N pulses in the time of M divisions (1:1 leaves the value as it was)
+            const int pp = clamp(getInt(kPulsePoly), 0, kPolys - 1);
+            if (pp != 0) pulseBeats = pulseBeats * kPolyM[pp] / kPolyN[pp];
+        }
+        const bool pulseRun = pulse_.begin(pv(kPulseAmt) * 0.01f, pulseBeats,
                                            getInt(kPulseShape), pv(kPulseWidth) * 0.01f,
                                            starSong_ ? blockPpq_ : -1.0,
                                            ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_);
@@ -1237,6 +1255,7 @@ private:
         uint32_t order = 0;
         float strumEnv[kSlots] = {}, strumLvl[kSlots] = {};   // 1.27 Strum: per chord-tone envelope
         VoiceLP f2l, f2r;                // 1.31 filter 2 (own state, coefficients per control tick)
+        MorphOsc sh1, sh2;               // 1.33 subharmonics of Osc 1 / Osc 2 (mono, centre)
         float combLp[2] = {0, 0};        // 1.31 comb: loop damping state (buffer in combBuf_)
         int combW = 0;                   // 1.31 comb write position
         float drift[2] = {0, 0}, driftT[2] = {0, 0};
@@ -1490,7 +1509,8 @@ private:
     // Series, Flt FM 0 %.
     static constexpr float kLateDef[] = {0.0f, 120.0f, 0.0f, 7.0f, 0.0f, 50.0f, 0.0f, 0.0f, 10.0f, 200.0f,
                                          0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
-                                         0.0f, 0.0f};   // 1.32 Shim Blend 0 %, Shim Mode Normal
+                                         0.0f, 0.0f,    // 1.32 Shim Blend 0 %, Shim Mode Normal
+                                         1.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f};   // 1.33 1/3 off, 1/4 off, 1:1, 1:1
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1615,7 +1635,13 @@ private:
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
     bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false, stagedPreTex_ = false;
     bool stagedPreWater_ = false, stagedPreLock_ = false, stagedPreMono_ = false, stagedPrePulse_ = false, stagedPreStrum_ = false;
-    bool stagedPreFilt_ = false, stagedPreShim_ = false;
+    bool stagedPreFilt_ = false, stagedPreShim_ = false, stagedPreSubh_ = false;
+    // 1.33 subharmonics: levels (chunk glide like the sub) and divisors; polyrhythm ratios.
+    float subh1_ = 0.0f, subh1T_ = 0.0f, subh2_ = 0.0f, subh2T_ = 0.0f;
+    int subh1Div_ = 3, subh2Div_ = 4;
+    static constexpr int kPolys = 9;
+    static constexpr float kPolyN[kPolys] = {1, 3, 4, 5, 5, 7, 2, 3, 4};   // N steps ...
+    static constexpr float kPolyM[kPolys] = {1, 2, 3, 4, 3, 4, 3, 4, 5};   // ... in the time of M divisions
     float shimBlend_ = 0.0f;   // 1.32 (readParams -> fxTick)
     int shimMode_ = 0;
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).

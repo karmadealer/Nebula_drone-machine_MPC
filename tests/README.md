@@ -361,3 +361,11 @@ Keep harnesses here; never put build outputs in this folder.
   s within 3 dB; 32 extremes x 40 s (Freeze from 20 s) finite and < 1.0; no click at Mode / Blend /
   interval changes; blocks bit-identical; project / program; SHM levels; rough CPU.
 - lushtest (1.32): "Classic ignores Shim Intvl" became "Classic plays Shim Intvl" (+19 differs).
+- **subtest.exe `<new.dll>` [`<1.32 reference dll>`|`-`] [`levels`]** (1.33, build like flttest; ~1 min):
+  Sub1 / Sub2 Div and Level, Pulse Poly, Strum Poly appended after Shim Mode, texts; levels 0 / 1:1 =
+  1.32 bit for bit (10 programs incl. Pulse / Strum ones x stopped / playing, divisions and Poly
+  moved while inaudible); each subharmonic's line at Osc / d (d = 2, 3, 5, 7, 11, 16) >= 25 dB over
+  the same render without it; it takes its oscillator's shape (sine / saw harmonic ratio); no click
+  at level / division changes; Pulse Poly openings (Gate 1/4 at 120 BPM, 16 beats: 16 / 24 / 20 / 10
+  for 1:1 / 3:2 / 5:4 / 2:3) and Strum Poly onsets (16 / 21 / 12 for 1:1 / 4:3 / 3:4); blocks
+  bit-identical; extremes; project / program / 1.32 project; SBH / PLY levels; rough CPU.

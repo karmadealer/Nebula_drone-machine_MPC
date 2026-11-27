@@ -207,6 +207,7 @@ inline void Nebula::startVoice(int n, int vel, bool held)
         for (int k = 0; k < kSlots; ++k) v.strumEnv[k] = v.strumLvl[k] = 0.0f;   // 1.27
         // 1.31: filter 2 and comb state of the new note (the comb line only while the comb runs).
         v.f2l.reset(); v.f2r.reset(); v.combLp[0] = v.combLp[1] = 0.0f; v.combW = 0;
+        v.sh1.setPhase(0.0f); v.sh2.setPhase(0.0f);   // 1.33: subharmonics start with the note
         if (combOn_)
         {
             const int vi = (int)(&v - voices_);
@@ -306,6 +307,8 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
         v.o2[k].setInc(f2 * uniR2_[k] * inv);
     }
     v.subInc = clamp(f1 * 0.5f * inv, 0.0f, 0.45f);
+    if (subh1_ > 0.0f || subh1T_ > 0.0f) v.sh1.setInc(f1 * inv / (float)subh1Div_);   // 1.33
+    if (subh2_ > 0.0f || subh2T_ > 0.0f) v.sh2.setInc(f2 * inv / (float)subh2Div_);
     for (auto& s : v.slots)
     {
         if (s.g <= 0.0f && s.gT <= 0.0f) continue;
@@ -530,6 +533,9 @@ inline void Nebula::controlTick()
     pos1_ += c * (pos1T_ - pos1_); pos2_ += c * (pos2T_ - pos2_);
     cents1_ += c * (cents1T_ - cents1_); cents2_ += c * (cents2T_ - cents2_);
     sub_ += c * (subT_ - sub_); noise_ += c * (noiseT_ - noise_);
+    // 1.33 subharmonic levels: glide, exactly 0 once faded out (then nothing renders).
+    if (subh1_ != subh1T_) { subh1_ += c * (subh1T_ - subh1_); if (std::fabs(subh1T_ - subh1_) < 1.0e-5f) subh1_ = subh1T_; }
+    if (subh2_ != subh2T_) { subh2_ += c * (subh2T_ - subh2_); if (std::fabs(subh2T_ - subh2_) < 1.0e-5f) subh2_ = subh2T_; }
     cutLog_ += c * (cutLogT_ - cutLog_);
     chordLvl_ += c * (chordLvlT_ - chordLvl_);
     strumTick();   // 1.27
@@ -702,10 +708,15 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
             // then chord tones, then the sub), then the envelope and filter run per sample.
             // Phases of every oscillator of the voice first (unison osc 1 / osc 2, then the
             // chord-tone pairs), side by side; then the shapes, oscillator by oscillator.
-            constexpr int kOscs = 2 * kMaxUni + 2 * kSlots;
+            constexpr int kOscs = 2 * kMaxUni + 2 * kSlots + 2;   // 1.33: + the two subharmonics
             MorphOsc* oscs[kOscs]; int no = 0;
             for (int k = 0; k < nUni_; ++k) { oscs[no++] = &v.o1[k]; oscs[no++] = &v.o2[k]; }
             for (int k = 0; k < na; ++k) { oscs[no++] = &act[k]->oL; oscs[no++] = &act[k]->oR; }
+            // 1.33: the sounding subharmonics advance with the others (each lane is independent:
+            // the other oscillators' phases are the same bit for bit).
+            const int sh0 = no;
+            if (subh1_ > 0.0f) oscs[no++] = &v.sh1;
+            if (subh2_ > 0.0f) oscs[no++] = &v.sh2;
             float ph[kOscs][kChunk];
             MorphOsc::advance(oscs, no, &ph[0][0], n);
             float blS[kChunk], brS[kChunk], ya[kChunk], yb[kChunk];
@@ -736,6 +747,19 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                     const float a = ya[i] * gs, b = yb[i] * gs;
                     bl[i] += a * sn + b * sf;
                     br[i] += a * sf + b * sn;
+                }
+            }
+            // 1.33 subharmonics (only while their level is not 0: else no adds, the 1.32 sums).
+            if (no > sh0)
+            {
+                float gs[2]; int ws[2]; float fs[2]; int m = 0;
+                if (subh1_ > 0.0f) { gs[m] = subh1_; ws[m] = w1; fs[m] = f1; ++m; }
+                if (subh2_ > 0.0f) { gs[m] = subh2_; ws[m] = w2; fs[m] = f2; ++m; }
+                for (int q = 0; q < m; ++q)
+                {
+                    oscs[sh0 + q]->renderFrom(ws[q], fs[q], ph[sh0 + q], ya, n);
+                    const float g = gs[q];
+                    for (int i = 0; i < n; ++i) { const float s = ya[i] * g; bl[i] += s; br[i] += s; }
                 }
             }
             {

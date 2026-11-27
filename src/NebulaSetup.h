@@ -961,6 +961,32 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kBloom, 70}, {kShimmer, 45}, {kShimInt, 3}, {kEvoDepth, 15}, {kMemory, 25},
                           {kShimBlend, 35}, {kShimMode, 3}});
 
+    // ---- 1.33: SBH = subharmonics (Sub1 / Sub2 Div, Level), PLY = Pulse / Strum polyrhythms.
+    // Level-matched to Init Nebula (tests/subtest.cpp levels).
+    prog("SBH Init", {{kMaster, -6.8f}, {kSubh1Lvl, 60}, {kSubh2Lvl, 40}});
+    prog("SBH Undertone Choir", {{kMaster, -11.4f}, {kOsc1Wave, 2}, {kOsc1Morph, 15}, {kOsc2Wave, 2}, {kOsc2Semi, 0},
+                          {kOsc2Fine, 7}, {kOsc2Level, 50}, {kUnison, 4}, {kDetune, 9}, {kSpread, 80}, {kCutoff, 1500},
+                          {kReso, 25}, {kAttack, 3000}, {kRelease, 12000}, {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65},
+                          {kShimmer, 10}, {kEvoDepth, 20},
+                          {kSubh1Div, 1}, {kSubh1Lvl, 70}, {kSubh2Div, 3}, {kSubh2Lvl, 55}});
+    prog("SBH Rhythm Divider", {{kMaster, -7.4f}, {kOsc1Wave, 2}, {kOsc2Wave, 3}, {kOsc2Oct, -1}, {kOsc2Level, 35},
+                          {kSubLevel, 30}, {kUnison, 2}, {kDetune, 5}, {kSpread, 60}, {kCutoff, 900}, {kReso, 40},
+                          {kAttack, 800}, {kRelease, 8000}, {kDrive, 30}, {kRevSize, 70}, {kRevMix, 35}, {kDlyMix, 25},
+                          {kEvoDepth, 20},
+                          {kSubh1Div, 10}, {kSubh1Lvl, 80}, {kSubh2Div, 14}, {kSubh2Lvl, 70}});
+    prog("PLY Three Over Two", {{kMaster, -3.5f}, {kOsc1Wave, 1}, {kOsc1Morph, 35}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 3}, {kDetune, 8}, {kSpread, 80}, {kCutoff, 2400},
+                          {kAttack, 2000}, {kRelease, 10000}, {kDroneVox, 10}, {kChordLvl, 60}, {kRevSize, 85},
+                          {kRevMix, 45}, {kBloom, 65}, {kShimmer, 12}, {kEvoDepth, 15},
+                          {kPulseAmt, 60}, {kPulseDiv, 7}, {kPulseShape, 2}, {kPulseWidth, 50}, {kPulsePoly, 1},
+                          {kStrumAmt, 80}, {kStrumDiv, 10}, {kStrumRing, 150}});
+    prog("PLY Five Four Harp", {{kMaster, -8.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 40}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 6}, {kSpread, 85}, {kCutoff, 3200},
+                          {kAttack, 2500}, {kRelease, 12000}, {kDroneVox, 12}, {kChordLvl, 70}, {kRevMode, 1},
+                          {kRevSize, 90}, {kRevMix, 50}, {kBloom, 75}, {kShimmer, 15}, {kEvoDepth, 15},
+                          {kPulseAmt, 40}, {kPulseDiv, 10}, {kPulseShape, 0}, {kPulseWidth, 50},
+                          {kStrumAmt, 90}, {kStrumMode, 2}, {kStrumDiv, 7}, {kStrumRing, 250}, {kStrumPoly, 3}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -1045,6 +1071,18 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.32 shimmer (appended; Shim Blend 0 + Normal = the 1.31 shimmer).
     addParam(floatParam ("shimblend", "Shim Blend",   0.0f, 100.0f, 0.0f, "%", 0));
     addParam(choiceParam("shimmode",  "Shim Mode",    {"Normal", "Reverse", "Swell", "Both"}, 0));
+    // 1.33 subharmonics and polyrhythms (appended; levels 0 and 1:1 = the 1.32 sound).
+    {
+        std::vector<std::string> divs;
+        for (int d = 2; d <= 16; ++d) divs.push_back("1/" + std::to_string(d));
+        const std::vector<std::string> polys = {"1:1", "3:2", "4:3", "5:4", "5:3", "7:4", "2:3", "3:4", "4:5"};
+        addParam(choiceParam("subh1div",  "Sub1 Div",     divs, 1));
+        addParam(floatParam ("subh1lvl",  "Sub1 Level",   0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(choiceParam("subh2div",  "Sub2 Div",     divs, 2));
+        addParam(floatParam ("subh2lvl",  "Sub2 Level",   0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(choiceParam("pulsepoly", "Pulse Poly",   polys, 0));
+        addParam(choiceParam("strumpoly", "Strum Poly",   polys, 0));
+    }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the

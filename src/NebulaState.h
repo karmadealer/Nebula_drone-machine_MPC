@@ -230,6 +230,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreStrum_ = v < 24;
     stagedPreFilt_ = v < 25;
     stagedPreShim_ = v < 26;
+    stagedPreSubh_ = v < 27;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -509,7 +510,7 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kWaterDepth: case kWaves: case kAbyss: case kSonar: case kSubmerge: case kGrainRev:
         case kMorph: case kShimmer: case kEnsMix: case kDlyMix: case kNoiseLevel: case kSubLevel:
         case kDrive: case kDrift: case kWow: case kEvoDepth: case kMutAmt: case kLfoDepth:
-        case kChordLvl: case kFltFm: case kShimBlend:
+        case kChordLvl: case kFltFm: case kShimBlend: case kSubh1Lvl: case kSubh2Lvl:
             return offAtZero(param(index), plain, out);
         case kSpread: case kStarWidth: case kGrainSprd: case kStrSpread: case kTexWidth: case kWaterWidth:
             return monoAtZero(param(index), plain, out);
@@ -702,6 +703,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.32 (schema < 26): Shim Blend 0, Normal (and every later late parameter).
     else if (stagedPreShim_)
         for (int i = kShimBlend; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.33 (schema < 27): subharmonics off, Poly 1:1 (and every later late parameter).
+    else if (stagedPreSubh_)
+        for (int i = kSubh1Div; i < kNumParams; ++i) set(i, param(i).def);
     // ... and Shim Intvl +12 where Rev Mode is Classic: Classic ignored it before 1.32 (same sound).
     if (stagedPreShim_ && getInt(kRevMode) == 0) set(kShimInt, 0.0f);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
