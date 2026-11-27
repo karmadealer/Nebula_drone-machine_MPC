@@ -236,6 +236,12 @@
 //   for bit 1.24). First of the "late" sound parameters (kLateFirst..): every factory program sets
 //   them (lateProg_, default off), Morph glides Mono Freq, older projects load with them off.
 //
+// 1.26 PULSE (Pulse / Pulse Div / Pulse Shape / Pulse Width, late parameters): a tempo-synced gate
+//   on the drone bus before the FX (NebulaPulse.h), so delay and reverb ring through the gaps.
+//   Locked to the song position while the MPC plays, free at the MPC tempo (120 BPM if none) when
+//   stopped. 2 ms gain glide, 20 ms Amt glide: no clicks. Pulse 0 and faded out skips the stage
+//   (output bit for bit 1.25).
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -265,6 +271,7 @@
 #include "NebulaTexture.h"
 #include "NebulaWater.h"        // 1.22: Water stage
 #include "NebulaMono.h"         // 1.25: Mono Bass
+#include "NebulaPulse.h"        // 1.26: Pulse
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
 
 #include <algorithm>
@@ -625,6 +632,10 @@ public:
         // (lateProg_, default = off) and reset to default for older projects. No buttons here. ----
         kMonoBass,    // 1.25 Mono Bass: Off / On (lows of the master in mono)
         kMonoFreq,    // 1.25 Mono Freq: below this the master is mono (Hz)
+        kPulseAmt,    // 1.26 Pulse: depth of the tempo-synced gate (0 = off)
+        kPulseDiv,    // 1.26 Pulse Div: step length (note division of the MPC tempo)
+        kPulseShape,  // 1.26 Pulse Shape: Sine / Gate / Pluck / Pump
+        kPulseWidth,  // 1.26 Pulse Width: open part / dip position / decay / rise (% of a step)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -656,7 +667,8 @@ public:
     // v20: + u8 1, MUTATE history (1.23; older projects load with an empty history).
     // v21: same layout; marks the 1.24 MUTATE locks (older projects load with every lock off).
     // v22: same layout; marks the 1.25 Mono Bass parameters (older projects load with it off).
-    static constexpr uint32_t kSchemaVersion = 22;
+    // v23: same layout; marks the 1.26 Pulse parameters (older projects load with Pulse 0).
+    static constexpr uint32_t kSchemaVersion = 23;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -664,7 +676,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 3500;   // 1.25.0 (1*1000 + 25*100 + 0, monotonic)
+        i.version = 3600;   // 1.26.0 (1*1000 + 26*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -703,6 +715,7 @@ public:
         tex_.prepare(sr_);
         water_.prepare(sr_);   // 1.22: echo lines allocated here (never in process())
         mono_.prepare(sr_);    // 1.25
+        pulse_.prepare(sr_);   // 1.26
         for (auto& v : voices_) { v.tx.h[0].d = nullptr; v.tx.h[1].d = nullptr; }
         dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
         master_.setTime(30.0f, sampleRate);
@@ -768,6 +781,7 @@ public:
             tex_.reset();   // 1.20: mix at its value (no glide on open), scan from 0
             water_.reset();   // 1.22: levels at their values, noise generators reseeded
             mono_.reset(pv(kMonoBass) >= 0.5f, pv(kMonoFreq));   // 1.25: at its value, no fade
+            pulse_.reset();   // 1.26: fades in from 0 (20 ms), phase from the song position
             spec_.reset();
             dcL_.reset(); dcR_.reset();
             freeze_ = freezeT_;
@@ -995,6 +1009,11 @@ public:
         if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * drv0);
         // 1.25 Mono Bass: skipped entirely while Off and faded out (bit-identical to 1.24).
         const bool monoRun = mono_.begin(pv(kMonoBass) >= 0.5f, pv(kMonoFreq), n);
+        // 1.26 Pulse: skipped entirely while Pulse is 0 and faded out (bit-identical to 1.25).
+        const bool pulseRun = pulse_.begin(pv(kPulseAmt) * 0.01f, mpc::dsp::divisionBeats(getInt(kPulseDiv)),
+                                           getInt(kPulseShape), pv(kPulseWidth) * 0.01f,
+                                           starSong_ ? blockPpq_ : -1.0,
+                                           ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_);
 
         for (int i = 0; i < n; ++i)
         {
@@ -1029,6 +1048,7 @@ public:
             }
 
             float l = L[i], r = R[i];
+            if (pulseRun) { const float pg = pulse_.next(); l *= pg; r *= pg; }   // 1.26 Pulse
             // Tape saturation (asymmetric tanh + gentle top roll-off).
             if (!hiRun)
             {
@@ -1379,9 +1399,11 @@ private:
     static constexpr float kTexDef[kNumTex] = {0.0f, 0.0f, 1.0f, 20.0f, 0.0f, 300.0f, 50.0f, 60.0f};
     Water water_;                                          // 1.22 Water stage
     MonoBass mono_;                                        // 1.25 Mono Bass (master)
+    Pulse pulse_;                                          // 1.26 Pulse (drone bus, before the FX)
     std::vector<std::vector<float>> lateProg_;             // 1.25+: late values of each factory program
-    // Late defaults (the programs are built before these parameters exist): Mono Bass Off, 120 Hz.
-    static constexpr float kLateDef[] = {0.0f, 120.0f};
+    // Late defaults (the programs are built before these parameters exist): Mono Bass Off, 120 Hz;
+    // Pulse 0 %, 1/8, Sine, 50 %.
+    static constexpr float kLateDef[] = {0.0f, 120.0f, 0.0f, 7.0f, 0.0f, 50.0f};
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1505,7 +1527,7 @@ private:
     bool stagedPreQual_ = false;
     bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
     bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false, stagedPreTex_ = false;
-    bool stagedPreWater_ = false, stagedPreLock_ = false, stagedPreMono_ = false;
+    bool stagedPreWater_ = false, stagedPreLock_ = false, stagedPreMono_ = false, stagedPrePulse_ = false;
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

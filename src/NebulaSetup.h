@@ -778,6 +778,11 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.25 Mono Bass (appended; Off = the 1.24 sound).
     addParam(boolParam  ("monobass",  "Mono Bass",    false));
     addParam(logParam   ("monofreq",  "Mono Freq",    40.0f, 400.0f, 120.0f, "Hz", 0));
+    // 1.26 Pulse (appended; Pulse 0 = the 1.25 sound).
+    addParam(floatParam ("pulseamt",  "Pulse",        0.0f, 100.0f, 0.0f, "%", 0));
+    addParam(choiceParam("pulsediv",  "Pulse Div",    divisionNames(), 7));
+    addParam(choiceParam("pulseshape","Pulse Shape",  {"Sine", "Gate", "Pluck", "Pump"}, 0));
+    addParam(floatParam ("pulsewidth","Pulse Width",  5.0f, 95.0f, 50.0f, "%", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -804,7 +809,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.18: so do the continuous Strings params (Str Range is discrete: stays A).
     // 1.20: and the continuous Texture params (Texture / Tex Pitch are discrete: stay A).
     // 1.22: and the continuous Water params (WATER, Scene, Drop Source / Notes, Bed: stay A).
-    // 1.25: and the late ones (Mono Freq; Mono Bass is discrete: stays A).
+    // 1.25: and the late ones (Mono Freq, Pulse, Pulse Width; Mono Bass, Pulse Div / Shape: stay A).
     for (int i = 0; i < kNumParams; ++i)
         if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || i >= kGrainMix) && param(i).kind == mpc::Param::Kind::Float)
             morph_.morphParam(i);

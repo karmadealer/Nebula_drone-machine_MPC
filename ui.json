@@ -301,14 +301,19 @@
       "controls": [
         {"param": "Orbit", "widget": "switch"},
         {"param": "Orbit Sync", "widget": "switch"},
-        "empty",
+        {"param": "Pulse", "widget": "knob"},
         "empty",
         {"param": "Orbit Len", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Orbit", "choice": "On"}},
         {"param": "Orbit Div", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Orbit Sync", "choice": "On"}},
+        {"param": "Pulse Div", "widget": "knob", "overlay": "menu"},
+        "empty",
+        "empty",
+        {"param": "Evo Speed", "widget": "knob", "visibleWhen": {"param": "Orbit Sync", "choice": "Off"}},
+        {"param": "Pulse Shape", "widget": "knob", "overlay": "menu"},
         "empty",
         "empty",
         "empty",
-        {"param": "Evo Speed", "widget": "knob", "visibleWhen": {"param": "Orbit Sync", "choice": "Off"}}
+        {"param": "Pulse Width", "widget": "knob"}
       ]
     },
     {

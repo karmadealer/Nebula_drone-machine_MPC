@@ -318,3 +318,10 @@ Keep harnesses here; never put build outputs in this folder.
   above 4 fc within 0.5 dB, mid change < -40 dB (8th-order measuring filters); no click at On /
   Off / Mono Freq jumps (largest step vs the same render without events); project keeps it, a
   program change sets the program's value, a 1.24 project loads Off; rough CPU On vs Off.
+- **pulsetest.exe `<new.dll>` `[<1.25 reference dll>]`** (1.26, build like muttest with `-Iframework`;
+  the host callback gives a transport): Pulse / Div / Shape / Width appended after Mono Freq
+  (0 %, 1/8, Sine, 50 %); Pulse 0 = 1.25 bit for bit (5 programs x stopped / playing, settings
+  moved while 0); Gate 1/4 while playing opens on the beat at 120 BPM from ppq 0 and 97 BPM from
+  ppq 3.3 (closed >= 40 dB down); stopped it free-runs at the host tempo / 120 BPM (openings
+  counted); 50 % = about -6 dB; every shape moves the level >= 20 dB; no click at gate edges or
+  Pulse jumps; project / program / 1.25 project; rough CPU.

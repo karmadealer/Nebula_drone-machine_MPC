@@ -226,6 +226,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreWater_ = v < 19;
     stagedPreLock_ = v < 21;
     stagedPreMono_ = v < 22;
+    stagedPrePulse_ = v < 23;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -642,6 +643,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.25 (schema < 22): Mono Bass off (and every later late parameter).
     if (stagedPreMono_)
         for (int i = kLateFirst; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.26 (schema < 23): Pulse 0 (and every later late parameter).
+    else if (stagedPrePulse_)
+        for (int i = kPulseAmt; i < kNumParams; ++i) set(i, param(i).def);
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
