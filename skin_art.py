@@ -283,19 +283,30 @@ def draw_logo(cv, x0, y0, spacing=13):
     return total
 
 
-def paint_space(cv, seed, constellation=False):
+# 1.30 group tints: the nebula of every page of a function-key group leans to that group's colour
+# (the family colour its controls mostly carry). Weights per nebula cloud (0 = keep the violet).
+GROUP_TINT_W = (0.8, 0.65, 0.75, 0.6, 0.7)
+
+
+def paint_space(cv, seed, constellation=False, tint=None):
+    """tint (1.30): hex colour the nebula clouds lean to (GROUP_TINT_W), None = the violet nebula."""
     r = Rng(seed)
     cv.over(hexrgb("05030b"), np.ones((cv.h, cv.w), np.float32))
     blobs = [(cv.w * 0.18, cv.h * 0.30, 420, "7837dc", 0.55), (cv.w * 0.62, cv.h * 0.62, 520, "a046e6", 0.45),
              (cv.w * 0.88, cv.h * 0.18, 330, "3c5adc", 0.40), (cv.w * 0.42, cv.h * 0.95, 380, "d250be", 0.30),
              (cv.w * 0.05, cv.h * 0.92, 300, "4628a0", 0.45)]
-    for x, y, rad, col, al in blobs:
+    T = hexrgb(tint) if tint else None
+    for k, (x, y, rad, col, al) in enumerate(blobs):
+        c = hexrgb(col)
+        if T is not None:   # same brightness as the violet cloud, hue leaning to the group colour
+            mixed = c + (T * (c.max() / max(T.max(), 1e-3)) - c) * GROUP_TINT_W[k]
+            c = mixed.astype(np.float32)
         for _ in range(6):
             gx = x + (r() - 0.5) * rad * 0.6
             gy = y + (r() - 0.5) * rad * 0.4
             gr = rad * (0.4 + r() * 0.6)
             t = np.clip(np.hypot(cv.x - gx, cv.y - gy) / gr, 0, 1)
-            cv.add(hexrgb(col), al * (1 - t) * 0.55)
+            cv.add(c, al * (1 - t) * 0.55)
     # dust filaments
     dust = np.zeros((cv.h, cv.w), np.float32)
     for _ in range(2600):
@@ -381,8 +392,12 @@ def render_background(path, seed, captions, constellation=False, logo=True):
 # --------------------------------------------------------------------------------------------
 # Planet knob
 # --------------------------------------------------------------------------------------------
-def planet_frame(pct, hue, bands, bipolar):
+def planet_frame(pct, hue, bands, bipolar, acc=None):
+    """acc (1.30): family colour (hex) of the arc, ticks, notch and atmosphere; None = the violet hue."""
     size = KNOB
+    A = hexrgb(acc) if acc else None
+    def accent(light):   # family colour lifted towards white by `light` (0..1)
+        return A + (1.0 - A) * light
     cv = Canvas(size, size)
     cx = cy = size / 2
     R, pr, bz, a0, span = size / 2 - 10, 28.0, 7.0, 135.0, 270.0
@@ -392,7 +407,7 @@ def planet_frame(pct, hue, bands, bipolar):
     # atmosphere
     t = np.clip(np.hypot(cv.x - cx, cv.y - cy) / (pr + 12 + 6 * p), 0, 1)
     atm = np.interp(t, [0, 0.55, 1], [0.55 * p + 0.05, 0.55 * p + 0.05, 0])
-    cv.add(hsl(hue, 90, 66), atm * (np.hypot(cv.x - cx, cv.y - cy) > pr - 1))
+    cv.add(accent(0.0) * 0.8 if acc else hsl(hue, 90, 66), atm * (np.hypot(cv.x - cx, cv.y - cy) > pr - 1))
     # scale ticks
     for i in range(11):
         a = a0 + span * i / 10
@@ -405,7 +420,7 @@ def planet_frame(pct, hue, bands, bipolar):
         d = sd_segment(cv, x1, y1, x2, y2)
         c = cov(d - (1.0 if major else 0.65))
         if on:
-            cv.over(hsl(hue, 95, 82), c * (0.55 + 0.45 * p))
+            cv.over(accent(0.45) if acc else hsl(hue, 95, 82), c * (0.55 + 0.45 * p))
         else:
             cv.over(np.array([0.86, 0.82, 0.94], np.float32), c * 0.28)
     # dashed orbit
@@ -434,13 +449,13 @@ def planet_frame(pct, hue, bands, bipolar):
     vr = math.radians(v)
     n1 = (cx + (pr + 0.5) * math.cos(vr), cy + (pr + 0.5) * math.sin(vr))
     n2 = (cx + (pr + bz + 0.5) * math.cos(vr), cy + (pr + bz + 0.5) * math.sin(vr))
-    cv.over(hsl(hue, 100, 80 + 15 * p), cov(sd_segment(cv, n1[0], n1[1], n2[0], n2[1]) - 1.5))
+    cv.over(accent(0.35 + 0.4 * p) if acc else hsl(hue, 100, 80 + 15 * p), cov(sd_segment(cv, n1[0], n1[1], n2[0], n2[1]) - 1.5))
     # lit orbit trail
     if abs(v - start) > 0.5:
         lo, hi = min(start, v), max(start, v)
         d = sd_arc(cv, cx, cy, R, lo, hi)
-        cv.add(hsl(hue, 95, 72), blur(cov(d - 2.5), 3.0) * (0.35 + 0.6 * p))
-        cv.over(hsl(hue, 100, 88), cov(d - 0.9) * (0.5 + 0.5 * p))
+        cv.add(accent(0.0) if acc else hsl(hue, 95, 72), blur(cov(d - 2.5), 3.0) * (0.35 + 0.6 * p))
+        cv.over(accent(0.55) if acc else hsl(hue, 100, 88), cov(d - 0.9) * (0.5 + 0.5 * p))
     # planet body
     body = cov(sd_circle(cv, cx, cy, pr))
     hx, hy = cx - pr + 0.36 * 2 * pr, cy - pr + 0.32 * 2 * pr
@@ -479,18 +494,22 @@ def planet_bands(seed):
     return out
 
 
-def render_planet(path, col, bipolar):
+def render_planet(path, col, bipolar, fam=None, dim=False):
+    """1.30: fam = family name (FAMILY_RGB) of the arc; dim = the inactive look (dim_rows)."""
     hue = HUES[col]
     bands = planet_bands(1000 + col * 77)
-    frames = [planet_frame(i / (FRAMES - 1), hue, bands, bipolar) for i in range(FRAMES)]
-    write_png(path, np.concatenate(frames, axis=0), STRIP_NEAR)
+    acc = FAMILY_RGB[fam] if fam else None
+    frames = [planet_frame(i / (FRAMES - 1), hue, bands, bipolar, acc) for i in range(FRAMES)]
+    strip = np.concatenate(frames, axis=0)
+    write_png(path, dim_rows(strip) if dim else strip, STRIP_NEAR)
 
 
 # --------------------------------------------------------------------------------------------
 # Fader, pads, segments, list box
 # --------------------------------------------------------------------------------------------
-def fader_frame(pct, bipolar):
+def fader_frame(pct, bipolar, acc=None):
     cv = Canvas(FADER_W, FADER_H)
+    A = hexrgb(acc) if acc is not None else hexrgb("a46bff")
     cy = FADER_H / 2
     x0, x1 = 13.0, FADER_W - 13.0
     track = sd_rrect(cv, 6, cy - 7, FADER_W - 12, 14, 7)
@@ -500,8 +519,9 @@ def fader_frame(pct, bipolar):
     lo, hi = ((min(xc, (x0 + x1) / 2), max(xc, (x0 + x1) / 2)) if bipolar else (6.0, xc))
     if hi - lo > 0.5:
         fill = cov(sd_rrect(cv, lo, cy - 7, max(hi - lo, 1), 14, 7)) * cov(track)
-        frgb, _ = gradient(np.clip((cv.x - 6) / (FADER_W - 12), 0, 1), [(0, hexrgb("4b2a8f"), 1), (1, hexrgb("b17cff"), 1)])
-        cv.add(hexrgb("a46bff"), blur(fill, 4.0) * 0.8)
+        lo_rgb, hi_rgb = (hexrgb("4b2a8f"), hexrgb("b17cff")) if acc is None else (A * 0.42, A + (1.0 - A) * 0.12)
+        frgb, _ = gradient(np.clip((cv.x - 6) / (FADER_W - 12), 0, 1), [(0, lo_rgb, 1), (1, hi_rgb, 1)])
+        cv.add(A, blur(fill, 4.0) * 0.8)
         cv.over(frgb, fill)
     cap = sd_rrect(cv, xc - 13, cy - 20, 26, 40, 7)
     cv.add(hexrgb("c8aaff"), blur(cov(cap), 4.0) * 0.6)
@@ -511,12 +531,15 @@ def fader_frame(pct, bipolar):
     return cv.rows()
 
 
-def render_fader(path, bipolar):
-    frames = [fader_frame(i / (FRAMES - 1), bipolar) for i in range(FRAMES)]
-    write_png(path, np.concatenate(frames, axis=0), STRIP_NEAR)
+def render_fader(path, bipolar, fam=None, dim=False):
+    acc = FAMILY_RGB[fam] if fam else None
+    strip = np.concatenate([fader_frame(i / (FRAMES - 1), bipolar, acc) for i in range(FRAMES)], axis=0)
+    write_png(path, dim_rows(strip) if dim else strip, STRIP_NEAR)
 
 
-def render_pad(path, on):
+def render_pad(path, on, icon=None, dim=False):
+    """1.30: icon = a momentary button's symbol (ICONS), drawn in the middle of the pad; dim = the
+    inactive look."""
     cv = Canvas(PAD_W, PAD_H)
     m = 5.0
     x, y, w, h = m, m, PAD_W - 2 * m, PAD_H - 2 * m
@@ -539,7 +562,10 @@ def render_pad(path, on):
         cv.over(hexrgb("50328c"), inside * top * 0.45)
         cv.over(np.zeros(3, np.float32), cov(-sd - 0) * np.clip(1 + sd / 10, 0, 1) * inside * 0.6)
         cv.over(hexrgb("a46bff"), cov(np.abs(sd + 1) - 1) * 0.45)
-    write_png(path, cv.rows())
+    if icon:
+        draw_icon(cv, icon, PAD_W / 2, PAD_H / 2, hexrgb("ffffff") if on else hexrgb("dcc8ff"), 1.0 if on else 0.9, glow=on)
+    rows = cv.rows()
+    write_png(path, dim_rows(rows) if dim else rows)
 
 
 def render_segment(path, n, on):
@@ -558,7 +584,119 @@ def render_segment(path, n, on):
     write_png(path, cv.rows())
 
 
-def render_list_box(path):
+# 1.30 segments with the choice name INSIDE: the name is a Label drawn under the button (an earlier
+# sibling, as in the 1.22.1 list panels: the touch goes to the topmost entry, the button), so the
+# button image is see-through: a dark veil when off, a violet glass with a bright rim when on.
+SEGT_H = 66
+
+
+def render_segment_text(path, n, on, dim=False):
+    w = seg_width(n)
+    cv = Canvas(w, SEGT_H)
+    sd = sd_rrect(cv, 1, 1, w - 2, SEGT_H - 2, 12)
+    inside = cov(sd)
+    if on:
+        cv.add(hexrgb("a46bff"), np.clip(blur(inside, 3.0) * (1 - inside), 0, 1) * 0.7)
+        g_rgb, _ = gradient(np.clip(cv.y / SEGT_H, 0, 1), [(0, hexrgb("9a63ff"), 1), (1, hexrgb("5a2bbf"), 1)])
+        cv.over(g_rgb, inside * 0.5)
+        cv.over(hexrgb("ffffff"), cov(np.abs(sd + 2.5) - 0.6) * (cv.y < 14) * 0.25)
+        cv.over(hexrgb("efe4ff"), cov(np.abs(sd + 1) - 1.1) * 0.95)
+    else:
+        cv.over(hexrgb("0e081c"), inside * 0.2)
+        cv.over(hexrgb("a46bff"), cov(np.abs(sd + 1) - 1) * 0.5)
+    cv.px[..., 3] = np.maximum(cv.px[..., 3], 0.06 * inside)   # never fully transparent inside: takes the touch
+    rows = cv.rows()
+    write_png(path, dim_rows(rows) if dim else rows)
+
+
+# 1.30 inactive look: grey-violet, darker, a little more see-through. Used for the controls of a
+# module that is off (skin_build dim twins).
+def dim_rows(rows):
+    f = rows.astype(np.float32) / 255.0
+    rgb, a = f[..., :3], f[..., 3:]
+    luma = (rgb * np.array([0.3, 0.55, 0.15], np.float32)).sum(axis=2, keepdims=True)
+    grey = luma * np.array([0.86, 0.82, 1.0], np.float32)
+    out = np.concatenate([(rgb + (grey - rgb) * 0.8) * 0.52, a * 0.85], axis=2)
+    return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+# 1.30 icons of the momentary buttons (every press acts; the On / Off look has no meaning):
+#   capture ◉ store the moment, recall ↺ back to it, reevolve ⟲ a new path, release ■ end the drone,
+#   back ◀ / fwd ▶ through the MUTATE history, mutate ✦ a new variation, flyby ➝ a passing sound.
+ICONS = {"CAPTURE": "capture", "RECALL": "recall", "RE-EVOLVE": "reevolve", "RELEASE": "release",
+         "MUT BACK": "back", "MUT FWD": "fwd", "MUTATE": "mutate", "FLYBY": "flyby"}
+
+
+def _arrow_head(cv, x, y, ang, size):
+    """Filled triangle pointing along ang (radians) with its tip at (x, y)."""
+    bx, by = x - size * math.cos(ang), y - size * math.sin(ang)
+    px, py = -math.sin(ang) * size * 0.62, math.cos(ang) * size * 0.62
+    return _tri(cv, (x, y), (bx + px, by + py), (bx - px, by - py))
+
+
+def _tri(cv, a, b, c):
+    def edge(p, q):
+        ex, ey = q[0] - p[0], q[1] - p[1]
+        L = math.hypot(ex, ey) or 1e-9
+        return ((cv.x - p[0]) * ey - (cv.y - p[1]) * ex) / L
+    area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    s = 1.0 if area > 0 else -1.0
+    d = np.maximum(np.maximum(edge(a, b) * s, edge(b, c) * s), edge(c, a) * s)
+    return cov(d)
+
+
+def _arc_cov(cv, cx, cy, r, a_from, a_to, width):
+    return cov(sd_arc(cv, cx, cy, r, a_from, a_to) - width / 2)
+
+
+def draw_icon(cv, name, cx, cy, rgb, alpha=1.0, glow=False):
+    s = 19.0   # icon radius: about 38 px, readable at arm's length
+    m = np.zeros((cv.h, cv.w), np.float32)
+    if name == "capture":
+        m = np.maximum(cov(np.abs(sd_circle(cv, cx, cy, s * 0.86)) - 1.6), cov(sd_circle(cv, cx, cy, s * 0.42)))
+    elif name == "recall":
+        r = s * 0.78
+        m = _arc_cov(cv, cx, cy, r, 200, 470, 3.4)
+        a = math.radians(200)
+        m = np.maximum(m, _arrow_head(cv, cx + r * math.cos(a) + 1.5, cy + r * math.sin(a) + 6.5, math.radians(110), 9.5))
+    elif name == "reevolve":
+        r = s * 0.78
+        for a0, a1 in ((215, 335), (35, 155)):
+            m = np.maximum(m, _arc_cov(cv, cx, cy, r, a0, a1, 3.2))
+            e = math.radians(a1)
+            m = np.maximum(m, _arrow_head(cv, cx + r * math.cos(e) + 4.2 * math.cos(e + math.pi / 2),
+                                          cy + r * math.sin(e) + 4.2 * math.sin(e + math.pi / 2), e + math.pi / 2, 8.5))
+        m = np.maximum(m, cov(sd_circle(cv, cx, cy, 2.6)))
+    elif name == "release":
+        m = cov(sd_rrect(cv, cx - s * 0.62, cy - s * 0.62, s * 1.24, s * 1.24, 3.5))
+    elif name in ("back", "fwd"):
+        d = -1 if name == "back" else 1          # |< back through the history, >| forward
+        x0 = cx - d * s * 0.2
+        tip, base = x0 + d * s * 0.6, x0 - d * s * 0.7
+        m = _tri(cv, (tip, cy), (base, cy - s * 0.8), (base, cy + s * 0.8))
+        bar = x0 + d * s * 0.85
+        m = np.maximum(m, cov(sd_rrect(cv, min(bar, bar + d * 4.5), cy - s * 0.8, 4.5, s * 1.6, 1.5)))
+    elif name == "mutate":   # four-point sparkle plus a small one
+        big = cov(np.sqrt(np.abs(cv.x - cx)) + np.sqrt(np.abs(cv.y - cy)) - math.sqrt(s * 1.0), 0.35)
+        m = np.maximum(big, cov(np.sqrt(np.abs(cv.x - (cx + s * 1.05))) + np.sqrt(np.abs(cv.y - (cy - s * 0.7)))
+                                - math.sqrt(s * 0.38), 0.35))
+    elif name == "flyby":   # a comet: head and a fading tail
+        hx = cx + s * 0.75
+        m = cov(sd_circle(cv, hx, cy, s * 0.32))
+        for k, off in enumerate((0.0, -6.5, 6.5)):
+            L = s * (1.75 if k == 0 else 1.1)
+            seg = cov(sd_segment(cv, hx - s * 0.3, cy + off * 0.55, hx - s * 0.3 - L, cy + off) - (1.8 if k == 0 else 1.2))
+            fade = np.clip((cv.x - (hx - s * 0.3 - L)) / L, 0, 1)
+            m = np.maximum(m, seg * (0.35 + 0.65 * fade))
+    else:
+        raise SystemExit("skin_art: no icon %s" % name)
+    if glow:
+        cv.add(hexrgb("ffffff"), np.clip(blur(m, 3.0) * 0.5, 0, 0.5))
+    cv.over(np.zeros(3, np.float32), np.clip(blur(m, 1.2) * 0.45, 0, 0.45) * (0 if glow else 1))
+    cv.over(rgb, m * alpha)
+
+
+def render_list_box(path, dim=False):
     cv = Canvas(LIST_W, LIST_H)
     sd = sd_rrect(cv, 1, 1, LIST_W - 2, LIST_H - 2, 12)
     cv.over(hexrgb("0e081c"), cov(sd) * 0.85)
@@ -567,7 +705,8 @@ def render_list_box(path):
     cx, cy = LIST_W - 26, LIST_H / 2 + 2
     d = np.minimum(sd_segment(cv, cx - 7, cy - 4, cx, cy + 3), sd_segment(cv, cx, cy + 3, cx + 7, cy - 4))
     cv.over(hexrgb("d2b6ff"), cov(d - 1.2))
-    write_png(path, cv.rows())
+    rows = cv.rows()
+    write_png(path, dim_rows(rows) if dim else rows)
 
 
 def render_list_row(path, w, h, on):
@@ -597,10 +736,11 @@ def render_list_card(path, w, h):
     write_png(path, cv.rows())
 
 
-def render_family_bar(path, rgb):
+def render_family_bar(path, rgb, dim=False):
     cv = Canvas(FAM_W, FAM_H)
     cv.over(hexrgb(rgb), cov(sd_rrect(cv, 0.5, 0.5, FAM_W - 1, FAM_H - 1, 2.5)) * 0.95)
-    write_png(path, cv.rows())
+    rows = cv.rows()
+    write_png(path, dim_rows(rows) if dim else rows)
 
 
 def render_link(path, rgb):
@@ -613,22 +753,26 @@ def render_link(path, rgb):
     write_png(path, cv.rows())
 
 
+def ensure(out_dir, name, fn, quiet=False):
+    """1.30: render one cached image on demand (skin_build asks for the variants a skin uses)."""
+    path = os.path.join(out_dir, name)
+    if not os.path.isfile(path):
+        if not quiet:
+            print("skin_art: rendering", name)
+        fn(path)
+    return path
+
+
 def render_common(out_dir, quiet=False):
     """Everything except page backgrounds. Skips files that already exist (delete the dir to re-render)."""
     os.makedirs(out_dir, exist_ok=True)
-    jobs = []
-    for c in range(4):
-        for b in (False, True):
-            jobs.append(("planet_%s%d.png" % ("b" if b else "u", c), lambda p, c=c, b=b: render_planet(p, c, b)))
-    jobs += [("fader_u.png", lambda p: render_fader(p, False)), ("fader_b.png", lambda p: render_fader(p, True)),
-             (PAD_ON, lambda p: render_pad(p, True)), (PAD_OFF, lambda p: render_pad(p, False)),
-             ("list_box.png", render_list_box)]
+    # 1.30: planets, faders, icon pads, segments and dimmed images are variants rendered on demand
+    # (skin_build.need / ensure): only what a skin uses.
+    jobs = [(PAD_ON, lambda p: render_pad(p, True)), (PAD_OFF, lambda p: render_pad(p, False)),
+            ("list_box.png", render_list_box)]
     for fam, rgb in FAMILY_RGB.items():
         jobs.append(("fam_%s.png" % fam, lambda p, rgb=rgb: render_family_bar(p, rgb)))
         jobs.append(("link_%s.png" % fam, lambda p, rgb=rgb: render_link(p, rgb)))
-    for n in (2, 3, 4):
-        for on in (True, False):
-            jobs.append(("seg%d_%s.png" % (n, "on" if on else "off"), lambda p, n=n, on=on: render_segment(p, n, on)))
     for name, fn in jobs:
         path = os.path.join(out_dir, name)
         if not os.path.isfile(path):

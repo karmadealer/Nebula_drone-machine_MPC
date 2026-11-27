@@ -69,13 +69,15 @@
           "**Colore di famiglia**: la barretta colorata accanto al nome dice che tipo di controllo è (tabella qui sotto). In questa scheda la stessa barretta è sul lato sinistro di ogni casella della griglia, e nella tabella la famiglia è scritta sotto il nome del controllo, così si legge anche stampata in bianco e nero.",
           "**Segno di collegamento** (due anelli accanto al nome, qui ○○): quel parametro compare su più pagine ed è **lo stesso valore**, non una copia. Root su STARS e Root su HARMONY sono la stessa manopola: girarla su una pagina la cambia anche sull'altra.",
           "**Valori parlanti**: alcuni switch dicono cosa fanno, e la scheda li riporta come appaiono sullo schermo: Hold Mode *Latch: holds* (tiene l'accordo), Freeze *On: frozen* (riverbero congelato), Evo Freeze *On: paused* (evoluzione ferma), i Sync *On: tempo* (segue il tempo dell'MPC) o *Off: free* (velocità libera). Tempi, frequenze e livelli hanno l'unità (450 ms, 2.2 kHz, −6.0 dB).",
-          "**Testi di stato**: HOLD (*Off / Armed / Held n*), CAPTURE (*Exact / Approx*), RECALL (*Ready*), RE-EVOLVE (*Gen n*) e MUT BACK / MUT FWD (*n steps / None*) mostrano lo stato in grande, in giallo caldo, accanto al nome. L'MPC lo rilegge quando ridisegna il controllo (una pressione, un cambio pagina), non da solo mentre suoni."
+          "**Testi di stato**: HOLD (*Off / Armed / Held n*), CAPTURE (*Exact / Approx*), RECALL (*Ready*), RE-EVOLVE (*Gen n*) e MUT BACK / MUT FWD (*n steps / None*) mostrano lo stato in grande, in giallo caldo, accanto al nome. L'MPC lo rilegge quando ridisegna il controllo (una pressione, un cambio pagina), non da solo mentre suoni.",
+          "**Schermo più parlante (1.30)**: l'**arco** di ogni manopola (e il riempimento dei fader) è nel colore di famiglia del controllo; i pulsanti momentanei hanno un'**icona** (CAPTURE ◉, RECALL ↺, RE-EVOLVE ⟲, RELEASE ■, MUT BACK |◀, MUT FWD ▶|, MUTATE ✦, FLYBY una cometa); nei selettori a 2–4 scelte (Hold Mode, HOLD, forme d'onda…) il **nome di ogni scelta è dentro il suo riquadro**; i valori hanno unità o nomi (*40 %*, *+4 ct*, *-35 %*, Osc Morph *Saw* → *Saw>Sqr 40%*, Pan *L 40 / C / R 40*, *Off* dove lo 0 spegne uno strato, *Mono* a larghezza 0).",
+          "**Controlli attenuati**: quando un modulo è spento (WATER Off, CONSTELL Off, Grain / Tex / Str / Formant / Reso Mix a 0, Pulse 0, Strum 0, Gravity 0, Drone Voices Off, Dly Mix 0, Ensemble 0, Morph 0, uno slot MOD con Src Off, una via EXPRESS con Dest Off) i suoi controlli appaiono **grigi e scuri** su ogni pagina. Funzionano lo stesso (tocco, Q-Link, rotella): puoi preparare un modulo prima di accenderlo. Lo **sfondo** di ogni pagina prende il colore del suo gruppo: PLAY rosa, SOUND arancio, LAYERS oro, SPACE azzurro, MOTION verde; MOD resta viola. Il sottotitolo dice il gruppo (*SOUND · ENGINE*)."
         ]
       },
       "pages": {
         "QUICK": {
           "scopo": "La prima pagina, per suonare: gli 8 controlli che modellano il drone (timbro, luminosità, corpo, spazio, movimento), poi Hold e i pulsanti per fotografare e cambiare l'evoluzione.",
-          "nota": "HOLD, CAPTURE, RECALL e RE-EVOLVE mostrano il loro stato in grande accanto al nome (Held 2, Exact, Ready, Gen 14); si aggiorna quando tocchi il controllo o cambi pagina."
+          "nota": "HOLD, CAPTURE, RECALL e RE-EVOLVE mostrano il loro stato in grande accanto al nome (Held 2, Exact, Ready, Gen 14); si aggiorna quando tocchi il controllo o cambi pagina. RELEASE, CAPTURE, RECALL e RE-EVOLVE hanno un'icona: agiscono a ogni pressione."
         },
         "PERFORM": {
           "scopo": "I 16 controlli più espressivi, gli stessi delle Q-Link in Program Mode: tutto è condiviso con le altre pagine."
@@ -780,7 +782,8 @@
         ],
         "flusso_note": "Rev Mix, Dly Mix ed Ens Mix dosano ogni stadio dentro la catena; **Dry/Wet** mescola tutta la catena con il segnale originale. L'**evoluzione** muove piano Size, Shimmer, Bloom, Ens Depth, Dly Fdbk, Air, Damping e Width intorno alle tue manopole. Grain e Strings sono **spenti di fabbrica** (mix a 0).",
         "navigazione": [
-          "Le 8 pagine stanno su **sei tasti funzione**. Premi un tasto per la sua pagina; MAIN e GRAIN hanno una seconda pagina: **premi di nuovo lo stesso tasto** (MAIN → MORPH, GRAIN → STRINGS)."
+          "Le 8 pagine stanno su **sei tasti funzione**. Premi un tasto per la sua pagina; MAIN e GRAIN hanno una seconda pagina: **premi di nuovo lo stesso tasto** (MAIN → MORPH, GRAIN → STRINGS).",
+          "Come in Nebula (1.9): in alto a destra ogni pagina mostra il **flusso del segnale** (MOTION, poi IN → GRAIN → STRINGS → TAPE → ECHO → REVERB → OUT) con accesi gli stadi su cui lavora la pagina; il sottotitolo dice il gruppo del tasto (PLAY, SPACE, ECHO, TONE, MOTION, LAYERS) e lo sfondo ne prende il colore."
         ],
         "qlink": [
           "Come in Nebula: ogni pagina è una griglia **4 × 4** e ogni **colonna** è un blocco di quattro Q-Link, con il titolo in alto. **Tocca un controllo** per selezionare la sua colonna (rettangolo di focus); le Q-Link girano i controlli dall'alto in basso. Sotto ogni controllo c'è il numero della Q-Link fisica (Q13 in alto a sinistra … Q4 in basso a destra).",
@@ -788,7 +791,8 @@
         ],
         "schermo": [
           "Come in Nebula: la **barretta colorata** accanto al nome è la famiglia del controllo (tabella qui sotto; nella griglia di questa scheda è sul lato sinistro della casella, e nella tabella la famiglia è scritta sotto il nome del controllo). I **due anelli** (qui ○○) segnano un parametro che compare su più pagine con **lo stesso valore**: la pagina MAIN ripete i controlli di SPACE, ECHO, TAPE ed EVOLVE.",
-          "**Valori parlanti**: Freeze *On: frozen*, Evo Freeze *On: paused*, Orbit *On: loops*, Dly Sync ed Evo Sync *On: tempo* / *Off: free*, Rev Mode *Lush: wide*, Freeze Mode *Classic: loop* / *Spectral: still*, Quality *Eco: low CPU*. Tempi, frequenze e livelli hanno l'unità."
+          "**Valori parlanti**: Freeze *On: frozen*, Evo Freeze *On: paused*, Orbit *On: loops*, Dly Sync ed Evo Sync *On: tempo* / *Off: free*, Rev Mode *Lush: wide*, Freeze Mode *Classic: loop* / *Spectral: still*, Quality *Eco: low CPU*. Tempi, frequenze e livelli hanno l'unità.",
+          "**Testi di stato e schermo 1.9**: CAPTURE (*Stored*), RECALL (*Ready*) e RE-EVOLVE (*Gen n*) mostrano lo stato in grande, in giallo caldo; i pulsanti momentanei hanno un'icona; nei selettori il nome della scelta è dentro il riquadro; gli archi delle manopole sono nel colore di famiglia; i valori hanno unità o nomi (*40 %*, Dry/Wet *Dry* / *Wet*, *Off* dove lo 0 spegne uno stadio, Width *Mono* a 0). Con Grain Mix, Str Mix, Dly Mix, Ens Mix o Morph a 0 i controlli di quello stadio appaiono attenuati (funzionano lo stesso)."
         ]
       },
       "pages": {

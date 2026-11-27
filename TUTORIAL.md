@@ -28,6 +28,23 @@ pagina. HOLD, CAPTURE, RECALL, RE-EVOLVE e MUT BACK / FWD mostrano il loro **sta
 in giallo caldo, accanto al nome (Held 2, Exact, Gen 14, 3 steps): si aggiorna quando tocchi il
 controllo o cambi pagina.
 
+### Cosa c'è di nuovo sullo schermo (1.30)
+- **Archi colorati**: l'arco di ogni manopola (e il riempimento dei fader) ha il colore di famiglia
+  del controllo (vedi sotto): arancio timbro, azzurro spazio, verde movimento, rosa livelli, oro note.
+- **Icone** sui pulsanti che agiscono a ogni pressione: CAPTURE ◉, RECALL ↺, RE-EVOLVE ⟲,
+  RELEASE ■, MUT BACK |◀, MUT FWD ▶|, MUTATE ✦, FLYBY (una cometa).
+- **Nomi dentro i riquadri**: nei selettori (Hold Mode Normal / Latch / Drone / Layer, HOLD Off /
+  Armed, le forme d'onda...) il nome di ogni scelta è dentro il suo riquadro; quello scelto è acceso.
+- **Valori con unità e nomi**: "40 %", "+4 ct", "-35 %"; Osc1 Morph dice le forme d'onda ("Saw",
+  "Saw>Sqr 40%"), i Pan "L 40 / C / R 40", Dream e Memory "Off" a 0, Randomness "Periodic" e
+  "Random" agli estremi, le ampiezze stereo "Mono" a 0.
+- **Controlli attenuati**: quando un modulo è spento (WATER Off, CONSTELL Off, Grain / Tex / Str
+  Mix a 0, Pulse o Strum a 0, uno slot MOD con Src Off...) i suoi controlli sono grigi. Funzionano
+  lo stesso: puoi prepararli prima di accendere il modulo.
+- **Un colore per gruppo**: lo sfondo di ogni pagina prende il colore del suo tasto (PLAY rosa,
+  SOUND arancio, LAYERS oro, SPACE azzurro, MOTION verde, MOD viola) e il sottotitolo dice il
+  gruppo ("SOUND · ENGINE").
+
 ### Come leggere lo schermo (1.21)
 - **Colore di famiglia**: la barretta colorata accanto al nome dice che tipo di controllo è.
   **Oro** = tonalità e note (Root, Scale, Tuning, Planet, accordi, ottave); **azzurro** = spazio
@@ -44,7 +61,8 @@ controllo o cambi pagina.
 - **Valori parlanti**: alcuni switch dicono cosa fanno. Per esempio Hold Mode "Latch: holds"
   (tiene l'accordo), Freeze "On: frozen" (riverbero congelato), Evo Freeze "On: paused"
   (evoluzione ferma), i Sync "On: tempo" (segue il tempo dell'MPC) o "Off: free" (velocità
-  libera). I tempi hanno l'unità: "450 ms", "2.5 s", "2.2 kHz", "-6.0 dB".
+  libera). I tempi hanno l'unità: "450 ms", "2.5 s", "2.2 kHz", "-6.0 dB"; dalla 1.30 anche le
+  percentuali e i cent ("40 %", "+4 ct").
 
 ## 1. Il primo drone (2 minuti)
 1. Vai alla pagina **QUICK** (tasto funzione 1). Il preset *Init Nebula* è già aperto e "sognante".

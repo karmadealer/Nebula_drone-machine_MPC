@@ -5,7 +5,7 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.8.3 (1.8.3: MPC Sample Knob FX mapping, same sound; 1.8.2: menus open a list panel on touch (the MPC's own list opened empty), same sound; 1.8.1: text labels show again; 1.8.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.7.2: switches respond to touch again, same sound; 1.7.1: same sound as 1.7.0, less CPU; 31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
+**Status: 1.9.0 (1.9.0: the Nebula 1.29 / 1.30 screen — signal flow on every page, status texts, family-coloured knob arcs, icons, choice names inside the segments, talking values with units, dimmed controls while their stage is off, a colour per function key; same pages, Q-Links and sound; 1.8.3: MPC Sample Knob FX mapping, same sound; 1.8.2: menus open a list panel on touch (the MPC's own list opened empty), same sound; 1.8.1: text labels show again; 1.8.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.7.2: switches respond to touch again, same sound; 1.7.1: same sound as 1.7.0, less CPU; 31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
 Spectral Freeze, 1.6 Evo Grain, 1.7 sympathetic Strings; Morph 0, Grain Mix 0, Freeze Mode Classic,
 Evo Grain Off and Str Mix 0 = the 1.2.1 sound bit for bit).
 Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress, fxgraintest,
@@ -100,6 +100,27 @@ Reading the skin (1.8, shared with Nebula 1.21; details in Nebula's README, "Rea
   frequencies and levels with their unit ("450 ms", "3.5 kHz", "0.0 dB");
 - column captions sit above the panels and segment captions belong to their control, so no text
   lies on a touch area (`plugins/Nebula/skin_check.py`, run by every skin build).
+
+The Nebula 1.29 / 1.30 screen (1.9; same 8 pages, same Q-Links, same sound; details in Nebula's
+README, "Pages and Q-Links"):
+- **signal flow** top right of every page: MOTION, then IN → GRAIN → STRINGS → TAPE → ECHO →
+  REVERB → OUT, the stages the page works on lit (IN = Input, Low Cut, Air; ECHO = wow, ensemble,
+  delay; OUT = Width, Dry/Wet, Output; MOTION = evolution, Orbit, Morph);
+- **status texts**, big and warm beside the name: CAPTURE "Stored" and RECALL "Ready" once a
+  moment is stored, RE-EVOLVE "Gen n" (read from the published evolution state when the MPC
+  redraws the control; before the first press the plain Off / On);
+- **groups**: the subtitle names the function key's group (PLAY, SPACE, ECHO, TONE, MOTION,
+  LAYERS) and the nebula leans to its colour (rose, sky blue, violet, orange, mint, gold). The
+  pages themselves are unchanged: regrouping them as in Nebula 1.29 would move the screen Q-Links;
+- knob arcs and fader fills in the **family colour**; **icons** on CAPTURE ◉, RECALL ↺, RE-EVOLVE ⟲;
+  each choice's **name inside its segment** (Rev Mode, Freeze Mode, Str Range, Quality...);
+- **talking values**: "40 %", Dry/Wet "Dry" at 0 and "Wet" at 100, "Off" where 0 turns a stage
+  off (Shimmer, Dly Mix, Ens Mix, Tape Drive, Evo Depth, Wow, Morph, Grain Mix, Reverse, Str Mix),
+  "Mono" at Width / Grain Spread / Str Spread 0, Randomness "Periodic" / "Random" at its ends;
+- **dimmed controls** while their stage is off: Grain Mix 0 (the GRAIN page), Str Mix 0 (the
+  STRINGS page with Root / Scale, which only tune the strings), Dly Mix 0 (Dly Fdbk, Sync, Div,
+  Time, Tone), Ens Mix 0 (Ens Depth), Morph 0 (Morph Target). They still work (touch, Q-Link).
+The skin grows from 4.2 to 5.3 MB.
 
 **Program Mode Q-Links** (the 16 most performative controls, parameters 0–15): Output, Dry/Wet,
 Input, Rev Mix, Size, Shimmer, Bloom, Freeze, Dly Mix, Dly Fdbk, Ens Mix, Tape Drive, Evo Depth,
@@ -394,6 +415,13 @@ Cortex-A55 is at least as fast):
 Worst-case strings add about 0.1 % of a desktop core (≈ +1.5–2.5 % of an MPC core); 1.7 also made
 the shared strings loop about a quarter cheaper (string by string, same output bit for bit), which
 Nebula 1.19.1 gets too.
+
+1.9.0: the Nebula 1.29 / 1.30 screen, skin and value texts only (shared `skin_build.py` /
+`skin_art.py` / `skin_check.py` / `NebulaText.h` with Nebula 1.30.0): signal flow, status texts
+(CAPTURE / RECALL / RE-EVOLVE, read with `readPub` in `formatValue`), group names and colours,
+family-coloured arcs, icons, names inside the segments, % / Dry / Wet / Off / Mono value texts,
+dimmed controls while their stage is off. Parameters, ids, order, defaults, programs, Q-Links and
+the MPC Sample Knob FX mapping unchanged; `fxregress` 775 runs bit-identical vs 1.8.3.
 
 1.8.0: clearer controls, skin and value texts only (shared `skin_build.py` / `NebulaText.h` with
 Nebula 1.21.0, see Pages and Q-Links): family colours, linked marks, talking values and units,

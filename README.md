@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum, 1.28 100 programs and 1.29 a clearer touch screen — version 1.29.0 (1.29.0: 20 pages in six groups with a QUICK first page, the signal flow on every page and bigger status texts, same sound; 1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum, 1.28 100 programs 1.29 a clearer touch screen and 1.30 a more telling one — version 1.30.0 (1.30.0: knob arcs in their family colour, icons on the momentary buttons, choice names inside the segments, values with units and names, dimmed controls while their module is off, a colour per group of pages, same sound; 1.29.0: 20 pages in six groups with a QUICK first page, the signal flow on every page and bigger status texts, same sound; 1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -706,6 +706,46 @@ before (`formatValue`); the MPC asks for them when it redraws the control: after
 a page change. They are never pushed from the audio thread (1.12 showed that the MPC does not
 re-read values written there), so "Held n" can lag behind notes you play until the next redraw.
 
+**A more telling screen (1.30).** Same pages, same Q-Links, same sound; the skin says more:
+
+- **Knob arcs in the family colour**: the lit arc, the scale ticks, the pointer notch and the glow
+  of every knob are in the control's family colour (the bar beside its name, see "Reading the
+  skin"): orange tone, sky-blue space, mint motion, rose levels, gold key. Faders fill in it too.
+  The planets themselves are one violet for every column.
+- **Icons on the momentary buttons** (every press acts; their On / Off look means nothing):
+  CAPTURE ◉, RECALL ↺, RE-EVOLVE ⟲, RELEASE ■, MUT BACK |◀, MUT FWD ▶|, MUTATE ✦, FLYBY (a comet).
+  The icon is part of the pad image (no text on a button, see the touch rule below).
+- **Choice names inside the segments**: Hold Mode (Normal / Latch / Drone / Layer), HOLD (Off /
+  Armed), the waves, Rev Mode, Freeze Mode and every other 2–4 way switch show each choice's name
+  in its own segment, which is taller (66 px) and lit when chosen. The name is a label drawn
+  UNDER a see-through button (the same arrangement as the 1.22.1 list rows), so the touch still
+  reaches the button.
+- **Talking values everywhere**: % and cents carry their unit ("40 %", "+4 ct", "0.0 st"), bipolar
+  depths their sign ("-35 %", "+35 %"); Osc1 / Osc2 Morph name the waves ("Saw" at 0, "Saw>Sqr 40%"
+  on the way, "Square" at 100: the morph goes from the Osc Wave towards the next one); pans read
+  "L 40" / "C" / "R 40"; Randomness "Periodic" at 0 and "Random" at 100; a stereo width reads
+  "Mono" at 0; an amount whose 0 switches its layer off reads "Off" there (Dream, Memory, Harm
+  Drift, Gravity, Vowel Move, Formant / Reso / Grain / Str / Tex Mix, Pulse, Strum, Water Depth,
+  Waves, Abyss, Sonar, Submerge, Reverse, Morph, Shimmer, Ensemble, Dly Mix, Noise / Sub Level,
+  Tape Drive, Drift, Wow, Evo Depth, Mutate Amt, LFO Depth, Chord Level). Only the text changes:
+  parameters, ranges and stored values are the same. Osc Morph reads its Osc Wave, so after a
+  wave change its text updates when the MPC redraws it (a touch, a page change).
+- **Dimmed controls while their module is off**: the controls of Water (WATER Off), Constellation
+  (CONSTELL Off), Grain (Grain Mix 0), Texture (Tex Mix 0), Strings (Str Mix 0), the formant
+  (Formant Mix 0) and resonator (Reso Mix 0), Pulse (Pulse 0), Strum (Strum 0), Gravity (Grav
+  Period), the chord (Drone Voices Off: Voicing, Chord Oct, Chord Level), the delay (Dly Mix 0),
+  the ensemble (Ens Depth), Morph Target (Morph 0), a mod slot (Src Off: Dest, Depth) and an Express
+  route (Dest Off: Amt) are drawn grey and dark, on every page they are on. They still work (touch,
+  Q-Link, data wheel): you can set a module up before you turn it on. How: a second, dimmed copy of
+  the control (same parameter, same actions) lies over it with an opaque background cut from the
+  page, shown only while the switch is at its first step (`IndexedEnabling`, the mechanism that
+  already shows / hides Dly Div, Star Rate, Mono Freq; a 0..100 % amount counts as off at exactly
+  0). If a firmware ignored it, the copy would stay hidden and the control would simply look as in
+  1.29, never vanish. As with every value, the MPC applies it when it redraws the page.
+- **A colour per group**: the nebula of each page leans to its function-key group's colour: PLAY
+  rose, SOUND orange, LAYERS gold, SPACE sky blue, MOTION mint; MOD keeps Nebula's violet. The
+  subtitle names the group ("SOUND · ENGINE").
+
 The 16 Q-Links (PERFORM page, and the plugin's Program Mode Q-Links), columns top to bottom:
 Drift, Wow, Evo Speed, Evo Depth · Osc1 Morph, Unison, Cutoff, Resonance · Shimmer, Bloom,
 Space, Spread (width) · Dream, Memory, Variation, Master. HOLD, RELEASE, FREEZE and RE-EVOLVE
@@ -719,7 +759,7 @@ held; its value text (Off / Armed / Held n) shows on the generic parameter list.
 The skin is `skins/` (generated by `make_skins.py` from `ui.json`; see Build). Since 1.11.1 it uses
 the design agreed in `design/index.html` ("Proposta A"): a nebula background per page with
 the NEBULA logo, one glass panel per Q-Link column with a caption (the MPC's focus rectangle is the
-panel), planet knobs (a violet hue per column, a knurled bezel with a pointer notch, an 11-tick
+panel), planet knobs (a violet hue per column until 1.29, one violet and a family-coloured arc since 1.30; a knurled bezel with a pointer notch, an 11-tick
 scale and a satellite on a 270° orbit; the planet brightens with the value), glowing faders, big
 performance pads for buttons, segment buttons for 2-4 way choices and a value box for menus.
 Since 1.22.1 a touch on a menu opens its list panel over the page: every choice as a button (the
@@ -728,7 +768,8 @@ the data-wheel push opens the knob overlay. The MPC's own list (MenuOverlay) ope
 plugins on MPC OS 3.10.1, so 1.11.1–1.22.0 menus worked only with the Q-Links and the data wheel.
 1.22.1 changes only the skin, the sound is the same bit for bit.
 Since 1.20.2 no text is drawn on a button: a pad has its name and value in a row above it, a
-segment switch has its choice names in a row above the segments. On the MPC a label lying on a
+segment switch had its choice names in a row above the segments (since 1.30 they lie under the
+see-through segments, which take the touch: drawn below, not on top). On the MPC a label lying on a
 button takes the touch and the button never gets it, so in 1.11.1–1.20.1 the pads and segments
 ignored touch and mouse (the Q-Links worked); 1.20.2 changes only the skin, the sound is the same
 bit for bit.
@@ -761,12 +802,15 @@ The MPC skin has no tooltips, so 1.21 makes every control say a little more abou
   Notes Scale: any / Chord: drone; Press Curve Soft: light / Hard: firm; Tuning Just: pure /
   Cosmic: planet; Rev Mode Lush: wide; Freeze Mode Classic: loop / Spectral: still; Quality Eco:
   low CPU / High: best. Times, frequencies and levels carry their unit (the MPC does not show the
-  unit label): "450 ms", "2.5 s", "2.2 kHz", "-6.0 dB", "12.0/s". Semitones, cents and % stay bare.
+  unit label): "450 ms", "2.5 s", "2.2 kHz", "-6.0 dB", "12.0/s". Since 1.30 % and cents too (see
+  "A more telling screen"); integer semitones (Osc Semi) stay bare: with 25 steps the skin
+  generator would read named steps as a menu.
   The texts are in `src/NebulaText.h` / `formatValue` (UI only: the sound is the same bit for bit).
-  Switches and segment switches show the value in the row above the button; segment captions keep
-  the short names.
+  Switches and segment switches show the value in the row above the button; segment names keep
+  the short names (inside the segments since 1.30).
 - **Touch check**: `skin_check.py` fails the skin build if any Label or Image overlaps a button, a
-  knob or a control cell (unless it is that cell's own text). 1.21 also moved the column captions
+  knob or a control cell (unless it is that cell's own text, 1.30: a label drawn under a button of
+  the same control, or a control's dimmed copy). 1.21 also moved the column captions
   just above the panels (they covered the top 11 px of the first row) and made the segment captions
   part of their control. Run it by hand with
   `python plugins/Nebula/skin_check.py plugins/Nebula/skins/TUI.json plugins/Nebula/NebulaFX/skins/TUI.json`.
@@ -1125,6 +1169,18 @@ CPU, desktop, % of real time, 1.22.1 → 1.22.2 interleaved, best of 3 (`tests/b
 Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High −4.3 % (every program
 between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
 the in-order A55 should; the arm64 gain is to be measured on the Live III.
+
+1.30.0: a more telling touch screen, skin and value texts only (see "A more telling screen" under
+Pages and Q-Links): knob arcs and fader fills in the family colour, icons on the momentary pads,
+choice names inside taller segment buttons, % / cents / names in the value texts (`NebulaText.h`,
+`formatValue`), dimmed copies of a module's controls while it is off, a nebula colour per
+function-key group and the group name in the subtitle. Parameters, ids, order, ranges, defaults,
+programs and Q-Links (screen and Program Mode) unchanged; params.json differs only in the display
+texts (and "int" -> "float" for the parameters that now carry "%", which nothing reads); the sound
+is the same bit for bit (`tests/regress.cpp` 25 x 2, `tests/regressq.cpp` 611 runs vs 1.29.0). The
+skin grows from 11.4 to 15 MB (one planet strip per family plus a dimmed one, 87 cell backgrounds
+for the dimmed copies). `skin_build.py` gained `dims=`, `tints=`, `group_names=`; `skin_check.py`
+the two exceptions above. Nebula FX 1.9.0 uses all of it.
 
 1.29.0: clearer touch screen, skin only (see Pages and Q-Links). The 23 pages become 20 in six
 groups on the function keys (PLAY / SOUND / LAYERS / SPACE / MOTION / MOD): MAIN becomes QUICK

@@ -467,6 +467,21 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kQuality:    return pick(kQualityText, plain, out);
         case kFreezeMode: return pick(kFreezeModeText, plain, out);
         case kRevMode:    return pick(kRevModeText, plain, out);
+        // 1.30 talking values: wave names, pans, "Off" where 0 switches a layer off, "Mono".
+        // (Osc Morph reads its Osc Wave: the MPC refreshes the text when it redraws the page.)
+        case kOsc1Morph:  return oscMorph(getInt(kOsc1Wave), plain, out);
+        case kOsc2Morph:  return oscMorph(getInt(kOsc2Wave), plain, out);
+        case kOsc1Pan: case kOsc2Pan: return pan(plain, out);
+        case kRandomness: return randomness(param(index), plain, out);
+        case kDream: case kMemory: case kHarmDrift: case kGravity: case kVowelMove: case kFmtMix:
+        case kResoMix: case kGrainMix: case kStrMix: case kTexMix: case kPulseAmt: case kStrumAmt:
+        case kWaterDepth: case kWaves: case kAbyss: case kSonar: case kSubmerge: case kGrainRev:
+        case kMorph: case kShimmer: case kEnsMix: case kDlyMix: case kNoiseLevel: case kSubLevel:
+        case kDrive: case kDrift: case kWow: case kEvoDepth: case kMutAmt: case kLfoDepth:
+        case kChordLvl:
+            return offAtZero(param(index), plain, out);
+        case kSpread: case kStarWidth: case kGrainSprd: case kStrSpread: case kTexWidth: case kWaterWidth:
+            return monoAtZero(param(index), plain, out);
         default: break;
     }
     return withUnit(param(index), plain, out);

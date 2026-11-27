@@ -210,7 +210,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1803;                             // 1.8.3
+        i.version = 1900;                             // 1.9.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -695,6 +695,24 @@ public:
     bool formatValue(int index, float plain, std::string& out) override
     {
         using namespace nebtext;
+        // 1.9 status texts (as Nebula 1.29): CAPTURE "Stored" / RECALL "Ready" once a moment is
+        // stored, RE-EVOLVE "Gen n" once re-evolved; before that the default Off / On, so tools still
+        // see plain switches. Read from the published evolution state (seqlock, no allocation);
+        // the MPC asks for the text when it redraws the control.
+        if (index == kCapture || index == kRecall || index == kReEvolve)
+        {
+            uint32_t w[kPubWords];
+            readPub(w);
+            if (index == kReEvolve)
+            {
+                if (w[3] == 0) return false;
+                out = "Gen " + std::to_string(w[3] % 1000u);
+                return true;
+            }
+            if (w[4] == 0) return false;
+            out = index == kCapture ? "Stored" : "Ready";
+            return true;
+        }
         switch (index)
         {
             case kFreeze:     return onOff(plain, "Off", "On: frozen", out);
@@ -706,6 +724,20 @@ public:
             case kQuality:    return pick(kQualityText, plain, out);
             case kFreezeMode: return pick(kFreezeModeText, plain, out);
             case kRevMode:    return pick(kRevModeText, plain, out);
+            // 1.9 talking values (NebulaText.h): "Dry" / "Wet" at the ends of Dry/Wet, "Off"
+            // where 0 switches a stage off, "Mono" at Width 0, Randomness's two ends.
+            case kDryWet:
+            {
+                const int v = (int)std::lround(plain);
+                if (v <= 0) { out = "Dry"; return true; }
+                if (v >= 100) { out = "Wet"; return true; }
+                return withUnit(param(index), plain, out);
+            }
+            case kRandomness: return randomness(param(index), plain, out);
+            case kShimmer: case kDlyMix: case kEnsMix: case kDrive: case kEvoDepth: case kWow:
+            case kMorph: case kGrainMix: case kGrainRev: case kStrMix:
+                return offAtZero(param(index), plain, out);
+            case kWidth: case kGrainSprd: case kStrSpread: return monoAtZero(param(index), plain, out);
             default: break;
         }
         return withUnit(param(index), plain, out);

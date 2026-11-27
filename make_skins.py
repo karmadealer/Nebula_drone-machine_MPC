@@ -105,10 +105,45 @@ SEEDS = {"QUICK": 7, "PERFORM": 20, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "
          "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202}
 
 
+# 1.30: function-key group names (shown before the page subtitle) and the colour the nebula of their
+# pages leans to: the family colour its controls mostly carry (skin_art.FAMILY_RGB): PLAY rose
+# (levels, hold), SOUND orange (tone), LAYERS gold (key), SPACE sky blue, MOTION mint. MOD keeps
+# Nebula's own violet (its controls are motion too, and mint twice would not tell the keys apart).
+GROUP_NAMES = ["PLAY", "SOUND", "LAYERS", "SPACE", "MOTION", "MOD"]
+TINTS = ["ff8fc4", "ffa45c", "ffd36b", "6fd3ff", "72eda9", None]
+
+# 1.30 dimmed controls: {switch: [controls]}. While the switch is off (a choice / bool at its first
+# step, or a 0..100 % amount at 0: the "Off" of its value text) these controls are drawn dimmed on
+# every page they are on. They still work (touch, Q-Link): you can set a module up before you turn
+# it on.
+DIMS = {
+    "WATER": ["Drop Source", "Bed", "Abyss", "Water Level", "Drop Density", "Bed Level", "Sonar", "Water Scene",
+              "Drop Notes", "Waves", "Submerge", "Water Depth", "Scene Amt", "Wave Period", "Water Width"],
+    "CONSTELL": ["Star Sync", "Star Range", "Star Level", "Star Div", "Star Oct", "Star Density", "Star Rate",
+                 "Star Tone", "Star Length", "Star Notes", "Star Width"],
+    "Grain Mix": ["Grain Size", "Grain Pitch", "Grain Dens", "Reverse", "Grain Spray", "Grain Spread", "Grain Freeze"],
+    "Tex Mix": ["Texture", "Tex Scan", "Tex Pitch", "Tex Grain", "Tex Pos", "Tex Tone", "Tex Width"],
+    "Str Mix": ["Str Range", "Str Spread", "Str Decay", "Str Detune", "Str Bright"],
+    "Formant Mix": ["Vowel", "Vowel Move", "Fmt Shift"],
+    "Reso Mix": ["Reso Decay", "Reso Bright"],
+    "Pulse": ["Pulse Div", "Pulse Shape", "Pulse Width"],
+    "Strum": ["Strum Mode", "Strum Div", "Strum Ring"],
+    "Gravity": ["Grav Period"],
+    "Drone Voices": ["Voicing", "Chord Oct", "Chord Level"],
+    "Dly Mix": ["Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Tone"],
+    "Ensemble": ["Ens Depth"],
+    "Morph": ["Morph Target"],
+    "Press Dest 1": ["Press Amt 1"], "Press Dest 2": ["Press Amt 2"],
+    "Wheel Dest 1": ["Wheel Amt 1"], "Wheel Dest 2": ["Wheel Amt 2"],
+}
+for _n in range(1, 9):   # a mod slot whose Src is Off
+    DIMS["Mod%d Src" % _n] = ["Mod%d Dest" % _n, "Mod%d Depth" % _n]
+
+
 def main():
     names = skin_build.build(HERE, os.path.join(HERE, "skins"), GROUPS, CAPTIONS, SUBTITLES,
                              constellation=("STARS",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
-                             flow=FLOW, status=STATUS)
+                             flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS, group_names=GROUP_NAMES)
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 

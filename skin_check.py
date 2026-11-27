@@ -15,6 +15,12 @@ and overlaps none of the cell's widgets. A cell's own name / value / accent chil
 (the touch goes to the cell, which is what happens on the MPC); a Label over a Button never is,
 and neither is a page-level Label over a cell. The page background (first child of a tab, the
 whole page, drawn under everything) is the one exception.
+1.30 exceptions (both follow from "the touch goes to the topmost entry"):
+  * a Label drawn UNDER a Button of the same component (an earlier sibling: the segment names
+    inside the see-through segment buttons, as in the 1.22.1 list panels);
+  * a "dim twin": a second page-level cell with the same bounds and parameter as a control,
+    shown over it only while its module is off (IndexedEnabling ... step 0). The two are the same
+    control (same parameter and actions), so their texts may overlap each other.
 Also: every entry lies inside its parent (cell inside the page, child inside the cell).
 
 Usage:  python plugins/Nebula/skin_check.py plugins/Nebula/skins/TUI.json plugins/Nebula/NebulaFX/skins/TUI.json
@@ -82,7 +88,12 @@ def check(tui, page_w=1280, page_h=628):
                     problems.append("%s/%s: drawn over the button %s (it must come before it)"
                                     % (path, _get(_get(a, "componentData"), "name"), _get(_get(b, "componentData"), "name")))
 
-    def walk(children, ox, oy, pw, ph, path, ancestors, items):
+    def twin_key(e, r):
+        remap = _get(_get(e, "handle remapping"), "map") or []
+        data = [_get(m, "value") for m in remap if _get(m, "key") == "Data"]
+        return (r, data[0] if data else None)
+
+    def walk(children, ox, oy, pw, ph, path, ancestors, items, parent=0, twin=None):
         for i, e in enumerate(children or []):
             cd = _get(e, "componentData")
             typ, name = _get(cd, "type"), _get(cd, "name")
@@ -95,18 +106,20 @@ def check(tui, page_w=1280, page_h=628):
             if typ in defs and any("/Local/2/list" in h for h in _get(_get(e, "bounds"), "additionalInvalidatingHandles") or []):
                 check_panel(defs[typ], here, r)   # 1.22.1 list panel: hidden until opened, checked on its own
                 continue
+            top = twin
+            if typ in defs and not path.count("/"):   # a page-level cell: its twin key, its own id
+                top = (twin_key(e, r), id(e), bool(_get(_get(e, "bounds"), "additionalInvalidatingHandles")))
+            base = {"rect": ar, "path": here, "anc": ancestors, "id": id(e), "parent": parent, "idx": i, "twin": top}
             if typ in defs:
                 comp = defs[typ]
                 cell = is_cell(comp) or focus
-                item = {"kind": "cell" if cell else "group", "rect": ar, "path": here, "anc": ancestors, "id": id(e)}
-                items.append(item)
+                items.append(dict(base, kind="cell" if cell else "group"))
                 walk(_get(comp, "componentsData"), ar[0], ar[1], r[2], r[3], here,
-                     ancestors + ([id(e)] if cell else []), items)
+                     ancestors + ([id(e)] if cell else []), items, id(e), top)
             elif typ in WIDGETS:
-                items.append({"kind": "widget", "rect": ar, "path": here, "anc": ancestors, "id": id(e)})
+                items.append(dict(base, kind="widget"))
             elif typ in DRAWN:
-                items.append({"kind": "drawn", "rect": ar, "path": here, "anc": ancestors, "id": id(e),
-                              "background": not path.count("/") and i == 0 and r == (0, 0, pw, ph)})
+                items.append(dict(base, kind="drawn", background=not path.count("/") and i == 0 and r == (0, 0, pw, ph)))
 
     for tab in _get(page, "tabs") or []:
         tname = _get(tab, "tabName")
@@ -122,6 +135,11 @@ def check(tui, page_w=1280, page_h=628):
                     continue
                 if t["kind"] == "cell" and t["id"] in d["anc"]:
                     continue          # the cell's own text / accent: the touch reaches the cell
+                if t["kind"] == "widget" and t["parent"] == d["parent"] and d["idx"] < t["idx"]:
+                    continue          # 1.30: drawn under the button (earlier sibling): the button is on top
+                dt, tt = d["twin"], t["twin"]
+                if dt and tt and dt[0] == tt[0] and dt[1] != tt[1] and (dt[2] or tt[2]):
+                    continue          # 1.30: a control and its dim twin (same bounds and parameter)
                 problems.append("%s: %s overlaps touch area %s (%s)" % (tname, d["path"], t["path"], t["kind"]))
     return problems
 
