@@ -211,7 +211,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // 1.41 binaural space.
     {
         const bool on = getBool(kBinOn);
-        if (on && !binOn_) { std::memset(binRing_, 0, sizeof binRing_); binLp_[0] = binLp_[1] = 0.0f; binD0_[0] = binD0_[1] = binD1_[0] = binD1_[1] = 0.0f; }
+        if (on && !binOn_) bin_.enable();
         binOn_ = on;
         binDepth_ = clamp(pv(kBinDepth) * 0.01f, 0.0f, 1.0f);
     }

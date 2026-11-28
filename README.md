@@ -1716,7 +1716,9 @@ scale; with Scale Free it assumes major, so a Free chord with a non-diatonic ton
 looper's take is not saved with the project (64 s of audio), is capped at 64 s (1.43) and its buffer
 (about 11 MB at 44.1 kHz, 16-bit) is allocated in prepare() for every instance (allocating it when the
 looper is first used would happen on the audio thread: see Looper / resampler); Binaural has no elevation or front / back cues (not a measured HRTF).
-None of them are in Nebula FX.
+Nebula FX 1.10 has the shimmer voices, the macros, Chaos / Walk / Follow in four slots and the binaural
+space (shared headers `src/NebulaSources.h` / `src/NebulaBinaural.h`); not the LFOs, planets, Flyby, Vox LFO,
+chord progressions, looper or the voice features (no voices in an effect).
 Water (1.22) is not in Nebula FX; Water Level is not in MUTATE (a level), Water Sync quantises only
 the tuned events (rain patter, pews, creaks, thunder and whales stay free), and RECALL rewinds the
 water's events, not what is ringing. The WTR program levels are first estimates (kept for

@@ -17,6 +17,17 @@
 #include <utility>
 #include <vector>
 #include "mpc_vst2_abi.h"
+// Nebula FX 1.10: the extra state ("NFX", schema, 37 bytes of evolution state) is no longer the end of
+// the chunk (schema 8 appends the mod sources): find its start from the end.
+template <class V> static size_t nfxAt(const V& c)
+{
+    for (size_t i = c.size() >= 37 ? c.size() - 37 : 0; ; --i)
+    {
+        if (c[i] == 'N' && c[i + 1] == 'F' && c[i + 2] == 'X') return i;
+        if (i == 0) break;
+    }
+    return c.size() - 37;
+}
 #define private public
 #define protected public
 #include "NebulaFX.cpp"
@@ -280,7 +291,7 @@ int main()
             }
             for (int i = 0; i < 4; ++i) out[nPos + i] = (uint8_t)(kept >> (8 * i));
             out.insert(out.end(), old.begin() + (long)p, old.end());
-            const size_t ex = out.size() - 37;
+            const size_t ex = nfxAt(out);
             check(out[ex] == 'N' && out[ex + 3] >= 2, "extra state is NFX schema >= 2 (1.2; 1.3: 3)");
             out[ex + 3] = 1;
             Inst t; t.set(NebulaFX::kEvoSync, 1); t.set(NebulaFX::kEvoDiv, 0);

@@ -23,6 +23,17 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
+// Nebula FX 1.10: the extra state ("NFX", schema, 37 bytes of evolution state) is no longer the end of
+// the chunk (schema 8 appends the mod sources): find its start from the end.
+template <class V> static size_t nfxAt(const V& c)
+{
+    for (size_t i = c.size() >= 37 ? c.size() - 37 : 0; ; --i)
+    {
+        if (c[i] == 'N' && c[i + 1] == 'F' && c[i + 2] == 'X') return i;
+        if (i == 0) break;
+    }
+    return c.size() - 37;
+}
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float) { return op == audioMasterVersion ? 2400 : 0; }
 typedef AEffect* (*MainFn)(audioMasterCallback);
@@ -174,7 +185,8 @@ int main(int argc, char** argv)
         const char* nm[8] = {"Grain Mix", "Grain Size", "Grain Dens", "Grain Pitch", "Grain Spray", "Grain Spread", "Reverse", "Grain Freeze"};
         bool at = true; for (int k = 0; k < 8; ++k) at = at && f.idx(nm[k]) == 40 + k;
         check(at, "Grain params at 40-47 (Mix, Size, Dens, Pitch, Spray, Spread, Reverse, Freeze)");
-        check(f.text("Grain Mix") == "0" && f.getN("Grain Mix") == 0.0f, "Grain Mix default 0 (%s)", f.text("Grain Mix").c_str());
+        check((f.text("Grain Mix") == "0" || f.text("Grain Mix") == "Off") && f.getN("Grain Mix") == 0.0f,   // 1.9: talking value "Off"
+              "Grain Mix default 0 (%s)", f.text("Grain Mix").c_str());
         printf("INFO  defaults: Size %s, Dens %s, Pitch %s, Spray %s, Spread %s, Reverse %s, Freeze %s\n", f.text("Grain Size").c_str(),
                f.text("Grain Dens").c_str(), f.text("Grain Pitch").c_str(), f.text("Grain Spray").c_str(), f.text("Grain Spread").c_str(),
                f.text("Reverse").c_str(), f.text("Grain Freeze").c_str());
@@ -284,7 +296,7 @@ int main(int argc, char** argv)
         check(std::fabs(b.getN("Grain Mix") - a.getN("Grain Mix")) < 1e-6f && std::fabs(b.getN("Grain Size") - a.getN("Grain Size")) < 1e-6f &&
               std::fabs(b.getN("Grain Pitch") - a.getN("Grain Pitch")) < 1e-6f && std::fabs(b.getN("Reverse") - a.getN("Reverse")) < 1e-6f,
               "state: Grain values round-trip");
-        check(b.chunk() == c, "state: chunk round-trips byte for byte (schema %u)", (unsigned)c[c.size() - 37 + 3]);
+        check(b.chunk() == c, "state: chunk round-trips byte for byte (schema %u)", (unsigned)c[nfxAt(c) + 3]);
         Buf l1((size_t)(8 * SR)), r1((size_t)(8 * SR)), l2((size_t)(8 * SR)), r2((size_t)(8 * SR));
         b.run(inL, inR, l1, r1, 0, 8 * SR); d.run(inL, inR, l2, r2, 0, 8 * SR);
         check(same(l1, l2) && same(r1, r2) && rms(l1, SR, 8 * SR) > 1e-4, "state: two fresh instances render bit-identically");
@@ -293,7 +305,7 @@ int main(int argc, char** argv)
     {   // 8. Older projects load Grain off.
         Fx a; a.setV("Rev Mix", 40, 0, 100);
         auto c = a.chunk();
-        c[c.size() - 37 + 3] = 3;   // schema 3 = 1.3 (before Grain)
+        c[nfxAt(c) + 3] = 3;   // schema 3 = 1.3 (before Grain)
         Fx b; grainOn(b, 50, 300, 20, 1, 50, 50, 50, true);
         b.load(c);
         check(b.getN("Grain Mix") == 0.0f && b.getN("Grain Freeze") < 0.5f && b.getN("Grain Pitch") == 0.0f,

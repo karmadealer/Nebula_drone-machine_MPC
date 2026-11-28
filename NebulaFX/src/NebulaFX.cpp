@@ -86,6 +86,16 @@
 // Root / Scale are NOT (the song key: a program change keeps it, like Quality). Morph: Str Mix /
 // Decay / Bright / Spread / Detune morph; Str Range / Root / Scale stay A. Schema < 7 loads off.
 //
+// 1.10 FROM NEBULA 1.32-1.41 (48 late parameters appended after Str Detune; program values via lateProg_,
+// all off in programs 0-30; Knob FX mapping unchanged): Shim Blend / Shim Mode (Normal / Reverse / Swell /
+// Both: Swell ducks at every INPUT onset, swellDetect()), Shim Intvl now for Classic too (setShimmerExt;
+// 1.9 Classic projects load +12, as Nebula 1.32 did); Macro 1-4 with 3 routes each, 4 mod slots with the
+// Chaos / Walk / Follow sources (../../src/NebulaSources.h, Follow = the input level after Input), summed
+// per 128-sample tick into modCur_ (slewed ~20 ms) and applied to the evolved targets (applyMod()); a wet
+// Pan (after Width) that Binaural turns into a 3D azimuth (../../src/NebulaBinaural.h, Nebula's code).
+// The sources are part of CAPTURE / RECALL and the project (extra state schema 8). Nothing routed, Blend
+// 0, Normal, Classic at +12 and Binaural Off = the 1.9 path bit for bit (fxregress).
+//
 // Safety: every feedback path is limited (delay <= 95 % with fbLimit, shimmer <= 45 % and off
 // while frozen, reverb loop gains < 1 except Freeze = lossless with no input), DC blocker on
 // the wet path, stereo-linked limiter at -1.5 dBFS and a final soft clip, non-finite samples
@@ -111,6 +121,8 @@
 #include "../../src/NebulaSpectral.h"
 #include "../../src/NebulaStrings.h"
 #include "../../src/NebulaText.h"     // 1.8: talking value texts (formatValue only)
+#include "../../src/NebulaBinaural.h" // 1.10: binaural space (shared with Nebula 1.41+)
+#include "../../src/NebulaSources.h"  // 1.10: Chaos / Walk maths (shared with Nebula 1.37+)
 
 #include <algorithm>
 #include <array>
@@ -200,8 +212,29 @@ public:
         kStrSpread,   // % stereo spread of the bank
         kStrRange,    // 1 / 2 / 3 octaves of strings from the root in octave 3
         kStrDetune,   // % fixed per-string mistuning, up to +-12 ct
+        // ---- 1.10 "late" parameters (program values via lateProg_; defaults = off / 0: bit-exact 1.9) ----
+        kShimBlend,   // % a second shimmer voice a fifth above the interval (Classic and Lush)
+        kShimMode,    // Normal / Reverse / Swell (ducks at every input onset and blooms back) / Both
+        kMacro1, kMacro2, kMacro3, kMacro4,   // % performance knobs (0 = no effect)
+        kMac1DstA,    // Mac1 Dest A, Mac1 Amt A, Dest B, Amt B, Dest C, Amt C, then Mac2 .. Mac4 (6 each)
+        kMacLast = kMac1DstA + 4 * 6 - 1,
+        kChaosRate,   // speed of the Chaos source (a Lorenz attractor)
+        kWalkRate,    // speed of the Walk source (a bounded random walk)
+        kFollowTime,  // release of the Follow source (the input's level; attack = 1/4)
+        kFollowGain,  // sensitivity of the Follow source (50 % = -60 .. -12 dBFS)
+        kM1Src,       // Mod1 Src, Mod1 Dest, Mod1 Depth, then Mod2 .. Mod4 (3 each)
+        kModLast = kM1Src + 4 * 3 - 1,
+        kBinOn,       // Binaural: the wet signal's Pan (a mod / macro destination) becomes a 3D azimuth
+        kBinDepth,    // % 3D Depth: strength of the interaural time / level differences
         kNumParams
     };
+    static constexpr int kLateFirst = kShimBlend;
+    static constexpr int kNumLate = kNumParams - kLateFirst;
+    // 1.10 mod destinations (index in the Dest lists; Off = 0).
+    enum Dest { kDOff = 0, kDSize, kDShim, kDBloom, kDRevMix, kDDamp, kDDlyMix, kDDlyFb, kDEnsMix, kDDrive,
+                kDAir, kDLowCut, kDWidth, kDPan, kDDryWet, kDShimBlend, kDGrnMix, kDGrnSize, kDGrnDens,
+                kDGrnSpray, kDStrMix, kDStrDecay, kDStrBright, kNumDest };
+    enum Src { kSOff = 0, kSChaos, kSWalk, kSFollow, kNumSrc };
     static constexpr int kNumProg = kCapture;   // programs set indices 0 .. kEvoFreeze
 
     static mpc::PluginInfo makeInfo()
@@ -210,7 +243,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 1900;                             // 1.9.0
+        i.version = 2000;                             // 1.10.0 (1*1000 + 10*100: after 1.9.0's 1900)
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -385,6 +418,33 @@ public:
                                    {kStrMix, 60}, {kStrDecay, 20.0f}, {kStrBright, 40}, {kStrSpread, 70}, {kStrRange, 2},
                                    {kStrDetune, 30}, {kOutput, 0.0f}});
 
+        // 1.10 programs (31..): shimmer voices, the mod sources, macros and the binaural space;
+        // level-matched like the 1.1 bank (fxtest section 7 / fxmodtest levels).
+        prog("SYNTH Reverse Halo", {{kDryWet, 65}, {kRevMix, 55}, {kSize, 75}, {kShimmer, 25}, {kBloom, 55},
+                                   {kRevPre, 40}, {kEnsMix, 35}, {kDlyMix, 10}, {kEvoDepth, 30}, {kEvoSpeed, 20},
+                                   {kShimBlend, 30}, {kShimMode, 1}, {kOutput, -1.0f}});
+        prog("VOX Ducked Bloom",  {{kDryWet, 45}, {kRevMix, 70}, {kSize, 70}, {kShimmer, 25}, {kBloom, 50},
+                                   {kRevPre, 50}, {kLowCut, 110}, {kAir, 40}, {kDlyMix, 20}, {kDlyDiv, 10},
+                                   {kEnsMix, 20}, {kEvoDepth, 20}, {kFollowTime, 450}, {kFollowGain, 55},
+                                   {kM1Src, kSFollow}, {kM1Src + 1, kDRevMix}, {kM1Src + 2, -40},
+                                   {kM1Src + 3, kSFollow}, {kM1Src + 4, kDDlyMix}, {kM1Src + 5, -30}, {kOutput, 1.4f}});
+        prog("FX Chaos Orbit",    {{kDryWet, 65}, {kRevMix, 55}, {kSize, 75}, {kShimmer, 10}, {kBloom, 55},
+                                   {kRevPre, 40}, {kEnsMix, 35}, {kDlyMix, 10}, {kEvoDepth, 30}, {kChaosRate, 0.5f}, {kWalkRate, 0.1f},
+                                   {kM1Src, kSChaos}, {kM1Src + 1, kDPan}, {kM1Src + 2, 60},
+                                   {kM1Src + 3, kSWalk}, {kM1Src + 4, kDWidth}, {kM1Src + 5, 30},
+                                   {kM1Src + 6, kSChaos}, {kM1Src + 7, kDShim}, {kM1Src + 8, 15},
+                                   {kBinOn, 1}, {kBinDepth, 70}, {kOutput, 0.0f}});
+        prog("SYNTH Macro Space", {{kDryWet, 55}, {kRevMix, 50}, {kSize, 55}, {kShimmer, 15}, {kBloom, 40},
+                                   {kEnsMix, 25}, {kDlyMix, 10}, {kEvoDepth, 25},
+                                   {kMac1DstA, kDSize}, {kMac1DstA + 1, 45}, {kMac1DstA + 2, kDRevMix}, {kMac1DstA + 3, 40},
+                                   {kMac1DstA + 4, kDShim}, {kMac1DstA + 5, 50},
+                                   {kMac1DstA + 6, kDDlyMix}, {kMac1DstA + 7, 60}, {kMac1DstA + 8, kDDlyFb}, {kMac1DstA + 9, 40},
+                                   {kMac1DstA + 10, kDWidth}, {kMac1DstA + 11, 25},
+                                   {kMac1DstA + 12, kDGrnMix}, {kMac1DstA + 13, 60}, {kMac1DstA + 14, kDGrnDens}, {kMac1DstA + 15, 30},
+                                   {kMac1DstA + 16, kDGrnSpray}, {kMac1DstA + 17, 50},
+                                   {kMac1DstA + 18, kDAir}, {kMac1DstA + 19, -70}, {kMac1DstA + 20, kDDrive}, {kMac1DstA + 21, 50},
+                                   {kMac1DstA + 22, kDLowCut}, {kMac1DstA + 23, 25}, {kOutput, 0.0f}});
+
         // 1.3 Program Morph (appended after the programs were defined: the target choices are
         // their names). Not program values: a program change keeps Morph and its target.
         addParam(choiceParam("morphtgt", "Morph Target", progNames_, 0));
@@ -414,20 +474,54 @@ public:
         addParam(floatParam ("strspread", "Str Spread",  0.0f, 100.0f, kStrDef[3], "%", 0));
         addParam(choiceParam("strrange",  "Str Range",   {"1 Oct", "2 Oct", "3 Oct"}, (int)kStrDef[4]));
         addParam(floatParam ("strdetune", "Str Detune",  0.0f, 100.0f, kStrDef[5], "%", 0));
+        // 1.10 (appended; same ids, names and ranges as Nebula's; defaults = kLateDef: everything off).
+        addParam(floatParam ("shimblend", "Shim Blend",   0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(choiceParam("shimmode",  "Shim Mode",    {"Normal", "Reverse", "Swell", "Both"}, 0));
+        const std::vector<std::string> dsts = {"Off", "Size", "Shimmer", "Bloom", "Rev Mix", "Rev Damp",
+                                               "Dly Mix", "Dly Fdbk", "Ens Mix", "Tape", "Air", "Low Cut",
+                                               "Width", "Pan", "Dry/Wet", "Shim Bld", "Grn Mix", "Grn Size",
+                                               "Grn Dens", "Grn Spry", "Str Mix", "Str Dcy", "Str Brt"};
+        for (int m = 1; m <= 4; ++m)
+            addParam(floatParam(("macro" + std::to_string(m)).c_str(), ("Macro " + std::to_string(m)).c_str(), 0.0f, 100.0f, 0.0f, "%", 0));
+        for (int m = 1; m <= 4; ++m)
+            for (const char* r : {"A", "B", "C"})
+            {
+                const std::string n = std::to_string(m);
+                addParam(choiceParam(("mac" + n + "dst" + r).c_str(), ("Mac" + n + " Dest " + r).c_str(), dsts, 0));
+                addParam(floatParam (("mac" + n + "amt" + r).c_str(), ("Mac" + n + " Amt " + r).c_str(), -100.0f, 100.0f, 0.0f, "%", 0));
+            }
+        addParam(logParam   ("chaosrate", "Chaos Rate",   0.01f, 5.0f, 0.2f, "x", 2));
+        addParam(logParam   ("walkrate",  "Walk Rate",    0.01f, 5.0f, 0.2f, "Hz", 2));
+        addParam(logParam   ("followtime","Follow Time",  10.0f, 3000.0f, 300.0f, "ms", 0));
+        addParam(floatParam ("followgain","Follow Gain",  0.0f, 100.0f, 50.0f, "%", 0));
+        for (int i = 1; i <= 4; ++i)
+        {
+            const std::string n = std::to_string(i);
+            addParam(choiceParam(("m" + n + "src").c_str(), ("Mod" + n + " Src").c_str(), {"Off", "Chaos", "Walk", "Follow"}, 0));
+            addParam(choiceParam(("m" + n + "dst").c_str(), ("Mod" + n + " Dest").c_str(), dsts, 0));
+            addParam(floatParam(("m" + n + "amt").c_str(), ("Mod" + n + " Depth").c_str(), -100.0f, 100.0f, 0.0f, "%", 0));
+        }
+        addParam(boolParam  ("binaural",  "Binaural",     false));
+        addParam(floatParam ("bindepth",  "3D Depth",     0.0f, 100.0f, 70.0f, "%", 0));
         if (numParams() != kNumParams) mpc::log("Nebula FX: parameter count mismatch");
+        for (int k = 0; k < kNumLate; ++k)
+            if (kLateDef[k] != param(kLateFirst + k).def) mpc::log("Nebula FX: kLateDef mismatch");
         // Morphed: every continuous parameter a program sets. Not morphed (stay A): Freeze,
         // Rev Mode, Shim Intvl, Dly Sync, Dly Div, Orbit, Orbit Len, Evo Freeze, the buttons,
         // Quality, Evo Sync, Evo Div, the Morph parameters themselves, Grain Pitch, Grain Freeze,
-        // Evo Grain, Root, Scale, Str Range (1.7).
+        // Evo Grain, Root, Scale, Str Range (1.7). 1.10: Shim Blend, Macro 1-4, the source rates,
+        // Follow Gain and 3D Depth morph; Shim Mode, the destinations, the route depths (Mac Amt /
+        // Mod Depth: a depth only means something with its own destination) and Binaural stay A.
         morph_.init(*this, kNumParams, (int)progVals_.size());
         for (int g = 0; g < (int)progVals_.size(); ++g)
         {
             for (int i = 0; i < kNumProg; ++i) morph_.setValue(*this, g, i, progVals_[(size_t)g][(size_t)i]);
             for (int k = 0; k < kNumGrain; ++k) morph_.setValue(*this, g, kGrainMix + k, grainProg_[(size_t)g][(size_t)k]);
             for (int k = 0; k < kNumStr; ++k) morph_.setValue(*this, g, kStrMix + k, strProg_[(size_t)g][(size_t)k]);
+            for (int k = 0; k < kNumLate; ++k) morph_.setValue(*this, g, kLateFirst + k, lateProg_[(size_t)g][(size_t)k]);   // 1.10
         }
         for (int i = 0; i < kNumParams; ++i)
-            if ((i < kNumProg || i >= kGrainMix) && param(i).kind == mpc::Param::Kind::Float) morph_.morphParam(i);
+            if ((i < kNumProg || i >= kGrainMix) && param(i).kind == mpc::Param::Kind::Float && !routeDepth(i)) morph_.morphParam(i);
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
@@ -452,6 +546,10 @@ public:
         grain_.prepare(sr_);   // 1.4: ring buffer allocated here (never in process())
         spec_.prepare(sr_);    // 1.5: FFT / overlap-add buffers allocated here
         strings_.prepare(sr_); // 1.7: string delay lines allocated here
+        // 1.10: modulation slew (~20 ms per 128-sample tick), Swell onset envelopes.
+        modSlew_ = 1.0f - std::exp(-(float)kTick / (0.02f * sr_));
+        swAf_ = 1.0f - std::exp(-1.0f / (0.001f * sr_)); swRf_ = 1.0f - std::exp(-1.0f / (0.03f * sr_));
+        swSc_ = 1.0f - std::exp(-1.0f / (0.3f * sr_));
         hard_ = true;
     }
 
@@ -482,6 +580,11 @@ public:
             grain_.reset(); grain_.snap(clock_);   // 1.4: a project opens with its Grain Mix (no ramp)
             spec_.reset();
             strings_.reset(); strings_.snap(clock_);   // 1.7: a project opens with its Str Mix (no ramp)
+            // 1.10: sources from their start (a staged project's below), slews at rest, ears at rest.
+            src_ = SrcState(); follow_ = followAcc_ = 0.0f;
+            for (auto& m : modCur_) m = 0.0f;
+            pan0_ = pan1_ = 0.0f; bin_.enable();
+            swF_ = swS_ = 0.0f; swHold_ = 0; swPend_ = false;
         }
         // A project load: the staged evolution state replaces the live one (lanes glide).
         if (stagePending_.exchange(false, std::memory_order_acquire))
@@ -490,6 +593,11 @@ public:
             cap_ = stage_.cap;
             capValid_ = stage_.capValid;
             forceGlide_ = true;
+            // 1.10: the sources go on from the project's (older projects: keep running, no captured ones).
+            if (stage_.hasSrc) fromSave(stage_.src, src_);
+            srcCapValid_ = stage_.srcCapValid;
+            srcCap_ = SrcState();
+            if (srcCapValid_) fromSave(stage_.srcCap, srcCap_);
         }
         // Edge-triggered buttons: a program change or state load is not a press.
         lastCap_ = getBool(kCapture); lastRec_ = getBool(kRecall); lastReEvo_ = getBool(kReEvolve);
@@ -532,6 +640,8 @@ public:
                 const bool was = morph_.active();
                 morph_.advance(*this, morphAmt_, morphSel_, clock_);
                 if (was || morph_.active()) readParams(&ctx);
+                if (swPend_) { swPend_ = false; reverb_.swellTrigger(); }   // 1.10 Swell: an input onset
+                modTick();   // 1.10: sources, routes and macros (nothing while unused)
                 evolveTick(true); fxTick(); setTapeFilters();
                 grain_.seedT = evo_.varSeed;   // 1.4: a RE-EVOLVE reaches the grains on this tick
                 // 1.5 Spectral Freeze: Freeze (Mode Spectral) latched on the same grid.
@@ -566,6 +676,11 @@ public:
             air_.process(l, rr);
             tL[k] = l; tR[k] = rr;
         }
+
+        // 1.10: Follow (the input's level) and Swell's onset detector read the chain input after Input,
+        // Low Cut and Air (no rumble); separate loops, so nothing extra runs per sample while unused.
+        if (followOn_) for (int k = 0; k < m; ++k) followAcc_ += tL[k] * tL[k] + tR[k] * tR[k];
+        if (shimMode_ & 2) for (int k = 0; k < m; ++k) swellDetect(tL[k], tR[k]);
 
         // Stage 1b (1.4): Grain cloud, in place on the chain signal (skipped while Grain Mix and
         // its ramp are 0: the 1.3 path, bit-exact). The segment never crosses a 128 tick, so the
@@ -611,7 +726,19 @@ public:
 
         // Stage 3: the rest, sample by sample. 1.7.1 (CPU): the reverb's input diffusion for the
         // whole segment first when its pre-delay allows it (ShimmerReverb::beginRun; same values).
+        // 1.10: the wet Pan / Binaural stage is compiled into its own copy of the loop (P = true), so the
+        // default loop is the 1.9 one (no per-sample test, no extra registers in the hot path).
+        if (binOn_ || pan0_ != 0.0f || pan1_ != 0.0f) stage3<true>(xL, xR, tL, tR, hc, L, R, m, c0);
+        else stage3<false>(xL, xR, tL, tR, hc, L, R, m, c0);
+    }
+
+    // Stage 3 of processSegment(): the rest, sample by sample (P: with the 1.10 wet Pan / Binaural).
+    template <bool P>
+    void stage3(const float* xL, const float* xR, const float* tL, const float* tR, const float* hc, float* L, float* R, int m, uint64_t c0)
+    {
         reverb_.beginRun(m);
+        if (P && binOn_) bin_.begin((float)kTick);   // 1.10: ear delays ramp across the tick
+        const float tick0 = (float)(c0 % (uint64_t)kTick), dp = (pan1_ - pan0_) / (float)kTick;
         for (int k = 0; k < m; ++k)
         {
             const float xl = xL[k], xr = xR[k];
@@ -649,6 +776,25 @@ public:
             const float mid = 0.5f * (l + rr), side = 0.5f * (l - rr) * ctl_.width;
             l = sanitize(dcL_.process(mid + side));
             rr = sanitize(dcR_.process(mid - side));
+            // 1.10 wet pan (the Pan destination), ramped across the tick: Binaural = an azimuth through
+            // the ear delays / head shadow (NebulaBinaural.h, as Nebula), else an equal-power balance.
+            // Skipped while centred and Binaural is Off (the 1.9 path).
+            if (P)
+            {
+                const float t = tick0 + (float)(k + 1);
+                const float pm = 0.5f * (l + rr), ps = 0.5f * (l - rr);
+                if (binOn_)
+                {
+                    float ear[2];
+                    bin_.ear(pm, t, ear);
+                    l = ear[0] + ps; rr = ear[1] - ps;
+                }
+                else
+                {
+                    const float pp = pan0_ + dp * t;
+                    l = (pm + ps) * std::sqrt(1.0f - pp); rr = (pm - ps) * std::sqrt(1.0f + pp);
+                }
+            }
 
             // Dry path: delayed by the oversampled tape's latency while High is on.
             dryDL_.write(xl); dryDR_.write(xr);
@@ -686,6 +832,7 @@ public:
             for (int k = 0; k < kNumGrain; ++k) set(kGrainMix + k, grainProg_[(size_t)pr][(size_t)k]);
             set(kEvoGrain, evoGrainProg_[(size_t)pr]);   // 1.6
             for (int k = 0; k < kNumStr; ++k) set(kStrMix + k, strProg_[(size_t)pr][(size_t)k]);   // 1.7
+            for (int k = 0; k < kNumLate; ++k) set(kLateFirst + k, lateProg_[(size_t)pr][(size_t)k]);   // 1.10
         }
     }
 
@@ -736,7 +883,9 @@ public:
             case kRandomness: return randomness(param(index), plain, out);
             case kShimmer: case kDlyMix: case kEnsMix: case kDrive: case kEvoDepth: case kWow:
             case kMorph: case kGrainMix: case kGrainRev: case kStrMix:
+            case kShimBlend: case kMacro1: case kMacro2: case kMacro3: case kMacro4:   // 1.10
                 return offAtZero(param(index), plain, out);
+            case kBinOn:      return onOff(plain, "Off", "On: 3D", out);           // 1.10
             case kWidth: case kGrainSprd: case kStrSpread: return monoAtZero(param(index), plain, out);
             default: break;
         }
@@ -744,8 +893,10 @@ public:
     }
 
     // ---- state: the evolution position (live and captured) -------------------------------
-    // Extra state: "NFX" u8 schema(7; 6 = before 1.7, 5 = before 1.6, 4 = before 1.5, 3 = before 1.4, 2 = before 1.3, 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
+    // Extra state: "NFX" u8 schema(8; 7 = before 1.10, 6 = before 1.7, 5 = before 1.6, 4 = before 1.5, 3 = before 1.4, 2 = before 1.3, 1 = before 1.2, same layout) | live {f64 t, u32 seed, u32 gen} | u8 capValid |
     //              captured {f64 t, u32 seed, u32 gen}   (little endian, 37 bytes)
+    //              schema 8 (1.10): + u8 1 | live sources {f64 x, y, z, f32 walk, walkS, u32 walk counter} |
+    //              u8 sources captured | captured sources   (74 bytes more)
     void saveExtraState(std::vector<uint8_t>& out) override
     {
         uint32_t w[kPubWords];
@@ -753,12 +904,18 @@ public:
         {
             // Loaded but not yet applied by the audio thread: save what was loaded.
             pack(stage_.live, w); w[4] = stage_.capValid ? 1u : 0u; pack(stage_.cap, w + 5);
+            SrcState a, b; fromSave(stage_.src, a); fromSave(stage_.srcCap, b);
+            packSrc(a, w + 9); packSrc(b, w + 18); w[27] = stage_.srcCapValid ? 1u : 0u;
         }
         else readPub(w);
         out.push_back('N'); out.push_back('F'); out.push_back('X'); out.push_back(kSchema);
         for (int i = 0; i < 4; ++i) putU32(out, w[i]);
         out.push_back((uint8_t)(w[4] ? 1 : 0));
         for (int i = 5; i < 9; ++i) putU32(out, w[i]);
+        out.push_back(1);                                    // 1.10: the sources
+        for (int i = 9; i < 18; ++i) putU32(out, w[i]);
+        out.push_back((uint8_t)(w[27] ? 1 : 0));
+        for (int i = 18; i < 27; ++i) putU32(out, w[i]);
     }
     void loadExtraState(const uint8_t* d, size_t size) override
     {
@@ -786,6 +943,13 @@ public:
         // Projects saved before 1.7 (schema < 7) have no Strings: off (Root C, Scale Free, Str defaults).
         if (!nfx || d[3] < 7)
             for (int i = kRoot; i <= kStrDetune; ++i) set(i, param(i).def);
+        // Projects saved before 1.10 (schema < 8): every 1.10 parameter off / default, and Shim Intvl +12
+        // where Rev Mode is Classic (Classic ignored it before 1.10: the same sound).
+        if (!nfx || d[3] < 8)
+        {
+            for (int i = kLateFirst; i < kNumParams; ++i) set(i, param(i).def);
+            if (getInt(kRevMode) == 0) set(kShimInt, 0.0f);
+        }
         if (size < 37 || d[0] != 'N' || d[1] != 'F' || d[2] != 'X' || d[3] < 1) return;
         uint32_t w[9];
         for (int i = 0; i < 4; ++i) w[i] = getU32(d + 4 + 4 * i);
@@ -796,6 +960,12 @@ public:
         s.capValid = w[4] != 0;
         unpack(w + 5, s.cap);
         if (!std::isfinite(s.live.t) || !std::isfinite(s.cap.t)) return;
+        // 1.10 (schema 8): the sources, live and captured (ignored when out of range).
+        if (d[3] >= 8 && size >= 37 + 74 && d[37] == 1)
+        {
+            s.hasSrc = readSrc(d + 38, s.src);
+            s.srcCapValid = s.hasSrc && d[74] == 1 && readSrc(d + 75, s.srcCap);
+        }
         stage_ = s;
         stagePending_.store(true, std::memory_order_release);
     }
@@ -803,12 +973,14 @@ public:
 private:
     static constexpr int kTick = 128;          // control interval (absolute sample grid)
     static constexpr int kHiLatency = 31;      // TapeHi latency in samples
-    static constexpr uint8_t kSchema = 7;   // 2 = 1.2 (Evo Sync params exist), 3 = 1.3 (Morph), 4 = 1.4 (Grain), 5 = 1.5 (Freeze Mode), 6 = 1.6 (Evo Grain), 7 = 1.7 (Strings)
-    static constexpr int kPubWords = 9;
+    static constexpr uint8_t kSchema = 8;   // 2 = 1.2 (Evo Sync params exist), 3 = 1.3 (Morph), 4 = 1.4 (Grain), 5 = 1.5 (Freeze Mode), 6 = 1.6 (Evo Grain), 7 = 1.7 (Strings), 8 = 1.10 (late params, sources)
+    static constexpr int kPubWords = 28;    // 0-8 evolution, 9-17 live sources, 18-26 captured, 27 captured flag (1.10)
     enum Quality { kQEco = 0, kQNormal, kQHigh };
 
     struct EvoState { double t = 0.0; uint32_t varSeed = EvoLanes::kBaseSeed, gen = 0; };
-    struct Staged { EvoState live, cap; bool capValid = false; };
+    struct SrcSave { double x = -6.0, y = -8.0, z = 22.0; float walk = 0.0f, walkS = 0.0f; uint32_t walkN = 0; };
+    struct SrcState { double x = -6.0, y = -8.0, z = 22.0; float walk = 0.0f, walkS = 0.0f; uint32_t walkN = 0; };   // 1.10 (live)
+    struct Staged { EvoState live, cap; bool capValid = false; bool hasSrc = false, srcCapValid = false; SrcSave src, srcCap; };
     // Smoothed / evolved FX controls (per tick).
     struct Ctl
     {
@@ -826,8 +998,10 @@ private:
         float eg = 0.0f;                    // 1.6 Evo Grain (Off unless the program sets it)
         std::array<float, kNumStr> str;     // 1.7: Strings values (defaults: off)
         for (int k = 0; k < kNumStr; ++k) str[(size_t)k] = kStrDef[k];
+        std::vector<float> late(kLateDef, kLateDef + kNumLate);   // 1.10: late values (defaults: off)
         for (const auto& p : ov)
         {
+            if (p.first >= kLateFirst) { late[(size_t)(p.first - kLateFirst)] = p.second; continue; }
             if (p.first < kNumProg) v[(size_t)p.first] = p.second;
             else if (p.first >= kGrainMix && p.first < kGrainMix + kNumGrain) grn[(size_t)(p.first - kGrainMix)] = p.second;
             else if (p.first == kEvoGrain) eg = p.second;
@@ -838,6 +1012,7 @@ private:
         grainProg_.push_back(grn);
         evoGrainProg_.push_back(eg);
         strProg_.push_back(str);
+        lateProg_.push_back(late);
         addProgram(name, v);
     }
 
@@ -956,9 +1131,152 @@ private:
         orbitActive_ = orbit;
 
         output_.setTarget(cached(cOutGain_, clamp(pv(kOutput), -24.0f, 6.0f), [](float v) { return dbToGain(v); }));
-        dryWet_.setTarget(clamp(pv(kDryWet) * 0.01f, 0.0f, 1.0f));
+        dwBase_ = clamp(pv(kDryWet) * 0.01f, 0.0f, 1.0f);
+        dryWet_.setTarget(modCur_[kDDryWet] != 0.0f ? clamp(dwBase_ + modCur_[kDDryWet], 0.0f, 1.0f) : dwBase_);
+        readLate(bpm);
         input_.setTarget(cached(cInGain_, clamp(pv(kInput), -24.0f, 12.0f), [](float v) { return dbToGain(v); }));
     }
+
+    // 1.10 late parameters (per block): shimmer voices, routes, macros, sources, binaural.
+    void readLate(double /*bpm*/)
+    {
+        shimMode_ = clamp(getInt(kShimMode), 0, 3);
+        blendBase_ = clamp(pv(kShimBlend) * 0.01f, 0.0f, 1.0f);
+        shimBlend_ = blendBase_;
+        revClassic_ = getInt(kRevMode) == 0;
+        grainSizeBase_ = grain_.sizeMsT; grainDensBase_ = grain_.densT;
+        strMixBase_ = strings_.mixT; strDecayBase_ = strings_.decayT; strBrightBase_ = strings_.brightT;
+        bool on = false, ch = false, wk = false, fl = false;
+        for (int s = 0; s < 4; ++s)
+        {
+            slotSrc_[s] = clamp(getInt(kM1Src + 3 * s), 0, kNumSrc - 1);
+            slotDst_[s] = clamp(getInt(kM1Src + 3 * s + 1), 0, kNumDest - 1);
+            slotAmt_[s] = clamp(get(kM1Src + 3 * s + 2) * 0.01f, -1.0f, 1.0f);   // a route depth: not morphed
+            if (slotSrc_[s] == kSOff || slotDst_[s] == kDOff || slotAmt_[s] == 0.0f) { slotAmt_[s] = 0.0f; continue; }
+            on = true;
+            ch = ch || slotSrc_[s] == kSChaos; wk = wk || slotSrc_[s] == kSWalk; fl = fl || slotSrc_[s] == kSFollow;
+        }
+        for (int m = 0; m < 4; ++m)
+        {
+            macroVal_[m] = clamp(pv(kMacro1 + m) * 0.01f, 0.0f, 1.0f);
+            for (int r = 0; r < 3; ++r)
+            {
+                macroDst_[m][r] = clamp(getInt(kMac1DstA + 6 * m + 2 * r), 0, kNumDest - 1);
+                macroAmt_[m][r] = clamp(get(kMac1DstA + 6 * m + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
+                if (macroDst_[m][r] == kDOff) macroAmt_[m][r] = 0.0f;
+                on = on || macroAmt_[m][r] != 0.0f;
+            }
+        }
+        modOn_ = on; chaosOn_ = ch; walkOn_ = wk;
+        if (fl && !followOn_) followAcc_ = 0.0f;
+        followOn_ = fl;
+        if (!fl) follow_ = 0.0f;
+        if (!wk) src_.walk = src_.walkS = 0.0f;
+        // Source coefficients only for the sources a route uses (cached: the maths runs when a rate moves).
+        const float tickSec = (float)kTick / sr_;
+        if (ch) chaosDt_ = 0.5 * 0.4 * (double)clamp(pv(kChaosRate), 0.01f, 5.0f) * (32.0 / (double)sr_);   // 8 Heun steps per tick (= Nebula's 2 per 32 samples)
+        if (wk)
+        {
+            const float wr = clamp(pv(kWalkRate), 0.01f, 5.0f);
+            walkStep_ = cached(cWalkStep_, wr, [tickSec](float v) { return 1.7f * std::sqrt(v * tickSec); });
+            walkCoef_ = cached(cWalkCoef_, wr, [tickSec](float v) { return 1.0f - std::exp(-6.2832f * v * 2.0f * tickSec); });
+        }
+        if (fl)
+        {
+            const float ft = clamp(pv(kFollowTime), 10.0f, 3000.0f) * 0.001f;
+            followRel_ = cached(cFolRel_, ft, [tickSec](float v) { return 1.0f - std::exp(-tickSec / v); });
+            followAtk_ = cached(cFolAtk_, ft, [tickSec](float v) { return 1.0f - std::exp(-tickSec / (0.25f * v)); });
+            followShift_ = (clamp(pv(kFollowGain), 0.0f, 100.0f) - 50.0f) * 0.4f;   // +-20 dB
+        }
+        const bool bo = getBool(kBinOn);
+        if (bo && !binOn_) bin_.enable();
+        binOn_ = bo;
+        binDepth_ = clamp(pv(kBinDepth) * 0.01f, 0.0f, 1.0f);
+    }
+
+    // 1.10 sources and routes, once per tick (before evolveTick(), which clears the CAPTURE / RECALL
+    // requests): CAPTURE stores the sources, RECALL puts them back (exact replay, as in Nebula 1.44).
+    void modTick()
+    {
+        if (captureReq_) { srcCap_ = src_; srcCapValid_ = true; }
+        if (recallReq_ && (capValid_ || captureReq_) && srcCapValid_) src_ = srcCap_;
+        pan0_ = pan1_;
+        if (!modOn_ && !modActive_)   // idle: every destination at rest, only the binaural ramp moves on
+        {
+            bin_.tick(binOn_, pan1_, binDepth_, sr_);
+            return;
+        }
+        float raw[kNumDest] = {};
+        if (modOn_)
+        {
+            if (chaosOn_) nebula::Sources::lorenz(src_.x, src_.y, src_.z, chaosDt_, 8);
+            if (walkOn_) nebula::Sources::walk(src_.walk, src_.walkS, src_.walkN, walkStep_, walkCoef_);
+            if (followOn_)
+            {
+                const float ms = followAcc_ * (1.0f / (2.0f * (float)kTick));
+                followAcc_ = 0.0f;
+                const float db = 10.0f * std::log10(ms + 1.0e-12f);
+                const float t = clamp((db + 60.0f + followShift_) * (1.0f / 48.0f), 0.0f, 1.0f);
+                follow_ += (t > follow_ ? followAtk_ : followRel_) * (t - follow_);
+                if (follow_ < 1.0e-6f) follow_ = 0.0f;
+            }
+            const float sv[kNumSrc] = {0.0f, chaosOn_ ? nebula::Sources::chaosValue(src_.x) : 0.0f, src_.walkS, follow_};
+            for (int s = 0; s < 4; ++s)
+                if (slotAmt_[s] != 0.0f) raw[slotDst_[s]] += sv[slotSrc_[s]] * slotAmt_[s];
+            for (int m = 0; m < 4; ++m)
+                for (int r = 0; r < 3; ++r)
+                    if (macroAmt_[m][r] != 0.0f) raw[macroDst_[m][r]] += macroVal_[m] * macroAmt_[m][r];
+        }
+        bool any = false;
+        for (int d = 1; d < kNumDest; ++d)
+        {
+            float& c = modCur_[d];
+            if (c != raw[d]) { c += modSlew_ * (raw[d] - c); if (std::fabs(raw[d] - c) < 1.0e-6f) c = raw[d]; }
+            any = any || c != 0.0f;
+        }
+        modActive_ = any;
+        pan1_ = clamp(modCur_[kDPan], -1.0f, 1.0f);
+        bin_.tick(binOn_, pan1_, binDepth_, sr_);
+        if (modCur_[kDDryWet] != 0.0f) dryWet_.setTarget(clamp(dwBase_ + modCur_[kDDryWet], 0.0f, 1.0f));
+        else if (lastDw_ != 0.0f) dryWet_.setTarget(dwBase_);
+        lastDw_ = modCur_[kDDryWet];
+    }
+
+    // 1.10: the slewed route sums on the evolved targets (one unit = the destination's whole range;
+    // Low Cut / Grain Size / Grain Dens / Str Decay in octaves of their log range). Only while a route
+    // is (or was) active: else nothing is touched.
+    void applyMod()
+    {
+        const float* o = modCur_;
+        auto add01 = [&](float& x, int d) { if (o[d] != 0.0f) x = clamp(x + o[d], 0.0f, 1.0f); };
+        add01(tgt_.size, kDSize); add01(tgt_.shim, kDShim); add01(tgt_.bloom, kDBloom); add01(tgt_.revMix, kDRevMix);
+        add01(tgt_.damp, kDDamp); add01(tgt_.dlyMix, kDDlyMix); add01(tgt_.ensMix, kDEnsMix); add01(tgt_.drive, kDDrive);
+        if (o[kDDlyFb] != 0.0f) tgt_.dlyFb = clamp(tgt_.dlyFb + 0.95f * o[kDDlyFb], 0.0f, 0.95f);
+        if (o[kDAir] != 0.0f) tgt_.airDb = clamp(tgt_.airDb + 8.0f * o[kDAir], -3.0f, 11.0f);
+        if (o[kDLowCut] != 0.0f) tgt_.lowCut = clamp(tgt_.lowCut * std::exp2(4.6439f * o[kDLowCut]), 20.0f, 500.0f);   // log2(25)
+        if (o[kDWidth] != 0.0f) tgt_.width = clamp(tgt_.width + 1.5f * o[kDWidth], 0.0f, 1.5f);
+        if (o[kDShimBlend] != 0.0f) shimBlend_ = clamp(blendBase_ + o[kDShimBlend], 0.0f, 1.0f);
+        if (o[kDGrnMix] != 0.0f) grain_.mixT = clamp((evoGrain_ ? grain_.mixT : grainMixBase_) + o[kDGrnMix], 0.0f, 1.0f);
+        if (o[kDGrnSpray] != 0.0f) grain_.sprayT = clamp((evoGrain_ ? grain_.sprayT : grainSprayBase_) + o[kDGrnSpray], 0.0f, 1.0f);
+        if (o[kDGrnSize] != 0.0f) grain_.sizeMsT = clamp(grainSizeBase_ * std::exp2(4.6439f * o[kDGrnSize]), 20.0f, 500.0f);
+        if (o[kDGrnDens] != 0.0f) grain_.densT = clamp(grainDensBase_ * std::exp2(5.3219f * o[kDGrnDens]), 1.0f, 40.0f);   // log2(40)
+        if (o[kDStrMix] != 0.0f) strings_.mixT = clamp(strMixBase_ + o[kDStrMix], 0.0f, 1.0f);
+        if (o[kDStrDecay] != 0.0f) strings_.decayT = clamp(strDecayBase_ * std::exp2(4.9069f * o[kDStrDecay]), 1.0f, 30.0f);   // log2(30)
+        if (o[kDStrBright] != 0.0f) strings_.brightT = clamp(strBrightBase_ + o[kDStrBright], 0.0f, 1.0f);
+    }
+
+    // 1.10 Swell onsets, per input sample (only while Shim Mode has Swell).
+    void swellDetect(float l, float r)
+    {
+        const float x = std::max(std::fabs(l), std::fabs(r));
+        swF_ += (x > swF_ ? swAf_ : swRf_) * (x - swF_);
+        swS_ += swSc_ * (x - swS_);
+        if (swHold_ > 0) { --swHold_; return; }
+        if (swF_ > 1.0e-3f && swF_ > 2.5f * swS_) { swPend_ = true; swHold_ = (int)(0.15f * sr_); }
+    }
+
+    static void fromSave(const SrcSave& a, SrcState& b)
+    { b.x = a.x; b.y = a.y; b.z = a.z; b.walk = a.walk; b.walkS = a.walkS; b.walkN = a.walkN; }
 
     // One evolution step (every kTick samples). advance = false only in reset().
     void evolveTick(bool advance)
@@ -1030,6 +1348,7 @@ private:
             grain_.mixT = clamp(grainMixBase_ * std::max(0.5f, 1.0f + 0.5f * lane_[2] * dep), 0.0f, 1.0f);
             grain_.sprayT = clamp(grainSprayBase_ + 0.3f * lane_[5] * dep, 0.0f, 1.0f);
         }
+        if (modActive_) applyMod();   // 1.10 routes and macros
 
         // Knob glide (~50 ms) so Q-Link turns never step the FX.
         if (!ctlInit_) { ctl_ = tgt_; ctlInit_ = true; }
@@ -1050,6 +1369,11 @@ private:
         if (std::fabs(freezeT_ - freeze_) < 1.0e-4f) freeze_ = freezeT_;
         delay_.set(dlyTarget_, ctl_.dlyFb, dlyTone_, true);
         reverb_.setLush(revLush_, shimInt_);
+        // 1.10 shimmer voices (as Nebula 1.32): Shim Intvl drives the Classic shimmer too when Rev Mode is
+        // Classic; Blend and Reverse / Swell in both modes. Never called until one of them is used (the
+        // 1.9 path, bit for bit); then every tick (so a Blend / Reverse fades out properly).
+        if (!extUsed_ && (shimBlend_ > 0.0f || shimMode_ != 0 || (revClassic_ && shimInt_ != 0))) extUsed_ = true;
+        if (extUsed_) reverb_.setShimmerExt(revClassic_ ? shimInt_ : 0, shimBlend_, shimMode_);
         // While frozen the reverb size is held: moving line lengths (evolution, Size knob) would
         // smear the lossless loop through the fractional reads and the held tail would fade.
         if (freezeT_ == 0.0f && freeze_ == 0.0f) sizeHeld_ = ctl_.size;
@@ -1111,6 +1435,7 @@ private:
         pack(evo_, w);
         w[4] = capValid_ ? 1u : 0u;
         pack(cap_, w + 5);
+        packSrc(src_, w + 9); packSrc(srcCap_, w + 18); w[27] = srcCapValid_ ? 1u : 0u;   // 1.10
         const uint32_t s = pubSeq_.load(std::memory_order_relaxed);
         pubSeq_.store(s + 1, std::memory_order_relaxed);
         std::atomic_thread_fence(std::memory_order_release);
@@ -1137,6 +1462,32 @@ private:
     {
         const uint64_t b = (uint64_t)w[0] | ((uint64_t)w[1] << 32);
         std::memcpy(&e.t, &b, 8); e.varSeed = w[2]; e.gen = w[3];
+    }
+    // 1.10 sources <-> 9 words / 36 bytes.
+    static void packSrc(const SrcState& a, uint32_t* w)
+    {
+        const double v[3] = {a.x, a.y, a.z};
+        for (int i = 0; i < 3; ++i) { uint64_t b; std::memcpy(&b, &v[i], 8); w[2 * i] = (uint32_t)b; w[2 * i + 1] = (uint32_t)(b >> 32); }
+        std::memcpy(&w[6], &a.walk, 4); std::memcpy(&w[7], &a.walkS, 4); w[8] = a.walkN;
+    }
+    static bool readSrc(const uint8_t* p, SrcSave& a)
+    {
+        SrcSave t;
+        double v[3];
+        for (int i = 0; i < 3; ++i)
+        {
+            const uint64_t b = (uint64_t)getU32(p + 8 * i) | ((uint64_t)getU32(p + 8 * i + 4) << 32);
+            std::memcpy(&v[i], &b, 8);
+            if (!std::isfinite(v[i])) return false;
+        }
+        t.x = v[0]; t.y = v[1]; t.z = v[2];
+        const uint32_t wa = getU32(p + 24), wb = getU32(p + 28);
+        std::memcpy(&t.walk, &wa, 4); std::memcpy(&t.walkS, &wb, 4);
+        t.walkN = getU32(p + 32);
+        if (std::fabs(t.x) > 100.0 || std::fabs(t.y) > 100.0 || std::fabs(t.z) > 200.0 || !std::isfinite(t.walk) || !std::isfinite(t.walkS)
+            || std::fabs(t.walk) > 1.0f || std::fabs(t.walkS) > 1.0f) return false;
+        a = t;
+        return true;
     }
     static void putU32(std::vector<uint8_t>& o, uint32_t v) { for (int i = 0; i < 4; ++i) o.push_back((uint8_t)(v >> (8 * i))); }
     static uint32_t getU32(const uint8_t* p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
@@ -1176,6 +1527,7 @@ private:
         return c.y;
     }
     Cache1 cSegLen_, cOutGain_, cInGain_;
+    Cache1 cWalkStep_, cWalkCoef_, cFolRel_, cFolAtk_;   // 1.10
     bool varValid_ = false;
     // 1.2.1 coefficient caches (inputs of the last computation).
     bool coefValid_ = false, satValid_ = false, hiCutValid_ = false;
@@ -1225,6 +1577,50 @@ private:
     static constexpr float kStrDef[kNumStr] = {0.0f, 8.0f, 50.0f, 70.0f, 1.0f, 15.0f};   // = Nebula's
     nebula::SympStrings strings_;
     std::vector<std::array<float, kNumStr>> strProg_;
+
+    // 1.10 late parameters: defaults (Shim Blend 0, Normal, macros 0 / routes Off, Chaos 0.2, Walk 0.2 Hz,
+    // Follow 300 ms / 50 %, slots Off, Binaural Off, 3D Depth 70 %) and each program's values.
+    static constexpr float kLateDef[kNumLate] = {0.0f, 0.0f,  0.0f, 0.0f, 0.0f, 0.0f,
+                                                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                                0.2f, 0.2f, 300.0f, 50.0f,
+                                                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                                0.0f, 70.0f};
+    std::vector<std::vector<float>> lateProg_;
+    static bool routeDepth(int i)   // Mac Amt / Mod Depth: not morphed (see the constructor)
+    {
+        return (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 1)
+            || (i >= kM1Src && i <= kModLast && (i - kM1Src) % 3 == 2);
+    }
+
+    // 1.10 modulation: 4 slots (Chaos / Walk / Follow -> a destination) and 4 macros x 3 routes, summed
+    // per 128-sample tick into modCur_ (slewed ~20 ms), applied to the evolved targets in evolveTick().
+    // Nothing runs while no route has a source / macro, a destination and a depth (bit-exact 1.9).
+    int slotSrc_[4] = {}, slotDst_[4] = {};
+    float slotAmt_[4] = {};
+    float macroVal_[4] = {}, macroAmt_[4][3] = {};
+    int macroDst_[4][3] = {};
+    bool modOn_ = false, chaosOn_ = false, walkOn_ = false, followOn_ = false, modActive_ = false, extUsed_ = false;
+    float lastDw_ = 0.0f;
+    float modCur_[kNumDest] = {}, modSlew_ = 0.1f;
+    SrcState src_, srcCap_;
+    bool srcCapValid_ = false;
+    double chaosDt_ = 0.0;
+    float walkStep_ = 0.0f, walkCoef_ = 0.0f;
+    float follow_ = 0.0f, followAcc_ = 0.0f, followAtk_ = 0.1f, followRel_ = 0.01f, followShift_ = 0.0f;
+    float dwBase_ = 0.5f, blendBase_ = 0.0f, shimBlend_ = 0.0f;
+    float grainSizeBase_ = 120.0f, grainDensBase_ = 12.0f;
+    float strMixBase_ = 0.0f, strDecayBase_ = 8.0f, strBrightBase_ = 0.5f;
+    int shimMode_ = 0;
+    bool revClassic_ = false;
+    // 1.10 Swell on input onsets (an effect gets no notes): a fast and a slow envelope of the input;
+    // an onset (fast > 2.5 x slow, above -60 dBFS, 150 ms apart) asks for a swell on the next tick.
+    float swF_ = 0.0f, swS_ = 0.0f, swAf_ = 0.5f, swRf_ = 0.001f, swSc_ = 0.0001f;
+    int swHold_ = 0;
+    bool swPend_ = false;
+    // 1.10 wet pan (the Pan destination) and the binaural space (NebulaBinaural.h, shared with Nebula).
+    float pan0_ = 0.0f, pan1_ = 0.0f, binDepth_ = 0.7f;
+    bool binOn_ = false;
+    nebula::Binaural bin_;
 
     // UI-thread state load -> audio-thread reset().
     Staged stage_;

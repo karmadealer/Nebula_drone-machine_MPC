@@ -439,6 +439,25 @@ Keep harnesses here; never put build outputs in this folder.
   Chaos / Walk and a capture loads and recalls bit for bit as in 1.43; a corrupt source block is
   ignored. (A dB pan ratio and the Init sound were not usable: Init's own stereo motion and a hard pan's
   near-silent channel swamp the measure.)
+- Nebula FX 1.10: **fxmodtest.exe `<nebula-fx.dll>` [`<FX 1.9 reference dll>`|`-`]** (build like fxtest with
+  `-Iframework`; ~5 s): 48 parameters appended after Str Detune, defaults off, the Knob FX parameters
+  (1 / 4 / 5 / 8 / 12 / 11) unchanged, 23 destinations; with the 1.9 DLL: rates, depth-0 slots and Macro-0
+  routes bit-identical (4 programs x 6 s) and a 1.9 project with Classic + Shim Intvl +7 loads +12 and
+  differs from 1.9 by < -80 dBFS (only the opening Lush crossfade every instance does at load ran at
+  +7 in 1.9; measured -84); Shim Blend adds the fifth above the octave (>= 10 dB), Classic plays Shim
+  Intvl (+7: 660 Hz >= 10 dB), Reverse plays within 6 dB, Swell ducks >= 6 dB 140-400 ms after an input
+  burst; Chaos -> Pan swings the balance, Follow -> Pan follows the input level (-60 dBFS: centre,
+  -15 dBFS: right), a macro at 0 = no route bit for bit, Macro 50 % x Amt 100 % = Pan +0.5 (3-6.5 dB), a
+  macro opens Dry/Wet and Grain Mix from 0, a macro jump clicks no more than the same knob jump;
+  Binaural at Pan +1: the left ear 20-34 samples later and its highs >= 6 dB down, centred = Off within
+  1e-4; blocks 128 / 37 / 512 / random bit-identical with everything on; project keeps routes / macros /
+  Binaural; RECALL replays Chaos (mono input: the balance is then a function of the pan alone); 60 s
+  extremes finite and <= 0 dBFS; CPU of 4 routes + 4 macros + Binaural < 1.15x program 0. The 1.10
+  programs (31-34) are level-matched by `fxtest levels` (section 7).
+- FX 1.10 harness updates: the extra state is no longer the last 37 bytes of the chunk (schema 8 appends
+  the sources), so fxtest, fxsynctest, fxevotest, fxgraintest and fxstringtest find the "NFX" block with
+  `nfxAt()`; fxstringtest accepts >= 58 parameters / >= 31 programs and Morph Target = every program;
+  fxgraintest accepts Grain Mix's 1.9 talking value "Off" (that check had failed since FX 1.9).
 - 1.43 **looptest** (4b): 16-bit takes up to 64 s. 16 bars at 60 BPM: A4 for 40 s then E5; after the
   note-off the take plays E5 at its 50th second and A4 a whole take later (a 32 s buffer could not);
   the playback of 2 s of a quiet A4 equals the live signal to 66 dB (16-bit rounding; the take's start

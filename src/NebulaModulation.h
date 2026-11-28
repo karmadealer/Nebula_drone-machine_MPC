@@ -230,7 +230,7 @@ inline void Nebula::modTick(bool advance)
     Move::gravity(mod_.grav, src + 1 + Move::kLfos);
     // 1.37 sources: Chaos and Walk bipolar, Follow unipolar 0..1, Vox LFO bipolar (the global phase:
     // a route to Pitch takes each voice's own phase instead, see updateVoiceControl()).
-    src[Move::kSrcChaos] = chaosOn_ ? clamp((float)lzX_ * (1.0f / 19.0f), -1.0f, 1.0f) : 0.0f;
+    src[Move::kSrcChaos] = chaosOn_ ? Sources::chaosValue(lzX_) : 0.0f;
     src[Move::kSrcWalk] = walkS_;
     src[Move::kSrcFollow] = follow_;
     src[Move::kSrcVlfo] = vlfoOn_ ? vlfoValue(vlfoPh_) : 0.0f;
@@ -319,28 +319,9 @@ inline void Nebula::modTick(bool advance)
 //            ratio) for Pitch, the other destinations get the global phase.
 inline void Nebula::sourceTick()
 {
-    if (chaosOn_)
-    {
-        const double h = chaosDt_;
-        for (int k = 0; k < 2; ++k)
-        {
-            const double dx = 10.0 * (lzY_ - lzX_), dy = lzX_ * (28.0 - lzZ_) - lzY_, dz = lzX_ * lzY_ - (8.0 / 3.0) * lzZ_;
-            const double x1 = lzX_ + h * dx, y1 = lzY_ + h * dy, z1 = lzZ_ + h * dz;
-            const double ex = 10.0 * (y1 - x1), ey = x1 * (28.0 - z1) - y1, ez = x1 * y1 - (8.0 / 3.0) * z1;
-            lzX_ += 0.5 * h * (dx + ex); lzY_ += 0.5 * h * (dy + ey); lzZ_ += 0.5 * h * (dz + ez);
-        }
-        if (!std::isfinite(lzX_) || std::fabs(lzX_) > 100.0 || std::fabs(lzY_) > 100.0 || std::fabs(lzZ_) > 200.0)
-        { lzX_ = -6.0; lzY_ = -8.0; lzZ_ = 22.0; }
-    }
-    if (walkOn_)
-    {
-        const uint32_t h = mutHash(++walkN_ * 0x9E3779B9u ^ 0x57414C4Bu);
-        const float u = (float)(h >> 8) * (1.0f / 16777216.0f) * 2.0f - 1.0f;
-        walk_ += walkStep_ * u;
-        if (walk_ > 1.0f) walk_ = 2.0f - walk_;
-        if (walk_ < -1.0f) walk_ = -2.0f - walk_;
-        walkS_ += walkCoef_ * (walk_ - walkS_);
-    }
+    // 1.44: the Chaos / Walk maths live in NebulaSources.h (shared with Nebula FX; same arithmetic).
+    if (chaosOn_) Sources::lorenz(lzX_, lzY_, lzZ_, chaosDt_, 2);
+    if (walkOn_) Sources::walk(walk_, walkS_, walkN_, walkStep_, walkCoef_);
     if (followOn_)
     {
         const float ms = followAcc_ * (1.0f / (2.0f * (float)kChunk));

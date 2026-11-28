@@ -29,6 +29,17 @@
 #include <utility>
 #include <vector>
 #include "mpc_vst2_abi.h"
+// Nebula FX 1.10: the extra state ("NFX", schema, 37 bytes of evolution state) is no longer the end of
+// the chunk (schema 8 appends the mod sources): find its start from the end.
+template <class V> static size_t nfxAt(const V& c)
+{
+    for (size_t i = c.size() >= 37 ? c.size() - 37 : 0; ; --i)
+    {
+        if (c[i] == 'N' && c[i + 1] == 'F' && c[i + 2] == 'X') return i;
+        if (i == 0) break;
+    }
+    return c.size() - 37;
+}
 #define private public
 #define protected public
 #include "NebulaFX.cpp"
@@ -228,7 +239,7 @@ int main(int argc, char** argv)
 
     {   // 1. Identity.
         Inst f;
-        check(f.e->numParams == 58 && f.e->numPrograms == 31, "58 params, 31 programs (%d, %d)", f.e->numParams, f.e->numPrograms);
+        check(f.e->numParams >= 58 && f.e->numPrograms >= 31, ">= 58 params, >= 31 programs (%d, %d; 1.10: 106, 35)", f.e->numParams, f.e->numPrograms);
         check(f.name(49) == "Evo Grain", "Evo Grain stays at 49");
         const char* nm[8] = {"Root", "Scale", "Str Mix", "Str Decay", "Str Bright", "Str Spread", "Str Range", "Str Detune"};
         bool at = true; for (int k = 0; k < 8; ++k) at = at && f.name(50 + k) == nm[k];
@@ -238,7 +249,7 @@ int main(int argc, char** argv)
                f.text(55).c_str(), f.text(56).c_str(), f.text(57).c_str());
         check(f.get(P::kStrMix) == 0.0f && f.text(50) == "C" && f.text(51) == "Free" && f.text(56) == "2 Oct",
               "defaults: Str Mix 0 (off), Root C, Scale Free, Str Range 2 Oct (as Nebula)");
-        check(f.fx->param(P::kMorphTgt).choices.size() == 31, "Morph Target lists 31 programs");
+        check((int)f.fx->param(P::kMorphTgt).choices.size() == f.e->numPrograms, "Morph Target lists every program");
         f.set(P::kRoot, 11); f.set(P::kScale, 5);
         check(f.text(50) == "B" && f.text(51) == "Min Pent", "Root / Scale value texts (%s / %s)", f.text(50).c_str(), f.text(51).c_str());
     }
@@ -404,13 +415,13 @@ int main(int argc, char** argv)
         Inst b, d; b.load(c); d.load(c);
         bool vals = true; for (int i = P::kRoot; i <= P::kStrDetune; ++i) vals = vals && std::fabs(b.get(i) - a.get(i)) < 1e-4f;
         check(vals, "state: Root / Scale / Str values round-trip");
-        check(b.chunk() == c && c[c.size() - 37 + 3] == 7, "state: chunk round-trips byte for byte (schema %u)", (unsigned)c[c.size() - 37 + 3]);
+        check(b.chunk() == c && c[nfxAt(c) + 3] >= 7, "state: chunk round-trips byte for byte (schema %u)", (unsigned)c[nfxAt(c) + 3]);
         Buf l1, r1, l2, r2;
         b.run(inL, inR, l1, r1, 0, 8 * SR); d.run(inL, inR, l2, r2, 0, 8 * SR);
         check(same(l1, l2) && same(r1, r2) && rms(l1, SR, 8 * SR) > 1e-4, "state: two fresh instances render bit-identically");
 
         Inst o; o.set(P::kRevMix, 40);
-        auto oc = o.chunk(); oc[oc.size() - 37 + 3] = 6;   // schema 6 = 1.6 (before Strings)
+        auto oc = o.chunk(); oc[nfxAt(oc) + 3] = 6;   // schema 6 = 1.6 (before Strings)
         Inst x; strMax(x); x.set(P::kRoot, 3); x.set(P::kScale, 4);
         x.load(oc);
         check(x.get(P::kStrMix) == 0.0f && x.get(P::kRoot) == 0.0f && x.get(P::kScale) == 0.0f && x.get(P::kStrRange) == 1.0f,

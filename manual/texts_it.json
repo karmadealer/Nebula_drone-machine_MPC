@@ -1051,7 +1051,7 @@
         ],
         "flusso_note": "Rev Mix, Dly Mix ed Ens Mix dosano ogni stadio dentro la catena; **Dry/Wet** mescola tutta la catena con il segnale originale. L'**evoluzione** muove piano Size, Shimmer, Bloom, Ens Depth, Dly Fdbk, Air, Damping e Width intorno alle tue manopole. Grain e Strings sono **spenti di fabbrica** (mix a 0).",
         "navigazione": [
-          "Le 8 pagine stanno su **sei tasti funzione**. Premi un tasto per la sua pagina; MAIN e GRAIN hanno una seconda pagina: **premi di nuovo lo stesso tasto** (MAIN → MORPH, GRAIN → STRINGS).",
+          "Le 12 pagine stanno su **sei tasti funzione**. Premi un tasto per la sua pagina; MAIN, EVOLVE e GRAIN hanno altre pagine: **premi di nuovo lo stesso tasto** (MAIN → MORPH → MACROS → MACRO AMT, EVOLVE → MOD → SOURCES, GRAIN → STRINGS).",
           "Come in Nebula (1.9): in alto a destra ogni pagina mostra il **flusso del segnale** (MOTION, poi IN → GRAIN → STRINGS → TAPE → ECHO → REVERB → OUT) con accesi gli stadi su cui lavora la pagina; il sottotitolo dice il gruppo del tasto (PLAY, SPACE, ECHO, TONE, MOTION, LAYERS) e lo sfondo ne prende il colore."
         ],
         "qlink": [
@@ -1091,6 +1091,19 @@
         "STRINGS": {
           "scopo": "Corde simpatiche accordate nella tonalità del brano: quello che entra le fa risuonare, e continuano dopo il colpo.",
           "nota": "Spento finché Str Mix è a 0. Root e Scale non cambiano con i preset: impostale una volta sulla tonalità del brano."
+        },
+        "MACROS": {
+          "scopo": "(1.10) Quattro manopole macro, ognuna con tre destinazioni: una sola Q-Link apre lo spazio, accende il delay o fa entrare la nuvola."
+        },
+        "MACRO AMT": {
+          "scopo": "Quanto e in che verso ogni macro muove le sue tre destinazioni."
+        },
+        "MOD": {
+          "scopo": "(1.10) Quattro slot di modulazione: Chaos, Walk o Follow muovono un controllo dell'effetto.",
+          "nota": "Uno slot conta solo con sorgente, destinazione e profondità: altrimenti non costa nulla."
+        },
+        "SOURCES": {
+          "scopo": "(1.10) Le velocità delle sorgenti e lo spazio binaurale per le cuffie (Pan in 3D)."
         }
       },
       "controls": {
@@ -1284,6 +1297,67 @@
         },
         "Scale": {
           "cosa": "Scala delle corde. Free = tonica, 2ª, 4ª, 5ª (senza terza: va bene in maggiore e minore)."
+        },
+        "Shim Blend": {
+          "cosa": "(1.10) Aggiunge una seconda voce di shimmer una quinta sopra l'intervallo (+12 → +19).",
+          "consiglio": "Off = lo shimmer di sempre."
+        },
+        "Shim Mode": {
+          "cosa": "(1.10) Normal: cascate che salgono. Reverse: lo shimmer al contrario. Swell: a ogni attacco del segnale in ingresso lo spazio si chiude e si riapre lento. Both: Reverse + Swell.",
+          "consiglio": "Swell su voce o accordi radi; su una batteria fitta lo spazio resta quasi sempre chiuso."
+        },
+        "Macro #": {
+          "cosa": "(1.10) Manopola macro: muove insieme le sue tre destinazioni (A, B, C).",
+          "consiglio": "0 % = il suono del preset."
+        },
+        "Mac# Dest A": {
+          "cosa": "Prima destinazione della macro.",
+          "valori": "Off, Size, Shimmer, Bloom, Rev Mix, Rev Damp, Dly Mix, Dly Fdbk, Ens Mix, Tape, Air, Low Cut, Width, Pan, Dry/Wet, Shim Bld, Grn Mix/Size/Dens/Spry, Str Mix/Dcy/Brt"
+        },
+        "Mac# Dest B": {
+          "cosa": "Seconda destinazione della macro."
+        },
+        "Mac# Dest C": {
+          "cosa": "Terza destinazione della macro."
+        },
+        "Mac# Amt A": {
+          "cosa": "Profondità della destinazione A (±100 % = tutta la corsa del controllo; negativo = al contrario)."
+        },
+        "Mac# Amt B": {
+          "cosa": "Profondità della destinazione B."
+        },
+        "Mac# Amt C": {
+          "cosa": "Profondità della destinazione C."
+        },
+        "Chaos Rate": {
+          "cosa": "(1.10) Velocità della sorgente Chaos (attrattore di Lorenz): si muove sempre, senza mai ripetersi."
+        },
+        "Walk Rate": {
+          "cosa": "Velocità della sorgente Walk (passeggiata casuale): vaga senza mai saltare."
+        },
+        "Follow Time": {
+          "cosa": "Rilascio della sorgente Follow, che segue il volume del segnale in ingresso (attacco = 1/4)."
+        },
+        "Follow Gain": {
+          "cosa": "Sensibilità di Follow: più alto = reagisce anche a volumi bassi.",
+          "consiglio": "Follow → Rev Mix negativo: il riverbero si apre nelle pause (ducking)."
+        },
+        "Mod# Src": {
+          "cosa": "(1.10) Chi muove lo slot: Chaos, Walk o Follow (il volume dell'ingresso).",
+          "valori": "Off, Chaos, Walk, Follow"
+        },
+        "Mod# Dest": {
+          "cosa": "Cosa viene mosso (le stesse destinazioni delle macro; Pan sposta il segnale effettato)."
+        },
+        "Mod# Depth": {
+          "cosa": "Quanto e in che verso (±100 % = tutta la corsa del controllo)."
+        },
+        "Binaural": {
+          "cosa": "(1.10) Per le cuffie: il Pan (da uno slot o una macro) diventa una posizione 3D attorno alla testa.",
+          "consiglio": "Off = il normale bilanciamento stereo."
+        },
+        "3D Depth": {
+          "cosa": "Forza degli indizi 3D (ritardo tra le orecchie e ombra della testa)."
         }
       },
       "programs_intro": [
@@ -1320,7 +1394,11 @@
         "FX Grain Tides": "Maree scure di granelli un'ottava sotto, metà al contrario, evoluzione forte.",
         "DRUMS Ringing Strings": "I colpi fanno cantare le corde nella tonalità (Root / Scale), stanza piccola.",
         "VOX String Halo": "Un alone d'arpa intorno alla voce: corde morbide e lunghe, spazio Lush.",
-        "SYNTH Sympathy": "Pad e accordi che fioriscono in un letto di corde scure su tre ottave."
+        "SYNTH Sympathy": "Pad e accordi che fioriscono in un letto di corde scure su tre ottave.",
+        "SYNTH Reverse Halo": "Shimmer al contrario con una quinta in più (Shim Blend): aloni che salgono all'indietro.",
+        "VOX Ducked Bloom": "Follow abbassa riverbero e delay mentre canti: lo spazio fiorisce nelle pause.",
+        "FX Chaos Orbit": "Chaos muove il suono attorno alla testa in 3D (Binaural, cuffie), Walk ne cambia la larghezza.",
+        "SYNTH Macro Space": "Quattro macro pronte: Space, Echo, Grain e Dark."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

@@ -357,6 +357,8 @@
 #include "NebulaPulse.h"        // 1.26: Pulse
 #include "NebulaEnv.h"          // 1.35: amp envelope (Decay / Sustain / curves)
 #include "NebulaLoop.h"         // 1.40: looper / resampler
+#include "NebulaBinaural.h"     // 1.41 binaural space (1.44: a shared header)
+#include "NebulaSources.h"      // 1.37 Chaos / Walk maths (1.44: a shared header)
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
 
 #include <algorithm>
@@ -1843,10 +1845,7 @@ private:
     bool stagedPreBin_ = false, binOn_ = false;
     bool stagedPreDia_ = false;   // 1.42
     float binDepth_ = 0.7f;
-    float binRing_[2][128] = {};       // mid signal history (one per ear: the same input, kept apart for clarity)
-    int binW_ = 0;
-    float binD0_[2] = {}, binD1_[2] = {};   // ear delays (samples) at the chunk start / end
-    float binA_[2] = {1.0f, 1.0f}, binG_[2] = {1.0f, 1.0f}, binLp_[2] = {};
+    nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     void binTick();
     // 1.37 sources (modTick, 32-sample grid). Not part of CAPTURE / RECALL: they run on.
     bool chaosOn_ = false, walkOn_ = false, followOn_ = false, vlfoOn_ = false;

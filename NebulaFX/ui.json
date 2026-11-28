@@ -36,18 +36,60 @@
       ]
     },
     {
+      "name": "MACROS",
+      "controls": [
+        {"param": "Macro 1", "widget": "knob"},
+        {"param": "Macro 2", "widget": "knob"},
+        {"param": "Macro 3", "widget": "knob"},
+        {"param": "Macro 4", "widget": "knob"},
+        {"param": "Mac1 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac2 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac3 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac4 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac1 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac2 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac3 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac4 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac1 Dest C", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac2 Dest C", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac3 Dest C", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac4 Dest C", "widget": "knob", "overlay": "menu"}
+      ]
+    },
+    {
+      "name": "MACRO AMT",
+      "controls": [
+        {"param": "Macro 1", "widget": "knob"},
+        {"param": "Macro 2", "widget": "knob"},
+        {"param": "Macro 3", "widget": "knob"},
+        {"param": "Macro 4", "widget": "knob"},
+        {"param": "Mac1 Amt A", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac2 Amt A", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac3 Amt A", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac4 Amt A", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac1 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac2 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac3 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac4 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac1 Amt C", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac2 Amt C", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac3 Amt C", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac4 Amt C", "widget": "knob", "polarity": "bipolar"}
+      ]
+    },
+    {
       "name": "SPACE",
       "controls": [
         {"param": "Rev Mix", "widget": "knob"},
         {"param": "Shimmer", "widget": "knob"},
         {"param": "Freeze", "widget": "switch"},
-        "empty",
+        {"param": "Shim Blend", "widget": "knob"},
         {"param": "Size", "widget": "knob"},
         {"param": "Bloom", "widget": "knob"},
         {"param": "Width", "widget": "knob"},
-        "empty",
+        {"param": "Shim Mode", "widget": "switch"},
         {"param": "Rev Pre", "widget": "knob"},
-        {"param": "Shim Intvl", "widget": "switch", "visibleWhen": {"param": "Rev Mode", "choice": "Lush"}},
+        {"param": "Shim Intvl", "widget": "switch"},
         {"param": "Freeze Mode", "widget": "switch"},
         "empty",
         {"param": "Rev Damp", "widget": "knob"},
@@ -117,6 +159,36 @@
         {"param": "Evo Freeze", "widget": "switch"},
         "empty",
         "empty"
+      ]
+    },
+    {
+      "name": "MOD",
+      "controls": [
+        {"param": "Mod1 Src", "widget": "switch"},
+        {"param": "Mod2 Src", "widget": "switch"},
+        {"param": "Mod3 Src", "widget": "switch"},
+        {"param": "Mod4 Src", "widget": "switch"},
+        {"param": "Mod1 Dest", "widget": "knob", "overlay": "menu"},
+        {"param": "Mod2 Dest", "widget": "knob", "overlay": "menu"},
+        {"param": "Mod3 Dest", "widget": "knob", "overlay": "menu"},
+        {"param": "Mod4 Dest", "widget": "knob", "overlay": "menu"},
+        {"param": "Mod1 Depth", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mod2 Depth", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mod3 Depth", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mod4 Depth", "widget": "knob", "polarity": "bipolar"}
+      ]
+    },
+    {
+      "name": "SOURCES",
+      "controls": [
+        {"param": "Chaos Rate", "widget": "knob"},
+        {"param": "Walk Rate", "widget": "knob"},
+        {"param": "Follow Time", "widget": "knob"},
+        {"param": "Binaural", "widget": "switch"},
+        "empty",
+        "empty",
+        {"param": "Follow Gain", "widget": "knob"},
+        {"param": "3D Depth", "widget": "knob"}
       ]
     },
     {

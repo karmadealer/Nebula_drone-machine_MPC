@@ -12,6 +12,17 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
+// Nebula FX 1.10: the extra state ("NFX", schema, 37 bytes of evolution state) is no longer the end of
+// the chunk (schema 8 appends the mod sources): find its start from the end.
+template <class V> static size_t nfxAt(const V& c)
+{
+    for (size_t i = c.size() >= 37 ? c.size() - 37 : 0; ; --i)
+    {
+        if (c[i] == 'N' && c[i + 1] == 'F' && c[i + 2] == 'X') return i;
+        if (i == 0) break;
+    }
+    return c.size() - 37;
+}
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float) { return op == audioMasterVersion ? 2400 : 0; }
 typedef AEffect* (*MainFn)(audioMasterCallback);
@@ -241,7 +252,7 @@ int main(int argc, char** argv)
         const auto cb = b.chunk();
         check(ca == cb, "state: chunk with evolution state (%zu bytes) re-saved identically after load", ca.size());
         // Evolution state is in the chunk: gen = 1, captured valid.
-        const uint8_t* x = ca.data() + ca.size() - 37;
+        const uint8_t* x = ca.data() + nfxAt(ca);
         check(x[0] == 'N' && x[1] == 'F' && x[2] == 'X' && x[3] >= 2 && x[16] == 1 && x[20] == 1,
               "state: extra state NFX schema >= 2 (1.2; 1.3: 3), generation 1 after RE-EVOLVE, capture stored");
         // Same evolution after load: render both 3 s from silence-filled buffers (outputs differ by the
@@ -249,7 +260,7 @@ int main(int argc, char** argv)
         b.run(nl.data(), nr.data(), l.data(), r.data(), 128);
         a.run(nl.data(), nr.data(), l.data(), r.data(), 128);
         const auto ca2 = a.chunk(), cb2 = b.chunk();
-        check(std::memcmp(ca2.data() + ca2.size() - 37, cb2.data() + cb2.size() - 37, 37) == 0,
+        check(std::memcmp(ca2.data() + nfxAt(ca2), cb2.data() + nfxAt(cb2), 37) == 0,
               "state: loaded instance continues the same evolution clock (bit-identical extra state)");
         // A program change / load is not a press.
         Fx c; c.setN("RE-EVOLVE", 1); c.run(nl.data(), nr.data(), l.data(), r.data(), 256);
@@ -257,7 +268,7 @@ int main(int argc, char** argv)
         Fx d; d.load(cc); d.run(nl.data(), nr.data(), l.data(), r.data(), 256);
         d.e->dispatcher(d.e, effSetProgram, 0, 3, nullptr, 0); d.run(nl.data(), nr.data(), l.data(), r.data(), 256);
         const auto cd = d.chunk();
-        const uint8_t* y = cd.data() + cd.size() - 37;
+        const uint8_t* y = cd.data() + nfxAt(cd);
         check(y[16] == 1, "state: loading a chunk with RE-EVOLVE on and a program change are not presses (gen %u, expected 1)", (unsigned)y[16]);
     }
 

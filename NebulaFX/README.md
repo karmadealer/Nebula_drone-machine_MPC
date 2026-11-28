@@ -5,7 +5,7 @@ shimmer reverb (Classic / Lush, Shim Intvl, Bloom, Freeze) of the Nebula drone m
 slowly by Nebula's evolution engine (Evo Depth / Speed or tempo-synced Evo Div, Orbit, CAPTURE /
 RECALL / RE-EVOLVE).
 
-**Status: 1.9.0 (1.9.0: the Nebula 1.29 / 1.30 screen — signal flow on every page, status texts, family-coloured knob arcs, icons, choice names inside the segments, talking values with units, dimmed controls while their stage is off, a colour per function key; same pages, Q-Links and sound; 1.8.3: MPC Sample Knob FX mapping, same sound; 1.8.2: menus open a list panel on touch (the MPC's own list opened empty), same sound; 1.8.1: text labels show again; 1.8.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.7.2: switches respond to touch again, same sound; 1.7.1: same sound as 1.7.0, less CPU; 31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
+**Status: 1.10.0 (1.10.0: Nebula's 1.32–1.41 features where they make sense for an effect — shimmer voices (Shim Blend, Shim Mode Reverse / Swell on input onsets, Shim Intvl now also for Classic), four macros with three routes each, the Chaos / Walk / Follow mod sources in four slots, a wet Pan and the binaural headphone space; 4 programs; 48 parameters appended, Knob FX mapping unchanged; every 1.9 program bit for bit; 1.9.0: the Nebula 1.29 / 1.30 screen — signal flow on every page, status texts, family-coloured knob arcs, icons, choice names inside the segments, talking values with units, dimmed controls while their stage is off, a colour per function key; same pages, Q-Links and sound; 1.8.3: MPC Sample Knob FX mapping, same sound; 1.8.2: menus open a list panel on touch (the MPC's own list opened empty), same sound; 1.8.1: text labels show again; 1.8.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.7.2: switches respond to touch again, same sound; 1.7.1: same sound as 1.7.0, less CPU; 31 programs, evolution tempo sync, 1.3 Program Morph, 1.4 Grain cloud, 1.5
 Spectral Freeze, 1.6 Evo Grain, 1.7 sympathetic Strings; Morph 0, Grain Mix 0, Freeze Mode Classic,
 Evo Grain Off and Str Mix 0 = the 1.2.1 sound bit for bit).
 Desktop tests pass (build, validate, host simulator, fxtest, fxsynctest, fxregress, fxgraintest,
@@ -53,8 +53,13 @@ in ─┬───────────────────────�
     └─ Input → Low Cut → Air → Grain → Strings → Tape → DC block → Wow   │
        → Ensemble                                                        │
        → Delay                                                           │
-       → Shimmer reverb (Classic/Lush + Freeze) → Width → DC block ─ wet ─┴─ Dry/Wet
+       → Shimmer reverb (Classic/Lush + Freeze) → Width → DC block
+       → Pan / Binaural (1.10) ─────────────────────────────────── wet ─┴─ Dry/Wet
                                          → Output → limiter (−1.5 dBFS) → safety clip
+  MOTION (1.10): Chaos / Walk / Follow (input level) → 4 mod slots ┐
+                 Macro 1–4 → 3 routes each ──────────────────────┴→ Size, Shimmer, Bloom, Rev Mix,
+                 Rev Damp, Dly Mix, Dly Fdbk, Ens Mix, Tape, Air, Low Cut, Width, Pan, Dry/Wet,
+                 Shim Blend, Grain Mix / Size / Dens / Spray, Str Mix / Decay / Bright
 ```
 - **Dry/Wet** blends your untouched input with the whole chain. At 0 % the input passes through
   bit-exactly (below the limiter threshold). The stages inside the chain have their own mixes
@@ -67,15 +72,19 @@ in ─┬───────────────────────�
 - **Strings** (1.7) come right after Grain, before the tape: the strings ring into tape, wow,
   ensemble, delay and the reverb (the space), so the reverb lengthens and softens them.
 
-## Pages and Q-Links (8 pages on 6 function keys)
+## Pages and Q-Links (12 pages on 6 function keys; 1.10: + MACROS, MACRO AMT, MOD, SOURCES)
 | Page | Columns (Q-Link groups of four, top to bottom) |
 |---|---|
 | MAIN | Rev Mix · Size · Bloom · Freeze / Shimmer · Air · Low Cut · Tape Drive / Dly Mix · Dly Fdbk · Ens Mix · Input / Evo Depth · Evo Speed · Dry/Wet · Output |
 | MORPH (1.3: press MAIN again) | Morph · Morph Target |
-| SPACE | Rev Mix · Size · Rev Pre · Rev Damp / Shimmer · Bloom · Shim Intvl (Lush) · Rev Mode / Freeze · Width · Freeze Mode (1.5) |
+| MACROS (1.10: MAIN a third time) | MACRO 1–4: Macro n · Mac n Dest A · Dest B · Dest C (menus) |
+| MACRO AMT (1.10: MAIN a fourth time) | MACRO 1–4: Macro n · Mac n Amt A · Amt B · Amt C (bipolar) |
+| SPACE | Rev Mix · Size · Rev Pre · Rev Damp / Shimmer · Bloom · Shim Intvl · Rev Mode / Freeze · Width · Freeze Mode (1.5) / SHIM VOICES (1.10): Shim Blend · Shim Mode |
 | ECHO | Dly Mix · Dly Fdbk · Dly Tone / Dly Sync · Dly Div (sync) or Dly Time (free) / Ens Mix · Ens Depth |
 | TAPE | Tape Drive · Wow · Input · Output / Low Cut · Air · Width · Dry/Wet / Quality |
 | EVOLVE | Evo Depth · Evo Speed (Sync Off) · Randomness · Variation / CAPTURE · RECALL · RE-EVOLVE · Evo Freeze / Orbit · Orbit Len / Evo Sync · Evo Div (Sync On) |
+| MOD (1.10: EVOLVE again) | SLOT 1–4: Mod n Src (Off / Chaos / Walk / Follow) · Mod n Dest (menu) · Mod n Depth (bipolar) |
+| SOURCES (1.10: EVOLVE a third time) | CHAOS: Chaos Rate / RANDOM WALK: Walk Rate / FOLLOWER: Follow Time · Follow Gain / 3D SPACE: Binaural · 3D Depth |
 | GRAIN (1.4: function key 6) | CLOUD: Grain Size · Grain Dens · Grain Spray · Grain Mix (fader) / PLAY: Grain Pitch (menu) · Reverse · Grain Spread · Grain Freeze / EVOLVE (1.6): Evo Grain |
 | STRINGS (1.7: press function key 6 again) | STRINGS: Str Range (1 / 2 / 3 Oct) · Str Decay · Str Bright · Str Mix (fader) / SPACE: Str Spread · Str Detune / KEY: Root (menu) · Scale (menu) |
 
@@ -187,8 +196,54 @@ Evo Speed, Air, Low Cut.
 | 55 | Str Spread | 0–100 % | 70 % | 1.7: stereo width of the bank (low strings left, high right) |
 | 56 | Str Range | 1 / 2 / 3 Oct | 2 Oct | 1.7: octaves of strings from the root in octave 3 |
 | 57 | Str Detune | 0–100 % | 15 % | 1.7: fixed mistuning per string, up to ±12 ct (slow beating) |
+| 58 | Shim Blend | 0–100 % | 0 % | 1.10: a second shimmer voice a fifth above the interval (Classic and Lush) |
+| 59 | Shim Mode | Normal / Reverse / Swell / Both | Normal | 1.10: Reverse = backwards shimmer; Swell = the space ducks at every input onset and blooms back |
+| 60–63 | Macro 1–4 | 0–100 % | 0 % | 1.10: performance knobs, three routes each |
+| 64–87 | Mac1–4 Dest A / Amt A / Dest B / Amt B / Dest C / Amt C | the 22 destinations, ±100 % | Off, 0 % | 1.10: Macro × Amt = how far the destination moves (100 % = its whole range) |
+| 88–91 | Chaos Rate / Walk Rate / Follow Time / Follow Gain | 0.01–5, 0.01–5 Hz, 10 ms–3 s, 0–100 % | 0.2, 0.2 Hz, 300 ms, 50 % | 1.10: the sources (as Nebula 1.37; Follow = the input level after Input) |
+| 92–103 | Mod1–4 Src / Dest / Depth | Off / Chaos / Walk / Follow, the 22 destinations, ±100 % | Off, Off, 0 % | 1.10: four mod slots |
+| 104–105 | Binaural / 3D Depth | Off/On, 0–100 % | Off, 70 % | 1.10: the wet Pan as a 3D azimuth for headphones (as Nebula 1.41) |
 
 Parameter ids and order are permanent (projects store them); new ones will be appended.
+
+## Shimmer voices, macros, mod sources and 3D (1.10)
+Nebula's 1.32–1.41 features where they make sense for an effect, with the same names, ids and ranges.
+- **Shim Intvl** now sets the Classic shimmer too (it was Lush only); **Shim Blend** adds a second
+  shimmer voice a fifth above the interval; **Shim Mode** Reverse plays the shimmer backwards, Swell
+  ducks the reverb input and the shimmer at every *input onset* and lets them bloom back (an effect
+  gets no notes: a fast and a slow envelope of the input, an onset = the fast one 8 dB over the slow
+  one and above −60 dBFS, at most one per 150 ms, applied on the next 128-sample tick), Both = both.
+  Swell suits sparse material (voice, chords); on a dense drum loop the space stays mostly ducked,
+  which is why no factory program uses it. A 1.9 project with Rev Mode Classic loads Shim Intvl +12
+  (Classic ignored the setting then): the same sound, except a trace of the opening Lush crossfade
+  every instance does at load (measured −84 dBFS, `tests/fxmodtest.cpp`).
+- **Four macros** (MACROS / MACRO AMT pages on function key 1): Macro 1–4, each moving three
+  destinations by Amt (±100 % = the destination's whole range; Low Cut, Grain Size / Dens and Str
+  Decay in octaves of their range). A macro at 0 = no route, bit for bit.
+- **Mod sources** (MOD / SOURCES pages on function key 5): four slots, each a source — **Chaos** (a
+  Lorenz attractor), **Walk** (a random walk) or **Follow** (the input's level: attack Follow Time / 4,
+  release Follow Time; Follow Gain 50 % = −60…−12 dBFS; read after Input, Low Cut and Air) — a destination and a depth. Follow → Rev Mix
+  with a negative depth is a ducking reverb: the space opens in the pauses. Nebula's LFOs, planets and
+  Vox LFO are not here (the evolution is the effect's slow motion; there are no voices). The maths of
+  Chaos / Walk is Nebula's own (`src/NebulaSources.h`, shared). CAPTURE / RECALL keep the Chaos and Walk
+  state (exact replay, as Nebula 1.44) and the project saves it (extra state schema 8).
+- **Destinations** (22): Size, Shimmer, Bloom, Rev Mix, Rev Damp, Dly Mix, Dly Fdbk, Ens Mix, Tape,
+  Air, Low Cut, Width, Pan, Dry/Wet, Shim Bld, Grn Mix / Size / Dens / Spry, Str Mix / Dcy / Brt; slots
+  and macros add up, slewed ~20 ms on the 128-sample grid, on top of the evolution (then the usual
+  ~50 ms knob glide). A route to Grn Mix / Str Mix / Dry/Wet opens that stage from 0.
+- **Pan and Binaural**: Pan is new on the wet signal (after Width): an equal-power balance, or with
+  **Binaural** On a 3D azimuth for headphones — the interaural delay of a spherical head (up to
+  0.66 ms), a head-shadow low-pass and level difference on the far ear, **3D Depth** — the same code as
+  Nebula's (`src/NebulaBinaural.h`, shared). Centred, Binaural On = Off to float rounding.
+- Late parameters: programs set them (1.9 programs: all off), Morph glides Shim Blend, the macros,
+  the source rates, Follow Gain and 3D Depth (route depths and destinations stay A). Not in the
+  evolution. Projects before 1.10 load everything off.
+- Programs 31–34: SYNTH Reverse Halo (Reverse shimmer + Blend), VOX Ducked Bloom (Follow ducks reverb
+  and delay), FX Chaos Orbit (Chaos → Pan in 3D, Walk → Width, Chaos → Shimmer; headphones), SYNTH
+  Macro Space (1 Space, 2 Echo, 3 Grain, 4 Dark).
+- Nothing runs while no route has a source / macro, a destination and a depth, Shim Blend is 0, Shim
+  Mode Normal, Classic at +12 and Binaural Off: every 1.9 program bit for bit (`tests/fxregress.cpp`,
+  775 runs). `tests/fxmodtest.cpp`.
 
 ## Program Morph (1.3, MORPH page)
 **Morph Target** picks a factory program (B); **Morph** moves the effect from your current
@@ -309,7 +364,7 @@ playing, the evolution wraps every Orbit Len bars, made of Orbit Len / Evo Div s
 2). Evo Sync / Evo Div are not part of the programs (like Quality): a program change keeps them.
 Projects saved before 1.2 load with Evo Sync Off.
 
-## Programs (31)
+## Programs (35)
 **1.0 (0–7):** Nebula Space (init), Infinite Pad, Shimmer Halo, Frozen Hall, Tape Memory, Echo
 Drift, Fifth Cathedral (+7 shimmer), Dark Abyss (−12 shimmer). Unchanged in 1.1.0 (bit-identical).
 
@@ -357,16 +412,26 @@ STRINGS page; the program keeps your key):
 | 29 | VOX String Halo | Str Mix 45 %, Decay 12 s, 2 Oct, Lush halo: a soft harp-like halo around the voice |
 | 30 | SYNTH Sympathy | Str Mix 60 %, Decay 20 s, dark, 3 Oct, Detune 30 %: pads and chords bloom into a ringing bed |
 
+**1.10 programs (31–34)** (shimmer voices, mod sources, macros, binaural):
+
+| # | Program | What it is for |
+|---|---------|----------------|
+| 31 | SYNTH Reverse Halo | Lush, Shimmer 25 %, Shim Blend 30 %, Shim Mode Reverse: halos that rise backwards with a fifth in them |
+| 32 | VOX Ducked Bloom | Follow → Rev Mix −40 %, Follow → Dly Mix −30 %: the space and the echoes open in the pauses of the voice |
+| 33 | FX Chaos Orbit | Chaos → Pan 60 % with Binaural On (headphones), Walk → Width, Chaos → Shimmer: the space drifts around the head |
+| 34 | SYNTH Macro Space | Macro 1 Space (Size, Rev Mix, Shimmer), 2 Echo (Dly Mix, Dly Fdbk, Width), 3 Grain (Grn Mix, Dens, Spray), 4 Dark (Air down, Tape, Low Cut) |
+
 Programs set parameters 0–31: they never press CAPTURE / RECALL / RE-EVOLVE and keep the
 instance's Quality and Evo Sync / Evo Div; every program starts with Freeze off (the "frozen" programs are set up so
 that pressing Freeze holds a big tail). MASTER programs keep Dry/Wet ≤ 25 %. 1.4: Grain values come
 with the program (Grain Mix 0 for 0–20), Grain Freeze always starts Off. 1.6: Evo Grain comes with the
 program too (Off for 0–24). 1.7: Str values come with the program too (Str Mix 0 for 0–27); Root /
-Scale do not. Morph Target lists 31 programs: an automation lane of Morph Target recorded with an
+Scale do not. 1.10: the late values (Shim Blend … 3D Depth) come with the program too (all off for
+0–30). Morph Target lists 35 programs: an automation lane of Morph Target recorded with an
 older version (fewer choices, normalised) may land on a neighbouring program; saved projects keep
 their target.
 
-**Levels.** The 1.1, 1.4, 1.6 and 1.7 programs are level-matched with Output trims (−6.5 … +1.7 dB) to Nebula Space
+**Levels.** The 1.1, 1.4, 1.6, 1.7 and 1.10 programs are level-matched with Output trims (−6.5 … +1.7 dB) to Nebula Space
 within ±1.5 dB (RMS, 5–20 s) on three test signals: pink-ish noise, a synthetic drum loop
 (120 BPM) and a 220 Hz sine (fxtest section 7). The 1.0 programs were not changed, so their
 spread stays as before (up to ±3.5 dB on the drum loop: long reverbs fill the gaps between hits).
@@ -416,6 +481,12 @@ Worst-case strings add about 0.1 % of a desktop core (≈ +1.5–2.5 % of an MPC
 the shared strings loop about a quarter cheaper (string by string, same output bit for bit), which
 Nebula 1.19.1 gets too.
 
+1.10.0: with every 1.10 feature off, fxbench (best of 5, interleaved, 1.9.0 vs 1.10.0) reads ×1.02 on
+the mean of the programs in Eco / Normal / High (about +0.015 % of a desktop core): per-block reads of
+the 48 new parameters and a per-tick check; nothing runs per sample (the Pan / Binaural stage is a separate
+copy of the wet loop, Follow and Swell have their own loops, the sources' maths runs only when routed).
+fxmodtest: program 0 with 4 routes, 4 macros and Binaural on ×1.06.
+
 1.9.0: the Nebula 1.29 / 1.30 screen, skin and value texts only (shared `skin_build.py` /
 `skin_art.py` / `skin_check.py` / `NebulaText.h` with Nebula 1.30.0): signal flow, status texts
 (CAPTURE / RECALL / RE-EVOLVE, read with `readPub` in `formatValue`), group names and colours,
@@ -448,7 +519,9 @@ None reported to the host. Quality High adds 31 samples (0.7 ms) on the wet path
 is delayed by the same amount while High is on, so Dry/Wet stays phase-aligned.
 
 ## Not implemented
-Nebula's synth engine, moods, mod matrix, Constellation and Colour (instrument only). The
+Nebula's synth engine, moods, Constellation and Colour (instrument only); of its mod matrix only
+Chaos / Walk / Follow in four slots and the macros (1.10: no LFOs, planets, Flyby or Vox LFO; no
+pressure / wheel: effects get no MIDI). Swell reacts to input onsets, not notes. The
 evolution lanes move only Grain Mix / Spray, and only with Evo Grain On (1.6); they do not move
 the Strings (1.7). Strings: Equal temperament only (Nebula's Just / Cosmic tuning needs its Harmony
 page). No input

@@ -22,6 +22,17 @@
 #include <utility>
 #include <vector>
 #include "mpc_vst2_abi.h"
+// Nebula FX 1.10: the extra state ("NFX", schema, 37 bytes of evolution state) is no longer the end of
+// the chunk (schema 8 appends the mod sources): find its start from the end.
+template <class V> static size_t nfxAt(const V& c)
+{
+    for (size_t i = c.size() >= 37 ? c.size() - 37 : 0; ; --i)
+    {
+        if (c[i] == 'N' && c[i + 1] == 'F' && c[i + 2] == 'X') return i;
+        if (i == 0) break;
+    }
+    return c.size() - 37;
+}
 #define private public
 #define protected public
 #include "NebulaFX.cpp"
@@ -190,7 +201,7 @@ int main()
         auto c = a.chunk();
         Inst b; b.load(c);
         check(b.fx->get(kEG) == 1.0f, "state: Evo Grain On restored");
-        auto c5 = c; c5[c5.size() - 37 + 3] = 5;   // schema 5 = 1.5
+        auto c5 = c; c5[nfxAt(c5) + 3] = 5;   // schema 5 = 1.5
         Inst d; d.set(kEG, 1.0f); d.load(c5);
         check(d.fx->get(kEG) == 0.0f, "a schema-5 (1.5) chunk loads Evo Grain Off");
     }
