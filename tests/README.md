@@ -430,6 +430,10 @@ Keep harnesses here; never put build outputs in this folder.
   project keeps Loop On without a take and never records by itself; Loop Grain opens the cloud; blocks
   128 / 37 / 512 / random bit-identical; 60 s of takes of takes with full FX finite and unclipped;
   CPU while recording + playing < 1.15x; programs 140-142 within +-2 dB of Init.
+- 1.43 **looptest** (4b): 16-bit takes up to 64 s. 16 bars at 60 BPM: A4 for 40 s then E5; after the
+  note-off the take plays E5 at its 50th second and A4 a whole take later (a 32 s buffer could not);
+  the playback of 2 s of a quiet A4 equals the live signal to 66 dB (16-bit rounding; the take's start
+  is searched over +-300 samples).
 - **bintest.exe `<new.dll>` [`<1.40 reference dll>`|`-`] [`levels`]** (1.41, build like flttest; ~15 s):
   Binaural / 3D Depth appended after Loop Grain, defaults; Off = 1.40 bit for bit (10 renders with
   Gravity / Flyby, Depth moved); centred, On = Off within 1e-4 (float rounding through the tape); a

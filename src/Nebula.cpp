@@ -298,7 +298,7 @@
 //   glides progCents_ (added to every voice's pitch, the Colour resonator follows). Off = 1.38.
 //
 // 1.40 LOOPER (NebulaLoop.h, after Colour, before Grain): LOOP REC / Loop On record 1-16 bars of the
-//   bus (on the bar while playing) into a 32 s buffer allocated in prepare(), played back with
+//   bus (on the bar while playing) into a 32 s buffer (64 s since 1.43) allocated in prepare(), played back with
 //   varispeed / reverse; Loop Grain opens the cloud while Loop is On. Loop / LOOP REC are kept on a
 //   program change; the take is not saved. Off with no take = 1.39 bit for bit.
 //
@@ -313,6 +313,11 @@
 //   note below them. On top of progCents_ (the root's shift) each voice glides v.dia and each chord tone
 //   s.dia in Prog Glide; a new note or tone starts at its target. With Just / Cosmic tuning the moved
 //   notes are just to the Root again. Stars and water take the moved pitch classes. Parallel = 1.41.
+//
+// 1.43 LOOPER, LONGER: the take is stored as int16 (+-4.0 = full scale of the 16 bits, rounded, no
+//   dither: NebulaLoop.h explains why), so 64 s fit in the memory 32 s of floats took. The buffer is
+//   still allocated in prepare() for every instance (screen / Q-Link writes come on the audio thread;
+//   the MPC wants no large allocations at run time). Off / no take = 1.42 bit for bit.
 //
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
@@ -762,7 +767,7 @@ public:
         kProgGlide,   // 1.39 Prog Glide: glide time to the next chord
         kLoopOn,      // 1.40 Loop: plays the take (On with nothing recorded = records one first); performance
         kLoopRec,     // 1.40 LOOP REC: every press records a new take (on the next bar while the MPC plays)
-        kLoopBars,    // 1.40 Loop Bars: take length 1 / 2 / 4 / 8 / 16 bars (at most 32 s)
+        kLoopBars,    // 1.40 Loop Bars: take length 1 / 2 / 4 / 8 / 16 bars (at most 64 s since 1.43; 32 s before)
         kLoopSpeed,   // 1.40 Loop Speed: varispeed 25 .. 200 % (pitch moves with it, like tape)
         kLoopRev,     // 1.40 Loop Rev: plays the take backwards
         kLoopLvl,     // 1.40 Loop Level
@@ -823,7 +828,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 5200;   // 1.42.0 (1*1000 + 42*100 + 0, monotonic)
+        i.version = 5300;   // 1.43.0 (1*1000 + 43*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -854,7 +859,7 @@ public:
         hiStep_ = 1.0f / (0.03f * sr_);                                  // ~30 ms Normal <-> High crossfade
         colour_.prepare(sr_);
         grain_.prepare(sr_);
-        looper_.prepare(sr_);   // 1.40: the take buffer (32 s stereo) allocated here, never in process()
+        looper_.prepare(sr_);   // 1.40: the take buffer allocated here, never in process() (1.43: 64 s of int16 stereo, see NebulaLoop.h)
         grain_.modRing = grainRing_; grain_.modMask = kRing - 1;      // 1.19 modulation
         strings_.modRing = strRing_; strings_.modMask = kRing - 1;
         spec_.prepare(sr_);   // 1.16: FFT / overlap-add buffers allocated here (never in process())

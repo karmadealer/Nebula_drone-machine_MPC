@@ -1,5 +1,5 @@
 // Nebula 1.40 harness: the looper / resampler (Loop, LOOP REC, Loop Bars, Loop Speed, Loop Rev,
-// Loop Level, Loop Grain).
+// Loop Level, Loop Grain). 1.43: 16-bit takes up to 64 s (section 4b).
 //
 // Usage: looptest <nebula.dll> [<1.39 reference dll> | -] [levels]
 // Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/looptest.cpp
@@ -161,6 +161,38 @@ int main(int argc, char** argv)
         double d = 0; for (size_t i = 44100 * 3; i < L[0].size(); ++i) d += std::fabs(L[0][i] - L[1][i]);
         printf("      Loop Grain 60 %% vs 0 %%: mean |diff| %.4f\n", d / (L[0].size() - 44100 * 3));
         CHECK(d / (L[0].size() - 44100 * 3) > 1e-3, "Loop Grain opens the Grain cloud while Loop is On");
+    }
+
+    // (4b) 1.43: 16-bit takes, up to 64 s. 16 bars at 60 BPM (64 s, cut to the buffer's 63.99 s):
+    // A4 for 40 s then E5; after the note-off the take must play E5 at its 50th second and A4 again a
+    // whole take later (a 32 s take could not). The playback equals the live take to 16-bit rounding.
+    {
+        Inst a; dry(a); a.bpm = 60.0; a.set(iBars, 1.0f); a.set(iLvl, 1.0f);
+        std::vector<float> L, R;
+        a.midi(0x90, 69, 100); a.set(iOn, 1.0f);
+        a.render(44100 * 40, L, R);
+        a.midi(0x80, 69, 0); a.midi(0x90, 76, 100);
+        a.render(44100 * 24, L, R);                  // 64 s: the take ends here
+        a.midi(0x80, 76, 0);
+        a.render(44100 * 80, L, R);
+        const double take = 64.0 - 0.0101;          // the buffer's longest take
+        const double e5 = tone(L, R, (size_t)((take + 50.0) * 44100), 8192, 659.26) - tone(L, R, (size_t)((take + 50.0) * 44100), 8192, 440.0);
+        const double a4 = tone(L, R, (size_t)((2 * take + 10.0) * 44100), 8192, 440.0) - tone(L, R, (size_t)((2 * take + 10.0) * 44100), 8192, 659.26);
+        printf("      64 s take at 60 BPM: E5 over A4 at take second 50: %+.1f dB; A4 over E5 at second 10 of the next pass: %+.1f dB\n", e5, a4);
+        CHECK(e5 > 20.0 && a4 > 20.0, "1.43: a 16-bar take at 60 BPM holds 64 s (1.40: 32 s)");
+        // Live (recording, the loop silent) vs the same take position played back (Speed 100 %: whole samples).
+        // Played back from the end of the recording (take + 10 ms fold); the exact start is searched
+        // over +-300 samples (the take starts on the block / control grid).
+        double err = 1e9;
+        for (int lag = -300; lag <= 300; ++lag)
+        {
+            double d = 0, e = 0;
+            const size_t off = (size_t)((long)44100 * 64 + lag);
+            for (size_t i = 44100 * 10; i < 44100 * 12; ++i) { const double x = L[i]; d += (L[i + off] - x) * (L[i + off] - x); e += x * x; }
+            err = std::min(err, 10.0 * std::log10(d / e + 1e-30));
+        }
+        printf("      playback vs the live take (2 s of A4, best alignment): error %.1f dB below the signal\n", -err);
+        CHECK(err < -60.0, "1.43: 16-bit storage is transparent (error > 60 dB down)");
     }
 
     // (5) Blocks, extremes, CPU.

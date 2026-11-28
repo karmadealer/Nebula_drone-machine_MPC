@@ -124,7 +124,7 @@
           "nota": "Spento finché WATER è Off."
         },
         "LOOPER": {
-          "scopo": "Looper / resampler: registra 1–16 battute del bus e le risuona sotto quello che suoni (non si salva col progetto)."
+          "scopo": "Looper / resampler: registra 1–16 battute del bus (fino a 64 s) e le risuona sotto quello che suoni (non si salva col progetto)."
         },
         "FX": {
           "scopo": "La catena di effetti prima del riverbero: saturazione a nastro, delay e chorus (ensemble)."
@@ -860,7 +860,7 @@
           "cosa": "Ogni pressione registra una nuova ripresa (con il play: dalla battuta successiva)."
         },
         "Loop Bars": {
-          "cosa": "Lunghezza della ripresa: 1–16 battute (al massimo 32 s)."
+          "cosa": "Lunghezza della ripresa: 1–16 battute (al massimo 64 s: 16 battute fino a 60 BPM)."
         },
         "Loop Speed": {
           "cosa": "Velocità come un nastro: 50 % = un'ottava sotto e lunga il doppio."
