@@ -247,6 +247,12 @@ inline void Nebula::modTick(bool advance)
         const float v = r < 2 ? prsCur_ : whlCur_;
         if (exDst_[r] != 0 && exAmt_[r] != 0.0f && v != 0.0f) raw[exDst_[r]] += v * exAmt_[r];
     }
+    // 1.38 macros: knob x depth into each route's destination (slewed below like every route).
+    if (macroOn_)
+        for (int m = 0; m < 4; ++m)
+            if (macroVal_[m] != 0.0f)
+                for (int r = 0; r < 3; ++r)
+                    if (macroAmt_[m][r] != 0.0f) raw[macroDst_[m][r]] += macroVal_[m] * macroAmt_[m][r];
     if (gravity_ > 0.0f)
     {
         // Built-in Gravity routing: planet 1 -> cutoff + detune, 2 -> pan + width,

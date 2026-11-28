@@ -46,7 +46,7 @@ int main(int argc, char** argv)
         const char* nm[6] = {"Chaos Rate", "Walk Rate", "Follow Time", "Follow Gain", "VLFO Rate", "VLFO Shape"};
         bool ok = true;
         for (int k = 0; k < 6; ++k) ok = ok && P(nm[k]) == iSync + 1 + k;
-        CHECK(ok && numParams() == iSync + 7, "Chaos Rate / Walk Rate / Follow Time / Follow Gain / VLFO Rate / VLFO Shape appended after Water Sync");
+        CHECK(ok && numParams() >= iSync + 7, "Chaos Rate / Walk Rate / Follow Time / Follow Gain / VLFO Rate / VLFO Shape appended after Water Sync");
         Inst a;
         const std::string t0 = a.text(iCr), t1 = a.text(P("Follow Time")), t2 = a.text(P("VLFO Shape"));
         printf("      defaults: %s | %s | %s\n", t0.c_str(), t1.c_str(), t2.c_str());

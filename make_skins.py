@@ -3,12 +3,12 @@
 The MPC has six function keys. 1.29 groups Nebula's 20 pages on them by what they do (pressing the
 same function key again cycles its sub-tabs, docs/ui-reference.md 3.5; Q-Links.json Tab = key,
 SubTab = sub-tab):
-    1 PLAY    QUICK / PERFORM
+    1 PLAY    QUICK / PERFORM / MACROS / MACRO AMT (1.38)
     2 SOUND   ENGINE / TEXTURE / FILTER / AMP (1.35) / RESONATE (Colour + Strings) / OSC MOD (1.33)
     3 LAYERS  HARMONY / STARS / CLOUD (Grain + Texture source) / WATER
     4 SPACE   FX / REVERB
     5 MOTION  EVOLVE / ORBIT / MUTATE (+ Morph) / MOVE
-    6 MOD     LFO / MOD 1-4 / MOD 5-8 / EXPRESS
+    6 MOD     LFO / MOD 1-4 / MOD 5-8 / EXPRESS / SOURCES (1.37)
 and sets the "Program Mode Q-Links" to the 16 performance controls instead of the first 16
 parameters. Every page shows the signal flow (FLOW, top right) with its own stages lit, and the
 switches whose value is a state (STATUS: Held n, Exact / Approx, Gen n, n steps) as status pads.
@@ -31,7 +31,7 @@ import skin_build  # noqa: E402
 # Function keys and their sub-tabs, in ui.json page order (1.29: 20 pages, PLAY / SOUND / LAYERS /
 # SPACE / MOTION / MOD; MAIN became QUICK, COLOUR + STRINGS = RESONATE, GRAIN + SAMPLE = CLOUD,
 # MORPH joined MUTATE).
-GROUPS = [["QUICK", "PERFORM"], ["ENGINE", "TEXTURE", "FILTER", "AMP", "RESONATE", "OSC MOD"], ["HARMONY", "STARS", "CLOUD", "WATER"],
+GROUPS = [["QUICK", "PERFORM", "MACROS", "MACRO AMT"], ["ENGINE", "TEXTURE", "FILTER", "AMP", "RESONATE", "OSC MOD"], ["HARMONY", "STARS", "CLOUD", "WATER"],
           ["FX", "REVERB"], ["EVOLVE", "ORBIT", "MUTATE", "MOVE"], ["LFO", "MOD 1-4", "MOD 5-8", "EXPRESS", "SOURCES"]]
 
 # Program Mode Q-Links (knob number: parameter name), laid out like the PERFORM page:
@@ -68,6 +68,8 @@ CAPTIONS = {
     "MOD 1-4": ["SLOT 1", "SLOT 2", "SLOT 3", "SLOT 4"],
     "MOD 5-8": ["SLOT 5", "SLOT 6", "SLOT 7", "SLOT 8"],
     "EXPRESS": ["PRESSURE 1", "PRESSURE 2", "WHEEL 1", "WHEEL 2"],
+    "MACROS": ["MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4"],
+    "MACRO AMT": ["MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4"],
     "SOURCES": ["CHAOS", "RANDOM WALK", "FOLLOWER", "VOICE LFO"],
 }
 SUBTITLES = {
@@ -75,7 +77,7 @@ SUBTITLES = {
     "FILTER": "Filter", "AMP": "Amp Envelope", "RESONATE": "Colour & Strings", "OSC MOD": "Subharmonics & Cross FM", "HARMONY": "Harmony", "STARS": "Constellation",
     "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution",
     "ORBIT": "Tempo, Pulse & Strum", "MUTATE": "Mutate & Morph", "MOVE": "Movement", "LFO": "LFO",
-    "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8", "EXPRESS": "Expression", "SOURCES": "Mod Sources",
+    "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8", "EXPRESS": "Expression", "SOURCES": "Mod Sources", "MACROS": "Macros & Targets", "MACRO AMT": "Macro Depths",
 }
 
 # 1.29 signal flow (top right of every page): the audio chain of src/Nebula.cpp ("Signal flow") and
@@ -94,7 +96,7 @@ FLOW = {
         "RESONATE": ["COLOUR", "STRINGS"], "OSC MOD": ["VOICES"], "HARMONY": ["VOICES"], "STARS": ["LAYERS"],
         "CLOUD": ["VOICES", "GRAIN"], "WATER": ["LAYERS"], "FX": ["FX"], "REVERB": ["REVERB", "OUT"],
         "EVOLVE": ["MOTION"], "ORBIT": ["MOTION", "LAYERS"], "MUTATE": ["MOTION"], "MOVE": ["MOTION"],
-        "LFO": ["MOTION"], "MOD 1-4": ["MOTION"], "MOD 5-8": ["MOTION"], "EXPRESS": ["MOTION"], "SOURCES": ["MOTION"],
+        "LFO": ["MOTION"], "MOD 1-4": ["MOTION"], "MOD 5-8": ["MOTION"], "EXPRESS": ["MOTION"], "SOURCES": ["MOTION"], "MACROS": ["MOTION"], "MACRO AMT": ["MOTION"],
     },
 }
 
@@ -105,7 +107,7 @@ STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD")
 # they had before 1.29: QUICK = MAIN's, RESONATE = COLOUR's, CLOUD = GRAIN's.
 SEEDS = {"QUICK": 7, "PERFORM": 20, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "AMP": 319, "RESONATE": 72, "OSC MOD": 306, "CLOUD": 241,
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
-         "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "SOURCES": 332}
+         "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "SOURCES": 332, "MACROS": 345, "MACRO AMT": 358}
 
 
 # 1.30: function-key group names (shown before the page subtitle) and the colour the nebula of their
@@ -142,6 +144,9 @@ DIMS = {
     "Press Dest 1": ["Press Amt 1"], "Press Dest 2": ["Press Amt 2"],
     "Wheel Dest 1": ["Wheel Amt 1"], "Wheel Dest 2": ["Wheel Amt 2"],
 }
+for _m in range(1, 5):   # 1.38: a macro route whose Dest is Off
+    for _r in "ABC":
+        DIMS["Mac%d Dest %s" % (_m, _r)] = ["Mac%d Amt %s" % (_m, _r)]
 for _n in range(1, 9):   # a mod slot whose Src is Off
     DIMS["Mod%d Src" % _n] = ["Mod%d Dest" % _n, "Mod%d Depth" % _n]
 

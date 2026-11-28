@@ -245,6 +245,19 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         exDst_[r] = clamp(getInt(kPrsDst1 + 2 * r), 0, Move::kNumDest - 1);
         exAmt_[r] = clamp(pv(kPrsDst1 + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
     }
+    // 1.38 macros: value and routes (a route counts only with a destination and a depth).
+    macroOn_ = false;
+    for (int m = 0; m < 4; ++m)
+    {
+        macroVal_[m] = clamp(pv(kMacro1 + m) * 0.01f, 0.0f, 1.0f);
+        for (int r = 0; r < 3; ++r)
+        {
+            macroDst_[m][r] = clamp(getInt(kMac1DstA + 6 * m + 2 * r), 0, Move::kNumDest - 1);
+            macroAmt_[m][r] = clamp(pv(kMac1DstA + 6 * m + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
+            if (macroDst_[m][r] == 0) macroAmt_[m][r] = 0.0f;
+            macroOn_ = macroOn_ || macroAmt_[m][r] != 0.0f;
+        }
+    }
     // 1.19: a route to Grain Mix / Str Mix runs that stage even at Mix 0 (the route opens it).
     {
         bool gm = false, sm = false;
@@ -254,6 +267,10 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         for (int r = 0; r < 4; ++r)
             if (exAmt_[r] != 0.0f)
             { gm = gm || exDst_[r] == Move::kGrainMix; sm = sm || exDst_[r] == Move::kStrMix; }
+        for (int m = 0; m < 4; ++m)   // 1.38
+            for (int r = 0; r < 3; ++r)
+                if (macroAmt_[m][r] != 0.0f)
+                { gm = gm || macroDst_[m][r] == Move::kGrainMix; sm = sm || macroDst_[m][r] == Move::kStrMix; }
         grain_.modOn = gm; strings_.modOn = sm;
     }
     // 1.36: routes to the Colour / Texture / Water / Pulse / Strum destinations. The knob values are
@@ -267,6 +284,9 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
             if (slotSrc_[s] != 0 && slotAmt_[s] != 0.0f && slotDst_[s] >= Move::kFirstExtDest) see(slotDst_[s]);
         for (int r = 0; r < 4; ++r)
             if (exAmt_[r] != 0.0f && exDst_[r] >= Move::kFirstExtDest) see(exDst_[r]);
+        for (int m = 0; m < 4; ++m)   // 1.38
+            for (int r = 0; r < 3; ++r)
+                if (macroAmt_[m][r] != 0.0f && macroDst_[m][r] >= Move::kFirstExtDest) see(macroDst_[m][r]);
         extMod_ = ext; pulseExt_ = pl; colour_.modOn = col;
         if (ext)
         {

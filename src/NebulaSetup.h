@@ -1096,6 +1096,34 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kRevMix, 48}, {kBloom, 65}, {kEvoDepth, 10}, {kVlfoRate, 0.35f}, {kVlfoShape, 1},
                           {kM1Src, Move::kSrcVlfo}, {kM1Dst, Move::kPitch}, {kM1Amt, 10}});
 
+    // ---- 1.38: macros. The macros start at 0 (the program's own sound, level-matched like Init);
+    // turn Macro 1-4 to play the routes.
+    prog("MAC Init", {{kMaster, -6.0f},
+                          {kMac1DstA, Move::kRevSend}, {kMac1DstA + 1, 60}, {kMac1DstA + 2, Move::kShimmer}, {kMac1DstA + 3, 50},
+                          {kMac1DstA + 4, Move::kCutoff}, {kMac1DstA + 5, 25},
+                          {kMac1DstA + 6, Move::kCutoff}, {kMac1DstA + 7, -50}, {kMac1DstA + 8, Move::kReso}, {kMac1DstA + 9, 40},
+                          {kMac1DstA + 12, Move::kDetune}, {kMac1DstA + 13, 50}, {kMac1DstA + 14, Move::kWidth}, {kMac1DstA + 15, 60},
+                          {kMac1DstA + 18, Move::kFmtMix}, {kMac1DstA + 19, 70}, {kMac1DstA + 20, Move::kVowel}, {kMac1DstA + 21, 50},
+                          {kMac1DstA + 22, Move::kGrainMix}, {kMac1DstA + 23, 50}});
+    prog("MAC Dawn Ritual", {{kMaster, -6.0f}, {kOsc1Wave, 1}, {kOsc1Morph, 35}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 9}, {kSpread, 80}, {kCutoff, 1400},
+                          {kAttack, 3000}, {kRelease, 11000}, {kDroneVox, 1}, {kChordLvl, 35}, {kRevMode, 1},
+                          {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65}, {kEvoDepth, 15},
+                          {kMac1DstA, Move::kCutoff}, {kMac1DstA + 1, 70}, {kMac1DstA + 2, Move::kShimmer}, {kMac1DstA + 3, 60},
+                          {kMac1DstA + 4, Move::kRevSend}, {kMac1DstA + 5, 40},
+                          {kMac1DstA + 6, Move::kStrMix}, {kMac1DstA + 7, 60}, {kMac1DstA + 8, Move::kStrBright}, {kMac1DstA + 9, 40},
+                          {kMac1DstA + 12, Move::kTexScan}, {kMac1DstA + 13, 40}, {kMac1DstA + 14, Move::kTexMix}, {kMac1DstA + 15, 60},
+                          {kMac1DstA + 18, Move::kPulse}, {kMac1DstA + 19, 80}, {kMac1DstA + 20, Move::kDlyFb}, {kMac1DstA + 21, 40}});
+    prog("MAC Storm Front", {{kMaster, -6.0f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 3}, {kOsc2Fine, 9},
+                          {kOsc2Level, 40}, {kUnison, 5}, {kDetune, 11}, {kSpread, 85}, {kCutoff, 1200}, {kReso, 30},
+                          {kAttack, 2000}, {kRelease, 9000}, {kDrive, 35}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70},
+                          {kEvoDepth, 20},
+                          {kMac1DstA, Move::kCutoff}, {kMac1DstA + 1, 80}, {kMac1DstA + 2, Move::kReso}, {kMac1DstA + 3, 40},
+                          {kMac1DstA + 4, Move::kDetune}, {kMac1DstA + 5, 40},
+                          {kMac1DstA + 6, Move::kDlyFb}, {kMac1DstA + 7, 70}, {kMac1DstA + 8, Move::kRevSend}, {kMac1DstA + 9, 60},
+                          {kMac1DstA + 12, Move::kGrainMix}, {kMac1DstA + 13, 70}, {kMac1DstA + 14, Move::kGrainDens}, {kMac1DstA + 15, 50},
+                          {kMac1DstA + 18, Move::kPitch}, {kMac1DstA + 19, -6}, {kMac1DstA + 20, Move::kWidth}, {kMac1DstA + 21, 80}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -1210,6 +1238,16 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(floatParam ("followgain","Follow Gain",  0.0f, 100.0f, 50.0f, "%", 0));
     addParam(logParam   ("vlforate",  "VLFO Rate",    0.02f, 10.0f, 0.8f, "Hz", 2));
     addParam(choiceParam("vlfoshape", "VLFO Shape",   {"Sine", "Triangle"}, 0));
+    // 1.38 macros (appended): four knobs, three routes each to any mod destination (Off / 0 % = none).
+    for (int m = 1; m <= 4; ++m)
+        addParam(floatParam(("macro" + std::to_string(m)).c_str(), ("Macro " + std::to_string(m)).c_str(), 0.0f, 100.0f, 0.0f, "%", 0));
+    for (int m = 1; m <= 4; ++m)
+        for (const char* r : {"A", "B", "C"})
+        {
+            const std::string n = std::to_string(m);
+            addParam(choiceParam(("mac" + n + "dst" + r).c_str(), ("Mac" + n + " Dest " + r).c_str(), dsts, 0));
+            addParam(floatParam (("mac" + n + "amt" + r).c_str(), ("Mac" + n + " Amt " + r).c_str(), -100.0f, 100.0f, 0.0f, "%", 0));
+        }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the

@@ -247,6 +247,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreAmp_ = v < 29;
     stagedPreWsync_ = v < 30;
     stagedPreSrc_ = v < 31;
+    stagedPreMacro_ = v < 32;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -755,6 +756,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.37 (schema < 31): source settings at default (and every later one).
     else if (stagedPreSrc_)
         for (int i = kChaosRate; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.38 (schema < 32): macros at 0, routes Off (and every later one).
+    else if (stagedPreMacro_)
+        for (int i = kMacro1; i < kNumParams; ++i) set(i, param(i).def);
     // ... and Shim Intvl +12 where Rev Mode is Classic: Classic ignored it before 1.32 (same sound).
     if (stagedPreShim_ && getInt(kRevMode) == 0) set(kShimInt, 0.0f);
     // 1.36: the Water clock continues from the project's (set at the next water tick, after a

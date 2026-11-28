@@ -82,6 +82,12 @@
         "PERFORM": {
           "scopo": "I 16 controlli più espressivi, gli stessi delle Q-Link in Program Mode: tutto è condiviso con le altre pagine."
         },
+        "MACROS": {
+          "scopo": "Le 4 macro (prima riga, sui Q-Link) e le loro destinazioni A, B, C."
+        },
+        "MACRO AMT": {
+          "scopo": "Le 4 macro e le profondità delle loro destinazioni."
+        },
         "ENGINE": {
           "scopo": "I due oscillatori e il sub: forma d'onda, intonazione, volume e posizione stereo."
         },
@@ -802,6 +808,28 @@
         },
         "VLFO Shape": {
           "cosa": "Forma del Vox LFO: Sine o Triangle."
+        },
+        "Macro #": {
+          "cosa": "Manopola macro: muove insieme le sue tre destinazioni (A, B, C).",
+          "consiglio": "0 % = il suono del preset."
+        },
+        "Mac# Dest A": {
+          "cosa": "Prima destinazione della macro (una delle 26 della matrice)."
+        },
+        "Mac# Dest B": {
+          "cosa": "Seconda destinazione della macro."
+        },
+        "Mac# Dest C": {
+          "cosa": "Terza destinazione della macro."
+        },
+        "Mac# Amt A": {
+          "cosa": "Profondità della destinazione A (±100 %, negativo = al contrario)."
+        },
+        "Mac# Amt B": {
+          "cosa": "Profondità della destinazione B."
+        },
+        "Mac# Amt C": {
+          "cosa": "Profondità della destinazione C."
         }
       },
       "programs_intro": [
@@ -893,7 +921,10 @@
         "MOV Strange Attractor": "Chaos su cutoff e panorama di un pad saw risonante.",
         "MOV Wandering Choir": "Walk su detune e shimmer di un coro Lush, con un vibrato per voce.",
         "MOV Breathing Space": "Follow apre riverbero e shimmer quando l'accordo cresce.",
-        "MOV Voice Swarm": "Vox LFO lento a triangolo: ogni nota dell'accordo deriva per conto suo."
+        "MOV Voice Swarm": "Vox LFO lento a triangolo: ogni nota dell'accordo deriva per conto suo.",
+        "MAC Init": "Init con 4 macro: Bloom, Dark, Wide, Voice.",
+        "MAC Dawn Ritual": "Pad Lush: le macro portano alba, corde, texture e pulse.",
+        "MAC Storm Front": "Pad saturo: le macro ringhiano, fanno eco, grandinano grani e affondano."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

@@ -289,6 +289,10 @@
 //   Vox LFO (per voice for Pitch) appended to the Src lists (Move::kSrcChaos ..), six late settings;
 //   sourceTick() runs each only while a route uses it. Unused = 1.36 bit for bit.
 //
+// 1.38 MACROS: Macro 1-4 (late, 0 by default) with three routes each to any mod destination
+//   (Mac<n> Dest / Amt A-C), summed in modTick() like Express and slewed with the matrix. Macro 0 =
+//   1.37 bit for bit, routes or not.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -728,6 +732,9 @@ public:
         kFollowGain,  // 1.37 Follow Gain: sensitivity of the Follow source (50 % = -60 .. -12 dBFS)
         kVlfoRate,    // 1.37 VLFO Rate: rate of the Vox LFO source (one LFO per voice, own phase per note)
         kVlfoShape,   // 1.37 VLFO Shape: Sine / Triangle
+        kMacro1, kMacro2, kMacro3, kMacro4,   // 1.38 Macro 1-4: performance knobs (0 = no effect)
+        kMac1DstA,    // 1.38 Mac1 Dest A, Mac1 Amt A, Dest B, Amt B, Dest C, Amt C, then Mac2 .. Mac4 (6 each)
+        kMacLast = kMac1DstA + 4 * 6 - 1,
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -769,7 +776,8 @@ public:
     // v29: same layout; marks the 1.35 amp envelope parameters (older: Sustain 100 %, curves 0).
     // v30: + u8 1, f64 live Water clock, f64 captured Water clock (32-sample ticks; 1.36).
     // v31: same layout; marks the 1.37 source parameters (older: defaults).
-    static constexpr uint32_t kSchemaVersion = 31;
+    // v32: same layout; marks the 1.38 macros (older: Macro 0, routes Off).
+    static constexpr uint32_t kSchemaVersion = 32;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -777,7 +785,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 4700;   // 1.37.0 (1*1000 + 37*100 + 0, monotonic)
+        i.version = 4800;   // 1.38.0 (1*1000 + 38*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1575,7 +1583,10 @@ private:
                                          0.0f, 0.0f, 60.0f,    // 1.34 Cross FM 0 %, Pairs, Tone 60 %
                                          2000.0f, 100.0f, 0.0f, 0.0f,   // 1.35 Decay 2 s, Sustain 100 %, curves 0
                                          0.0f,     // 1.36 Water Sync Off
-                                         0.2f, 0.2f, 300.0f, 50.0f, 0.8f, 0.0f};   // 1.37 sources
+                                         0.2f, 0.2f, 300.0f, 50.0f, 0.8f, 0.0f,    // 1.37 sources
+                                         0.0f, 0.0f, 0.0f, 0.0f,                   // 1.38 Macro 1-4 at 0
+                                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,       // 1.38 macro routes Off / 0 %
+                                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1695,7 +1706,11 @@ private:
     int64_t waterOff_ = 0, waterK_ = 0, waterCap_ = 0, waterLoadK_ = 0;
     bool waterLoadPending_ = false;
     double stagedWater_ = 0.0, stagedWaterCap_ = 0.0;
-    bool stagedHasWater_ = false, stagedPreWsync_ = false, stagedPreSrc_ = false;
+    bool stagedHasWater_ = false, stagedPreWsync_ = false, stagedPreSrc_ = false, stagedPreMacro_ = false;
+    // 1.38 macros: knob value and three routes each (read per block, summed in modTick like Express).
+    float macroVal_[4] = {}, macroAmt_[4][3] = {};
+    int macroDst_[4][3] = {};
+    bool macroOn_ = false;
     // 1.37 sources (modTick, 32-sample grid). Not part of CAPTURE / RECALL: they run on.
     bool chaosOn_ = false, walkOn_ = false, followOn_ = false, vlfoOn_ = false;
     double lzX_ = -6.0, lzY_ = -8.0, lzZ_ = 22.0, chaosDt_ = 0.0;

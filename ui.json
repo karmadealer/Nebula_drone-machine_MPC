@@ -44,6 +44,48 @@
       ]
     },
     {
+      "name": "MACROS",
+      "controls": [
+        {"param": "Macro 1", "widget": "knob"},
+        {"param": "Macro 2", "widget": "knob"},
+        {"param": "Macro 3", "widget": "knob"},
+        {"param": "Macro 4", "widget": "knob"},
+        {"param": "Mac1 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac2 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac3 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac4 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac1 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac2 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac3 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac4 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac1 Dest C", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac2 Dest C", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac3 Dest C", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac4 Dest C", "widget": "knob", "overlay": "menu"}
+      ]
+    },
+    {
+      "name": "MACRO AMT",
+      "controls": [
+        {"param": "Macro 1", "widget": "knob"},
+        {"param": "Macro 2", "widget": "knob"},
+        {"param": "Macro 3", "widget": "knob"},
+        {"param": "Macro 4", "widget": "knob"},
+        {"param": "Mac1 Amt A", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac2 Amt A", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac3 Amt A", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac4 Amt A", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac1 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac2 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac3 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac4 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac1 Amt C", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac2 Amt C", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac3 Amt C", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac4 Amt C", "widget": "knob", "polarity": "bipolar"}
+      ]
+    },
+    {
       "name": "ENGINE",
       "controls": [
         {"param": "Osc1 Wave", "widget": "switch"},

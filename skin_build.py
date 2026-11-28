@@ -117,7 +117,7 @@ FAMILIES = {
              "Flt Mode", "Flt2 Mode", "Flt2 Offset", "Flt2 Reso", "Flt Route", "Flt FM",
              "Cross FM", "XFM Mode", "XFM Tone"],
 }
-FAMILY_PATTERNS = [("motion", ("LFO", "Mod", "Press ", "Wheel "))]   # LFO1 Rate, Mod3 Dest, Press Dest 1, ...
+FAMILY_PATTERNS = [("motion", ("LFO", "Mod", "Press ", "Wheel ", "Macro ", "Mac1 ", "Mac2 ", "Mac3 ", "Mac4 "))]   # LFO1 Rate, Mod3 Dest, Press Dest 1, ...
 
 
 def family_of(name):

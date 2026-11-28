@@ -406,3 +406,11 @@ Keep harnesses here; never put build outputs in this folder.
   -> Pitch differs from LFO 1 -> Pitch (own phase per voice); blocks 128 / 37 / 512 / random
   bit-identical; project round trip; 60 s with 8 routes at +-100 % and fastest rates finite and
   unclipped; programs 129-132 within +-2 dB of Init.
+- **macrotest.exe `<new.dll>` [`<1.37 reference dll>`|`-`] [`levels`]** (1.38, build like flttest; ~20 s):
+  Macro 1-4 and Mac1-4 Dest / Amt A-C appended after VLFO Shape, defaults; with the 1.37 DLL: defaults
+  and routes at Macro 0 bit-identical (10 renders); Macro -> Cutoff brighter with the knob, darker with
+  a negative depth, the other routes act at once; a macro opens Grain and Colour from 0; no click at a
+  0 -> 100 % jump; blocks 128 / 37 / 512 / random bit-identical; project keeps / program sets the
+  macros; 60 s with 12 routes at +-100 % finite and unclipped; programs 133-135 level-matched at Macro 0
+  and every macro audible.
+- 1.37 **regressq**: the worst case sets Mod Src by index (`choiceNorm`), like Dest (the source list grew).
