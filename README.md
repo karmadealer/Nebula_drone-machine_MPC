@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum, 1.28 100 programs 1.29 a clearer touch screen, 1.30 a more telling one, 1.31 a multimode filter, 1.32 shimmer intervals for Classic, Shim Blend and Reverse / Swell shimmer, 1.33 subharmonics and polyrhythms, 1.34 cross FM between the voices, 1.35 a full amp envelope, 1.36 the gaps closed, 1.37 new mod sources, 1.38 four macros, 1.39 chord progressions, 1.40 a looper / resampler, 1.41 a binaural headphone space, 1.42 diatonic chord progressions, 1.43 a 64 s looper, 1.44 Chaos / Walk in CAPTURE / RECALL, 1.45 front / back in the binaural space and 1.46 housekeeping — version 1.46.0 (1.46.0: the Italian tutorial covers 1.31–1.46 and Nebula FX 1.10, the whole desktop test suite passes again, PRG Diatonic Minor re-trimmed −2.2 dB, every other program the same sound; 1.45.0: Binaural puts Gravity's orbit and a receding Flyby behind your head with a pinna-like high-shelf cue, programs 143–144 now pass behind, everything else the same sound; 1.44.0: CAPTURE / RECALL and the project keep the Chaos, Walk and Vox LFO sources, so a recalled moment replays them exactly; old projects load and sound the same; 1.43.0: looper takes stored in 16 bits, up to 64 s (16 bars down to 60 BPM) in the memory 32 s took, same sound until a take plays; 1.42.0: Prog Mode Diatonic, the chord quality follows the scale degree (voices, chord tones and Harm Drift move by scale steps, with glide), 3 PRG programs, Parallel = same sound; 1.41.0: Binaural turns Gravity, Flyby and Pan routes into 3D movement for headphones (interaural time and level differences), 3D Depth, 2 programs, Off = same sound; 1.40.0: Loop records 1–16 bars of the bus (on the bar while the MPC plays) and plays them back with varispeed, reverse and a send into the Grain cloud, a LOOPER page, 3 LOOP programs, Loop Off = same sound; 1.39.0: Chord Prog moves the drone through scale degrees every 1–8 bars with a glide, locked to the MPC song position, a CHORDS page, 4 PRG programs, Off = same sound; 1.38.0: Macro 1–4, three routes each to any mod destination, MACROS / MACRO AMT pages on the PLAY key, 3 MAC programs, same sound at Macro 0; 1.37.0: four mod sources (Chaos, a Lorenz attractor; Walk, a random walk; Follow, the bus level; Vox LFO, one LFO per voice), a SOURCES page, 4 MOV programs, same sound until routed; 1.36.0: Water Sync (the tuned water on a 1/4 … 1/16 grid, the same bar = the same water), the water in CAPTURE / RECALL and in the project, 8 new mod destinations (Vowel, Fmt Mix, Reso Mix, Tex Mix, Tex Scan, Wtr Lvl, Pulse, Strum), MUTATE over Texture, Water, Mono Bass, Pulse and Strum while they are on (with the locks), 4 programs, same sound until used; 1.35.0: Amp Decay / Amp Sustain / Atk Curve / Rel Curve, a new AMP page, 5 ENV programs, Sustain 100 % + Natural curves = same sound; 1.34.0: Cross FM, the voices phase-modulate each other in pairs, in a chain or Osc 2 → Osc 1 inside each voice, the drone modulates itself, 5 XFM programs, Cross FM 0 = same sound; 1.33.0: a subharmonic of each oscillator (/ 2 … / 16, Subharmonicon-like), Pulse Poly / Strum Poly ratios (3:2, 4:3, 5:4 …), a new OSC MOD page, 5 SBH / PLY programs, levels 0 and 1:1 = same sound; 1.32.0: Shim Intvl now also sets the Classic shimmer, Shim Blend adds a voice a fifth above, Shim Mode Reverse / Swell / Both, 5 SHM programs, defaults = same sound (1.31 projects with Classic load +12, which they played); 1.31.0: the voice filter becomes LP / BP / HP / Notch / Comb with a second filter in series or parallel and audio-rate filter FM, 5 FLT programs, LP + Flt2 Off + Flt FM 0 = same sound; 1.30.0: knob arcs in their family colour, icons on the momentary buttons, choice names inside the segments, values with units and names, dimmed controls while their module is off, a colour per group of pages, same sound; 1.29.0: 20 pages in six groups with a QUICK first page, the signal flow on every page and bigger status texts, same sound; 1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum, 1.28 100 programs 1.29 a clearer touch screen, 1.30 a more telling one, 1.31 a multimode filter, 1.32 shimmer intervals for Classic, Shim Blend and Reverse / Swell shimmer, 1.33 subharmonics and polyrhythms, 1.34 cross FM between the voices, 1.35 a full amp envelope, 1.36 the gaps closed, 1.37 new mod sources, 1.38 four macros, 1.39 chord progressions, 1.40 a looper / resampler, 1.41 a binaural headphone space, 1.42 diatonic chord progressions, 1.43 a 64 s looper, 1.44 Chaos / Walk in CAPTURE / RECALL, 1.45 front / back in the binaural space, 1.46 housekeeping and 1.47 a new page map — version 1.47.0 (1.47.0: 23 pages, at most four per function key, a QUICK hub with the Moods and Macros, LOOPER on PLAY, RESONATE on the FX key, one Q-Link per parameter, a golden halo on a module that is off, same sound bit for bit; 1.46.0: the Italian tutorial covers 1.31–1.46 and Nebula FX 1.10, the whole desktop test suite passes again, PRG Diatonic Minor re-trimmed −2.2 dB, every other program the same sound; 1.45.0: Binaural puts Gravity's orbit and a receding Flyby behind your head with a pinna-like high-shelf cue, programs 143–144 now pass behind, everything else the same sound; 1.44.0: CAPTURE / RECALL and the project keep the Chaos, Walk and Vox LFO sources, so a recalled moment replays them exactly; old projects load and sound the same; 1.43.0: looper takes stored in 16 bits, up to 64 s (16 bars down to 60 BPM) in the memory 32 s took, same sound until a take plays; 1.42.0: Prog Mode Diatonic, the chord quality follows the scale degree (voices, chord tones and Harm Drift move by scale steps, with glide), 3 PRG programs, Parallel = same sound; 1.41.0: Binaural turns Gravity, Flyby and Pan routes into 3D movement for headphones (interaural time and level differences), 3D Depth, 2 programs, Off = same sound; 1.40.0: Loop records 1–16 bars of the bus (on the bar while the MPC plays) and plays them back with varispeed, reverse and a send into the Grain cloud, a LOOPER page, 3 LOOP programs, Loop Off = same sound; 1.39.0: Chord Prog moves the drone through scale degrees every 1–8 bars with a glide, locked to the MPC song position, a CHORDS page, 4 PRG programs, Off = same sound; 1.38.0: Macro 1–4, three routes each to any mod destination, MACROS / MACRO AMT pages on the PLAY key, 3 MAC programs, same sound at Macro 0; 1.37.0: four mod sources (Chaos, a Lorenz attractor; Walk, a random walk; Follow, the bus level; Vox LFO, one LFO per voice), a SOURCES page, 4 MOV programs, same sound until routed; 1.36.0: Water Sync (the tuned water on a 1/4 … 1/16 grid, the same bar = the same water), the water in CAPTURE / RECALL and in the project, 8 new mod destinations (Vowel, Fmt Mix, Reso Mix, Tex Mix, Tex Scan, Wtr Lvl, Pulse, Strum), MUTATE over Texture, Water, Mono Bass, Pulse and Strum while they are on (with the locks), 4 programs, same sound until used; 1.35.0: Amp Decay / Amp Sustain / Atk Curve / Rel Curve, a new AMP page, 5 ENV programs, Sustain 100 % + Natural curves = same sound; 1.34.0: Cross FM, the voices phase-modulate each other in pairs, in a chain or Osc 2 → Osc 1 inside each voice, the drone modulates itself, 5 XFM programs, Cross FM 0 = same sound; 1.33.0: a subharmonic of each oscillator (/ 2 … / 16, Subharmonicon-like), Pulse Poly / Strum Poly ratios (3:2, 4:3, 5:4 …), a new OSC MOD page, 5 SBH / PLY programs, levels 0 and 1:1 = same sound; 1.32.0: Shim Intvl now also sets the Classic shimmer, Shim Blend adds a voice a fifth above, Shim Mode Reverse / Swell / Both, 5 SHM programs, defaults = same sound (1.31 projects with Classic load +12, which they played); 1.31.0: the voice filter becomes LP / BP / HP / Notch / Comb with a second filter in series or parallel and audio-rate filter FM, 5 FLT programs, LP + Flt2 Off + Flt FM 0 = same sound; 1.30.0: knob arcs in their family colour, icons on the momentary buttons, choice names inside the segments, values with units and names, dimmed controls while their module is off, a colour per group of pages, same sound; 1.29.0: 20 pages in six groups with a QUICK first page, the signal flow on every page and bigger status texts, same sound; 1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -96,7 +96,7 @@ Like RELEASE, the three buttons act on **every** press; their On/Off look has no
 Program changes keep the evolution running. Projects saved with Phase 1 load with Evo Depth 0,
 so they sound as before.
 
-### MUTATE (EVOLVE page, fourth column; 1.11)
+### MUTATE (MUTATE page, function key 5, third page, first column; 1.11)
 RE-EVOLVE keeps the sound and changes its path; **MUTATE** changes the sound itself. Every press
 moves a musical subset of the parameters to a new variation inside safe ranges:
 oscillator shapes, morphs and levels (levels are compensated for the shape, so a square does not
@@ -208,7 +208,7 @@ sound for a moment after a recall).
   (~0.3 s); nothing jumps.
 - Projects saved before Phase 3 load with harmony neutral (Drone Voices Off, Equal, drift 0).
 
-## Moods and macros (QUICK page)
+## Moods and macros (QUICK page, first two columns)
 Four macros sit on top of the parameters (they move several of them at once and glide ~60 ms):
 - **Drone** (50 % = as programmed): more sub, chord tones and noise, longer release and Hold
   Fade, lower Low Cut; below 50 % thinner and shorter.
@@ -362,7 +362,7 @@ For headphones: the movement stage places the drone around your head instead of 
   Flyby (Flyby on the button and on notes, alternating sides, with Gravity). Use headphones.
 - Off = the 1.40 sound bit for bit; On about +1–3 % CPU (desktop). `tests/bintest.cpp`.
 
-## Looper / resampler (LOOPER page, function key 3, sixth page; 1.40)
+## Looper / resampler (LOOPER page, function key 1, second page; 1.40)
 Nebula records itself and plays the take back under what you play next.
 - **Loop** (Off / On; a performance switch like HOLD: a program change keeps it): plays the take.
   Turned On with nothing recorded, it records one first. Its status shows **Wait** (for the bar),
@@ -396,7 +396,7 @@ Nebula records itself and plays the take back under what you play next.
 - Loop Off with no take = the 1.39 sound bit for bit, nothing runs; recording and playing cost about
   3–4 % of the plugin (desktop). `tests/looptest.cpp`.
 
-## Chord progressions (CHORDS page, function key 3, second page; 1.39)
+## Chord progressions (HARMONY page, function key 3, first page, fourth column; 1.39)
 The drone walks through a progression of scale degrees by itself, in time with the MPC.
 - **Chord Prog**: Off (default: the drone stays on what you play) / I-IV / I-V / I-vi-IV-V /
   I-IV-vi-V / i-VI-III-VII / ii-V-I / Circle (I-IV-vii-iii-vi-ii-V-I) / Drift (I, IV, V or vi, chosen
@@ -433,10 +433,11 @@ The drone walks through a progression of scale degrees by itself, in time with t
   `tests/progtest.cpp`; 1.42 Prog Mode: `tests/diatest.cpp` (Parallel = 1.41 bit for bit; Diatonic
   costs the same CPU).
 
-## Macros (MACROS / MACRO AMT pages, function key 1, third and fourth page; 1.38)
+## Macros (QUICK page, second column; MACROS / MAC B-C pages, function key 1, third and fourth page; 1.38)
 Four performance knobs, each driving three destinations at once: one turn opens the space, darkens
 the filter, brings in the grains.
-- **Macro 1–4** (0–100 %, default 0 = no effect): on the first row of both pages, so on their Q-Links.
+- **Macro 1–4** (0–100 %, default 0 = no effect): the second column of QUICK and of MACROS (1.47; the first
+  row of MACROS / MACRO AMT in 1.38–1.46). A macro without a route A is drawn dimmed.
 - **Mac1–4 Dest A / B / C**: any of the 26 mod destinations (Pitch … Strum; Off = unused).
   **Mac1–4 Amt A / B / C** (±100 %): depth of each route; Macro 100 % × Amt 100 % = one full unit of
   the destination, as a mod slot at 100 % depth.
@@ -452,7 +453,7 @@ the filter, brings in the grains.
 - Same sound at Macro 0 (routes or not), bit for bit; no CPU while every macro is at 0 or unrouted.
   `tests/macrotest.cpp`.
 
-## Mod sources (SOURCES page, function key 6, fifth page; 1.37)
+## Mod sources (EXPRESS page, function key 6, fourth page, third and fourth column; 1.37)
 Four sources appended to every Mod Src list (after Grav 3; old projects keep theirs). Each runs only
 while a route uses it, once per 32-sample chunk (no CPU otherwise). Since 1.44 Chaos, Walk and Vox LFO
 are part of CAPTURE / RECALL (exact, like the LFOs and planets): CAPTURE stores the Lorenz point, the
@@ -515,7 +516,7 @@ Follow has no state of its own (it follows the bus: it replays when the sound do
 - Same sound until used: every factory program bit-identical to 1.35 (`tests/regressq.cpp`), no
   CPU while Water Sync is Off and no route uses the new destinations (bench ×0.99–1.01).
 
-## Amp envelope (AMP page, function key 2, fourth page; 1.35)
+## Amp envelope (FILTER page, function key 2, third page, last two columns; 1.35)
 The voice amp envelope becomes a full ADSR with shaped curves. The defaults (Sustain 100 %, both
 curves Natural) are the attack-release envelope of every earlier version, bit for bit.
 - **Amp Attack / Amp Release**: as before (parameters 2 and 3; Release still follows Hold Fade for held notes).
@@ -539,7 +540,7 @@ curves Natural) are the attack-release envelope of every earlier version, bit fo
 - Same CPU (one extra compare per sample in the decay; 1.35 vs 1.34 bench ×0.99–1.02).
   `tests/envtest.cpp`.
 
-## Cross FM (OSC MOD page, function key 2, sixth page, third column; 1.34)
+## Cross FM (OSC MOD page, function key 2, fourth page, third column; 1.34)
 The drone modulates itself, after the cross-modulated voice pairs of eight-voice drone organs: every
 held note is a voice, and the voices bend each other's waveforms.
 - **Cross FM** (0–100 %, default 0 = off): depth of the phase modulation (up to ±0.45 cycle per unit
@@ -569,7 +570,7 @@ held note is a voice, and the voices bend each other's waveforms.
   XFM Self Bells (sine + a sine an octave and a fifth up as two-operator bells), XFM Iron Choir
   (dark, heavy pairs under a long reverb).
 
-## Subharmonics and polyrhythms (OSC MOD page, function key 2, sixth page; ORBIT page; 1.33)
+## Subharmonics and polyrhythms (OSC MOD page, function key 2, fourth page; ORBIT page; 1.33)
 Inspired by the subharmonic synths (oscillators divided down, rhythms divided against each other).
 - **Sub1 Div** / **Sub1 Level**: a subharmonic of **Osc 1**: its frequency / 2, / 3 … / 16 (default
   1/3), in Osc 1's shape (Wave + Morph), mono in the middle of the voice, before the voice filter
@@ -657,7 +658,7 @@ it is the 1.30 low-pass, bit for bit (`tests/flttest.cpp`, `tests/regressq.cpp`)
 - Programs 100–104 (FLT): FLT Init (BP filter 2 an octave up, parallel), FLT Comb Cathedral,
   FLT Vowel Twins, FLT Notch Drift, FLT FM Growl.
 
-## Strum (ORBIT page, function key 5, second page, fourth column; 1.27)
+## Strum (ORBIT page, function key 5, second page, third column; 1.27)
 The chord tones of **Drone Voices** play one at a time in a slow arpeggio while the drone itself
 (Osc 1 / 2, sub, noise, layers) keeps sounding underneath. Needs a Drone Voices chord (Off = no
 chord tones = nothing to strum).
@@ -676,7 +677,7 @@ chord tones = nothing to strum).
   glides Strum and Strum Ring (Mode and Div switch at the end), MUTATE leaves it alone. Projects
   saved before 1.27 load with Strum 0.
 
-## Pulse (ORBIT page, function key 5, second page, third column; 1.26)
+## Pulse (ORBIT page, function key 5, second page, second column; 1.26)
 A rhythmic gate / tremolo on the drone, locked to the MPC tempo.
 - **Pulse** (0–100 %, default 0 = off): how deep the level dips (100 % = silence in the gaps,
   50 % = about −6 dB).
@@ -751,7 +752,7 @@ A rhythmic gate / tremolo on the drone, locked to the MPC tempo.
   factory programs stop before it). Changing it from Normal makes a capture Approx (Eco and High
   sound slightly different).
 
-## Colour (RESONATE page, function key 2, fifth page, first two columns)
+## Colour (RESONATE page, function key 4, third page, first two columns)
 A timbre stage on the synth bus, after Low Cut / Air and before the tape. Off by default (both
 mixes 0: the stage does not run at all and the sound is bit-identical to 1.9). Projects saved
 before 1.10.0 (data schema < 11) load Colour off.
@@ -808,7 +809,7 @@ before 1.15.0 (data schema < 15) load Grain off.
   Freeze are discrete and stay A. Not in MUTATE (a mutation never turns Grain on). Since 1.19
   Grain Mix / Size / Dens / Spray are mod-matrix / Express destinations (Grn ..., see Movement).
 
-## Sympathetic strings (RESONATE page, function key 2, fifth page, last two columns; 1.18)
+## Sympathetic strings (RESONATE page, function key 4, third page, last two columns; 1.18)
 A bank of strings tuned to the Harmony key that nobody plucks: the drone makes them ring, like
 the sympathetic strings of a sitar, sarangi or viola d'amore. On the synth bus after Grain and
 before the tape (the strings go through tape, ensemble, delay and reverb). Off by default (Str
@@ -1002,24 +1003,71 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 
 ## Pages and Q-Links
 Six function keys, one group each; press a key again for its next page (sub-tabs). Every page is
-laid out in columns of four, one Q-Link column each. 1.29 reorganised the 23 pages into 20 (1.33 adds OSC MOD: 21; 1.35 adds AMP: 22; 1.37 adds SOURCES: 23; 1.38 adds MACROS and MACRO AMT: 25; 1.39 adds CHORDS: 26; 1.40 adds LOOPER: 27) (MAIN
-became QUICK; COLOUR + STRINGS = RESONATE; GRAIN + SAMPLE = CLOUD; MORPH joined MUTATE); every
-parameter, its id and its order are unchanged, so projects and automation are not affected.
+laid out in columns of four, one Q-Link column each. 1.29 reorganised the 23 pages into 20; 1.33–1.40
+added pages up to 27 (six presses of LAYERS to reach LOOPER). **1.47 (UI phase 1,
+`design/ui-phase1-map.md`)** regroups them into 23, **at most four per key**, with the live
+pages first (QUICK, LOOPER, HARMONY with the chords). Every parameter, its id and its order are
+unchanged, and so are the programs, the Program Mode Q-Links and the sound (bit for bit), so
+projects and automation are not affected.
 
-| Key | Group | Pages | Contents |
+| Key | Group | Pages (presses 1 → 4) | Contents (columns left to right · Q-Links top to bottom) |
 |---|---|---|---|
-| 1 | PLAY | QUICK / PERFORM / MACROS / MACRO AMT (1.38: one column per macro: Macro n, then its Dest A–C or Amt A–C) | QUICK (1.29): SOUND Osc1 Morph, Cutoff, Drone, Memory · SPACE & MOTION Space, Shimmer, Dream, Evo Depth · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. PERFORM: the 16 Q-Links below |
-| 2 | SOUND | ENGINE / TEXTURE / FILTER / AMP / RESONATE / OSC MOD | AMP (1.35): ENVELOPE Amp Attack, Amp Decay, Amp Sustain, Amp Release · CURVES Atk Curve, Rel Curve · HOLD Hold Fade, Hold Mode; OSC MOD (1.33 / 1.34): SUB 1 Sub1 Div, Sub1 Level · SUB 2 Sub2 Div, Sub2 Level · CROSS FM Cross FM, XFM Mode, XFM Tone; oscillators; unison, noise, air, drift/wow, moods, Voices, Quality; FILTER (1.31): FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · FILTER LFO LFO Rate, LFO Depth, Low Cut · AMP Amp Attack, Amp Release, Hold Fade; RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
-| 3 | LAYERS | HARMONY / CHORDS / STARS / CLOUD / WATER / LOOPER | LOOPER (1.40): LOOP Loop, LOOP REC, Loop Bars · PLAY Loop Speed, Loop Rev · MIX Loop Level, Loop Grain; CHORDS (1.39): PROGRESSION Chord Prog, Prog Bars, Prog Glide · KEY Root, Scale · VOICES Drone Voices, Chord Level; chords, scale, drift, tuning; Constellation: CONSTELL, Star Level, Star Density, Star Length · Star Sync, Star Div (Sync) or Star Rate (Free), Star Notes · Star Range, Star Oct, Star Tone, Star Width · Root, Scale, Space, Master; CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width; WATER (1.22): WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
-| 4 | SPACE | FX / REVERB | tape, ensemble, delay; REVERB (1.32): ROOM Rev Size, Damping, Pre-Delay, Rev Mode · SHIMMER Shimmer, Shim Intvl, Shim Blend, Shim Mode · BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Space, Mono Bass, Mono Freq (On) |
-| 5 | MOTION | EVOLVE / ORBIT / MUTATE / MOVE (1.41: GRAVITY & 3D column + Binaural, 3D Depth) | evolution, Orbit, CAPTURE / RECALL / RE-EVOLVE, MUTATE · Mutate Amt · Mutate Harm · Master; ORBIT: Orbit, Orbit Len (On), Pulse Poly, Strum Poly (1.33) · TEMPO & WATER Orbit Sync, Orbit Div (On) or Evo Speed (Off), Water Sync (1.36) · Pulse, Pulse Div, Pulse Shape, Pulse Width (1.26) · Strum, Strum Mode, Strum Div, Strum Ring (1.27); MUTATE (1.23): MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod (1.24) · Mutate Harm · Morph, Morph Target (1.14); MOVE: Gravity, Grav Period · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note |
-| 6 | MOD | LFO / MOD 1-4 / MOD 5-8 / EXPRESS / SOURCES (1.37: CHAOS Chaos Rate · RANDOM WALK Walk Rate · FOLLOWER Follow Time, Follow Gain · VOICE LFO VLFO Rate, VLFO Shape) | one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth); pressure and wheel routes: one column per route (Dest, Amt), Press Glide, Press Curve |
+| 1 | PLAY | QUICK / LOOPER / MACROS / MAC B-C | QUICK: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. LOOPER: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD · MOMENT (as on QUICK). MACROS, one row per macro: MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A. MAC B-C: TARGET B · DEPTH B · TARGET C · DEPTH C |
+| 2 | SOUND | ENGINE / TEXTURE / FILTER / OSC MOD | ENGINE: OSC 1 Wave, Morph, Level, Pan · OSC 1 PITCH Oct, Semi, Fine, Sub Level · OSC 2 · OSC 2 PITCH. TEXTURE: VOICES Voices, Unison, Detune, Quality · ANALOG Drift, Wow, Noise Level, Noise Tone · AIR & WIDTH Air, Low Cut, Spread. FILTER: FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · ENVELOPE Amp Attack, Decay, Sustain, Release · CURVES & FADE Atk Curve, Rel Curve, Hold Fade. OSC MOD: SUB 1 Sub1 Level, Sub1 Div · SUB 2 · CROSS FM Cross FM, XFM Mode, XFM Tone · FILTER LFO LFO Depth, LFO Rate |
+| 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | HARMONY: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability · CHORD Drone Voices, Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode. STARS: STARS CONSTELL, Star Level, Star Tone, Star Width · RHYTHM Star Sync, Star Div (Sync) or Star Rate (Free), Star Density · NOTES Star Notes, Star Range, Star Oct, Star Length. CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width. WATER: WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
+| 4 | FX | FX / REVERB / RESONATE | FX: TAPE & ENSEMBLE Tape Drive, Ensemble, Ens Depth · DELAY Dly Mix, Dly Feedbk, Dly Tone · DELAY TIME Dly Sync, Dly Div (On) or Dly Time (Off). REVERB: ROOM Rev Size, Damping, Pre-Delay, Rev Mode · SHIMMER Shimmer, Shim Intvl, Shim Blend, Shim Mode · BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Mono Bass, Mono Freq (On). RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
+| 5 | MOTION | EVOLVE / ORBIT / MUTATE / MOVE | EVOLVE: EVOLUTION Evo Speed, Evo Depth, Movement, Randomness · STEADY Evo Freeze, Stability · MOMENT (as on QUICK). ORBIT: ORBIT Orbit, Orbit Len (On), Orbit Sync, Orbit Div (Sync On) · PULSE Pulse, Pulse Div, Pulse Shape, Pulse Width · STRUM Strum, Strum Mode, Strum Div, Strum Ring · POLY & WATER Pulse Poly, Strum Poly, Water Sync. MUTATE: MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod · Mutate Harm · Morph, Morph Target. MOVE: Gravity, Grav Period, Binaural, 3D Depth · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note |
+| 6 | MOD | LFO / MOD 1-4 / MOD 5-8 / EXPRESS | one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth); EXPRESS: PRESSURE Press Dest 1, Press Amt 1, Press Dest 2, Press Amt 2 · WHEEL (the same for the wheel) · FREE SOURCES Chaos Rate, Walk Rate, VLFO Rate, VLFO Shape · RESPONSE Press Glide, Press Curve, Follow Time, Follow Gain |
+
+**Where things went in 1.47 (old → new).**
+
+| 1.46 (key · page) | 1.47 |
+|---|---|
+| PLAY · QUICK | PLAY · QUICK (Moods + Macros + HOLD + MOMENT; Osc1 Morph → ENGINE, Cutoff → FILTER, Shimmer → REVERB, Evo Depth → EVOLVE) |
+| PLAY · PERFORM | removed: the 16 Program Mode Q-Links are unchanged; every control stays on its own page |
+| PLAY · MACROS + MACRO AMT | PLAY · MACROS (route A, with Moods and Macros) and PLAY · MAC B-C (routes B and C) |
+| SOUND · ENGINE | SOUND · ENGINE (unchanged) |
+| SOUND · TEXTURE | SOUND · TEXTURE (columns redone; Drone, Dream, Memory → QUICK; Low Cut from FILTER) |
+| SOUND · FILTER | SOUND · FILTER (Filter 1 / 2 + amp envelope); Filter LFO → OSC MOD; Low Cut → TEXTURE |
+| SOUND · AMP | SOUND · FILTER (ENVELOPE, CURVES & FADE); Hold Mode → QUICK |
+| SOUND · RESONATE | FX · RESONATE (unchanged) |
+| SOUND · OSC MOD | SOUND · OSC MOD (+ FILTER LFO; Level above Div) |
+| LAYERS · HARMONY + CHORDS | LAYERS · HARMONY (one page) |
+| LAYERS · STARS | LAYERS · STARS (without the copies of Root, Scale, Space, Master) |
+| LAYERS · CLOUD, WATER | LAYERS · CLOUD, WATER (unchanged) |
+| LAYERS · LOOPER | PLAY · LOOPER (+ HOLD and MOMENT) |
+| SPACE · FX | FX · FX (columns redone) |
+| SPACE · REVERB | FX · REVERB (without the copy of Space) |
+| MOTION · EVOLVE | MOTION · EVOLVE (MOMENT in the same cells as on QUICK; without the copies of Orbit, MUTATE, Master) |
+| MOTION · ORBIT | MOTION · ORBIT (without Evo Speed: with Orbit Sync Off the rhythm is Evo Speed, EVOLVE page) |
+| MOTION · MUTATE, MOVE | MOTION · MUTATE, MOVE (unchanged) |
+| MOD · LFO, MOD 1-4, MOD 5-8 | MOD · LFO, MOD 1-4, MOD 5-8 (unchanged) |
+| MOD · EXPRESS + SOURCES | MOD · EXPRESS (one page) |
+
+**One parameter, one Q-Link (1.47).** A parameter on more than one page sits in the same column
+and row (so on the same Q-Link) on every page: Master, HOLD, RELEASE, Hold Mode on QUICK and
+LOOPER; Variation, CAPTURE, RECALL, RE-EVOLVE on QUICK, LOOPER and EVOLVE; the Moods and Macros on
+QUICK and MACROS; Stability on HARMONY and EVOLVE. `skin_build.build(fixed=True)` stops the skin
+build if that is ever not true. The Moods now live only on QUICK / MACROS (1.46 also had Drone,
+Dream, Memory on TEXTURE and Space on STARS and REVERB, in other places).
+
+**A golden halo on a module that is off (1.47).** Besides its dimmed controls (1.30), the switch
+of a module that is off carries a golden halo around its cell and its value ("Off") in gold: this
+module is off, turn it on here. Real modules only: WATER, CONSTELL, Grain / Tex / Str / Formant /
+Reso Mix, Pulse, Strum, Sub1 / Sub2 Level, Cross FM, Gravity, Flt2 Mode, Shimmer, Drone Voices,
+Dly Mix, Ensemble, Morph, Chord Prog, Loop, Binaural (not each mod-matrix / macro / Express route,
+which would light 8–12 cells on a page). How: a "call twin", a second copy of the switch (same
+parameter, same actions) over it with the halo cut into its opaque background, shown only while
+the switch is at its first step (`IndexedEnabling`, the dim-twin mechanism); no extra text and no
+cell taken. A macro whose route A is Off (Mac Dest A) is drawn dimmed on QUICK and MACROS: in
+1.47 only MAC Init, MAC Dawn Ritual and MAC Storm Front set them (assigning macros in every program
+is phase 2).
 
 **Signal flow on every page (1.29).** Top right, every page shows Nebula's chain as a row of pills:
 MOTION, then VOICES → FILTER → COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT. The stages
 the page works on are lit (RESONATE lights COLOUR and STRINGS, CLOUD lights VOICES and GRAIN, the
 motion and modulation pages light MOTION and the line under the chain, because they act on every
-stage; QUICK and PERFORM light the stages their controls reach). VOICES = oscillators, sub, noise,
+stage; QUICK, LOOPER and MACROS light the stages their controls reach). VOICES = oscillators, sub, noise,
 harmony tones and the texture source (played per voice); FILTER = voice filter and envelope, Low
 Cut, Air; LAYERS = stars and water, mixed in before the FX; OUT = Master, Mono Bass, limiter.
 The strip is drawn in the page background and its names are labels above the column captions:
@@ -1070,10 +1118,11 @@ re-read values written there), so "Held n" can lag behind notes you play until t
   0). If a firmware ignored it, the copy would stay hidden and the control would simply look as in
   1.29, never vanish. As with every value, the MPC applies it when it redraws the page.
 - **A colour per group**: the nebula of each page leans to its function-key group's colour: PLAY
-  rose, SOUND orange, LAYERS gold, SPACE sky blue, MOTION mint; MOD keeps Nebula's violet. The
+  rose, SOUND orange, LAYERS gold, FX (SPACE until 1.46) sky blue, MOTION mint; MOD keeps Nebula's violet. The
   subtitle names the group ("SOUND · ENGINE").
 
-The 16 Q-Links (PERFORM page, and the plugin's Program Mode Q-Links), columns top to bottom:
+The plugin's 16 Program Mode Q-Links (the PERFORM page of 1.29–1.46; 1.47 keeps them and removed the
+page, a mere copy), columns top to bottom:
 Drift, Wow, Evo Speed, Evo Depth · Osc1 Morph, Unison, Cutoff, Resonance · Shimmer, Bloom,
 Space, Spread (width) · Dream, Memory, Variation, Master. HOLD, RELEASE, FREEZE and RE-EVOLVE
 are buttons (QUICK page; FREEZE on REVERB); like every parameter they can also be mapped to pads/notes with the
@@ -1116,12 +1165,11 @@ The MPC skin has no tooltips, so 1.21 makes every control say a little more abou
   The table is `FAMILIES` in `skin_build.py`; a new parameter must be added there (the skin build
   stops otherwise).
 - **Linked mark** (two rings, top right of the control): the same parameter is on more than one
-  page. It is **one value**, not a copy: turn Root on STARS and Root on HARMONY moves too.
-  Nebula's linked controls (1.29): Osc1 Morph, Cutoff, Drone, Memory, Space, Shimmer, Dream, Evo
-  Depth, Master, Variation, CAPTURE, RECALL, RE-EVOLVE (QUICK + their own page), Drift, Wow,
-  Unison, Spread, Bloom, Evo Speed, Resonance (PERFORM + their page), Root, Scale (HARMONY +
-  STARS), Stability (HARMONY + EVOLVE), MUTATE, Mutate Amt, Mutate Harm (EVOLVE + MUTATE), Orbit
-  and Orbit Len (EVOLVE + ORBIT). The list is worked out from `ui.json` on every skin build.
+  page. It is **one value**, not a copy: turn Stability on HARMONY and Stability on EVOLVE moves
+  too. Nebula's linked controls (1.47, always in the same cell): Drone, Space, Dream, Memory, Macro
+  1–4 (QUICK + MACROS), Master, HOLD, RELEASE, Hold Mode (QUICK + LOOPER), Variation, CAPTURE,
+  RECALL, RE-EVOLVE (QUICK + LOOPER + EVOLVE), Stability (HARMONY + EVOLVE). The list is worked out
+  from `ui.json` on every skin build.
 - **Talking values**: some switches and choices say what they do in their value field ("Choice:
   meaning", the part before ':' is the old name): Hold Mode Normal: pedal / Latch: holds / Drone:
   adds / Layer: on top; Freeze On: frozen; Evo Freeze On: paused; Grain Freeze On: holds; Orbit
@@ -1524,6 +1572,21 @@ CPU, desktop, % of real time, 1.22.1 → 1.22.2 interleaved, best of 3 (`tests/b
 Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High −4.3 % (every program
 between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
 the in-order A55 should; the arm64 gain is to be measured on the Live III.
+
+1.47.0: UI & navigation (phase 1 of the 1.47+ plan, `design/ui-phase1-map.md`). 27 pages → 23,
+at most four per function key (was up to six presses: LOOPER was the sixth page of LAYERS): PLAY
+QUICK / LOOPER / MACROS / MAC B-C, SOUND ENGINE / TEXTURE / FILTER / OSC MOD, LAYERS HARMONY / STARS
+/ CLOUD / WATER, FX (was SPACE) FX / REVERB / RESONATE, MOTION EVOLVE / ORBIT / MUTATE / MOVE, MOD LFO
+/ MOD 1-4 / MOD 5-8 / EXPRESS. PERFORM removed (the Program Mode Q-Links are unchanged); AMP joined
+FILTER, CHORDS joined HARMONY, SOURCES joined EXPRESS, the Filter LFO OSC MOD, Low Cut TEXTURE;
+MACROS by rows (macro, its Target A and Depth A side by side), MAC B-C for routes B and C. QUICK =
+Moods + Macros + HOLD + MOMENT (HOLD and MOMENT in the same cells as in 1.46). A parameter on several
+pages is on the same Q-Link everywhere (checked by the skin build), a module that is off shows a
+golden halo on its switch, a macro without route A is dimmed. Skin only: parameters (ids, order,
+ranges, defaults), programs and state unchanged; `tests/regress.cpp` 50 runs and `tests/regressq.cpp`
+899 runs bit-identical to 1.46. `skin_preview.py` now draws the components' background images (the
+dim / call twins' cell crops). Page previews in `design/preview-1.47/`. Old → new page table in
+"Pages and Q-Links".
 
 1.46.0: housekeeping. `TUTORIAL.md` (Italian) gains sections 6n–6t for 1.35–1.45 (amp envelope, the gaps
 closed, mod sources, macros, chord progressions with Prog Mode, looper, binaural front / back), the page

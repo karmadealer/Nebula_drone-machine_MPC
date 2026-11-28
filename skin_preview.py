@@ -118,6 +118,11 @@ class Renderer:
         m = {e["key"]: hmap.get(e["value"], e["value"]) for e in c.get("handle remapping", {}).get("map", [])}
         if ty in self.defs:
             sub = dict(hmap); sub.update(m)
+            # 1.47: a definition's background image (the dim / call twins' opaque cell crops, with the
+            # golden halo of a call twin) is drawn under its children, as on the MPC.
+            bg = self.defs[ty].get("backgroundData", {}).get("unfocussed", {}).get("image")
+            if bg:
+                out.append('<img src="%s" style="left:%dpx;top:%dpx;width:%dpx;height:%dpx">' % (bg, x, y, w, h))
             for ch in self.defs[ty]["componentsData"]:
                 self.comp(out, ch, x, y, sub)
             return

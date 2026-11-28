@@ -10,17 +10,26 @@ primo suono a una performance in 10 minuti. I dettagli completi sono nel [README
    **Enable Enhancements** ed **External Plugin Support**.
 3. Su una traccia plugin scegli **External Plugins → KD → Nebula**.
 
-### Come è organizzato lo schermo (1.29)
-Sei tasti funzione, un gruppo ciascuno; ripremi lo stesso tasto per la pagina successiva:
+### Come è organizzato lo schermo (1.47)
+Sei tasti funzione, un gruppo ciascuno, **al massimo quattro pagine per tasto**; ripremi lo stesso
+tasto per la pagina successiva (dopo l'ultima si torna alla prima):
 
-| Tasto | Gruppo | Pagine |
+| Tasto | Gruppo | Pagine (pressioni 1 → 4) |
 |---|---|---|
-| 1 | PLAY | **QUICK** (gli 8 controlli che modellano il drone + HOLD e i pulsanti del momento) / PERFORM / **MACROS** / **MACRO AMT** (1.38) |
-| 2 | SOUND | ENGINE / TEXTURE / FILTER / **AMP** (inviluppo, 1.35) / **RESONATE** (Colour + corde simpatiche) / **OSC MOD** (subarmoniche + Cross FM, 1.33–1.34) |
-| 3 | LAYERS | HARMONY / **CHORDS** (progressioni, 1.39) / STARS / **CLOUD** (Grain + Texture) / WATER / **LOOPER** (1.40) |
-| 4 | SPACE | FX / REVERB |
-| 5 | MOTION | EVOLVE / ORBIT / MUTATE (con Morph) / MOVE (con lo spazio 3D, 1.41) |
-| 6 | MOD | LFO / MOD 1-4 / MOD 5-8 / EXPRESS / **SOURCES** (Chaos, Walk, Follow, Vox LFO, 1.37) |
+| 1 | PLAY | **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **LOOPER** / **MACROS** (Moods, Macro e la loro destinazione A, una riga per macro) / **MAC B-C** (destinazioni B e C) |
+| 2 | SOUND | ENGINE / TEXTURE / **FILTER** (filtri + inviluppo del volume) / **OSC MOD** (subarmoniche, Cross FM, LFO del filtro) |
+| 3 | LAYERS | **HARMONY** (tonalità, accordi e progressioni) / STARS / **CLOUD** (Grain + Texture) / WATER |
+| 4 | FX | FX / REVERB / **RESONATE** (Colour + corde simpatiche) |
+| 5 | MOTION | EVOLVE / ORBIT / MUTATE (con Morph) / MOVE (con lo spazio 3D) |
+| 6 | MOD | LFO / MOD 1-4 / MOD 5-8 / **EXPRESS** (pressione, mod wheel e le sorgenti Chaos, Walk, Follow, Vox LFO) |
+
+**Dove sono finite le pagine della 1.46**: PERFORM è sparita (le 16 Q-Link del Program Mode sono le
+stesse di prima); AMP è dentro FILTER; CHORDS dentro HARMONY; SOURCES dentro EXPRESS; MACRO AMT è
+diventata MACROS (route A) + MAC B-C (route B e C); LOOPER è passata a PLAY (2ª pagina); RESONATE al
+tasto 4, che ora si chiama **FX** (era SPACE). Osc1 Morph, Cutoff, Shimmer ed Evo Depth non sono più su
+QUICK: stanno nelle loro pagine (ENGINE, FILTER, REVERB, EVOLVE) e restano sulle Q-Link del Program Mode.
+Un controllo che compare su più pagine sta **sempre nella stessa cella**, quindi sulla stessa Q-Link
+(Master, HOLD, CAPTURE… nello stesso punto su QUICK, LOOPER ed EVOLVE).
 
 In alto a destra ogni pagina mostra il **flusso del segnale** (MOTION, poi VOICES → FILTER →
 COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT) con accesi gli stadi su cui lavora la
@@ -42,8 +51,12 @@ controllo o cambi pagina.
   Mix a 0, Pulse o Strum a 0, uno slot MOD con Src Off...) i suoi controlli sono grigi. Funzionano
   lo stesso: puoi prepararli prima di accendere il modulo.
 - **Un colore per gruppo**: lo sfondo di ogni pagina prende il colore del suo tasto (PLAY rosa,
-  SOUND arancio, LAYERS oro, SPACE azzurro, MOTION verde, MOD viola) e il sottotitolo dice il
+  SOUND arancio, LAYERS oro, FX azzurro, MOTION verde, MOD viola) e il sottotitolo dice il
   gruppo ("SOUND · ENGINE").
+- **Alone dorato (1.47)**: quando un modulo è spento, il suo interruttore (WATER, CONSTELL, Grain Mix,
+  Pulse, Strum, Cross FM, Flt2 Mode, Shimmer, Drone Voices, Chord Prog, Loop, Binaural…) ha un bordo
+  dorato e il valore *Off* in oro: "questo modulo è spento, accendilo qui". Una Macro senza
+  destinazione A appare grigia (in quel programma non muove ancora nulla).
 
 ### Come leggere lo schermo (1.21)
 - **Colore di famiglia**: la barretta colorata accanto al nome dice che tipo di controllo è.
@@ -54,10 +67,10 @@ controllo o cambi pagina.
   (Cutoff, Resonance, Air, Tape Drive, forme d'onda, Colour, carattere di Grain / corde / texture,
   Quality).
 - **Segno di collegamento** (due anelli in alto a destra del controllo): quel parametro compare su
-  più pagine ed è **lo stesso valore**, non una copia. Root su STARS e Root su HARMONY sono la
-  stessa manopola: se la giri su una pagina, cambia anche sull'altra. Lo stesso vale per i
-  controlli delle pagine QUICK e PERFORM che ritrovi nelle pagine di dettaglio (Space, Shimmer,
-  Master, Evo Depth, Cutoff...).
+  più pagine ed è **lo stesso valore**, non una copia. Stability su HARMONY e su EVOLVE è la
+  stessa manopola: se la giri su una pagina, cambia anche sull'altra. Lo stesso vale per Moods e
+  Macro (QUICK e MACROS), Master e HOLD (QUICK e LOOPER), Variation, CAPTURE, RECALL, RE-EVOLVE
+  (QUICK, LOOPER, EVOLVE): sempre nella stessa cella.
 - **Valori parlanti**: alcuni switch dicono cosa fanno. Per esempio Hold Mode "Latch: holds"
   (tiene l'accordo), Freeze "On: frozen" (riverbero congelato), Evo Freeze "On: paused"
   (evoluzione ferma), i Sync "On: tempo" (segue il tempo dell'MPC) o "Off: free" (velocità
@@ -90,15 +103,16 @@ In Latch, Drone e Layer il drone **sopravvive allo stop del transport**, al camb
 riapertura del progetto.
 
 ## 2. Dare carattere: la pagina QUICK
-Le prime due colonne sono gli 8 controlli che contano di più: **Osc1 Morph** (forma d'onda, da
-liscia a ruvida), **Cutoff** (luminosità), **Drone**, **Memory** · **Space**, **Shimmer**, **Dream**,
-**Evo Depth** (quanto si muove da solo). Le quattro macro:
+La prima colonna (MOODS) sono le quattro macro fisse di Nebula, che funzionano in ogni preset; la
+seconda (MACROS) le **Macro 1–4** del preset (grigie se il preset non le usa, vedi 6q). La forma d'onda
+(**Osc1 Morph**, pagina ENGINE), la luminosità (**Cutoff**, FILTER), lo **Shimmer** (REVERB) e quanto si
+muove da solo (**Evo Depth**, EVOLVE) sono nelle loro pagine e sulle Q-Link del Program Mode. I Moods:
 - **Drone**: più corpo (sub, accordi, rumore) e code più lunghe. 50 % = come da preset.
 - **Space**: più riverbero e delay, più largo. 50 % = come da preset.
 - **Dream**: aperto, largo, fluttuante (chorus, riverbero grande, aria).
 - **Memory**: scuro e consumato, come un nastro vecchio (saturazione, wow, fruscio leggero).
 - Dream e Memory alti insieme = un ricordo lontano e sognante.
-- **Freeze** congela la coda del riverbero: suona sopra una "nuvola" ferma.
+- **Freeze** (pagina REVERB) congela la coda del riverbero: suona sopra una "nuvola" ferma.
 
 Prova anche i preset: le famiglie **COS** (cosmici), **DRM** (sognanti), **MEL** (malinconici),
 **ABY** (abissi scuri), **FRZ** (glaciali), **MOV** (in movimento), **STR** (stelle). Cambiare preset mentre tieni un
@@ -117,12 +131,13 @@ drone **non lo interrompe**: il suono scivola verso quello nuovo.
 4. **RE-EVOLVE** crea una nuova variante dello stesso preset (*Gen n*); **Variation** decide quanto
    si allontana dall'originale.
 
-Il momento catturato si salva con il progetto. **Orbit** (con il transport in play) lega
+CAPTURE, RECALL, RE-EVOLVE e Variation sono anche su QUICK e LOOPER, nella stessa cella (colonna MOMENT).
+Il momento catturato si salva con il progetto. **Orbit** (pagina ORBIT, con il transport in play) lega
 l'evoluzione alla posizione del brano: la stessa battuta dà sempre lo stesso suono.
 
 ### Evoluzione a tempo (pagina ORBIT, tasto 5 premuto due volte; 1.13)
 - **Orbit Sync** *On*: ogni segmento dell'evoluzione dura **Orbit Div** battute (1–16) al tempo
-  dell'MPC, invece di seguire Evo Speed (che sparisce dalla pagina). Funziona sia in play sia
+  dell'MPC, invece di seguire Evo Speed (pagina EVOLVE). Funziona sia in play sia
   a sequencer fermo.
 - Con **Orbit** acceso insieme, l'orbita contiene un numero intero di segmenti: Orbit Len 16 e
   Orbit Div 4 = un nuovo segmento ogni 4 battute del brano.
@@ -152,7 +167,7 @@ Ricetta: Drone Voices *Sus2*, Root *A*, Scale *Dorian*, Tuning *Just*, Harm Drif
 Ricetta: LFO 1 *Sine*, Sync *On*, Div *2/1*; MOD 1: *LFO 1* → *Cutoff*, Depth 30 %: il filtro
 respira ogni due battute.
 
-## 6. Constellation: le "stelle" (pagina STARS, tasto 3 premuto tre volte)
+## 6. Constellation: le "stelle" (pagina STARS, tasto 3 premuto due volte)
 Una voce interna che suona note lente e sparse nella tonalità del drone, come stelle che si
 accendono sopra il suono.
 1. Tieni un drone (HOLD), poi accendi **CONSTELL** e alza **Star Level**.
@@ -203,7 +218,7 @@ quello che hai scelto per quella traccia. I progetti vecchi si aprono in Normal.
 Dalla 1.20.1 Nebula usa circa l'11–14 % di CPU in meno in tutte e tre le modalità, con lo stesso
 identico suono (anche i progetti salvati suonano uguali).
 
-## 6e. Colore: vocali e risonanze (pagina RESONATE, tasto 2 premuto cinque volte, prime due colonne)
+## 6e. Colore: vocali e risonanze (pagina RESONATE, tasto 4 premuto tre volte, prime due colonne)
 Due effetti di timbro prima del nastro, spenti finché non alzi il loro Mix:
 - **Formant Mix** fa "cantare" il drone come un coro: **Vowel** sceglie la vocale (A, E, I, O,
   U; in mezzo leggi per esempio "A-E 40"), **Vowel Move** la fa scivolare piano da sola seguendo
@@ -217,7 +232,7 @@ Prova i preset **COL Cosmic Choir** (coro di vocali), **COL Glass Resonance** (v
 risonatori). Cambiare preset imposta il colore del preset (quelli vecchi lo spengono); i
 progetti vecchi si aprono con il colore spento.
 
-## 6f. MUTATE: una variazione a ogni pressione (pagina EVOLVE, quarta colonna)
+## 6f. MUTATE: una variazione a ogni pressione (pagina MUTATE, tasto 5 premuto tre volte, prima colonna)
 RE-EVOLVE cambia il *percorso* dell'evoluzione; **MUTATE** cambia il *suono*: a ogni pressione
 forme d'onda, filtro, effetti, accordi aperti di Drone Voices, LFO e slot di modulazione e il
 Colore si spostano verso una nuova variante, sempre dentro limiti sicuri (volume simile, nessun
@@ -261,7 +276,7 @@ Il Morph porta il tuo suono, un po' alla volta, verso un preset di fabbrica, sen
 - Idea: automatizza **Morph** nel sequencer per far "viaggiare" il drone da un preset all'altro
   in 16 o 32 battute.
 
-## 6h. Grain: una nuvola di granelli del drone (pagina CLOUD, tasto 3 premuto quattro volte, prime due colonne; 1.15)
+## 6h. Grain: una nuvola di granelli del drone (pagina CLOUD, tasto 3 premuto tre volte, prime due colonne; 1.15)
 Il Grain registra il drone stesso (gli ultimi ~3 secondi) e lo risuona a pezzettini brevi,
 "granelli", sparsi nello stereo: una nuvola che respira sopra il suono. È spento finché non alzi
 **Grain Mix**.
@@ -309,12 +324,12 @@ scegliere un altro modo di congelare.
 - CPU: con Spectral congelato circa +5 % sul preset più pesante (in *Eco* la FFT è più piccola);
   quando non è congelato non costa nulla.
 
-## 6j. Corde simpatiche: le corde che suonano da sole (pagina RESONATE, tasto 2 premuto cinque volte, ultime due colonne; 1.18)
+## 6j. Corde simpatiche: le corde che suonano da sole (pagina RESONATE, tasto 4 premuto tre volte, ultime due colonne; 1.18)
 Come nel sitar o nella viola d'amore: un banco di corde accordate sulla **tonalità** che nessuno
 pizzica. È il drone a farle vibrare: una corda suona solo se nel drone c'è la sua nota (o una sua
 armonica), si gonfia piano mentre tieni l'accordo e continua a risuonare dopo. È spento finché
 non alzi **Str Mix**.
-1. Premi il tasto funzione 2 quattro volte (ENGINE → TEXTURE → FILTER → **RESONATE**).
+1. Premi il tasto funzione 4 tre volte (FX → REVERB → **RESONATE**).
 2. Suona un accordo (o tienilo con HOLD) e alza **Str Mix** (fader in fondo alla terza colonna): le corde
    si aggiungono sopra il suono asciutto (100 % ≈ +1 dB con i valori predefiniti).
 3. Colonna **STRINGS**: **Str Range** (1, 2 o 3 ottave di corde dal Do3 in su, partendo dalla
@@ -370,7 +385,7 @@ Si sommano alle manopole delle pagine CLOUD e RESONATE e restano nei loro limiti
   destinazione: registrala di nuovo. Lo stesso vale per **Morph Target** (ora 50 preset).
 - Lo Spectral Freeze non ha una destinazione (non ha una manopola continua).
 
-## 6l. Texture: suonare un file WAV con ogni nota (pagina CLOUD, tasto 3 premuto quattro volte, ultime due colonne; 1.20)
+## 6l. Texture: suonare un file WAV con ogni nota (pagina CLOUD, tasto 3 premuto tre volte, ultime due colonne; 1.20)
 Ogni voce può suonare un **file WAV** al posto (o insieme) degli oscillatori: un coro, del vetro,
 il vento, un organo, delle campane, oppure le tue registrazioni. Il file viene letto lentamente,
 in loop, all'altezza della nota che suoni, e passa dal filtro, dall'inviluppo e da tutti gli
@@ -443,17 +458,17 @@ Quattro aggiunte al suono; tutte spente di default (i preset e i progetti di pri
    in Classic (+12, +7, +19, −12); **Shim Blend** aggiunge una seconda voce una quinta sopra; **Shim Mode**
    **Reverse** (lo shimmer al contrario), **Swell** (a ogni nota il riverbero si apre lentamente, come un
    riverbero inverso) o **Both**. Preset **SHM**.
-3. **Subarmoniche** (pagina OSC MOD, tasto 2 premuto sei volte): **Sub1 Div / Sub1 Level** aggiungono
+3. **Subarmoniche** (pagina OSC MOD, tasto 2 premuto quattro volte): **Sub1 Div / Sub1 Level** aggiungono
    l'oscillatore 1 diviso per 2…16 (Sub2 per l'oscillatore 2), con la sua forma d'onda: /3 e /5 danno un
    colore minore profondo; divisioni alte sulle note basse diventano un ritmo. **Pulse Poly / Strum Poly**
-   (pagina ORBIT, prima colonna) fanno suonare Pulse e Strum in poliritmo (3:2, 4:3, 5:4…). Preset
+   (pagina ORBIT, quarta colonna) fanno suonare Pulse e Strum in poliritmo (3:2, 4:3, 5:4…). Preset
    **SBH** e **PLY**.
 4. **Cross FM** (pagina OSC MOD, terza colonna): le voci si modulano tra loro. Suona un accordo di 2–4
    note e alza **Cross FM**: **Pairs** (a coppie, dal basso), **Chain** (in catena) o **Self** (dentro ogni
    voce l'oscillatore 2 modula l'1: campane FM). **XFM Tone** scuro = morbido, chiaro = metallico. Preset
    **XFM**.
 
-## 6n. Inviluppo completo (pagina AMP, tasto 2 premuto quattro volte; 1.35)
+## 6n. Inviluppo completo (pagina FILTER, tasto 2 premuto tre volte, ultime due colonne; 1.35)
 Oltre ad **Amp Attack** e **Amp Release**: **Amp Decay** e **Amp Sustain** (con Sustain 100 % il suono resta
 quello di prima; a 0 % ogni nota si spegne da sola, anche col tasto premuto: arpe e pizzicati), **Atk Curve**
 (Punchy, Natural, Linear, Swell) e **Rel Curve** (Fast, Natural, Straight). Preset **ENV**.
@@ -466,29 +481,31 @@ quello di prima; a 0 % ogni nota si spegne da sola, anche col tasto premuto: arp
   Pulse, Strum.
 - **MUTATE** muove anche Texture, Water, Mono Freq, Pulse e Strum, ma solo se sono già accesi (con i lock).
 
-## 6p. Nuove sorgenti di modulazione (pagina SOURCES, tasto 6 premuto cinque volte; 1.37, 1.44)
+## 6p. Nuove sorgenti di modulazione (pagina EXPRESS, tasto 6 premuto quattro volte, terza e quarta colonna; 1.37, 1.44)
 In **Mod Src** compaiono **Chaos** (un attrattore di Lorenz: si muove sempre senza mai ripetersi),
 **Walk** (una passeggiata casuale che non salta mai), **Follow** (segue il volume del drone) e **Vox LFO**
-(un LFO per ogni voce: su Pitch ogni nota vibra per conto suo). Le velocità sono sulla pagina SOURCES.
+(un LFO per ogni voce: su Pitch ogni nota vibra per conto suo). Le velocità sono sulla pagina EXPRESS (colonne FREE SOURCES e RESPONSE).
 Dalla 1.44 Chaos, Walk e Vox LFO entrano in **CAPTURE / RECALL** e nel progetto: un momento richiamato
 rifà esattamente lo stesso caos.
 
-## 6q. Macro (pagine MACROS e MACRO AMT, tasto 1 premuto tre e quattro volte; 1.38)
-Quattro manopole **Macro 1–4** (sulla prima riga delle Q-Link), ognuna con tre destinazioni (**Mac Dest
-A / B / C**, una delle 26 della matrice) e tre profondità (**Mac Amt**, ±100 %). A 0 % il suono è quello del
+## 6q. Macro (pagina QUICK, seconda colonna; pagine MACROS e MAC B-C, tasto 1 premuto tre e quattro volte; 1.38, 1.47)
+Quattro manopole **Macro 1–4** (seconda colonna di QUICK e di MACROS), ognuna con tre destinazioni (**Mac Dest
+A / B / C**, una delle 26 della matrice) e tre profondità (**Mac Amt**, ±100 %). Su MACROS ogni riga è una
+macro: la Macro, la sua destinazione A e quanto la muove, una accanto all'altra; le route B e C sono su MAC
+B-C. Una Macro senza destinazione A appare grigia: oggi le usano solo i preset MAC. A 0 % il suono è quello del
 preset: girale durante la performance. Preset **MAC** (prova *MAC Dawn Ritual*).
 
-## 6r. Progressioni di accordi (pagina CHORDS, tasto 3 premuto due volte; 1.39, 1.42)
+## 6r. Progressioni di accordi (pagina HARMONY, tasto 3, quarta colonna; 1.39, 1.42)
 **Chord Prog** fa camminare il drone da solo su una progressione (I-IV, I-V, I-vi-IV-V, i-VI-III-VII,
 ii-V-I, il circolo delle quinte, Drift); **Prog Bars** quante battute per accordo, **Prog Glide** il tempo
 per scivolare al successivo. Col sequencer che suona segue la posizione del brano.
 **Prog Mode** (1.42): *Parallel* sposta tutto il drone dello stesso intervallo (l'accordo resta maggiore o
 minore com'è); *Diatonic* sposta ogni nota degli stessi gradi della scala, così l'accordo cambia qualità
 come vuole il grado: in Do, I-vi-IV-V diventa Do maj7, La m7, Fa maj7, Sol 7. Funziona su note tenute,
-Drone Voices e Harm Drift insieme, sempre dentro la scala. Imposta una **Scale** (pagina HARMONY) per
+Drone Voices e Harm Drift insieme, sempre dentro la scala. Imposta una **Scale** (prima colonna della stessa pagina) per
 l'effetto pieno. Preset **PRG** (i tre *PRG Diatonic*: suona la tonica, Do o La).
 
-## 6s. Looper (pagina LOOPER, tasto 3 premuto sei volte; 1.40, 1.43)
+## 6s. Looper (pagina LOOPER, tasto 1 premuto due volte; 1.40, 1.43)
 **LOOP REC** registra 1–16 battute di quello che suona Nebula (sulla battuta, se il sequencer va);
 **Loop** la fa suonare sotto quello che suoni dopo. **Loop Speed** (25–200 %, come un nastro), **Loop Rev**
 (al contrario), **Loop Level**, **Loop Grain** (la ripresa diventa una nuvola granulare). Dalla 1.43 una

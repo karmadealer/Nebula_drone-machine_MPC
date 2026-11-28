@@ -18,7 +18,7 @@
       "intro": {
         "cosa": [
           "Nebula è un sintetizzatore per **droni e pad ambient**. Suoni una o più note, accendi **HOLD** e il suono resta vivo da solo dopo che togli le dita; poi lo lasci **evolvere** piano (EVOLVE), lo colori (RESONATE, CLOUD) e lo metti nello spazio (tape, delay, riverbero shimmer). Un momento che ti piace si **fotografa** con CAPTURE e si richiama con RECALL. 53 preset in 13 famiglie; i livelli sono allineati, quindi si provano uno dopo l'altro.",
-          "Le 4 macro della pagina QUICK (**Drone, Space, Dream, Memory**) muovono molti parametri insieme: sono il modo più rapido per cambiare carattere al suono. Drone e Space a 50 % = il suono come da preset."
+          "I 4 **Moods** della pagina QUICK (**Drone, Space, Dream, Memory**) muovono molti parametri insieme: sono il modo più rapido per cambiare carattere al suono, in ogni programma. Drone e Space a 50 % = il suono come da preset. Accanto, le 4 **Macro** del programma (le loro destinazioni sono nella pagina MACROS)."
         ],
         "flusso": [
           {
@@ -59,57 +59,55 @@
         ],
         "flusso_note": "Con **Cross FM** (OSC MOD) le voci si modulano tra loro. Ogni voce aggiunge le note d'accordo di **Drone Voices** (HARMONY) e un fruscio che segue le note (Noise). Le **stelle** (STARS) entrano nel bus prima degli effetti. **Evoluzione, LFO, Gravity, Flyby, pressione dei pad e mod wheel** non fanno suono: muovono i parametri. Colour, Grain, Strings e Texture sono **spenti di fabbrica** (mix a 0) e non consumano CPU finché non li alzi.",
         "navigazione": [
-          "Le 20 pagine stanno su **sei tasti funzione**, un gruppo per tasto: **1 PLAY** (QUICK, PERFORM), **2 SOUND** (ENGINE, TEXTURE, FILTER, RESONATE), **3 LAYERS** (HARMONY, STARS, CLOUD, WATER), **4 SPACE** (FX, REVERB), **5 MOTION** (EVOLVE, ORBIT, MUTATE, MOVE), **6 MOD** (LFO, MOD 1-4, MOD 5-8, EXPRESS). Premi un tasto per la sua prima pagina; **premi di nuovo lo stesso tasto** per passare alla pagina successiva del gruppo (dopo l'ultima si torna alla prima). In questa scheda ogni pagina riporta il suo tasto e quante volte premerlo.",
+          "Le 23 pagine stanno su **sei tasti funzione**, al massimo quattro per tasto: **1 PLAY** (QUICK, LOOPER, MACROS, MAC B-C), **2 SOUND** (ENGINE, TEXTURE, FILTER, OSC MOD), **3 LAYERS** (HARMONY, STARS, CLOUD, WATER), **4 FX** (FX, REVERB, RESONATE), **5 MOTION** (EVOLVE, ORBIT, MUTATE, MOVE), **6 MOD** (LFO, MOD 1-4, MOD 5-8, EXPRESS). Premi un tasto per la sua prima pagina; **premi di nuovo lo stesso tasto** per passare alla pagina successiva del gruppo (dopo l'ultima si torna alla prima). Le pagine da palco sono la 1ª o la 2ª del loro tasto. In questa scheda ogni pagina riporta il suo tasto e quante volte premerlo.",
           "In alto a destra ogni pagina mostra il **flusso del segnale**: MOTION, poi VOICES → FILTER → COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT. Gli stadi su cui lavora la pagina sono accesi; le pagine di movimento e modulazione accendono MOTION e la linea sotto la catena, perché agiscono su tutto."
         ],
         "qlink": [
           "Ogni pagina è una griglia **4 × 4**, come le 16 Q-Link. Le Q-Link lavorano **a blocchi di quattro**: ogni **colonna** della griglia è un blocco, con il suo titolo in alto (per esempio SOUND, HOLD). **Tocca un controllo** sullo schermo: l'MPC seleziona la sua colonna e la incornicia con il rettangolo di focus; le quattro Q-Link girano i quattro controlli della colonna, dall'alto in basso. Sugli MPC con meno Q-Link i tasti di banco scelgono la colonna.",
-          "Nella griglia, sotto ogni controllo c'è il numero della Q-Link fisica (**Q13** in alto a sinistra … **Q4** in basso a destra). Fuori dal plugin (Program Mode) le 16 Q-Link sono i 16 controlli della pagina **PERFORM**. Un valore si cambia anche con la rotella dati dopo aver toccato il controllo."
+          "Nella griglia, sotto ogni controllo c'è il numero della Q-Link fisica (**Q13** in alto a sinistra … **Q4** in basso a destra). Un controllo che compare su più pagine sta **sempre nella stessa cella**, quindi sulla stessa Q-Link (Master, HOLD, CAPTURE… sono nello stesso punto su QUICK, LOOPER ed EVOLVE). Fuori dal plugin (Program Mode) le 16 Q-Link restano quelle di sempre: Drift, Wow, Evo Speed, Evo Depth, Osc1 Morph, Cutoff, Shimmer, i Moods e gli altri controlli espressivi. Un valore si cambia anche con la rotella dati dopo aver toccato il controllo."
         ],
         "schermo": [
           "**Colore di famiglia**: la barretta colorata accanto al nome dice che tipo di controllo è (tabella qui sotto). In questa scheda la stessa barretta è sul lato sinistro di ogni casella della griglia, e nella tabella la famiglia è scritta sotto il nome del controllo, così si legge anche stampata in bianco e nero.",
-          "**Segno di collegamento** (due anelli accanto al nome, qui ○○): quel parametro compare su più pagine ed è **lo stesso valore**, non una copia. Root su STARS e Root su HARMONY sono la stessa manopola: girarla su una pagina la cambia anche sull'altra.",
+          "**Segno di collegamento** (due anelli accanto al nome, qui ○○): quel parametro compare su più pagine ed è **lo stesso valore**, non una copia, sempre nella stessa cella. Stability su HARMONY e su EVOLVE è la stessa manopola: girarla su una pagina la cambia anche sull'altra.",
           "**Valori parlanti**: alcuni switch dicono cosa fanno, e la scheda li riporta come appaiono sullo schermo: Hold Mode *Latch: holds* (tiene l'accordo), Freeze *On: frozen* (riverbero congelato), Evo Freeze *On: paused* (evoluzione ferma), i Sync *On: tempo* (segue il tempo dell'MPC) o *Off: free* (velocità libera). Tempi, frequenze e livelli hanno l'unità (450 ms, 2.2 kHz, −6.0 dB).",
           "**Testi di stato**: HOLD (*Off / Armed / Held n*), CAPTURE (*Exact / Approx*), RECALL (*Ready*), RE-EVOLVE (*Gen n*) e MUT BACK / MUT FWD (*n steps / None*) mostrano lo stato in grande, in giallo caldo, accanto al nome. L'MPC lo rilegge quando ridisegna il controllo (una pressione, un cambio pagina), non da solo mentre suoni.",
           "**Schermo più parlante (1.30)**: l'**arco** di ogni manopola (e il riempimento dei fader) è nel colore di famiglia del controllo; i pulsanti momentanei hanno un'**icona** (CAPTURE ◉, RECALL ↺, RE-EVOLVE ⟲, RELEASE ■, MUT BACK |◀, MUT FWD ▶|, MUTATE ✦, FLYBY una cometa); nei selettori a 2–4 scelte (Hold Mode, HOLD, forme d'onda…) il **nome di ogni scelta è dentro il suo riquadro**; i valori hanno unità o nomi (*40 %*, *+4 ct*, *-35 %*, Osc Morph *Saw* → *Saw>Sqr 40%*, Pan *L 40 / C / R 40*, *Off* dove lo 0 spegne uno strato, *Mono* a larghezza 0).",
-          "**Controlli attenuati**: quando un modulo è spento (WATER Off, CONSTELL Off, Grain / Tex / Str / Formant / Reso Mix a 0, Pulse 0, Strum 0, Gravity 0, Drone Voices Off, Dly Mix 0, Ensemble 0, Morph 0, uno slot MOD con Src Off, una via EXPRESS con Dest Off) i suoi controlli appaiono **grigi e scuri** su ogni pagina. Funzionano lo stesso (tocco, Q-Link, rotella): puoi preparare un modulo prima di accenderlo. Lo **sfondo** di ogni pagina prende il colore del suo gruppo: PLAY rosa, SOUND arancio, LAYERS oro, SPACE azzurro, MOTION verde; MOD resta viola. Il sottotitolo dice il gruppo (*SOUND · ENGINE*)."
+          "**Controlli attenuati**: quando un modulo è spento (WATER Off, CONSTELL Off, Grain / Tex / Str / Formant / Reso Mix a 0, Pulse 0, Strum 0, Gravity 0, Drone Voices Off, Dly Mix 0, Ensemble 0, Morph 0, uno slot MOD con Src Off, una via EXPRESS con Dest Off) i suoi controlli appaiono **grigi e scuri** su ogni pagina. Funzionano lo stesso (tocco, Q-Link, rotella): puoi preparare un modulo prima di accenderlo. Lo **sfondo** di ogni pagina prende il colore del suo gruppo: PLAY rosa, SOUND arancio, LAYERS oro, FX azzurro, MOTION verde; MOD resta viola. Il sottotitolo dice il gruppo (*SOUND · ENGINE*).",
+          "**Alone dorato (1.47)**: quando un modulo è spento, il suo interruttore (WATER, CONSTELL, Grain / Tex / Str / Formant / Reso Mix, Pulse, Strum, Sub1 / Sub2 Level, Cross FM, Gravity, Flt2 Mode, Shimmer, Drone Voices, Dly Mix, Ensemble, Morph, Chord Prog, Loop, Binaural) ha un **bordo dorato** e il valore *Off* in oro: \"questo modulo è spento, accendilo qui\". Una Macro senza destinazione A appare invece grigia."
         ]
       },
       "pages": {
         "QUICK": {
-          "scopo": "La prima pagina, per suonare: gli 8 controlli che modellano il drone (timbro, luminosità, corpo, spazio, movimento), poi Hold e i pulsanti per fotografare e cambiare l'evoluzione.",
-          "nota": "HOLD, CAPTURE, RECALL e RE-EVOLVE mostrano il loro stato in grande accanto al nome (Held 2, Exact, Ready, Gen 14); si aggiorna quando tocchi il controllo o cambi pagina. RELEASE, CAPTURE, RECALL e RE-EVOLVE hanno un'icona: agiscono a ogni pressione."
+          "scopo": "La prima pagina, per suonare: i 4 **Moods** (Drone, Space, Dream, Memory: cambiano carattere a ogni programma), le 4 **Macro** del programma, poi Hold e i pulsanti per fotografare e cambiare l'evoluzione.",
+          "nota": "Una Macro senza destinazione A (Mac Dest A Off, pagina MACROS) appare grigia: funziona lo stesso, ma in quel programma non muove ancora nulla. HOLD, CAPTURE, RECALL e RE-EVOLVE mostrano il loro stato in grande accanto al nome (Held 2, Exact, Ready, Gen 14). Le colonne HOLD e MOMENT stanno nella stessa posizione anche su LOOPER ed EVOLVE."
         },
-        "PERFORM": {
-          "scopo": "I 16 controlli più espressivi, gli stessi delle Q-Link in Program Mode: tutto è condiviso con le altre pagine."
+        "LOOPER": {
+          "scopo": "Looper / resampler: registra 1–16 battute del bus (fino a 64 s) e le risuona sotto quello che suoni (non si salva col progetto). A destra HOLD e MOMENT, come su QUICK.",
+          "nota": "Spento finché Loop è Off: l'interruttore spento ha l'alone dorato."
         },
         "MACROS": {
-          "scopo": "Le 4 macro (prima riga, sui Q-Link) e le loro destinazioni A, B, C."
+          "scopo": "Una riga per macro: Mood, Macro, la sua destinazione A e quanto la muove (Macro 1 → Cutoff +60 %). Destinazione e quantità stanno sempre una accanto all'altra."
         },
-        "MACRO AMT": {
-          "scopo": "Le 4 macro e le profondità delle loro destinazioni."
+        "MAC B-C": {
+          "scopo": "Le destinazioni B e C delle 4 macro, con la loro quantità: una riga per macro, come MACROS."
         },
         "ENGINE": {
           "scopo": "I due oscillatori e il sub: forma d'onda, intonazione, volume e posizione stereo."
         },
         "TEXTURE": {
-          "scopo": "Spessore e vita del suono: unisono, rumore, aria, instabilità del nastro, numero di voci e Quality (CPU)."
+          "scopo": "Spessore e vita del suono: voci, unisono, detune e Quality (CPU); l'instabilità analogica (Drift, Wow, rumore); i due estremi dello spettro (Air, Low Cut) e la larghezza."
         },
         "FILTER": {
-          "scopo": "Il filtro della voce (5 modi, un secondo filtro in serie o parallelo, FM del filtro), il suo LFO lento, gli inviluppi di volume e la dissolvenza dell'Hold."
+          "scopo": "Il filtro della voce (5 modi, FM del filtro), un secondo filtro in serie o parallelo, l'inviluppo del volume (Attack, Decay, Sustain, Release) con le sue curve e la dissolvenza dell'Hold: la pagina classica di un synth.",
+          "nota": "Il filtro 2 è spento finché Flt2 Mode è Off (alone dorato). L'LFO del filtro è nella pagina OSC MOD, Low Cut in TEXTURE, Hold Mode in QUICK."
         },
-        "AMP": {
-          "scopo": "Inviluppo del volume completo: Attack, Decay, Sustain, Release e la forma delle curve; Hold Fade e Hold Mode."
-        },
-        "RESONATE": {
-          "scopo": "Tutto ciò che risuona: il filtro a vocali (A–E–I–O–U) e i risonatori sulle note suonate (Colour), poi le corde simpatiche accordate sulla scala che il drone fa vibrare (Strings).",
-          "nota": "Spenti finché Formant Mix, Reso Mix e Str Mix sono a 0. Le corde seguono Root / Scale / Tuning della pagina HARMONY."
+        "OSC MOD": {
+          "scopo": "Modulazioni interne alla voce: le subarmoniche dei due oscillatori, la Cross FM (le voci che si modulano tra loro) e l'LFO lento del filtro.",
+          "nota": "Sub1 / Sub2 Level e Cross FM a 0 = spenti (alone dorato)."
         },
         "HARMONY": {
-          "scopo": "Aggiunge accordi a ogni nota, fissa tonalità e scala, li fa cambiare piano e sceglie l'accordatura (anche 'cosmica')."
-        },
-        "CHORDS": {
-          "scopo": "Progressione di accordi a tempo: il drone si sposta sui gradi della scala ogni N battute. Prog Mode Diatonic: ogni nota resta nella scala e l'accordo cambia qualità (maggiore, minore) col grado."
+          "scopo": "Tonalità, scala e accordatura (anche 'cosmica'), quanto l'armonia deriva, gli accordi aggiunti a ogni nota (Drone Voices) e la progressione a tempo (Chord Prog: il drone si sposta sui gradi della scala ogni N battute).",
+          "nota": "Prog Mode Diatonic: ogni nota resta nella scala e l'accordo cambia qualità (maggiore, minore) col grado. Stability è anche su EVOLVE, nella stessa cella."
         },
         "STARS": {
           "scopo": "Constellation: note rade e lente come campanelli ('stelle') nella tonalità del drone, suonate da Nebula stesso.",
@@ -123,20 +121,22 @@
           "scopo": "Acqua accordata sulla tonalità del drone: gocce, pioggia, grotta, bolle, ghiaccio, onde del mare e l'abisso, tutto sintetizzato.",
           "nota": "Spento finché WATER è Off."
         },
-        "LOOPER": {
-          "scopo": "Looper / resampler: registra 1–16 battute del bus (fino a 64 s) e le risuona sotto quello che suoni (non si salva col progetto)."
-        },
         "FX": {
-          "scopo": "La catena di effetti prima del riverbero: saturazione a nastro, delay e chorus (ensemble)."
+          "scopo": "La catena di effetti prima del riverbero: saturazione a nastro e chorus (ensemble), poi il delay e il suo tempo (a tempo dell'MPC o libero)."
         },
         "REVERB": {
           "scopo": "Il riverbero shimmer: dimensione, intervallo e modi dello shimmer, quanto 'sboccia', la coda congelabile, il mono dei bassi."
         },
+        "RESONATE": {
+          "scopo": "Tutto ciò che risuona: il filtro a vocali (A–E–I–O–U) e i risonatori sulle note suonate (Colour), poi le corde simpatiche accordate sulla scala che il drone fa vibrare (Strings).",
+          "nota": "Spenti finché Formant Mix, Reso Mix e Str Mix sono a 0. Le corde seguono Root / Scale / Tuning della pagina HARMONY."
+        },
         "EVOLVE": {
-          "scopo": "Il motore che fa cambiare il suono da solo, i pulsanti per fotografarlo e MUTATE per una variazione istantanea."
+          "scopo": "Il motore che fa cambiare il suono da solo (velocità, profondità, movimento, caso), il blocco Evo Freeze e, a destra, i pulsanti per fotografarlo (MOMENT, come su QUICK).",
+          "nota": "Con Orbit Sync Off il ritmo dell'Orbit è Evo Speed. MUTATE ha la sua pagina (tasto MOTION, 3ª pressione)."
         },
         "ORBIT": {
-          "scopo": "Aggancia l'evoluzione al tempo dell'MPC; Pulse e Strum a tempo, anche in poliritmo; Water Sync (1.36) mette l'acqua a tempo."
+          "scopo": "Aggancia l'evoluzione al tempo dell'MPC; Pulse e Strum a tempo, anche in poliritmo; Water Sync mette l'acqua a tempo."
         },
         "MUTATE": {
           "scopo": "Variazioni istantanee (MUTATE) con la cronologia delle ultime 8 (MUT BACK / MUT FWD), i blocchi che tengono fuori una famiglia (Lock) e il Morph verso un altro preset (quarta colonna).",
@@ -156,13 +156,8 @@
           "scopo": "Matrice di modulazione, slot 5–8: come MOD 1-4. Più slot sulla stessa destinazione si sommano."
         },
         "EXPRESS": {
-          "scopo": "Fa suonare il drone con le dita: la pressione dei pad e la mod wheel muovono due destinazioni ciascuna."
-        },
-        "OSC MOD": {
-          "scopo": "Subarmoniche dei due oscillatori e Cross FM: le voci che si modulano tra loro."
-        },
-        "SOURCES": {
-          "scopo": "Le nuove sorgenti di modulazione: Chaos, Walk, Follow e Vox LFO (si scelgono in Mod Src). Chaos, Walk e Vox LFO entrano in CAPTURE / RECALL."
+          "scopo": "Fa suonare il drone con le dita: la pressione dei pad e la mod wheel muovono due destinazioni ciascuna; poi le sorgenti libere Chaos, Walk e Vox LFO (si scelgono in Mod Src) e la risposta di pressione e Follow.",
+          "nota": "Chaos, Walk e Vox LFO entrano in CAPTURE / RECALL."
         }
       },
       "controls": {
