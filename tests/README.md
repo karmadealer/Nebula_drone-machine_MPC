@@ -414,3 +414,10 @@ Keep harnesses here; never put build outputs in this folder.
   macros; 60 s with 12 routes at +-100 % finite and unclipped; programs 133-135 level-matched at Macro 0
   and every macro audible.
 - 1.37 **regressq**: the worst case sets Mod Src by index (`choiceNorm`), like Dest (the source list grew).
+- **progtest.exe `<new.dll>` [`<1.38 reference dll>`|`-`] [`levels`]** (1.39, build like flttest; ~15 s):
+  Chord Prog / Prog Bars / Prog Glide appended after Mac4 Amt C, defaults, names; Off = 1.38 bit for bit
+  (8 renders, Bars / Glide moved); on a plain sine at 120 BPM: I-V plays C, G below, C on bars 1-3;
+  i-VI-III-VII in C minor plays C, Ab, Eb, Bb; a 2 s glide is between the chords 0.2 s after the bar and
+  there 1.6 s after; synced: bar 3 of I-vi-IV-V is IV after different stopped pasts; blocks 128 / 37 /
+  512 / random bit-identical; project round trip; 60 s Drift at 300 BPM finite and unclipped; programs
+  136-139 within +-2 dB of Init.

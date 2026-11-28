@@ -215,6 +215,20 @@
       ]
     },
     {
+      "name": "CHORDS",
+      "controls": [
+        {"param": "Chord Prog", "widget": "knob", "overlay": "menu"},
+        {"param": "Root", "widget": "knob", "overlay": "menu"},
+        {"param": "Drone Voices", "widget": "knob", "overlay": "menu"},
+        "empty",
+        {"param": "Prog Bars", "widget": "switch"},
+        {"param": "Scale", "widget": "knob", "overlay": "menu"},
+        {"param": "Chord Level", "widget": "knob"},
+        "empty",
+        {"param": "Prog Glide", "widget": "knob"}
+      ]
+    },
+    {
       "name": "STARS",
       "controls": [
         {"param": "CONSTELL", "widget": "switch"},

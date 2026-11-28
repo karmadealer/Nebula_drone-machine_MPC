@@ -652,7 +652,7 @@ inline void Nebula::colourSnapshot(Colour::Tick& t)
         }
         if (m < 24) { pc[m] = p; w[m] = wt; ++m; }
     };
-    const float common = bendCents_ + modCents_;
+    const float common = bendCents_ + modCents_ + progCents_;   // 1.39: + the chord progression
     for (const auto& v : voices_)
     {
         if (!v.env.isActive() || v.note < 0) continue;

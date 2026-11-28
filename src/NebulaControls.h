@@ -205,6 +205,18 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         slotDst_[s] = clamp(getInt(kM1Src + 3 * s + 1), 0, Move::kNumDest - 1);
         slotAmt_[s] = clamp(pv(kM1Src + 3 * s + 2) * 0.01f, -1.0f, 1.0f);
     }
+    // 1.39 chord progression settings (the clock runs in progTick()).
+    {
+        const int pat = clamp(getInt(kProgPat), 0, 8);
+        if (pat != progPat_) { progStep_ = -1; if (pat != 0 && progPat_ == 0 && !starSong_) progPos_ = 0.0; }
+        progPat_ = pat;
+        static const int kBars[4] = {1, 2, 4, 8};
+        progBars_ = kBars[clamp(getInt(kProgBars), 0, 3)];
+        const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
+        progStepPerChunk_ = (double)kChunk * bpm / (60.0 * (double)sr_ * bpb * (double)progBars_);
+        const float g = clamp(pv(kProgGlide), 10.0f, 8000.0f) * 0.001f;
+        progCoef_ = 1.0f - std::exp(-(float)kChunk / (sr_ * g / 3.0f));   // ~95 % of the way in Prog Glide
+    }
     // 1.37 sources: which ones a route uses, and their rates.
     {
         bool ch = false, wk = false, fl = false, vl = false;

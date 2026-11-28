@@ -293,6 +293,10 @@
 //   (Mac<n> Dest / Amt A-C), summed in modTick() like Express and slewed with the matrix. Macro 0 =
 //   1.37 bit for bit, routes or not.
 //
+// 1.39 CHORD PROGRESSION (Chord Prog / Prog Bars / Prog Glide, late): progTick() steps through scale
+//   degrees every Prog Bars (song position while playing, its own tempo clock when stopped) and
+//   glides progCents_ (added to every voice's pitch, the Colour resonator follows). Off = 1.38.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -735,6 +739,9 @@ public:
         kMacro1, kMacro2, kMacro3, kMacro4,   // 1.38 Macro 1-4: performance knobs (0 = no effect)
         kMac1DstA,    // 1.38 Mac1 Dest A, Mac1 Amt A, Dest B, Amt B, Dest C, Amt C, then Mac2 .. Mac4 (6 each)
         kMacLast = kMac1DstA + 4 * 6 - 1,
+        kProgPat,     // 1.39 Chord Prog: Off / a progression of scale degrees the drone moves through
+        kProgBars,    // 1.39 Prog Bars: bars per chord (1 / 2 / 4 / 8)
+        kProgGlide,   // 1.39 Prog Glide: glide time to the next chord
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -777,7 +784,8 @@ public:
     // v30: + u8 1, f64 live Water clock, f64 captured Water clock (32-sample ticks; 1.36).
     // v31: same layout; marks the 1.37 source parameters (older: defaults).
     // v32: same layout; marks the 1.38 macros (older: Macro 0, routes Off).
-    static constexpr uint32_t kSchemaVersion = 32;
+    // v33: same layout; marks the 1.39 chord progression (older: Off).
+    static constexpr uint32_t kSchemaVersion = 33;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -785,7 +793,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 4800;   // 1.38.0 (1*1000 + 38*100 + 0, monotonic)
+        i.version = 4900;   // 1.39.0 (1*1000 + 39*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -878,6 +886,7 @@ public:
             for (auto& o : modOff_) o = 0.0f;
             lzX_ = -6.0; lzY_ = -8.0; lzZ_ = 22.0; walk_ = walkS_ = 0.0f; walkN_ = 0;   // 1.37
             followAcc_ = follow_ = 0.0f; vlfoPh_ = 0.0; vlfoPitch_ = vlfoPitchT_;
+            progPos_ = 0.0; progStep_ = -1; progCents_ = progT_ = 0.0f;   // 1.39
             revSend0_ = revSend1_ = 1.0f; lastFbMod_ = 0.0f;
             mixSnap_ = true;
             for (auto& sv : stars_) sv = Stars::Voice();
@@ -1586,7 +1595,8 @@ private:
                                          0.2f, 0.2f, 300.0f, 50.0f, 0.8f, 0.0f,    // 1.37 sources
                                          0.0f, 0.0f, 0.0f, 0.0f,                   // 1.38 Macro 1-4 at 0
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,       // 1.38 macro routes Off / 0 %
-                                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+                                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                         0.0f, 1.0f, 1500.0f};   // 1.39 Chord Prog Off, 2 bars, 1.5 s
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1597,7 +1607,7 @@ private:
     std::atomic<int> texMissing_{-1};                      // slot whose project file is missing (-1 none)
     std::string texMissingName_;                           // its name (UI thread: kept in the state)
     float texKeyHz(const Voice& v) const
-    { return v.baseHz * std::exp2((wowCents_ + bendCents_ + v.tune + modCents_) / 1200.0f); }
+    { return v.baseHz * std::exp2((wowCents_ + bendCents_ + v.tune + modCents_ + progCents_) / 1200.0f); }
     int texSlotOf(const char* file) const { const int i = texBank_.find(file); return i < 0 ? 0 : i; }
     std::atomic<int> writeRun_{-1};
     std::atomic<uint32_t> mutCount_{0};                    // 1.11: MUTATE presses (extra state v12)
@@ -1711,6 +1721,13 @@ private:
     float macroVal_[4] = {}, macroAmt_[4][3] = {};
     int macroDst_[4][3] = {};
     bool macroOn_ = false;
+    // 1.39 chord progression: the drone moves through scale degrees (progTick(), 32-sample grid).
+    bool stagedPreProg_ = false;
+    int progPat_ = 0, progBars_ = 2;
+    double progPos_ = 0.0, progStepPerChunk_ = 0.0;
+    int64_t progStep_ = -1;
+    float progCents_ = 0.0f, progT_ = 0.0f, progCoef_ = 1.0f;
+    void progTick();
     // 1.37 sources (modTick, 32-sample grid). Not part of CAPTURE / RECALL: they run on.
     bool chaosOn_ = false, walkOn_ = false, followOn_ = false, vlfoOn_ = false;
     double lzX_ = -6.0, lzY_ = -8.0, lzZ_ = 22.0, chaosDt_ = 0.0;

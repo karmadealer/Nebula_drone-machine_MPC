@@ -5,7 +5,7 @@ same function key again cycles its sub-tabs, docs/ui-reference.md 3.5; Q-Links.j
 SubTab = sub-tab):
     1 PLAY    QUICK / PERFORM / MACROS / MACRO AMT (1.38)
     2 SOUND   ENGINE / TEXTURE / FILTER / AMP (1.35) / RESONATE (Colour + Strings) / OSC MOD (1.33)
-    3 LAYERS  HARMONY / STARS / CLOUD (Grain + Texture source) / WATER
+    3 LAYERS  HARMONY / CHORDS (1.39) / STARS / CLOUD (Grain + Texture source) / WATER
     4 SPACE   FX / REVERB
     5 MOTION  EVOLVE / ORBIT / MUTATE (+ Morph) / MOVE
     6 MOD     LFO / MOD 1-4 / MOD 5-8 / EXPRESS / SOURCES (1.37)
@@ -31,7 +31,7 @@ import skin_build  # noqa: E402
 # Function keys and their sub-tabs, in ui.json page order (1.29: 20 pages, PLAY / SOUND / LAYERS /
 # SPACE / MOTION / MOD; MAIN became QUICK, COLOUR + STRINGS = RESONATE, GRAIN + SAMPLE = CLOUD,
 # MORPH joined MUTATE).
-GROUPS = [["QUICK", "PERFORM", "MACROS", "MACRO AMT"], ["ENGINE", "TEXTURE", "FILTER", "AMP", "RESONATE", "OSC MOD"], ["HARMONY", "STARS", "CLOUD", "WATER"],
+GROUPS = [["QUICK", "PERFORM", "MACROS", "MACRO AMT"], ["ENGINE", "TEXTURE", "FILTER", "AMP", "RESONATE", "OSC MOD"], ["HARMONY", "CHORDS", "STARS", "CLOUD", "WATER"],
           ["FX", "REVERB"], ["EVOLVE", "ORBIT", "MUTATE", "MOVE"], ["LFO", "MOD 1-4", "MOD 5-8", "EXPRESS", "SOURCES"]]
 
 # Program Mode Q-Links (knob number: parameter name), laid out like the PERFORM page:
@@ -55,6 +55,7 @@ CAPTIONS = {
     "RESONATE": ["FORMANT", "RESONATOR", "STRINGS", "STRING SPACE"],
     "OSC MOD": ["SUB 1", "SUB 2", "CROSS FM", ""],
     "HARMONY": ["VOICES", "KEY", "TUNING", "VOICING"],
+    "CHORDS": ["PROGRESSION", "KEY", "VOICES", ""],
     "STARS": ["STARS", "RHYTHM", "COLOUR", "KEY"],
     "CLOUD": ["GRAIN CLOUD", "GRAIN PLAY", "TEXTURE", "TEX MOTION & TONE"],
     "WATER": ["WATER", "DROPS", "BED & SEA", "DEEP"],
@@ -74,7 +75,7 @@ CAPTIONS = {
 }
 SUBTITLES = {
     "QUICK": "Space Drone Machine", "PERFORM": "Perform", "ENGINE": "Engine", "TEXTURE": "Texture",
-    "FILTER": "Filter", "AMP": "Amp Envelope", "RESONATE": "Colour & Strings", "OSC MOD": "Subharmonics & Cross FM", "HARMONY": "Harmony", "STARS": "Constellation",
+    "FILTER": "Filter", "AMP": "Amp Envelope", "RESONATE": "Colour & Strings", "OSC MOD": "Subharmonics & Cross FM", "HARMONY": "Harmony", "CHORDS": "Chord Progression", "STARS": "Constellation",
     "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution",
     "ORBIT": "Tempo, Pulse & Strum", "MUTATE": "Mutate & Morph", "MOVE": "Movement", "LFO": "LFO",
     "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8", "EXPRESS": "Expression", "SOURCES": "Mod Sources", "MACROS": "Macros & Targets", "MACRO AMT": "Macro Depths",
@@ -93,7 +94,7 @@ FLOW = {
         "QUICK": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "PERFORM": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "ENGINE": ["VOICES"], "TEXTURE": ["VOICES", "FILTER"], "FILTER": ["FILTER"], "AMP": ["FILTER"],
-        "RESONATE": ["COLOUR", "STRINGS"], "OSC MOD": ["VOICES"], "HARMONY": ["VOICES"], "STARS": ["LAYERS"],
+        "RESONATE": ["COLOUR", "STRINGS"], "OSC MOD": ["VOICES"], "HARMONY": ["VOICES"], "CHORDS": ["VOICES"], "STARS": ["LAYERS"],
         "CLOUD": ["VOICES", "GRAIN"], "WATER": ["LAYERS"], "FX": ["FX"], "REVERB": ["REVERB", "OUT"],
         "EVOLVE": ["MOTION"], "ORBIT": ["MOTION", "LAYERS"], "MUTATE": ["MOTION"], "MOVE": ["MOTION"],
         "LFO": ["MOTION"], "MOD 1-4": ["MOTION"], "MOD 5-8": ["MOTION"], "EXPRESS": ["MOTION"], "SOURCES": ["MOTION"], "MACROS": ["MOTION"], "MACRO AMT": ["MOTION"],
@@ -107,7 +108,7 @@ STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD")
 # they had before 1.29: QUICK = MAIN's, RESONATE = COLOUR's, CLOUD = GRAIN's.
 SEEDS = {"QUICK": 7, "PERFORM": 20, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "AMP": 319, "RESONATE": 72, "OSC MOD": 306, "CLOUD": 241,
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
-         "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "SOURCES": 332, "MACROS": 345, "MACRO AMT": 358}
+         "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "SOURCES": 332, "MACROS": 345, "MACRO AMT": 358, "CHORDS": 371}
 
 
 # 1.30: function-key group names (shown before the page subtitle) and the colour the nebula of their
@@ -141,6 +142,7 @@ DIMS = {
     "Dly Mix": ["Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Tone"],
     "Ensemble": ["Ens Depth"],
     "Morph": ["Morph Target"],
+    "Chord Prog": ["Prog Bars", "Prog Glide"],
     "Press Dest 1": ["Press Amt 1"], "Press Dest 2": ["Press Amt 2"],
     "Wheel Dest 1": ["Wheel Amt 1"], "Wheel Dest 2": ["Wheel Amt 2"],
 }

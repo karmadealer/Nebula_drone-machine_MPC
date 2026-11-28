@@ -1124,6 +1124,24 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kMac1DstA + 12, Move::kGrainMix}, {kMac1DstA + 13, 70}, {kMac1DstA + 14, Move::kGrainDens}, {kMac1DstA + 15, 50},
                           {kMac1DstA + 18, Move::kPitch}, {kMac1DstA + 19, -6}, {kMac1DstA + 20, Move::kWidth}, {kMac1DstA + 21, 80}});
 
+    // ---- 1.39: chord progressions (the first chord is the one you play: level-matched like Init).
+    prog("PRG Init", {{kMaster, -6.9f}, {kProgPat, 2}, {kProgBars, 1}, {kProgGlide, 1500}});
+    prog("PRG Pop Drone", {{kMaster, -7.9f}, {kOsc1Wave, 2}, {kOsc1Morph, 25}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                          {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 2400},
+                          {kAttack, 2500}, {kRelease, 9000}, {kDroneVox, 3}, {kChordLvl, 45}, {kRevMode, 1},
+                          {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65}, {kEvoDepth, 10},
+                          {kProgPat, 3}, {kProgBars, 1}, {kProgGlide, 2500}});
+    prog("PRG Minor Saga", {{kMaster, -7.6f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Fine, 7},
+                          {kOsc2Level, 40}, {kUnison, 3}, {kDetune, 9}, {kSpread, 75}, {kCutoff, 1800},
+                          {kAttack, 3000}, {kRelease, 11000}, {kScale, 1}, {kRoot, 9}, {kDroneVox, 7},
+                          {kChordLvl, 40}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70}, {kShimmer, 20},
+                          {kEvoDepth, 15}, {kProgPat, 5}, {kProgBars, 2}, {kProgGlide, 4000}});
+    prog("PRG Circle Bells", {{kMaster, -8.3f}, {kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Semi, 7}, {kOsc2Level, 30}, {kUnison, 2}, {kDetune, 5}, {kSpread, 70}, {kCutoff, 4000},
+                          {kAttack, 1200}, {kRelease, 8000}, {kScale, 4}, {kRoot, 2}, {kDroneVox, 1},
+                          {kChordLvl, 35}, {kRevMode, 1}, {kRevSize, 85}, {kRevMix, 50}, {kShimmer, 25},
+                          {kEvoDepth, 10}, {kProgPat, 7}, {kProgBars, 0}, {kProgGlide, 600}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -1248,6 +1266,11 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
             addParam(choiceParam(("mac" + n + "dst" + r).c_str(), ("Mac" + n + " Dest " + r).c_str(), dsts, 0));
             addParam(floatParam (("mac" + n + "amt" + r).c_str(), ("Mac" + n + " Amt " + r).c_str(), -100.0f, 100.0f, 0.0f, "%", 0));
         }
+    // 1.39 chord progression (appended; Off = the drone stays on the notes you play).
+    addParam(choiceParam("progpat",   "Chord Prog",   {"Off", "I-IV", "I-V", "I-vi-IV-V", "I-IV-vi-V", "i-VI-III-VII",
+                                                       "ii-V-I", "Circle", "Drift"}, 0));
+    addParam(choiceParam("progbars",  "Prog Bars",    {"1 bar", "2 bars", "4 bars", "8 bars"}, 1));
+    addParam(logParam   ("progglide", "Prog Glide",   10.0f, 8000.0f, 1500.0f, "ms", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the

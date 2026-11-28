@@ -107,6 +107,9 @@
         "HARMONY": {
           "scopo": "Aggiunge accordi a ogni nota, fissa tonalità e scala, li fa cambiare piano e sceglie l'accordatura (anche 'cosmica')."
         },
+        "CHORDS": {
+          "scopo": "Progressione di accordi a tempo: il drone si sposta sui gradi della scala ogni N battute."
+        },
         "STARS": {
           "scopo": "Constellation: note rade e lente come campanelli ('stelle') nella tonalità del drone, suonate da Nebula stesso.",
           "nota": "Le stelle suonano solo mentre il drone ha almeno una nota accesa (pad tenuto o HOLD). Nebula non può mandare MIDI alle altre tracce."
@@ -830,6 +833,16 @@
         },
         "Mac# Amt C": {
           "cosa": "Profondità della destinazione C."
+        },
+        "Chord Prog": {
+          "cosa": "Il drone cammina da solo su una progressione di gradi della scala (I-V, I-vi-IV-V, …).",
+          "consiglio": "Off = resta sulle note che suoni; usa Scale e Root."
+        },
+        "Prog Bars": {
+          "cosa": "Quante battute dura ogni accordo (1, 2, 4, 8)."
+        },
+        "Prog Glide": {
+          "cosa": "Tempo di scivolata verso l'accordo successivo."
         }
       },
       "programs_intro": [
@@ -924,7 +937,11 @@
         "MOV Voice Swarm": "Vox LFO lento a triangolo: ogni nota dell'accordo deriva per conto suo.",
         "MAC Init": "Init con 4 macro: Bloom, Dark, Wide, Voice.",
         "MAC Dawn Ritual": "Pad Lush: le macro portano alba, corde, texture e pulse.",
-        "MAC Storm Front": "Pad saturo: le macro ringhiano, fanno eco, grandinano grani e affondano."
+        "MAC Storm Front": "Pad saturo: le macro ringhiano, fanno eco, grandinano grani e affondano.",
+        "PRG Init": "Init che cammina I-V ogni 2 battute.",
+        "PRG Pop Drone": "Pad saw sus2 su I-vi-IV-V.",
+        "PRG Minor Saga": "La minore, i-VI-III-VII ogni 4 battute con glide lento.",
+        "PRG Circle Bells": "Campane in Re lidio sul circolo delle quinte, una battuta per accordo."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

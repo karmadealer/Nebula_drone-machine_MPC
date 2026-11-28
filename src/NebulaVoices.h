@@ -303,6 +303,7 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
         v.drift[j] += driftCoef_ * (v.driftT[j] - v.drift[j]);
     }
     float common = wowCents_ + bendCents_ + v.tune + modCents_;
+    if (progCents_ != 0.0f) common += progCents_;   // 1.39 chord progression
     // 1.37 Vox LFO -> Pitch: each voice at its own phase (note x golden ratio), +-200 ct per unit.
     if (vlfoPitch_ != 0.0f)
         common += clamp(200.0f * vlfoPitch_ * vlfoValue(vlfoPh_ + 0.618034 * (double)(v.note < 0 ? 0 : v.note)), -1200.0f, 1200.0f);
@@ -557,9 +558,64 @@ inline void Nebula::xfmTick()
         for (int j = 0; j < n; ++j) xfmSrc_[ord[j]] = ord[(j + 1) % n];
 }
 
+// 1.39 chord progression, once per 32-sample chunk: the step (chord) from the song position while
+// the MPC plays (the same bar = the same chord), else from its own clock at the tempo; the target is
+// the scale degree's interval from the root in the current Scale (Free = major, Min Pent = natural
+// minor), folded to -5 .. +6 semitones so the drone stays in its register; progCents_ glides there.
+// Off: the target is 0 and nothing is added once it got there (the 1.38 sound).
+inline void Nebula::progTick()
+{
+    if (progPat_ != 0)
+    {
+        double pos;
+        if (starSong_ && ppqPerSample_ > 0.0)
+        {
+            const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+            pos = ppq / ((beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0) * (double)progBars_) + 1.0e-7;
+            progPos_ = pos;
+        }
+        else
+        {
+            pos = progPos_;
+            progPos_ += progStepPerChunk_;
+        }
+        const int64_t step = (int64_t)std::floor(pos < 0.0 ? 0.0 : pos);
+        if (step != progStep_)
+        {
+            progStep_ = step;
+            static const int kPat[8][8] = {{0, 3}, {0, 4}, {0, 5, 3, 4}, {0, 3, 5, 4}, {0, 5, 2, 6}, {1, 4, 0, 0},
+                                           {0, 3, 6, 2, 5, 1, 4, 0}, {0}};
+            static const int kLen[8] = {2, 2, 4, 4, 4, 4, 8, 1};
+            const int p = progPat_ - 1;
+            int deg;
+            if (p == 7)   // Drift: I, IV, V or vi, from a hash of the step (step 0 = I)
+            {
+                static const int kD[4] = {0, 3, 4, 5};
+                deg = step == 0 ? 0 : kD[mutHash((uint32_t)step * 0x9E3779B9u ^ 0x50524F47u) >> 30];
+            }
+            else deg = kPat[p][(int)(step % kLen[p])];
+            uint16_t mask = scaleMask_;
+            int n = 0; for (int k = 0; k < 12; ++k) n += (mask >> k) & 1;
+            if (n != 7) mask = n == 0 ? (uint16_t)0x0AB5 : (uint16_t)0x05AD;   // major / natural minor
+            int pcs[7], c = 0;
+            for (int k = 0; k < 12 && c < 7; ++k) if ((mask >> k) & 1) pcs[c++] = k;
+            int semis = pcs[deg % 7];
+            if (semis > 6) semis -= 12;
+            progT_ = 100.0f * (float)semis;
+        }
+    }
+    else { progT_ = 0.0f; progStep_ = -1; }
+    if (progCents_ != progT_)
+    {
+        progCents_ += progCoef_ * (progT_ - progCents_);
+        if (std::fabs(progT_ - progCents_) < 0.01f) progCents_ = progT_;
+    }
+}
+
 inline void Nebula::controlTick()
 {
     modTick(true);
+    progTick();   // 1.39
     if (extMod_) applyExtMod();   // 1.36: routes to Texture / Water / Strum / Pulse
     starTick();
     waterTick();   // 1.22: touches no audio (the stage renders only while it runs)
