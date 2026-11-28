@@ -475,6 +475,7 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kGrainFrz:   return onOff(plain, "Off", "On: holds", out);
         case kOrbit:      return onOff(plain, "Off", "On: loops", out);
         case kMutHarm:    return onOff(plain, "Off", "On: key too", out);
+        case kBinOn:      return onOff(plain, "Off", "On: 3D", out);        // 1.45 (as Nebula FX)
         case kDlySync: case kLfo1Sync: case kLfo2Sync: case kLfo3Sync: case kLfo4Sync: case kOrbSync:
             return sync(plain, out);
         case kStarMode:

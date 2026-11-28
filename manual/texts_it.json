@@ -876,11 +876,11 @@
           "consiglio": "La ripresa diventa una nuvola granulare di sé stessa."
         },
         "Binaural": {
-          "cosa": "Per le cuffie: Gravity, Flyby e i Pan della matrice diventano movimento 3D attorno alla testa.",
-          "consiglio": "Off = il panorama stereo di prima."
+          "cosa": "Per le cuffie: Gravity, Flyby e i Pan della matrice diventano movimento 3D attorno alla testa. Dalla 1.45 l'orbita di Gravity e il Flyby che si allontana passano anche dietro (gli acuti si scuriscono come dietro l'orecchio).",
+          "consiglio": "Off = il panorama stereo di prima. I Pan della matrice restano davanti."
         },
         "3D Depth": {
-          "cosa": "Forza degli indizi 3D (ritardo tra le orecchie e ombra della testa)."
+          "cosa": "Forza degli indizi 3D (ritardo tra le orecchie, ombra della testa e, dalla 1.45, l'ombra dell'orecchio per ciò che sta dietro)."
         }
       },
       "programs_intro": [

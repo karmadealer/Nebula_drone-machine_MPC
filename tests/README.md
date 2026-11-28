@@ -439,6 +439,17 @@ Keep harnesses here; never put build outputs in this folder.
   Chaos / Walk and a capture loads and recalls bit for bit as in 1.43; a corrupt source block is
   ignored. (A dB pan ratio and the Init sound were not usable: Init's own stereo motion and a hard pan's
   near-silent channel swamp the measure.)
+- **reartest.exe `<new.dll>` [`<1.44 reference dll>`|`-`] [`levels`]** (1.45, build like flttest; ~40 s; most
+  checks need the reference): Binaural Off, 3D Depth 0 (programs 143-144 with FLYBY pressed) and an LFO ->
+  Pan route with Binaural On bit-identical to 1.44 (5 renders); a bright dry saw on a 10 s Gravity orbit
+  at Depth 100 %: 30-70 % of the 0.09 s windows have the highs (6-12 kHz) more than 1 dB under 1.44's
+  (behind), the rest within 0.3 dB (in front; not bit for bit once the drone has been behind: the ear
+  filters keep a trace), down to -5 dB or more, the lows (< 1 kHz) within 1 dB; the largest sample step no
+  larger than 1.44's; a Flyby is bit for bit 1.44 until its closest point, then its highs fall (>= 2.5 dB);
+  blocks 128 / 37 / 512 / random bit-identical; 60 s of orbits and flybys finite and unclipped; programs
+  143-144 within +-2 dB of Init over 20 s; CPU (rendering only: an instance of the built DLL loads the WAV
+  textures when it opens, a copied reference does not, so creation is outside the timing) < 1.05x.
+- 1.45 regressq: programs 143-144 differ from 1.44 on purpose (the only differences).
 - Nebula FX 1.10: **fxmodtest.exe `<nebula-fx.dll>` [`<FX 1.9 reference dll>`|`-`]** (build like fxtest with
   `-Iframework`; ~5 s): 48 parameters appended after Str Detune, defaults off, the Knob FX parameters
   (1 / 4 / 5 / 8 / 12 / 11) unchanged, 23 destinations; with the 1.9 DLL: rates, depth-0 slots and Macro-0

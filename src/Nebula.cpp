@@ -325,6 +325,11 @@
 //   1.37-1.43 project has no SrcState: it loads as before and its RECALL leaves the sources running.
 //   Follow has no state of its own (it follows the bus). Never captured / recalled = 1.43 bit for bit.
 //
+// 1.45 BINAURAL FRONT / BACK: Gravity's pan planet behind the listener on half of its orbit and a Flyby
+//   receding after its closest point give a slewed rear amount (modTick, rearCur_); NebulaBinaural.h
+//   turns it into a pinna-like high-shelf cut (6 -> 3 kHz, up to -9 dB x 3D Depth) on the mid signal.
+//   Pan routes stay in front. Binaural Off, 3D Depth 0 or nothing behind = 1.44 bit for bit.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -836,7 +841,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 5400;   // 1.44.0 (1*1000 + 44*100 + 0, monotonic)
+        i.version = 5500;   // 1.45.0 (1*1000 + 45*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -894,6 +899,7 @@ public:
         glideDecay_ = std::exp(-(float)kChunk / (1.5f * sr_));          // ~1.5 s evolution glide
         fadeStep_ = (float)kChunk / (1.5f * sr_);
         tuneCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));     // ~0.3 s tuning glide
+        rearSlew_ = 1.0f - std::exp(-(float)kChunk / (0.05f * sr_));    // 1.45: ~50 ms front / back slew
         freezeCoef_ = clamp((float)kFxTick / (0.3f * sr_), 0.0f, 1.0f);  // ~300 ms Freeze crossfade
         modSlew_ = 1.0f - std::exp(-(float)kChunk / (0.010f * sr_));     // ~10 ms destination slew
         modSlewCut_ = 1.0f - std::exp(-(float)kChunk / (0.030f * sr_));  // ~30 ms for the cutoff
@@ -1846,6 +1852,7 @@ private:
     bool stagedPreDia_ = false;   // 1.42
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
+    float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient
     void binTick();
     // 1.37 sources (modTick, 32-sample grid). Not part of CAPTURE / RECALL: they run on.
     bool chaosOn_ = false, walkOn_ = false, followOn_ = false, vlfoOn_ = false;

@@ -96,6 +96,15 @@ struct Move
         const float m = f + 0.035f * mpc::dsp::fastSin01(f);   // eccentric anomaly approximation
         return mpc::dsp::fastSin01(m);
     }
+    // 1.45: the same orbit a quarter turn on (its "depth" axis: < 0 = the planet is behind the listener).
+    static float planetCos(double cyc, float phase0)
+    {
+        const double c = cyc + (double)phase0;
+        const float f = (float)(c - std::floor(c));
+        float m = f + 0.035f * mpc::dsp::fastSin01(f) + 0.25f;
+        m -= std::floor(m);
+        return mpc::dsp::fastSin01(m);
+    }
     static void gravity(double g, float out[3])
     {
         out[0] = planet(g, 0.0f);
@@ -110,7 +119,7 @@ struct Move
     //   pan:   -1..1 sweep, fastest at the closest point
     //   swell: level boost near the closest point
     //   rev:   extra reverb send, larger for a far pass ("swell into the reverb")
-    struct Fly { float cents = 0, pan = 0, swell = 0, rev = 0; };
+    struct Fly { float cents = 0, pan = 0, swell = 0, rev = 0, rear = 0; };   // 1.45: + rear (behind the listener)
     static Fly flyby(float p, float d, float beta, float dir, float dist01)
     {
         Fly o;
@@ -123,6 +132,7 @@ struct Move
         o.cents = 1200.0f * std::log2(1.0f / (1.0f - beta * approach)) * w;
         o.pan = dir * (x / r) * (1.0f - 0.35f * dist01) * w;
         o.swell = (d / r) * (0.45f - 0.3f * dist01) * w;
+        o.rear = x > 0.0f ? (x / r) * s : 0.0f;            // 1.45: past the closest point it flies away behind us (sin window)
         // Reverb swell lags a little behind the pass and grows with distance.
         const float q = mpc::dsp::clamp((p - 0.1f) / 0.9f, 0.0f, 1.0f);
         const float sq = std::sin(mpc::dsp::kPi * q);

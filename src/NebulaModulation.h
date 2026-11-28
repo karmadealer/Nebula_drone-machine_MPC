@@ -301,6 +301,23 @@ inline void Nebula::modTick(bool advance)
     modReso_ = modCur_[Move::kReso] * 0.5f;
     busPan0_ = busPan1_; busWid0_ = busWid1_; busGain0_ = busGain1_;
     busPan1_ = clamp(modCur_[Move::kPan], -1.0f, 1.0f);
+    // 1.45 Binaural front / back: how far behind the head the drone is. Gravity's planet 2 (the pan
+    // planet) is behind on the half of its orbit where its quarter-turn axis is negative; a Flyby
+    // recedes behind after its closest point. Pan routes stay in front (they carry no depth). Slewed
+    // ~50 ms; only while Binaural is On (else it rests at 0).
+    if (binOn_)
+    {
+        float rear = fly_.rear;
+        if (gravity_ > 0.0f)
+        {
+            const float c = Move::planetCos(mod_.grav / Move::kRatio2, 0.31f);
+            if (c < 0.0f) rear -= c * gravity_;
+        }
+        rear = clamp(rear, 0.0f, 1.0f);
+        rearCur_ = advance ? rearCur_ + rearSlew_ * (rear - rearCur_) : rear;
+        if (std::fabs(rear - rearCur_) < 1.0e-5f) rearCur_ = rear;
+    }
+    else rearCur_ = 0.0f;
     busWid1_ = clamp(1.0f + modCur_[Move::kWidth], 0.0f, 2.0f);
     busGain1_ = clamp(1.0f + modCur_[kModGain], 0.1f, 2.0f);
     if (!advance) { busPan0_ = busPan1_; busWid0_ = busWid1_; busGain0_ = busGain1_; }

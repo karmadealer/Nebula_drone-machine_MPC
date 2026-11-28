@@ -672,7 +672,7 @@ inline void Nebula::diaTargets(Voice& v, bool snapNow)
 // The render ramps the delays across the chunk (no zipper) and keeps the side signal as it is.
 inline void Nebula::binTick()
 {
-    bin_.tick(binOn_, clamp(busPan1_ * 1.6f, -1.0f, 1.0f), binDepth_, sr_);   // NebulaBinaural.h (1.44: shared with Nebula FX)
+    bin_.tick(binOn_, clamp(busPan1_ * 1.6f, -1.0f, 1.0f), binDepth_, sr_, rearCur_);   // NebulaBinaural.h (1.44: shared with Nebula FX; 1.45: + rear)
 }
 
 inline void Nebula::controlTick()

@@ -12,6 +12,13 @@
 //
 // Moved here from Nebula.cpp in Nebula 1.44 / Nebula FX 1.10, the same arithmetic in the same order:
 // Nebula's output is bit for bit the 1.41 one (tests/regressq.cpp, programs 143-144).
+//
+// 1.45 FRONT / BACK: interaural time and level differences are the same for a source in front and its
+// mirror image behind (the "cone of confusion"); what tells them apart is the outer ear, whose shape
+// shadows the highs of sounds from behind. A cheap pinna-like cue, no measured HRTF: rear (0 = in front
+// or at the side, 1 = straight behind) cuts the mid signal above a corner that moves from 6 kHz down to
+// 3 kHz as the source goes round (one-pole high shelf, up to 0.65 = -9 dB, x Depth), before the ear
+// delays, so both ears hear it. rear 0 (or Depth 0) skips it: the 1.44 output, bit for bit.
 #pragma once
 
 #include <cmath>
@@ -26,6 +33,9 @@ struct Binaural
     float d0[2] = {}, d1[2] = {};  // ear delays (samples) at the chunk start / end
     float a[2] = {1.0f, 1.0f}, g[2] = {1.0f, 1.0f}, lp[2] = {};
     float dd[2] = {};              // per-sample delay steps of the current chunk (begin())
+    float r0 = 0.0f, r1 = 0.0f, dr = 0.0f;   // 1.45 rear cut depth at the chunk start / end, its step
+    float aR = 0.0f, lpR = 0.0f;              // 1.45 shelf corner coefficient and low-pass state
+    bool rOn = false;
 
     // Switched on: no history, ears at rest.
     void enable()
@@ -33,14 +43,19 @@ struct Binaural
         std::memset(ring, 0, sizeof ring);
         lp[0] = lp[1] = 0.0f;
         d0[0] = d0[1] = d1[0] = d1[1] = 0.0f;
+        r0 = r1 = 0.0f; lpR = 0.0f;   // 1.45
     }
 
     // Once per control chunk: pan -1 .. +1 (already scaled to the azimuth range: +-1 = the side),
-    // depth 0 .. 1. on = false only moves the ramp on (the delays stay where they are).
-    void tick(bool on, float pan, float depth, float sr)
+    // depth 0 .. 1, rear 0 .. 1 (1.45: how far behind the head). on = false only moves the ramps on.
+    void tick(bool on, float pan, float depth, float sr, float rear = 0.0f)
     {
         d0[0] = d1[0]; d0[1] = d1[1];
+        r0 = r1;
         if (!on) return;
+        rear = rear < 0.0f ? 0.0f : (rear > 1.0f ? 1.0f : rear);
+        r1 = 0.65f * rear * depth;
+        if (r1 > 0.0f) aR = 1.0f - std::exp(-6.2831853f * (6000.0f - 3000.0f * rear) / sr);
         const float th = pan * 1.5707963f;
         const float an = std::fabs(th), s = std::sin(an);
         const float itd = (0.0875f / 343.0f) * (an + s) * depth * sr;   // samples
@@ -57,11 +72,18 @@ struct Binaural
     void begin(float chunkLen)
     {
         dd[0] = (d1[0] - d0[0]) / chunkLen; dd[1] = (d1[1] - d0[1]) / chunkLen;
+        dr = (r1 - r0) / chunkLen; rOn = r0 != 0.0f || r1 != 0.0f;   // 1.45
     }
 
     // One sample: the mid signal m at ramp position t (1 .. chunkLen) -> the two ears.
     void ear(float m, float t, float out[2])
     {
+        if (rOn)   // 1.45 rear cue: high shelf down by r on the mid signal (skipped while in front)
+        {
+            lpR += aR * (m - lpR);
+            m = lpR + (1.0f - (r0 + dr * t)) * (m - lpR);
+        }
+        else lpR = m;   // in front: the shelf's state follows the signal, so a cue fades in without a step
         w = (w + 1) & 127;
         ring[w] = m;
         for (int e = 0; e < 2; ++e)
