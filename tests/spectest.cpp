@@ -42,6 +42,7 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
+#include "progmap.h"   // 1.48: programs by their 1.47 numbers
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float)
 {
@@ -95,7 +96,7 @@ struct Inst
         struct { VstInt32 n; VstIntPtr r; VstEvent* ev[2]; } evs = {1, 0, {(VstEvent*)&m, nullptr}};
         e->dispatcher(e, effProcessEvents, 0, 0, &evs, 0);
     }
-    void prog(int p) { e->dispatcher(e, effSetProgram, 0, p, nullptr, 0); }
+    void prog(int p) { e->dispatcher(e, effSetProgram, 0, nebProg(e, p), nullptr, 0); }   // 1.48: 1.47 numbers (progmap.h)
     void set(int i, float v) { e->setParameter(e, i, v); }
     float get(int i) { return e->getParameter(e, i); }
     std::string display(int i) { char b[256] = {}; e->dispatcher(e, effGetParamDisplay, i, 0, b, 0); return b; }

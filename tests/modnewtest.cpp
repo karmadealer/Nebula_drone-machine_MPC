@@ -27,6 +27,7 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
+#include "progmap.h"   // 1.48: programs by their 1.47 numbers
 #define private public
 #define protected public
 #include "Nebula.cpp"
@@ -79,13 +80,13 @@ struct Inst
             done += k;
         }
     }
-    void prog(int p) { e->dispatcher(e, effSetProgram, 0, p, nullptr, 0); }
+    void prog(int p) { e->dispatcher(e, effSetProgram, 0, nebProg(e, p), nullptr, 0); }   // 1.48: 1.47 numbers (progmap.h)
     void set(int i, float v) { e->setParameter(e, i, v); }
     float get(int i) { return e->getParameter(e, i); }
     void chord() { midi(0x90, 48, 100); midi(0x90, 55, 100); midi(0x90, 64, 100); }
     std::string text(int i) { char b[256] = {}; e->dispatcher(e, effGetParamDisplay, i, 0, b, 0); return b; }
     std::string name(int i) { char b[256] = {}; e->dispatcher(e, effGetParamName, i, 0, b, 0); return b; }
-    std::string progName(int p) { char b[256] = {}; e->dispatcher(e, effGetProgramNameIndexed, p, 0, b, 0); return b; }
+    std::string progName(int p) { char b[256] = {}; e->dispatcher(e, effGetProgramNameIndexed, nebProg(e, p), 0, b, 0); return b; }
     int P(const char* nm) { for (int i = 0; i < e->numParams; ++i) if (name(i) == nm) return i; printf("parameter %s not found\n", nm); std::exit(2); }
     std::vector<unsigned char> chunk()
     {

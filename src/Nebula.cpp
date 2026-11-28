@@ -833,7 +833,9 @@ public:
     // v33: same layout; marks the 1.39 chord progression (older: Off).
     // v34: same layout; marks the 1.40 looper (older: Loop Off; the take itself is never saved).
     // v35: same layout; marks the 1.41 binaural space (older: Off).
-    static constexpr uint32_t kSchemaVersion = 37;
+    // v38: same layout; marks the 1.48 program order (older: program and Morph Target numbers are
+    //      the 1.47 ones, mapped through legacyProg_).
+    static constexpr uint32_t kSchemaVersion = 38;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -841,7 +843,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 5700;   // 1.47.0 (1*1000 + 47*100 + 0, monotonic)
+        i.version = 5800;   // 1.48.0 (1*1000 + 48*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1436,6 +1438,7 @@ private:
 
     // Defined in NebulaSetup.h.
     void prog(const char* name, std::initializer_list<std::pair<int, float>> ov);
+    void orderPrograms();   // 1.48: the MPC's list in sound families (NebulaSetup.h)
 
     static uint32_t mutHash(uint32_t x);
     float mutRnd(uint32_t press, int what, int salt) const;
@@ -1850,6 +1853,7 @@ private:
     // 1.41 binaural space (binTick() per chunk after modTick; the render ramps across the chunk).
     bool stagedPreBin_ = false, binOn_ = false;
     bool stagedPreDia_ = false;   // 1.42
+    bool stagedPreOrder_ = false; // 1.48: program numbers of 1.47 (Morph Target mapped)
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient
@@ -1906,6 +1910,7 @@ private:
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;
+    std::vector<int> legacyProg_;   // 1.48: program number of 1.47 and older -> number in the list
     ProgramMorph morph_;
     mpc::MidiEvent subMidi_[kMaxMidiEvents];   // MIDI of one piece of a block (process())
     // A continuous parameter as the engine uses it: the knob value (A) while Morph is 0 (get()

@@ -441,6 +441,16 @@ class Sheet:
         out.append(Spacer(1, 4))
         out.append(Table([[""]], colWidths=[CONTENT_W], rowHeights=[1.2],
                          style=[("LINEABOVE", (0, 0), (-1, -1), 1.2, INK)]))
+        if it.get("primi5"):
+            # 1.48: quick start first, as numbered steps in a light box.
+            out.append(Paragraph("I primi 5 minuti (MPC Live III)", st["h2"]))
+            rows = [[Paragraph("<b>%d</b>" % (k + 1), st["para"]), Paragraph(md(step), st["para"])]
+                    for k, step in enumerate(it["primi5"])]
+            t = Table(rows, colWidths=[7 * mm, CONTENT_W - 7 * mm])
+            t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), GREY_XL), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                   ("BOX", (0, 0), (-1, -1), 0.6, GREY_M), ("TOPPADDING", (0, 0), (-1, -1), 2),
+                                   ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
+            out.append(t)
         out.append(Paragraph("Che cos'è", st["h2"]))
         for para in it["cosa"]:
             out.append(Paragraph(md(para), st["para"]))

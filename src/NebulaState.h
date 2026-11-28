@@ -146,7 +146,9 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
         // put back the parameter values just loaded from the chunk (the user's edits win).
         if (v >= 5 && size >= pos + 2)
         {
-            const int prog = (int)data[pos] | ((int)data[pos + 1] << 8);
+            int prog = (int)data[pos] | ((int)data[pos + 1] << 8);
+            // 1.48: a 1.47 or older project stores the old program number (see orderPrograms()).
+            if (v < 38 && prog >= 0 && prog < (int)legacyProg_.size()) prog = legacyProg_[(size_t)prog];
             if (prog != currentProgram() && prog >= 0 && prog < numPrograms())
             {
                 float vals[kNumParams];
@@ -270,6 +272,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreLoop_ = v < 34;
     stagedPreBin_ = v < 35;
     stagedPreDia_ = v < 36;
+    stagedPreOrder_ = v < 38;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -447,6 +450,21 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         if (pct <= 2) out = std::string(1, v[i]);
         else if (pct >= 98) out = std::string(1, v[i + 1]);
         else { out = std::string(1, v[i]) + "-" + v[i + 1] + " " + std::to_string(pct); }
+        return true;
+    }
+    // 1.48: a macro says what it does: the word of its first route, "Bright 40 %" (no route: "40 %").
+    if (index >= kMacro1 && index <= kMacro4)
+    {
+        const int m = index - kMacro1;
+        const int d = getInt(kMac1DstA + 6 * m);
+        const float a = get(kMac1DstA + 6 * m + 1);
+        const int pct = (int)std::lround(clamp(plain, 0.0f, 100.0f));
+        if (d <= 0 || d >= Move::kNumDest || a == 0.0f) { out = std::to_string(pct) + " %"; return true; }
+        static const char* const w[Move::kNumDest] = {"", "Pitch", "Detune", "Bright", "Reso", "Layer", "Pan", "Wide",
+            "Reverb", "Echo", "Shine", "Grain", "Size", "Grain", "Spray", "Strings", "Ring", "Strings",
+            "Vowel", "Formant", "Ring", "Texture", "Texture", "Water", "Pulse", "Strum"};
+        out = (d == Move::kCutoff && a < 0.0f) ? "Dark" : w[d];
+        out += " "; out += std::to_string(pct); out += " %";
         return true;
     }
     if (index == kStarRange)
@@ -852,6 +870,12 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.42 (schema < 36): Prog Mode Parallel (and every later one).
     else if (stagedPreDia_)
         for (int i = kProgMode; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
+    if (stagedPreOrder_)
+    {
+        const int t = getInt(kMorphTgt);
+        if (t >= 0 && t < (int)legacyProg_.size()) set(kMorphTgt, (float)legacyProg_[(size_t)t]);
+    }
     // ... and Shim Intvl +12 where Rev Mode is Classic: Classic ignored it before 1.32 (same sound).
     if (stagedPreShim_ && getInt(kRevMode) == 0) set(kShimInt, 0.0f);
     // 1.36: the Water clock continues from the project's (set at the next water tick, after a

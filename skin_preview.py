@@ -1,6 +1,7 @@
 """skin_preview.py - render Nebula's Plugin Skins pages to PNG previews (desktop check of the skin).
 
-    python plugins/Nebula/skin_preview.py <out_dir> [PAGE ...] [--set "Param=index" ...] [--skins DIR] [--params FILE]
+    python plugins/Nebula/skin_preview.py <out_dir> [PAGE ...] [--set "Param=index" ...] [--text "Param=Text" ...]
+                                          [--tag NAME] [--skins DIR] [--params FILE]
 
 Reads skins/TUI.json (the generated skin) and build/params.json (written by tools/build.py: names,
 default values and their display texts) and draws every tab, or the named ones, as the MPC would show
@@ -10,7 +11,9 @@ components (IndexedEnabling: dimmed twins while a module is off, visibleWhen con
 closed). Each page becomes <out_dir>/page_NN_NAME.html and, with Microsoft Edge or Chrome installed,
 page_NN_NAME.png (headless screenshot, 1280 x 628). --set overrides a parameter by choice index (or
 normalised value for continuous ones, written as 0.xx) to preview a module switched on; such values
-show their choice name, continuous overrides keep the default's text.
+show their choice name, continuous overrides keep the default's text. 1.48: --text shows a value text as
+the plugin would print it in that state (e.g. "Macro 1=Bright 0 %" with a program's routes set by --set);
+--tag NAME names the files page_NN_NAME_<tag> instead of listing every override.
 
 Desktop approximation only (fonts: Titillium Web if installed; px = font height x 0.82 like the 1.30
 previews). It never changes the skin. Original code by KD for Nebula, MIT.
@@ -44,7 +47,7 @@ def browser():
 
 
 class Renderer:
-    def __init__(self, skins, params, overrides):
+    def __init__(self, skins, params, overrides, texts=None):
         self.skins = skins
         t = json.load(open(os.path.join(skins, "TUI.json"), encoding="utf-8"))
         self.tabs = t["pageData"]["tabs"]
@@ -64,6 +67,8 @@ class Renderer:
                 self.forced[h] = (q["choices"][k] if q["choices"] else ("On" if k else "Off"))
             else:
                 self.values[h] = float(v)
+        for name, v in (texts or {}).items():
+            self.forced[self.byname[name]] = v
 
     def norm(self, handle):
         return self.values.get(handle, 0.0) if handle.startswith("Parameter") else 0.0
@@ -162,7 +167,7 @@ def main(argv):
     if len(argv) < 2:
         print(__doc__); return 2
     out_dir = argv[1]
-    pages, overrides = [], {}
+    pages, overrides, texts, tag = [], {}, {}, None
     skins = os.path.join(HERE, "skins")
     params = os.path.join(HERE, "build", "params.json")
     i = 2
@@ -170,6 +175,10 @@ def main(argv):
         a = argv[i]
         if a == "--set":
             k, v = argv[i + 1].split("=", 1); overrides[k.strip()] = v.strip(); i += 2
+        elif a == "--text":
+            k, v = argv[i + 1].split("=", 1); texts[k.strip()] = v.strip(); i += 2
+        elif a == "--tag":
+            tag = argv[i + 1]; i += 2
         elif a == "--skins":
             skins = argv[i + 1]; i += 2
         elif a == "--params":
@@ -177,9 +186,11 @@ def main(argv):
         else:
             pages.append(a); i += 1
     os.makedirs(out_dir, exist_ok=True)
-    r = Renderer(skins, params, overrides)
+    r = Renderer(skins, params, overrides, texts)
     br = browser()
     suffix = "_" + "_".join(re.sub(r"\W+", "", k) + v for k, v in overrides.items()) if overrides else ""
+    if tag:
+        suffix = "_" + tag
     for n, tab in enumerate(r.tabs, 1):
         name = tab["tabName"]
         if pages and name not in pages:

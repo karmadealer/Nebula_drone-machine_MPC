@@ -1183,6 +1183,9 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kRevMode, 1}, {kRevSize, 85}, {kRevMix, 50}, {kShimmer, 20},
                           {kEvoDepth, 10}, {kProgPat, 7}, {kProgBars, 1}, {kProgGlide, 1200}, {kProgMode, 1}});
 
+    // 1.48: the MPC's preset list in sound families (kProgOrder below); old projects are mapped.
+    orderPrograms();
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -1363,6 +1366,96 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     for (int r = 0; r < 4; ++r) morph_.route(*this, kPrsDst1 + 2 * r + 1, kPrsDst1 + 2 * r, -1);
 }
 
+// ---- 1.48 program order --------------------------------------------------
+// The programs are defined above in the order they were added (1.0 .. 1.42: the program numbers of
+// 1.47 and older). The MPC lists them in this order instead: "Start Here" (Init Nebula, still
+// program 0: a new instance sounds the same), then the families. The core engine first (NEB, then
+// the moods DRM / COS / MEL / FRZ / ABY, MOV movement, EXP expression: Start Here is their Init),
+// then one family per engine stage, each opened by its Init. Only the order and these names change;
+// every program sounds as before. A project or preset saved by 1.47 or older (schema < 38) stores
+// the old numbers: loadExtraState() maps its program and Morph Target through legacyProg_.
+// {name in the definitions above, name in the list (nullptr = the same)}
+static const struct ProgOrder { const char* from; const char* to; } kProgOrder[] = {
+    {"Init Nebula", "Start Here"},
+    {"Soft Glow", "NEB Soft Glow"}, {"Faded Memory", "NEB Faded Memory"}, {"Shimmer Halo", "NEB Shimmer Halo"},
+    {"DRM Orbit Pad", nullptr}, {"DRM Glass Nebula", nullptr}, {"DRM Stardust Pluck", nullptr},
+    {"DRM Velvet Sky", nullptr}, {"DRM Lullaby Arp", nullptr}, {"DRM Pulse Clouds", nullptr},
+    {"COS Deep Space Drone", nullptr}, {"COS Event Horizon", nullptr}, {"COS Cosmic Choir", nullptr},
+    {"COS Lush Horizon", nullptr}, {"COS Pulsar", nullptr}, {"COS Quasar Arp", nullptr},
+    {"MEL Lost Signal", nullptr}, {"MEL Faded Postcard", nullptr}, {"MEL Old Observatory", nullptr},
+    {"MEL Rainy Window", nullptr}, {"MEL Broken Radio", nullptr}, {"MEL Strummed Letter", nullptr},
+    {"FRZ Frozen Moon", nullptr}, {"FRZ Ice Cathedral", nullptr}, {"FRZ Still Aurora", nullptr},
+    {"FRZ Glacier Hymn", nullptr}, {"FRZ Crystal Arp", nullptr}, {"FRZ Frozen Pulse", nullptr},
+    {"ABY Solar Wind", nullptr}, {"ABY Dark Matter", nullptr}, {"ABY Abyssal Tide", nullptr},
+    {"ABY Sunken Choir", nullptr}, {"ABY Sonar Pulse", nullptr}, {"ABY Deep Strum", nullptr},
+    {"MOV Gravity Well", nullptr}, {"MOV Comet Trail", nullptr}, {"MOV Tidal Pulse", nullptr},
+    {"MOV Drifting Moons", nullptr}, {"MOV Breathing Cloud", nullptr}, {"MOV Tidal Strings", nullptr},
+    {"MOV Vowel Tide", nullptr}, {"MOV Strange Attractor", nullptr}, {"MOV Wandering Choir", nullptr},
+    {"MOV Breathing Space", nullptr}, {"MOV Voice Swarm", nullptr}, {"MOV Binaural Orbit", nullptr},
+    {"MOV Headphone Flyby", nullptr},
+    {"EXP Breath Pad", nullptr}, {"EXP Swell Choir", nullptr}, {"EXP Wind Organ", nullptr},
+    {"EXP Pressure Glow", nullptr}, {"EXP Cloud Breath", nullptr},
+    {"SHM Init", nullptr}, {"SHM Fifth Heaven", nullptr}, {"SHM Reverse Cathedral", nullptr},
+    {"SHM Swell Choir", nullptr}, {"SHM Undertow", nullptr},
+    {"COL Init", nullptr}, {"COL Cosmic Choir", nullptr}, {"COL Glass Resonance", nullptr},
+    {"COL Vowel Dusk", nullptr}, {"COL Singing Bowls", nullptr},
+    {"GRN Init", nullptr}, {"GRN Stardust Cloud", nullptr}, {"GRN Octave Halo", nullptr},
+    {"GRN Reverse Tides", nullptr}, {"GRN Glitter Rain", nullptr}, {"GRN Pulse Grain", nullptr},
+    {"SYM Init", nullptr}, {"SYM Taraf Dawn", nullptr}, {"SYM Glass Harp", nullptr}, {"SYM Dusk Strings", nullptr},
+    {"TEX Init", nullptr}, {"TEX Choir Veil", nullptr}, {"TEX Organ Memory", nullptr},
+    {"TEX Bell Garden", nullptr}, {"TEX Choir Steps", nullptr}, {"TEX Scan Drift", nullptr},
+    {"WTR Init", nullptr}, {"WTR Raindrops", nullptr}, {"WTR Shoreline", nullptr}, {"WTR Rain Garden", nullptr},
+    {"WTR Cave Drips", nullptr}, {"WTR Abyssal", nullptr}, {"WTR Ice Lake", nullptr}, {"WTR Sync Drops", nullptr},
+    {"STR Init", nullptr}, {"STR Constellation", nullptr}, {"STR Distant Lights", nullptr},
+    {"STR Night Bells", nullptr}, {"STR Lush Starfield", nullptr},
+    {"ARP Init", nullptr}, {"ARP Harp of Saturn", nullptr}, {"ARP Slow Strum", nullptr}, {"ARP Music Box", nullptr},
+    {"ARP Random Stars", nullptr}, {"ARP Glass Steps", nullptr}, {"ARP Dark Pluck", nullptr},
+    {"ARP Rain Arp", nullptr}, {"ARP Strings Harp", nullptr},
+    {"PLS Init", nullptr}, {"PLS Heartbeat Nebula", nullptr}, {"PLS Tape Gate", nullptr},
+    {"PLS Pluck Sequence", nullptr}, {"PLS Pump Horizon", nullptr}, {"PLS Slow Breath", nullptr},
+    {"PLS Ice Stutter", nullptr}, {"PLS Dub Chord", nullptr}, {"PLS Breathing Gate", nullptr},
+    {"PLY Three Over Two", "PLS Three Over Two"}, {"PLY Five Four Harp", "PLS Five Four Harp"},
+    {"SUB Init", nullptr}, {"SUB Deep Floor", nullptr}, {"SUB Club Drone", nullptr}, {"SUB Vinyl Night", nullptr},
+    {"SUB Pressure Wave", nullptr}, {"SUB Earth Choir", nullptr},
+    {"SBH Init", nullptr}, {"SBH Undertone Choir", nullptr}, {"SBH Rhythm Divider", nullptr},
+    {"FLT Init", nullptr}, {"FLT Comb Cathedral", nullptr}, {"FLT Vowel Twins", nullptr},
+    {"FLT Notch Drift", nullptr}, {"FLT FM Growl", nullptr},
+    {"XFM Init", nullptr}, {"XFM Lyra Storm", nullptr}, {"XFM Chain Drone", nullptr},
+    {"XFM Self Bells", nullptr}, {"XFM Iron Choir", nullptr},
+    {"ENV Init", nullptr}, {"ENV Swell Choir", nullptr}, {"ENV Bowed Glass", nullptr},
+    {"ENV Pluck Harp", nullptr}, {"ENV Breath Fade", nullptr},
+    {"MAC Init", nullptr}, {"MAC Dawn Ritual", nullptr}, {"MAC Storm Front", nullptr},
+    {"PRG Init", nullptr}, {"PRG Pop Drone", nullptr}, {"PRG Minor Saga", nullptr}, {"PRG Circle Bells", nullptr},
+    {"PRG Diatonic Keys", nullptr}, {"PRG Diatonic Minor", nullptr}, {"PRG Diatonic Circle", nullptr},
+    {"LOOP Init", nullptr}, {"LOOP Half Cloud", nullptr}, {"LOOP Reverse Tide", nullptr},
+};
+
+inline void Nebula::orderPrograms()
+{
+    // order[new] = old (definition index). A program missing from the table keeps its place after
+    // the listed ones (never dropped), so a new program can never vanish from the MPC's list.
+    const int n = (int)progNames_.size();
+    std::vector<int> order;
+    std::vector<std::string> names;
+    std::vector<char> used((size_t)n, 0);
+    for (const ProgOrder& o : kProgOrder)
+        for (int i = 0; i < n; ++i)
+            if (!used[(size_t)i] && progNames_[(size_t)i] == o.from)
+            {
+                used[(size_t)i] = 1; order.push_back(i); names.push_back(o.to ? o.to : o.from);
+                break;
+            }
+    for (int i = 0; i < n; ++i)
+        if (!used[(size_t)i]) { order.push_back(i); names.push_back(progNames_[(size_t)i]); }
+    legacyProg_.assign((size_t)n, 0);
+    for (int k = 0; k < n; ++k) legacyProg_[(size_t)order[(size_t)k]] = k;
+    auto permute = [&](auto& vec) { auto c = vec; for (int k = 0; k < n; ++k) vec[(size_t)k] = c[(size_t)order[(size_t)k]]; };
+    permute(colProg_); permute(grainProg_); permute(strProg_); permute(texProg_);
+    permute(waterProg_); permute(lateProg_); permute(progVals_);
+    progNames_ = names;
+    for (int k = 0; k < n; ++k) addProgram(progNames_[(size_t)k].c_str(), progVals_[(size_t)k]);
+}
+
 // ---- helpers -------------------------------------------------------------
 inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, float>> ov)
 {
@@ -1406,7 +1499,43 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
         else if (p.first >= kWaterOn && p.first < kWaterOn + kNumWater) wat[(size_t)(p.first - kWaterOn)] = p.second;
         else if (p.first >= kLateFirst && p.first < kNumParams) late[(size_t)(p.first - kLateFirst)] = p.second;
     }
-    addProgram(name, v);
+    // 1.48: every program plays its four macros (QUICK is a complete hub). A program that sets no
+    // macro route gets the standard set, read from its own values; the macros start at 0, where a
+    // route changes nothing (1.38: Macro 0 = no route, bit for bit). Only stages the program
+    // already runs are routed (a route to a stage that is off would open it and cost CPU).
+    {
+        bool any = false;
+        for (int k = 0; k < 24; k += 2) any = any || late[(size_t)(kMac1DstA + k - kLateFirst)] != 0.0f;
+        if (!any)
+        {
+            auto L = [&](int i) -> float& { return late[(size_t)(i - kLateFirst)]; };
+            auto route = [&](int m, int r, int dst, float amt)
+            { L(kMac1DstA + 6 * m + 2 * r) = (float)dst; L(kMac1DstA + 6 * m + 2 * r + 1) = amt; };
+            // Macro 1 Tone: a dark program opens (Bright), a bright one closes (Dark).
+            if (v[(size_t)kCutoff] > 4000.0f) route(0, 0, Move::kCutoff, -50.0f);
+            else { route(0, 0, Move::kCutoff, 50.0f); route(0, 1, Move::kReso, 20.0f); }
+            // Macro 2 Shine: more shimmer and a little more reverb.
+            route(1, 0, Move::kShimmer, 60.0f); route(1, 1, Move::kRevSend, 25.0f);
+            // Macro 3: towards oscillator 2 when it adds a different colour (Layer), else wider.
+            const bool osc2Own = v[(size_t)kOsc2Level] >= 15.0f
+                && (v[(size_t)kOsc2Wave] != v[(size_t)kOsc1Wave] || v[(size_t)kOsc2Oct] != 0.0f || v[(size_t)kOsc2Semi] != 0.0f);
+            if (osc2Own) { route(2, 0, Move::kLayer, 40.0f); route(2, 1, Move::kDetune, 30.0f); }
+            else { route(2, 0, Move::kWidth, 60.0f); route(2, 1, Move::kDetune, 40.0f); }
+            // Macro 4: the program's own stage, else Echo (more delay feedback) or Reverb.
+            if (wat[0] >= 0.5f) route(3, 0, Move::kWaterLvl, 100.0f);
+            else if (tex[0] > 0.0f) { route(3, 0, Move::kTexScan, 60.0f); route(3, 1, Move::kTexMix, 30.0f); }
+            else if (grn[0] > 0.0f) { route(3, 0, Move::kGrainDens, 50.0f); route(3, 1, Move::kGrainSpray, 40.0f); }
+            else if (str[0] > 0.0f) { route(3, 0, Move::kStrBright, 50.0f); route(3, 1, Move::kStrDecay, 40.0f); }
+            else if (L(kPulseAmt) > 0.0f) route(3, 0, Move::kPulse, 40.0f);
+            else if (L(kStrumAmt) > 0.0f) route(3, 0, Move::kStrum, 40.0f);
+            else if (col[(size_t)(kFmtMix - kVowel)] > 0.0f)   // towards the far end of the vowels
+                route(3, 0, Move::kVowel, col[0] >= 50.0f ? -35.0f : 35.0f);
+            else if (col[(size_t)(kResoMix - kVowel)] > 0.0f) route(3, 0, Move::kResoMix, 40.0f);
+            else if (v[(size_t)kDlyMix] >= 8.0f) { route(3, 0, Move::kDlyFb, 60.0f); route(3, 1, Move::kRevSend, 20.0f); }
+            else { route(3, 0, Move::kRevSend, 60.0f); route(3, 1, Move::kWidth, 30.0f); }
+        }
+    }
+    // 1.48: staged; orderPrograms() adds them to the MPC's list in the family order.
     colProg_.push_back(col);
     grainProg_.push_back(grn);
     strProg_.push_back(str);

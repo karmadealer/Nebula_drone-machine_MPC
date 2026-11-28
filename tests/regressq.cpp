@@ -15,6 +15,7 @@
 #include <vector>
 #include <cmath>
 #include "mpc_vst2_abi.h"
+#include "progmap.h"   // 1.48: programs by their 1.47 numbers, found by name
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float) { return op == audioMasterVersion ? 2400 : 0; }
 typedef AEffect* (*MainFn)(audioMasterCallback);
@@ -96,7 +97,7 @@ static const char* kQName[3] = {"Eco", "Normal", "High"};
 static std::vector<float> progRun(MainFn m, int prog, int q, int blk)
 {
     Inst in(m, blk);
-    in.e->dispatcher(in.e, effSetProgram, 0, prog, nullptr, 0);
+    in.e->dispatcher(in.e, effSetProgram, 0, nebProg(in.e, prog), nullptr, 0);
     in.set("Quality", kQ[q]);
     std::vector<float> out;
     const unsigned char n[3] = {48, 55, 62};
@@ -110,7 +111,7 @@ static std::vector<float> progRun(MainFn m, int prog, int q, int blk)
 static std::vector<float> worstRun(MainFn m, int q, int blk)
 {
     Inst in(m, blk);
-    in.e->dispatcher(in.e, effSetProgram, 0, 0, nullptr, 0);
+    in.e->dispatcher(in.e, effSetProgram, 0, nebProg(in.e, 0), nullptr, 0);
     in.set("Voices", 1.0f); in.set("Unison", 1.0f);
     in.set("Drone Voices", 1.0f); in.set("Chord Level", 1.0f);
     in.set("Rev Mode", 1.0f); in.set("Shimmer", 0.8f); in.set("Bloom", 1.0f);
@@ -140,7 +141,7 @@ static std::vector<float> worstRun(MainFn m, int q, int blk)
 static std::vector<float> switchRun(MainFn m, int blk)
 {
     Inst in(m, blk);
-    in.e->dispatcher(in.e, effSetProgram, 0, 21, nullptr, 0);
+    in.e->dispatcher(in.e, effSetProgram, 0, nebProg(in.e, 21), nullptr, 0);
     in.set("Tape Drive", 0.7f);
     std::vector<float> out;
     const unsigned char n[4] = {45, 52, 57, 64};

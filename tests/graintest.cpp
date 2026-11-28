@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
+#include "progmap.h"   // 1.48: programs by their 1.47 numbers
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float)
 { return op == audioMasterVersion ? 2400 : 0; }
@@ -75,12 +76,12 @@ struct Inst
             done += n;
         }
     }
-    void prog(int p) { e->dispatcher(e, effSetProgram, 0, p, nullptr, 0); }
+    void prog(int p) { e->dispatcher(e, effSetProgram, 0, nebProg(e, p), nullptr, 0); }   // 1.48: 1.47 numbers (progmap.h)
     void set(int i, float v) { e->setParameter(e, i, v); }
     float get(int i) { return e->getParameter(e, i); }
     void chord() { midi(0x90, 48, 100); midi(0x90, 55, 100); midi(0x90, 64, 100); }
     void chordOff() { midi(0x80, 48, 0); midi(0x80, 55, 0); midi(0x80, 64, 0); }
-    std::string progName(int p) { char b[256] = {}; e->dispatcher(e, effGetProgramNameIndexed, p, 0, b, 0); return b; }
+    std::string progName(int p) { char b[256] = {}; e->dispatcher(e, effGetProgramNameIndexed, nebProg(e, p), 0, b, 0); return b; }
     std::string text(int i) { char b[256] = {}; e->dispatcher(e, effGetParamDisplay, i, 0, b, 0); return b; }
     std::string name(int i) { char b[256] = {}; e->dispatcher(e, effGetParamName, i, 0, b, 0); return b; }
     std::vector<float> params() { std::vector<float> v; for (int i = 0; i < e->numParams; ++i) v.push_back(get(i)); return v; }
@@ -369,17 +370,17 @@ int main(int argc, char** argv)
         // A = program 40 with Grain Mix 0, Spray 0 -> Morph 100 % towards 40 = program 40 itself.
         Inst ref; ref.prog(40); ref.restart(); const Buf r40 = render(ref);
         Inst a; a.prog(40); a.set(iMix, 0.0f); a.set(iSpray, 0.0f); a.set(iSize, nSize(30.0f));
-        a.set(iTgt, choice(40, np)); a.set(iMorph, 1.0f); a.restart();
+        a.set(iTgt, choice(nebProg(a.e, 40), np)); a.set(iMorph, 1.0f); a.restart();
         const Buf m = render(a);
         CHECK(maxDiff(m, r40) <= 1e-5 && maxDiff(m, r40) >= 0.0, "Morph 100 %% towards GRN Stardust Cloud from it with Grain Mix / Spray / Size changed = the program (%.3g)", maxDiff(m, r40));
         // A = program 41 with Grain Pitch 0 -> Morph 100 % towards 41 keeps Pitch 0 (= A itself).
         Inst b; b.prog(41); b.set(iPitch, 0.0f); b.restart(); const Buf bA = render(b);
-        Inst c; c.prog(41); c.set(iPitch, 0.0f); c.set(iTgt, choice(41, np)); c.set(iMorph, 1.0f); c.restart();
+        Inst c; c.prog(41); c.set(iPitch, 0.0f); c.set(iTgt, choice(nebProg(c.e, 41), np)); c.set(iMorph, 1.0f); c.restart();
         const Buf cm = render(c);
         Inst d; d.prog(41); d.restart(); const Buf d41 = render(d);
         CHECK(maxDiff(cm, bA) <= 1e-5 && maxDiff(cm, d41) > 1e-3, "Grain Pitch is not morphed (Morph 100 %% = A with its own Pitch)");
         // Morph 50 % from Init towards a GRN program turns the cloud partly on.
-        Inst e; e.set(iTgt, choice(42, np)); e.set(iMorph, 0.5f); const Buf em = render(e);
+        Inst e; e.set(iTgt, choice(nebProg(e.e, 42), np)); e.set(iMorph, 0.5f); const Buf em = render(e);
         Inst f; const Buf f0 = render(f);
         CHECK(maxDiff(em, f0) > 1e-3, "Morph 50 %% Init -> GRN Reverse Tides moves the sound (Grain Mix morphs)");
     }

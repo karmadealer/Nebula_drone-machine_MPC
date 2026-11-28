@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
+#include "progmap.h"   // 1.48: programs by their 1.47 numbers
 
 static VstTimeInfo g_ti;
 static bool g_transport = true;
@@ -292,7 +293,7 @@ int main(int argc, char** argv)
         Inst b; b.load(c); b.run(B);
         CHECK(std::fabs(b.get(iAmt) - 0.6f) < 1e-4f && b.text(iMode) == "Up/Down" && std::fabs(b.get(iRing) - ringN(100.0f)) < 1e-4f,
               "a project keeps the Strum settings");
-        b.prog(8);
+        b.prog(nebProg(b.e, 8));   // 1.48: DRM Glass Nebula by its 1.47 number
         CHECK(b.get(iAmt) == 0.0f && b.text(iMode) == "Up" && b.text(iDiv) == "1/4", "a program change sets the program's Strum (factory: 0, Up, 1/4)");
         if (g_ref)
         {

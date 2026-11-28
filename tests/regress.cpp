@@ -1,9 +1,10 @@
-// Renders every program of two Nebula builds (no aftertouch / wheel) and compares bit-exactly.
+// Renders every program of two Nebula builds (1.48: by their 1.47 numbers, found by name) (no aftertouch / wheel) and compares bit-exactly.
 #include <windows.h>
 #include <cstdio>
 #include <cstring>
 #include <vector>
 #include "mpc_vst2_abi.h"
+#include "progmap.h"   // 1.48: programs by their 1.47 numbers, found by name
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float) { return op == audioMasterVersion ? 2400 : 0; }
 typedef AEffect* (*MainFn)(audioMasterCallback);
@@ -15,7 +16,7 @@ static std::vector<float> render(MainFn m, int prog, int block)
     e->dispatcher(e, effSetSampleRate, 0, 0, nullptr, 44100.0f);
     e->dispatcher(e, effSetBlockSize, 0, 512, nullptr, 0);
     e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
-    e->dispatcher(e, effSetProgram, 0, prog, nullptr, 0);
+    e->dispatcher(e, effSetProgram, 0, nebProg(e, prog), nullptr, 0);
     std::vector<float> out;
     float l[512], r[512]; float* o[2] = {l, r}; float* in[2] = {nullptr, nullptr};
     const int notes[3] = {48, 55, 62};
@@ -47,12 +48,12 @@ int main(int, char** argv)
     MainFn b = (MainFn)GetProcAddress(LoadLibraryA(argv[2]), "VSTPluginMain");
     int bad = 0;
     for (int blk : {128, 37})
-        for (int p = 0; p < 25; ++p)
+        for (int p = 0; p < 148; ++p)   // 1.48: every 1.47 program, by name (was the first 25)
         {
             const auto x = render(a, p, blk), y = render(b, p, blk);
             const bool same = x.size() == y.size() && std::memcmp(x.data(), y.data(), x.size() * 4) == 0;
             if (!same) { printf("DIFF program %d block %d\n", p, blk); ++bad; }
         }
-    printf(bad ? "RESULT FAIL (%d)\n" : "RESULT PASS: 25 programs x 2 block sizes bit-identical\n", bad);
+    printf(bad ? "RESULT FAIL (%d)\n" : "RESULT PASS: 148 programs (1.47 numbers, by name) x 2 block sizes bit-identical\n", bad);
     return bad;
 }

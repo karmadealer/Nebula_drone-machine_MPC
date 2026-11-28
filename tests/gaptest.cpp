@@ -6,11 +6,14 @@
 // Usage: gaptest <nebula.dll> [<1.35 reference dll> | -] [levels]
 // Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/gaptest.cpp
 #include "nebharness.h"
+#include "progmap.h"
 
 static int progByName(const char* n)
 {
     Inst a;
     for (int p = 0; p < a.numPrograms(); ++p) if (a.progName(p) == n) return p;
+    for (const auto& r : kRenamed148)   // 1.48: renamed programs (progmap.h)
+        if (!std::strcmp(r.from, n)) for (int p = 0; p < a.numPrograms(); ++p) if (a.progName(p) == r.to) return p;
     printf("program %s not found\n", n); std::exit(2);
 }
 

@@ -125,10 +125,12 @@ int main(int argc, char** argv)
         Inst a; a.prog(progByName("MAC Dawn Ritual")); a.set(M(3), 0.4f); a.run(B);
         auto c = a.chunk();
         Inst b; b.load(c); b.run(B);
-        CHECK(b.text(M(3)) == "40 %" && b.text(D(1, 'A')) == "Cutoff" && b.text(A(1, 'A')) == a.text(A(1, 'A')),
+        // 1.48: a macro's value names its route A ("Texture 40 %").
+        CHECK(b.text(M(3)) == "Texture 40 %" && b.text(D(1, 'A')) == "Cutoff" && b.text(A(1, 'A')) == a.text(A(1, 'A')),
               "a project keeps macro values and routes");
         b.prog(0);
-        CHECK(b.text(M(3)) == "0 %" && b.text(D(1, 'A')) == "Off", "a program change sets the program's macros (factory: 0 %, its routes)");
+        CHECK(b.text(M(3)) == "Layer 0 %" && b.text(D(1, 'A')) == "Cutoff",   // 1.48: Start Here has its macros
+              "a program change sets the program's macros (factory: 0 %, its routes)");
     }
     {
         Inst a; a.prog(0);

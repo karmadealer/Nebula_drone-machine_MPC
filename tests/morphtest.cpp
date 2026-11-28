@@ -37,6 +37,7 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
+#include "progmap.h"   // 1.48: programs by their 1.47 numbers
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float)
 {
@@ -91,7 +92,7 @@ struct Inst
         struct { VstInt32 n; VstIntPtr r; VstEvent* ev[2]; } evs = {1, 0, {(VstEvent*)&m, nullptr}};
         e->dispatcher(e, effProcessEvents, 0, 0, &evs, 0);
     }
-    void prog(int p) { e->dispatcher(e, effSetProgram, 0, p, nullptr, 0); }
+    void prog(int p) { e->dispatcher(e, effSetProgram, 0, nebProg(e, p), nullptr, 0); }   // 1.48: 1.47 numbers (progmap.h)
     int curProg() { return (int)e->dispatcher(e, effGetProgram, 0, 0, nullptr, 0); }
     void set(int i, float v) { e->setParameter(e, i, v); }
     float get(int i) { return e->getParameter(e, i); }
@@ -239,7 +240,7 @@ static void setup(Inst& in, int prog, int q, int tgt, double morphPct)
 {
     in.prog(prog);
     if (gQuality >= 0) in.set(gQuality, choiceNorm(gQuality, q));
-    in.set(gTgt, choiceNorm(gTgt, tgt));
+    in.set(gTgt, choiceNorm(gTgt, nebProg(in.e, tgt)));   // 1.48: 1.47 numbers
     in.set(gMorph, morphNorm(morphPct));
     in.restart();
 }

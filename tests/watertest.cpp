@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
+#include "progmap.h"   // 1.48: programs by their 1.47 numbers
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float)
 { return op == audioMasterVersion ? 2400 : 0; }
@@ -66,10 +67,10 @@ struct Inst
             done += n;
         }
     }
-    void prog(int p) { e->dispatcher(e, effSetProgram, 0, p, nullptr, 0); }
+    void prog(int p) { e->dispatcher(e, effSetProgram, 0, nebProg(e, p), nullptr, 0); }   // 1.48: 1.47 numbers (progmap.h)
     int nParams() { return e->numParams; }
     std::string name(int i) { char b[256] = {}; e->dispatcher(e, effGetParamName, i, 0, b, 0); return b; }
-    std::string progName(int p) { char b[256] = {}; e->dispatcher(e, effGetProgramNameIndexed, p, 0, b, 0); return b; }
+    std::string progName(int p) { char b[256] = {}; e->dispatcher(e, effGetProgramNameIndexed, nebProg(e, p), 0, b, 0); return b; }
     int idx(const char* n) { for (int i = 0; i < e->numParams; ++i) if (name(i) == n) return i; printf("FAIL  no parameter %s\n", n); ++fails; return -1; }
     // plain value as text: a number, or a choice name
     void setS(const char* n, const char* v) { const int i = idx(n); if (i >= 0) e->dispatcher(e, effString2Parameter, i, 0, (void*)v, 0); }

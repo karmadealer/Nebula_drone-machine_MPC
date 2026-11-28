@@ -56,7 +56,8 @@ Lo script stampa un `WARN` per ogni controllo, pagina o preset che non ha testo 
 
 `texts_it.json` ha una voce per plugin (`plugins[]`) con:
 - `intro`: paragrafi di apertura (`cosa`, `navigazione`, `qlink`) e lo schema `flusso` (righe di
-  riquadri; `strong` = riquadri evidenziati);
+  riquadri; `strong` = riquadri evidenziati); `primi5` (facoltativo, 1.48): i passi numerati di "I primi
+  5 minuti", in un riquadro in cima alla scheda;
 - `pages.<PAGINA>`: `scopo` (una frase) e una `nota` facoltativa;
 - `controls.<Nome>`: `cosa` (una riga), `valori` (facoltativo: sostituisce il range letto dal
   codice), `consiglio` (facoltativo), `no_default` (non mostrare il predefinito). Un `#` nel nome vale

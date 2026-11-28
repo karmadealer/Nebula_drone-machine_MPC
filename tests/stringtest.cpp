@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
+#include "progmap.h"   // 1.48: programs by their 1.47 numbers
 #include "NebulaStrings.h"
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float)
@@ -72,12 +73,12 @@ struct Inst
             done += n;
         }
     }
-    void prog(int p) { e->dispatcher(e, effSetProgram, 0, p, nullptr, 0); }
+    void prog(int p) { e->dispatcher(e, effSetProgram, 0, nebProg(e, p), nullptr, 0); }   // 1.48: 1.47 numbers (progmap.h)
     void set(int i, float v) { e->setParameter(e, i, v); }
     float get(int i) { return e->getParameter(e, i); }
     void chord() { midi(0x90, 48, 100); midi(0x90, 55, 100); midi(0x90, 64, 100); }
     void chordOff() { midi(0x80, 48, 0); midi(0x80, 55, 0); midi(0x80, 64, 0); }
-    std::string progName(int p) { char b[256] = {}; e->dispatcher(e, effGetProgramNameIndexed, p, 0, b, 0); return b; }
+    std::string progName(int p) { char b[256] = {}; e->dispatcher(e, effGetProgramNameIndexed, nebProg(e, p), 0, b, 0); return b; }
     std::string text(int i) { char b[256] = {}; e->dispatcher(e, effGetParamDisplay, i, 0, b, 0); return b; }
     std::string name(int i) { char b[256] = {}; e->dispatcher(e, effGetParamName, i, 0, b, 0); return b; }
     std::vector<unsigned char> chunk()
@@ -427,7 +428,7 @@ int main(int argc, char** argv)
         bool names = np >= 47;
         for (int p = 44; p < 47 && p < np; ++p) { const std::string n = in.progName(p); names = names && n.rfind("SYM ", 0) == 0 && n.size() <= 24; }
         CHECK(names, "programs 44-46 = SYM family, names <= 24 characters (%d programs)", np);
-        in.set(iTgt, choice(46, np));
+        in.set(iTgt, choice(nebProg(in.e, 46), np));
         CHECK(in.text(iTgt) == in.progName(46), "Morph Target lists the SYM programs (%s)", in.text(iTgt).c_str());
     }
 
@@ -568,15 +569,15 @@ int main(int argc, char** argv)
         auto render = [](Inst& in) { in.chord(); Buf L, R; in.render(44100 * 6, L, R); L.insert(L.end(), R.begin(), R.end()); return L; };
         Inst ref; ref.prog(44); ref.restart(); const Buf r44 = render(ref);
         Inst a; a.prog(44); a.set(iMix, 0.0f); a.set(iDecay, nDecay(2.0f)); a.set(iBright, 0.0f);
-        a.set(iTgt, choice(44, np)); a.set(iMorph, 1.0f); a.restart();
+        a.set(iTgt, choice(nebProg(a.e, 44), np)); a.set(iMorph, 1.0f); a.restart();
         const Buf m = render(a);
         CHECK(maxDiff(m, r44) <= 1e-5, "Morph 100 %% towards SYM Taraf Dawn from it with Str Mix / Decay / Bright changed = the program (%.3g)", maxDiff(m, r44));
         Inst b; b.prog(45); b.set(iRange, 0.0f); b.restart(); const Buf bA = render(b);
-        Inst c; c.prog(45); c.set(iRange, 0.0f); c.set(iTgt, choice(45, np)); c.set(iMorph, 1.0f); c.restart();
+        Inst c; c.prog(45); c.set(iRange, 0.0f); c.set(iTgt, choice(nebProg(c.e, 45), np)); c.set(iMorph, 1.0f); c.restart();
         const Buf cm = render(c);
         Inst d; d.prog(45); d.restart(); const Buf d45 = render(d);
         CHECK(maxDiff(cm, bA) <= 1e-5 && maxDiff(cm, d45) > 1e-3, "Str Range is not morphed (Morph 100 %% = A with its own Range)");
-        Inst e; e.set(iTgt, choice(46, np)); e.set(iMorph, 0.5f); const Buf em = render(e);
+        Inst e; e.set(iTgt, choice(nebProg(e.e, 46), np)); e.set(iMorph, 0.5f); const Buf em = render(e);
         Inst f; const Buf f0 = render(f);
         CHECK(maxDiff(em, f0) > 1e-3, "Morph 50 %% Init -> SYM Dusk Strings moves the sound (Str Mix morphs)");
     }

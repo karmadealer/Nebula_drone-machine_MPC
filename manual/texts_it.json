@@ -17,7 +17,7 @@
       ],
       "intro": {
         "cosa": [
-          "Nebula è un sintetizzatore per **droni e pad ambient**. Suoni una o più note, accendi **HOLD** e il suono resta vivo da solo dopo che togli le dita; poi lo lasci **evolvere** piano (EVOLVE), lo colori (RESONATE, CLOUD) e lo metti nello spazio (tape, delay, riverbero shimmer). Un momento che ti piace si **fotografa** con CAPTURE e si richiama con RECALL. 53 preset in 13 famiglie; i livelli sono allineati, quindi si provano uno dopo l'altro.",
+          "Nebula è un sintetizzatore per **droni e pad ambient**. Suoni una o più note, accendi **HOLD** e il suono resta vivo da solo dopo che togli le dita; poi lo lasci **evolvere** piano (EVOLVE), lo colori (RESONATE, CLOUD) e lo metti nello spazio (tape, delay, riverbero shimmer). Un momento che ti piace si **fotografa** con CAPTURE e si richiama con RECALL. 148 preset in 26 famiglie, **Start Here** per primo; i livelli sono allineati, quindi si provano uno dopo l'altro.",
           "I 4 **Moods** della pagina QUICK (**Drone, Space, Dream, Memory**) muovono molti parametri insieme: sono il modo più rapido per cambiare carattere al suono, in ogni programma. Drone e Space a 50 % = il suono come da preset. Accanto, le 4 **Macro** del programma (le loro destinazioni sono nella pagina MACROS)."
         ],
         "flusso": [
@@ -74,6 +74,13 @@
           "**Schermo più parlante (1.30)**: l'**arco** di ogni manopola (e il riempimento dei fader) è nel colore di famiglia del controllo; i pulsanti momentanei hanno un'**icona** (CAPTURE ◉, RECALL ↺, RE-EVOLVE ⟲, RELEASE ■, MUT BACK |◀, MUT FWD ▶|, MUTATE ✦, FLYBY una cometa); nei selettori a 2–4 scelte (Hold Mode, HOLD, forme d'onda…) il **nome di ogni scelta è dentro il suo riquadro**; i valori hanno unità o nomi (*40 %*, *+4 ct*, *-35 %*, Osc Morph *Saw* → *Saw>Sqr 40%*, Pan *L 40 / C / R 40*, *Off* dove lo 0 spegne uno strato, *Mono* a larghezza 0).",
           "**Controlli attenuati**: quando un modulo è spento (WATER Off, CONSTELL Off, Grain / Tex / Str / Formant / Reso Mix a 0, Pulse 0, Strum 0, Gravity 0, Drone Voices Off, Dly Mix 0, Ensemble 0, Morph 0, uno slot MOD con Src Off, una via EXPRESS con Dest Off) i suoi controlli appaiono **grigi e scuri** su ogni pagina. Funzionano lo stesso (tocco, Q-Link, rotella): puoi preparare un modulo prima di accenderlo. Lo **sfondo** di ogni pagina prende il colore del suo gruppo: PLAY rosa, SOUND arancio, LAYERS oro, FX azzurro, MOTION verde; MOD resta viola. Il sottotitolo dice il gruppo (*SOUND · ENGINE*).",
           "**Alone dorato (1.47)**: quando un modulo è spento, il suo interruttore (WATER, CONSTELL, Grain / Tex / Str / Formant / Reso Mix, Pulse, Strum, Sub1 / Sub2 Level, Cross FM, Gravity, Flt2 Mode, Shimmer, Drone Voices, Dly Mix, Ensemble, Morph, Chord Prog, Loop, Binaural) ha un **bordo dorato** e il valore *Off* in oro: \"questo modulo è spento, accendilo qui\". Una Macro senza destinazione A appare invece grigia."
+        ],
+        "primi5": [
+          "**Caricalo**: su una traccia plugin scegli **External Plugins → KD → Nebula**. Si apre sulla pagina **QUICK** (tasto funzione 1) con il preset **Start Here**.",
+          "**Fai un drone**: accendi **HOLD** (terza colonna), suona un pad grave e la sua quinta, togli le dita: il suono continua. Ripremi una nota tenuta per toglierla, una nuova la aggiunge (fino a 4). **RELEASE** sfuma tutto.",
+          "**Dagli carattere** con le prime due colonne di QUICK (un gruppo di quattro Q-Link ciascuna): i **Moods** (Drone corpo, Space riverbero, Dream largo, Memory nastro vecchio) e le **Macro** del preset: 1 Bright, 2 Shine, 3 Layer o Wide, 4 il modulo del preset. Il valore dice cosa fa (\"Bright 40 %\").",
+          "**Prova i preset** mentre il drone suona: scivola verso il nuovo suono. Famiglie base (NEB, DRM, COS, MEL, FRZ, ABY, MOV, EXP), poi una famiglia per modulo, ognuna aperta dal suo **Init**.",
+          "**Tieni un momento**: Nebula evolve da solo. **CAPTURE** (quarta colonna) quando ti piace, **RECALL** per tornarci, **RE-EVOLVE** per un percorso nuovo. Registra con Resample o Bounce dell'MPC."
         ]
       },
       "pages": {
@@ -266,7 +273,7 @@
         },
         "Morph Target": {
           "cosa": "Il preset (B) verso cui va il Morph.",
-          "valori": "uno dei 53 preset",
+          "valori": "uno dei 148 preset (stesso ordine della lista)",
           "no_default": true
         },
         "Osc1 Wave": {
@@ -812,8 +819,8 @@
           "cosa": "Forma del Vox LFO: Sine o Triangle."
         },
         "Macro #": {
-          "cosa": "Manopola macro: muove insieme le sue tre destinazioni (A, B, C).",
-          "consiglio": "0 % = il suono del preset."
+          "cosa": "Manopola macro: muove insieme le sue tre destinazioni (A, B, C). Il valore dice cosa fa la destinazione A (\"Bright 40 %\", \"Shine\", \"Layer\", \"Water\"…).",
+          "consiglio": "0 % = il suono del preset. Dalla 1.48 ogni preset le imposta tutte e quattro."
         },
         "Mac# Dest A": {
           "cosa": "Prima destinazione della macro (una delle 26 della matrice)."
@@ -876,16 +883,85 @@
         },
         "3D Depth": {
           "cosa": "Forza degli indizi 3D (ritardo tra le orecchie, ombra della testa e, dalla 1.45, l'ombra dell'orecchio per ciò che sta dietro)."
+        },
+        "WATER": {
+          "cosa": "Accende l'acqua: suoni d'acqua nella tonalità del drone, dentro tape, delay e riverbero.",
+          "consiglio": "Suona finché il drone ha una nota; sfuma in ~1,5 s quando si ferma."
+        },
+        "Water Level": {
+          "cosa": "Volume dell'acqua."
+        },
+        "Water Scene": {
+          "cosa": "Cosa cade: Drops (gocce), Rain (pioggia), Cave (grotta con eco), Bubbles (bolle), Ice (ghiaccio)."
+        },
+        "Water Depth": {
+          "cosa": "Dalla superficie (0) all'abisso (100): sotto il 50 % le gocce scendono di un'ottava e cresce l'Abyss."
+        },
+        "Drop Source": {
+          "cosa": "Synth = goccia di sinusoide morbida; Real = replica sintetica di due gocce registrate."
+        },
+        "Drop Density": {
+          "cosa": "Quanto spesso arrivano gocce, treni di bolle o tintinnii."
+        },
+        "Drop Notes": {
+          "cosa": "Free = altezze naturali; Scale = Root + Scale; Chord = le note del drone."
+        },
+        "Scene Amt": {
+          "cosa": "Il controllo della scena: Drops quanto suona ogni goccia, Rain intensità (tuoni sopra il 60 %), Cave quantità di eco, Bubbles lunghezza dei treni, Ice schiocchi e scricchiolii."
+        },
+        "Bed": {
+          "cosa": "Il letto sotto le gocce: Off, Hiss (fruscio morbido) o Water (acqua che scorre registrata)."
+        },
+        "Bed Level": {
+          "cosa": "Volume del letto (Bed)."
+        },
+        "Waves": {
+          "cosa": "Onde del mare: un'onda lenta che si apre sulla cresta, la schiuma e una risacca lontana, da un lato all'altro."
+        },
+        "Wave Period": {
+          "cosa": "Ogni quanti secondi arriva un'onda (± 15 %)."
+        },
+        "Abyss": {
+          "cosa": "Rombo profondo, pressione e un sub sulla Root."
+        },
+        "Sonar": {
+          "cosa": "Ping sulla quinta con tre echi e lenti glissati da balena nella scala."
+        },
+        "Submerge": {
+          "cosa": "Un passa-basso su tutto (drone e acqua) che segue Depth: 0 = nessun filtro, alto = sott'acqua."
+        },
+        "Water Width": {
+          "cosa": "Larghezza stereo dell'acqua."
+        },
+        "MUT BACK": {
+          "cosa": "Annulla l'ultima mutazione: i parametri che aveva cambiato tornano com'erano (fino a 8 passi).",
+          "consiglio": "Il valore dice quanti passi restano (\"3 steps\")."
+        },
+        "MUT FWD": {
+          "cosa": "Rifà il passo annullato per ultimo, fino a dove eri."
+        },
+        "Lock Osc": {
+          "cosa": "Tiene oscillatori, detune, sub e rumore fuori da MUTATE."
+        },
+        "Lock Filter": {
+          "cosa": "Tiene filtro, risonanza, LFO del filtro, Air e Colour fuori da MUTATE."
+        },
+        "Lock FX": {
+          "cosa": "Tiene tape, ensemble, delay e riverbero fuori da MUTATE."
+        },
+        "Lock Mod": {
+          "cosa": "Tiene gli LFO 1–4 e gli otto slot della matrice fuori da MUTATE."
         }
       },
       "programs_intro": [
-        "Le sigle sono le famiglie: **COS** cosmici, **DRM** sognanti, **MEL** malinconici, **ABY** abissi scuri, **FRZ** glaciali, **MOV** movimento, **STR** stelle, **COL** colore, **EXP** da suonare con pressione e mod wheel, **GRN** granulari, **SYM** corde simpatiche, **TEX** texture WAV. Cambiare preset tiene HOLD e il drone: il suono scivola verso quello nuovo. Quality, Morph e Freeze Mode non cambiano con i preset."
+        "**Dalla 1.48 i preset sono in ordine di famiglia.** Si comincia da **Start Here**; poi le famiglie base, che usano solo il motore principale (Start Here è il loro Init): **NEB** i classici, **DRM** sognanti, **COS** cosmici, **MEL** malinconici, **FRZ** glaciali, **ABY** abissi scuri, **MOV** movimento, **EXP** da suonare con pressione e mod wheel. Poi una famiglia per modulo, ognuna aperta dal suo **Init** (Start Here con acceso solo quel modulo): **SHM** shimmer, **COL** colore, **GRN** granulari, **SYM** corde simpatiche, **TEX** texture WAV, **WTR** acqua, **STR** stelle, **ARP** Strum, **PLS** Pulse (anche i poliritmi), **SUB** Mono Bass, **SBH** subarmoniche, **FLT** filtro multimodo, **XFM** Cross FM, **ENV** inviluppo, **MAC** macro disegnate a mano, **PRG** progressioni di accordi, **LOOP** looper.",
+        "**Ogni preset ha le sue quattro Macro** (pagina QUICK, seconda colonna), a 0 = il suono del preset: **Macro 1** Bright (Dark su un preset brillante), **Macro 2** Shine, **Macro 3** Layer o Wide, **Macro 4** il modulo del preset (Water, Texture, Grain, Strings, Pulse, Strum, Vowel, Ring) oppure Echo / Reverb. Cambiare preset tiene HOLD e il drone: il suono scivola verso quello nuovo. Quality, Morph e Freeze Mode non cambiano con i preset. I progetti della 1.47 e precedenti si riaprono con lo stesso preset."
       ],
       "programs": {
-        "Init Nebula": "Il punto di partenza: saw e triangolo una quinta sopra, filtro morbido, riverbero ampio. Già 'sognante'.",
-        "Soft Glow": "Pad tenero di triangolo e sinusoide all'ottava, attacco lento, molto Bloom e un po' di shimmer.",
-        "Faded Memory": "Drone scuro e consumato: nastro saturo, wow forte, delay scuro da mezza nota e riverbero smorzato.",
-        "Shimmer Halo": "Alone brillante: unisono largo, osc 2 un'ottava e una quinta sopra, aria e un riverbero enorme pieno di shimmer.",
+        "Start Here": "**Comincia da qui.** Il pad classico di Nebula (fino alla 1.47 *Init Nebula*): saw e triangolo una quinta sopra, filtro morbido, riverbero ampio. È anche l'Init delle famiglie base.",
+        "NEB Soft Glow": "Pad tenero di triangolo e sinusoide all'ottava, attacco lento, molto Bloom e un po' di shimmer.",
+        "NEB Faded Memory": "Drone scuro e consumato: nastro saturo, wow forte, delay scuro da mezza nota e riverbero smorzato.",
+        "NEB Shimmer Halo": "Alone brillante: unisono largo, osc 2 un'ottava e una quinta sopra, aria e un riverbero enorme pieno di shimmer.",
         "COS Deep Space Drone": "Drone profondo con sub e accordo quinta+ottava, accordatura Cosmic (anno terrestre), coda lunghissima.",
         "COS Event Horizon": "Buio e instabile: sub pesante, filtro risonante che respira, accordatura Cosmic su Nettuno.",
         "COS Cosmic Choir": "Coro largo e caldo in La dorico con accordatura Just, accordo sus2 aperto ed ensemble.",
@@ -948,8 +1024,8 @@
         "SBH Init": "Init Nebula con subarmoniche /3 e /4.",
         "SBH Undertone Choir": "Due saw con subarmoniche /3 e /5: un coro minore profondo.",
         "SBH Rhythm Divider": "Basso saturo con subarmoniche /12 e /16 che ticchettano come un ritmo lento.",
-        "PLY Three Over Two": "Arpa m7 in quarti contro un pulse pizzicato in ottavi 3:2.",
-        "PLY Five Four Harp": "Arpa maj9 Lush in ottavi a 5:4 sopra un pulse lento in quarti.",
+        "PLS Three Over Two": "Arpa m7 in quarti contro un pulse pizzicato in ottavi 3:2.",
+        "PLS Five Four Harp": "Arpa maj9 Lush in ottavi a 5:4 sopra un pulse lento in quarti.",
         "XFM Init": "Init Nebula con le voci che si modulano a coppie.",
         "XFM Lyra Storm": "Coppie di triangoli saturi che ringhiano e battono tra loro (suona 2 o 4 note).",
         "XFM Chain Drone": "Accordo saw/triangolo come un anello di modulazione.",
@@ -982,7 +1058,54 @@
         "MOV Headphone Flyby": "Passaggi Flyby da un lato all'altro, col tasto e con le note (cuffie).",
         "PRG Diatonic Keys": "Saw e maj7 in Do su I-vi-IV-V diatonico: Cmaj7, Am7, Fmaj7, G7. Suona il Do.",
         "PRG Diatonic Minor": "La minore naturale, m7 su i-VI-III-VII diatonico ogni 4 battute. Suona il La.",
-        "PRG Diatonic Circle": "Circolo delle quinte diatonico con add9 e Harm Drift che resta nella scala."
+        "PRG Diatonic Circle": "Circolo delle quinte diatonico con add9 e Harm Drift che resta nella scala.",
+        "WTR Raindrops": "Gocce vere sulla pentatonica minore di Do sopra il fruscio Hiss e un pad di sinusoide morbido.",
+        "WTR Shoreline": "Gocce sintetiche, il letto d'acqua registrato e onde del mare di 10 s sotto un pad di triangolo largo.",
+        "WTR Rain Garden": "Pioggia su un pad di sinusoide in Do pentatonico.",
+        "WTR Cave Drips": "Gocce lente e basse che rimbombano in una grotta sopra un drone scuro con un po' di Abyss.",
+        "WTR Abyssal": "Bolle che salgono nel profondo (Depth 85, Submerge, Abyss, sonar e balene).",
+        "WTR Ice Lake": "Tintinnii, schiocchi e scricchiolii di ghiaccio sopra un pad Lush brillante.",
+        "GRN Init": "Start Here con solo Grain acceso (50 %): parti da qui per costruire una nuvola di granelli.",
+        "SYM Init": "Start Here con solo le corde simpatiche accese (50 %).",
+        "TEX Init": "Start Here con solo la texture Choir accesa.",
+        "WTR Init": "Start Here con solo l'acqua (WATER) accesa.",
+        "COL Init": "Start Here con una vocale, il filtro formante e un po' di risonatore.",
+        "STR Init": "Start Here con solo le stelle (CONSTELL) accese.",
+        "PLS Init": "Start Here con solo Pulse acceso (60 %, in quarti).",
+        "ARP Init": "Start Here con solo Strum acceso (80 %) su un accordo maj7.",
+        "SUB Init": "Start Here con il sub al 40 % e Mono Bass a 120 Hz.",
+        "PLS Heartbeat Nebula": "Un tremolo morbido in quarti, come un battito.",
+        "PLS Tape Gate": "Drone di saw saturo tagliato in sedicesimi con un'eco da 1/8.",
+        "PLS Pluck Sequence": "Pad min9 in Do minore pizzicato in ottavi.",
+        "PLS Pump Horizon": "Pad di saw largo che si abbassa a ogni battito (Pump, Mono Bass, Lush).",
+        "PLS Slow Breath": "Pad di sinusoide che respira su note intere.",
+        "PLS Ice Stutter": "Tintinnii di ghiaccio sopra un pad Lush pizzicato in sedicesimi.",
+        "PLS Dub Chord": "Accordo minore pizzicato in quarti puntati dentro un lungo delay dub (Mono Bass).",
+        "ARP Harp of Saturn": "Arpa maj7 in ottavi sopra un drone di triangolo.",
+        "ARP Slow Strum": "m7 largo arpeggiato su e giù in minime, con lunga risonanza.",
+        "ARP Music Box": "Carillon: add9 un'ottava sopra, in sedicesimi, risonanza corta.",
+        "ARP Random Stars": "min9 in ordine casuale con una coda Lush.",
+        "ARP Glass Steps": "Gradini di vetro per quarte che scendono in terzine attraverso il risonatore.",
+        "ARP Dark Pluck": "Pizzicato minore scuro in ottavi (Mono Bass, delay).",
+        "ARP Rain Arp": "Note sus2 in sedicesimi casuali sotto la pioggia.",
+        "ARP Strings Harp": "Arpa sus4 intonata Just in quarti che fa suonare le corde simpatiche.",
+        "SUB Deep Floor": "Pavimento di sinusoide un'ottava sotto con un sub forte, mono sotto i 90–200 Hz.",
+        "SUB Club Drone": "Drone di saw saturo e molto largo con un leggero pump sul battito.",
+        "SUB Vinyl Night": "Drone notturno di nastro consumato.",
+        "SUB Pressure Wave": "Onda di pressione che pompa in minime.",
+        "SUB Earth Choir": "Coro profondo di vocali, riverbero Lush.",
+        "COS Pulsar": "Una pulsar lenta in Lush.",
+        "COS Quasar Arp": "Arpeggio min9 in ottavi puntati.",
+        "DRM Lullaby Arp": "Ninna nanna add9 arpeggiata.",
+        "DRM Pulse Clouds": "Nuvola di granelli che respira in quarti puntati.",
+        "MEL Broken Radio": "Una radio consumata, a scatti (gate).",
+        "MEL Strummed Letter": "Lettera minore m7 arpeggiata verso il basso.",
+        "ABY Sonar Pulse": "Ping di sonar e un pump su note intere nel profondo (Mono Bass).",
+        "ABY Deep Strum": "Arpeggio frigio minore nell'abisso.",
+        "FRZ Crystal Arp": "Terzine di cristallo per quarte, un'ottava sopra.",
+        "FRZ Frozen Pulse": "Pad Lush ghiacciato pizzicato in ottavi.",
+        "GRN Pulse Grain": "Nuvola di granelli un'ottava sopra pizzicata in sedicesimi.",
+        "TEX Choir Steps": "maj7 su e giù sopra la texture Choir."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

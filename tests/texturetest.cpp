@@ -21,6 +21,7 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
+#include "progmap.h"   // 1.48: programs by their 1.47 numbers
 #include "NebulaTexture.h"
 
 using nebula::TextureBank;
@@ -69,11 +70,11 @@ struct Inst
             done += n;
         }
     }
-    void prog(int p) { e->dispatcher(e, effSetProgram, 0, p, nullptr, 0); }
+    void prog(int p) { e->dispatcher(e, effSetProgram, 0, nebProg(e, p), nullptr, 0); }   // 1.48: 1.47 numbers (progmap.h)
     void set(int i, float v) { e->setParameter(e, i, v); }
     float get(int i) { return e->getParameter(e, i); }
     void chord() { midi(0x90, 48, 100); midi(0x90, 55, 100); midi(0x90, 64, 100); }
-    std::string progName(int p) { char b[256] = {}; e->dispatcher(e, effGetProgramNameIndexed, p, 0, b, 0); return b; }
+    std::string progName(int p) { char b[256] = {}; e->dispatcher(e, effGetProgramNameIndexed, nebProg(e, p), 0, b, 0); return b; }
     std::string text(int i) { char b[256] = {}; e->dispatcher(e, effGetParamDisplay, i, 0, b, 0); return b; }
     std::string name(int i) { char b[256] = {}; e->dispatcher(e, effGetParamName, i, 0, b, 0); return b; }
     std::vector<unsigned char> chunk()
@@ -675,7 +676,7 @@ int main(int argc, char** argv)
             for (int p = 0; p < 50; ++p) { in.prog(p); if (in.get(iMix) != 0.0f) { CHECK(false, "program %d has Texture on", p); break; } }
             // Morph: Init -> TEX Choir Veil at 100: the texture fades in (Tex Mix morphs); Texture stays A.
             auto mrender = [&](int slotA) {
-                Inst x(mF); x.set(iSlot, ch(slotA, 8)); x.set(iTgt, ch(50, nProgs)); x.set(iMorph, 1.0f); x.chord();
+                Inst x(mF); x.set(iSlot, ch(slotA, 8)); x.set(iTgt, ch(nebProg(x.e, 50), nProgs)); x.set(iMorph, 1.0f); x.chord();
                 Buf L, R; x.render(44100 * 6, L, R); return L;
             };
             Inst i0(mF); i0.chord(); Buf L0, R0; i0.render(44100 * 6, L0, R0);

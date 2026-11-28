@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: all phases complete (Phase 6: Constellation star voice) plus 1.7 Express (pad pressure and mod wheel) 1.8 Premium space (Lush reverb mode) 1.9 Quality (Eco / Normal / High), 1.10 Colour (formant filter + tuned resonator) 1.11 MUTATE + sound bank, 1.13 tempo sync, 1.14 Program Morph, 1.15 Grain (granular cloud), 1.16 Spectral Freeze, 1.18 Sympathetic strings, 1.19 Grain / Strings modulation 1.20 Texture source (WAV textures) 1.22 Water (drops, rain, cave, bubbles, ice, waves, abyss) 1.23 MUTATE undo / redo, 1.24 MUTATE locks, 1.25 Mono Bass, 1.26 Pulse, 1.27 Strum, 1.28 100 programs 1.29 a clearer touch screen, 1.30 a more telling one, 1.31 a multimode filter, 1.32 shimmer intervals for Classic, Shim Blend and Reverse / Swell shimmer, 1.33 subharmonics and polyrhythms, 1.34 cross FM between the voices, 1.35 a full amp envelope, 1.36 the gaps closed, 1.37 new mod sources, 1.38 four macros, 1.39 chord progressions, 1.40 a looper / resampler, 1.41 a binaural headphone space, 1.42 diatonic chord progressions, 1.43 a 64 s looper, 1.44 Chaos / Walk in CAPTURE / RECALL, 1.45 front / back in the binaural space, 1.46 housekeeping and 1.47 a new page map — version 1.47.0 (1.47.0: 23 pages, at most four per function key, a QUICK hub with the Moods and Macros, LOOPER on PLAY, RESONATE on the FX key, one Q-Link per parameter, a golden halo on a module that is off, same sound bit for bit; 1.46.0: the Italian tutorial covers 1.31–1.46 and Nebula FX 1.10, the whole desktop test suite passes again, PRG Diatonic Minor re-trimmed −2.2 dB, every other program the same sound; 1.45.0: Binaural puts Gravity's orbit and a receding Flyby behind your head with a pinna-like high-shelf cue, programs 143–144 now pass behind, everything else the same sound; 1.44.0: CAPTURE / RECALL and the project keep the Chaos, Walk and Vox LFO sources, so a recalled moment replays them exactly; old projects load and sound the same; 1.43.0: looper takes stored in 16 bits, up to 64 s (16 bars down to 60 BPM) in the memory 32 s took, same sound until a take plays; 1.42.0: Prog Mode Diatonic, the chord quality follows the scale degree (voices, chord tones and Harm Drift move by scale steps, with glide), 3 PRG programs, Parallel = same sound; 1.41.0: Binaural turns Gravity, Flyby and Pan routes into 3D movement for headphones (interaural time and level differences), 3D Depth, 2 programs, Off = same sound; 1.40.0: Loop records 1–16 bars of the bus (on the bar while the MPC plays) and plays them back with varispeed, reverse and a send into the Grain cloud, a LOOPER page, 3 LOOP programs, Loop Off = same sound; 1.39.0: Chord Prog moves the drone through scale degrees every 1–8 bars with a glide, locked to the MPC song position, a CHORDS page, 4 PRG programs, Off = same sound; 1.38.0: Macro 1–4, three routes each to any mod destination, MACROS / MACRO AMT pages on the PLAY key, 3 MAC programs, same sound at Macro 0; 1.37.0: four mod sources (Chaos, a Lorenz attractor; Walk, a random walk; Follow, the bus level; Vox LFO, one LFO per voice), a SOURCES page, 4 MOV programs, same sound until routed; 1.36.0: Water Sync (the tuned water on a 1/4 … 1/16 grid, the same bar = the same water), the water in CAPTURE / RECALL and in the project, 8 new mod destinations (Vowel, Fmt Mix, Reso Mix, Tex Mix, Tex Scan, Wtr Lvl, Pulse, Strum), MUTATE over Texture, Water, Mono Bass, Pulse and Strum while they are on (with the locks), 4 programs, same sound until used; 1.35.0: Amp Decay / Amp Sustain / Atk Curve / Rel Curve, a new AMP page, 5 ENV programs, Sustain 100 % + Natural curves = same sound; 1.34.0: Cross FM, the voices phase-modulate each other in pairs, in a chain or Osc 2 → Osc 1 inside each voice, the drone modulates itself, 5 XFM programs, Cross FM 0 = same sound; 1.33.0: a subharmonic of each oscillator (/ 2 … / 16, Subharmonicon-like), Pulse Poly / Strum Poly ratios (3:2, 4:3, 5:4 …), a new OSC MOD page, 5 SBH / PLY programs, levels 0 and 1:1 = same sound; 1.32.0: Shim Intvl now also sets the Classic shimmer, Shim Blend adds a voice a fifth above, Shim Mode Reverse / Swell / Both, 5 SHM programs, defaults = same sound (1.31 projects with Classic load +12, which they played); 1.31.0: the voice filter becomes LP / BP / HP / Notch / Comb with a second filter in series or parallel and audio-rate filter FM, 5 FLT programs, LP + Flt2 Off + Flt FM 0 = same sound; 1.30.0: knob arcs in their family colour, icons on the momentary buttons, choice names inside the segments, values with units and names, dimmed controls while their module is off, a colour per group of pages, same sound; 1.29.0: 20 pages in six groups with a QUICK first page, the signal flow on every page and bigger status texts, same sound; 1.28.0: 41 more programs, 100 in all, an Init per family, the first 59 unchanged; 1.27.0: Strum, a slow arpeggio of the chord tones over the drone, Strum 0 = same sound; 1.26.0: Pulse, a tempo-synced gate / tremolo, Pulse 0 = same sound; 1.25.0: Mono Bass / Mono Freq, lows of the master in mono, Off = same sound; 1.24.0: Lock Osc / Filter / FX / Mod keep a family out of MUTATE, same sound; 1.23.0: MUT BACK / MUT FWD, the last 8 mutations, same sound until used; 1.22.2: same sound, less CPU — NEON on arm64; 1.22.1: menus open a list panel on touch, same sound; 1.22.0: Water, WATER off = same sound as 1.21; 1.21.0: clearer controls — family colours, linked mark on shared controls, talking values, same sound; 1.20.2: switches respond to touch again, same sound; 1.20.1: same sound, less CPU; there is no 1.17: the planned A/B compare was stopped, see PROGRESS.md). Not yet tested on MPC hardware.** A stereo drone engine with a
+**Status: version 1.48.0** — 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Not yet tested on MPC hardware.
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -14,7 +14,8 @@ play), a Grain stage (a granular cloud made from the drone itself), a bank of sy
 tuned to the key that the drone makes ring, a Texture source that plays WAV files (5 factory
 textures or your own) pitched on every voice, a MUTATE button for instant
 variations (with BACK / FWD through the last 8), Program Morph, a Water stage (soft water drops tuned to the key, rain, a cave, rising
-bubbles, ice, sea waves and the abyss, all synthesised), and 59 factory programs in fourteen families.
+bubbles, ice, sea waves and the abyss, all synthesised), and 148 factory programs in 26 sound families,
+**Start Here** first, each with four macros ready on QUICK.
 
 ## Requirements
 - MPC OS 3.10.1 or later.
@@ -24,6 +25,29 @@ bubbles, ice, sea waves and the abyss, all synthesised), and 59 factory programs
   `plugins/Nebula/NebulaFX/build/KD - VST - Nebula FX/` into the same `VST2 Plugins` folder and pick
   **KD → Nebula FX** in an insert effect slot. Both plugins can be installed side by side (own
   uid each); see `plugins/Nebula/NebulaFX/README.md`.
+- Nebula is an instrument: it does not run on the MPC Sample (Nebula FX does, as Knob FX).
+
+## The first 5 minutes (MPC Live III)
+1. **Load it.** On a plugin track choose **External Plugins → KD → Nebula**. It opens on the **QUICK**
+   page (function key 1) with the preset **Start Here**.
+2. **Make a drone.** Turn **HOLD** on (third column of QUICK), play a low pad and its fifth, then let go:
+   the sound keeps going. Play a held note again to take it out, a new one to add it (up to 4).
+   **RELEASE** fades everything out.
+3. **Give it character** with the first two columns of QUICK (each column is one Q-Link group of four):
+   the **Moods** (Drone = body, Space = reverb, Dream = wide and floating, Memory = old tape) and the
+   **Macros**, which every preset sets up: **Macro 1** brighter (Dark on a bright preset), **Macro 2**
+   Shine (shimmer), **Macro 3** Layer (towards the second oscillator) or Wide, **Macro 4** the preset's
+   own module (Water, Texture, Grain, Strings, Pulse, Strum, Vowel) or Echo. The value says what it does:
+   "Bright 40 %".
+4. **Try the presets** while the drone holds (it glides to the new sound). The list goes by family:
+   Start Here and the NEB classics, then the moods DRM (dreamy), COS (cosmic), MEL (melancholic), FRZ
+   (frozen), ABY (dark), MOV (moving), EXP (play with pad pressure and the mod wheel), then one family
+   per module, each starting with its **Init** (Start Here plus only that module switched on).
+5. **Keep a moment.** Nebula evolves slowly by itself: press **CAPTURE** (fourth column) when you like
+   it, **RECALL** to go back to it, **RE-EVOLVE** for a new path (**Variation** = how far it departs).
+   Record the result with the MPC's Resample or Bounce.
+
+Next: the [Italian tutorial](TUTORIAL.md) and the printable [cheat sheet](manual/Nebula-scheda.pdf).
 
 ## Signal flow
 Voice (up to 8): Osc 1 + Osc 2 (each morphs Sine → Triangle → Saw → Square, unison 1–7 with
@@ -358,7 +382,7 @@ For headphones: the movement stage places the drone around your head instead of 
 - Not a full HRTF: no elevation, and front / back only through that spectral cue (no measured head
   data in the plugin); on speakers it sounds like a softer, wider pan. Not in MUTATE, not a mod
   destination. Nebula FX 1.10 shares the code; its Pan destination stays in front (no orbit there).
-- Programs 143–144: MOV Binaural Orbit (strong slow Gravity orbiting the head, Lush), MOV Headphone
+- Programs: MOV Binaural Orbit (strong slow Gravity orbiting the head, Lush), MOV Headphone
   Flyby (Flyby on the button and on notes, alternating sides, with Gravity). Use headphones.
 - Off = the 1.40 sound bit for bit; On about +1–3 % CPU (desktop). `tests/bintest.cpp`.
 
@@ -391,7 +415,7 @@ Nebula records itself and plays the take back under what you play next.
   allocation in real time — not safe. The take is **not saved** with the project or a preset, and not part
   of CAPTURE / RECALL. A project with Loop On comes back with Loop On and no take (it never records by
   itself: turn Loop off and on, or press LOOP REC).
-- Programs 140–142: LOOP Init (2-bar takes), LOOP Half Cloud (half speed into the Grain cloud, Lush),
+- Programs: LOOP Init (2-bar takes), LOOP Half Cloud (half speed into the Grain cloud, Lush),
   LOOP Reverse Tide (8 bars backwards). They set how a take plays; Loop itself stays yours.
 - Loop Off with no take = the 1.39 sound bit for bit, nothing runs; recording and playing cost about
   3–4 % of the plugin (desktop). `tests/looptest.cpp`.
@@ -423,9 +447,9 @@ The drone walks through a progression of scale degrees by itself, in time with t
   1.5 s: the time to reach the next chord; a portamento of the whole drone).
 - While the MPC plays, the chord comes from the song position (bar 3 of I-vi-IV-V is always IV, after a
   locate or a loop); stopped, its own clock runs at the tempo (120 BPM without one) from the first chord.
-- Programs 136–139: PRG Init (I-V every 2 bars), PRG Pop Drone (I-vi-IV-V, sus2 saw pad, Lush),
+- Programs: PRG Init (I-V every 2 bars), PRG Pop Drone (I-vi-IV-V, sus2 saw pad, Lush),
   PRG Minor Saga (i-VI-III-VII in A minor, 4 bars, slow glide), PRG Circle Bells (the circle of
-  fifths in D Lydian on bells, 1 bar). 1.42, Diatonic, programs 145–147: PRG Diatonic Keys (maj7
+  fifths in D Lydian on bells, 1 bar). 1.42, Diatonic: PRG Diatonic Keys (maj7
   saw pad in C on I-vi-IV-V: play C), PRG Diatonic Minor (m7 in A natural minor on i-VI-III-VII:
   play A), PRG Diatonic Circle (add9 around the diatonic circle of fifths with Harm Drift).
 - Late parameters (programs set them; CAPTURE sees them; Morph switches Chord Prog at the end). Not in
@@ -443,9 +467,10 @@ the filter, brings in the grains.
   the destination, as a mod slot at 100 % depth.
 - The routes add to the matrix like Express (slewed ~10 ms: no click when a macro jumps); a route to
   Grain Mix / Str Mix / Fmt Mix / Reso Mix / Tex Mix opens its stage from 0.
-- Programs set the routes and start the macros at 0 (the program's own sound). Late parameters:
+- Every program sets the routes (1.48: all four macros, see Programs) and starts the macros at 0 (the
+  program's own sound); the value reads what route A does ("Bright 40 %", "Shine", "Layer"). Late parameters:
   CAPTURE sees them, Morph glides them. Not in MUTATE.
-- Programs 133–135: MAC Init (1 = Bloom: send, shimmer, a little cutoff; 2 = Dark: cutoff down,
+- Programs: MAC Init (1 = Bloom: send, shimmer, a little cutoff; 2 = Dark: cutoff down,
   resonance up; 3 = Wide: detune and width; 4 = Voice: formant, vowel and grains), MAC Dawn Ritual
   (1 = Sunrise: cutoff, shimmer, send; 2 = Strings; 3 = Texture; 4 = Pulse and echo), MAC Storm Front
   (1 = Snarl: cutoff, resonance, detune; 2 = Echoes: delay feedback and send; 3 = Hail: dense grains;
@@ -475,7 +500,7 @@ Follow has no state of its own (it follows the bus: it replays when the sound do
   Routed to **Pitch**, every voice moves at its own phase (note × golden ratio), so a chord shimmers
   instead of bending as one (±200 ct per unit of depth, like Pitch); routed elsewhere it acts as an
   LFO at the global phase.
-- Programs 129–132: MOV Strange Attractor (Chaos → Cutoff and Pan on a resonant saw pad), MOV Wandering
+- Programs: MOV Strange Attractor (Chaos → Cutoff and Pan on a resonant saw pad), MOV Wandering
   Choir (Walk → Detune and Shimmer, a little Vox LFO vibrato, Lush), MOV Breathing Space (Follow →
   Rev Send and Shimmer: the space opens as the chord swells), MOV Voice Swarm (slow triangle Vox LFO
   → Pitch on a sus chord: each note drifts on its own).
@@ -509,7 +534,7 @@ Follow has no state of its own (it follows the bus: it replays when the sound do
   30–80 %, Shape, Width; Lock Mod) and Strum (amount 50–100 %, Mode, Ring; Lock Mod). Colour was
   already in MUTATE (Lock Filter). Presses on a sound whose modules are off give exactly the 1.35
   results (`tests/gaptest.cpp`, 20 presses on three programs).
-- Programs 125–128: WTR Sync Drops (Real drops on 1/8 in C minor pentatonic with a little delay),
+- Programs: WTR Sync Drops (Real drops on 1/8 in C minor pentatonic with a little delay),
   MOV Vowel Tide (LFOs move the vowel and the formant mix of a saw choir), TEX Scan Drift (LFOs scan
   the Choir texture and breathe it in and out), PLS Breathing Gate (an LFO deepens and opens a
   half-note gate).
@@ -534,7 +559,7 @@ curves Natural) are the attack-release envelope of every earlier version, bit fo
   level and fades almost linearly, a long audible release).
 - Late parameters (programs set them: factory Sustain 100 % / Natural; CAPTURE sees them; Morph glides
   them). Not in MUTATE, not mod destinations. Projects saved before 1.35 load with the 1.34 envelope.
-- Programs 120–124: ENV Init (Decay 3 s to 60 %), ENV Swell Choir (Swell attack, Straight-ish release),
+- Programs: ENV Init (Decay 3 s to 60 %), ENV Swell Choir (Swell attack, Straight-ish release),
   ENV Bowed Glass (soft attack, decay to 55 %, Lush), ENV Pluck Harp (Punchy, Strum in eighths),
   ENV Breath Fade (slow swell, 20 s Straight release).
 - Same CPU (one extra compare per sample in the decay; 1.35 vs 1.34 bench ×0.99–1.02).
@@ -565,7 +590,7 @@ held note is a voice, and the voices bend each other's waveforms.
 - Late parameters (programs set them: factory 0 / Pairs / 60 %; CAPTURE sees them; Morph glides
   Cross FM and XFM Tone, XFM Mode switches at the end). Not in MUTATE, not a mod destination.
   Projects saved before 1.34 load with Cross FM 0.
-- Programs 115–119: XFM Init (Pairs 35 %), XFM Lyra Storm (two triangles per voice in pairs,
+- Programs: XFM Init (Pairs 35 %), XFM Lyra Storm (two triangles per voice in pairs,
   driven, with delay: play two or four notes), XFM Chain Drone (a saw/triangle chord as a ring),
   XFM Self Bells (sine + a sine an octave and a fifth up as two-operator bells), XFM Iron Choir
   (dark, heavy pairs under a long reverb).
@@ -592,7 +617,7 @@ Inspired by the subharmonic synths (oscillators divided down, rhythms divided ag
 - Late parameters (programs set them: factory off / 1:1, CAPTURE sees them, Morph glides the
   levels, the divisions and ratios switch at the end). Not in MUTATE, not mod destinations.
   Projects saved before 1.33 load with the subharmonics off and 1:1.
-- Programs 110–114: SBH Init (/ 3 and / 4 under Init Nebula), SBH Undertone Choir (two saws with
+- Programs: SBH Init (/ 3 and / 4 under Init Nebula), SBH Undertone Choir (two saws with
   / 3 and / 5 undertones), SBH Rhythm Divider (/ 12 and / 16: a ticking rhythm under a driven bass
   drone), PLY Three Over Two (Pulse 1/8 at 3:2 against a 1/4 strum), PLY Five Four Harp (Strum 1/8
   ping-pong at 5:4 over a slow quarter-note pulse).
@@ -623,7 +648,7 @@ The SHIMMER column: **Shimmer** (amount), **Shim Intvl**, **Shim Blend**, **Shim
   Shim Blend (Shim Mode switches at the end). Not in MUTATE (like Shim Intvl), not mod-matrix
   destinations. Nebula FX has none of this (its reverb code is shared and unchanged in sound:
   `NebulaFX/tests/fxregress.cpp` 775 runs bit-identical to FX 1.9.0).
-- Programs 105–109 (SHM): SHM Init (Blend 50 %, Shimmer 35 %), SHM Fifth Heaven (Classic +7),
+- Programs: SHM Init (Blend 50 %, Shimmer 35 %), SHM Fifth Heaven (Classic +7),
   SHM Reverse Cathedral (Classic Reverse), SHM Swell Choir (Lush +19, Blend, Swell), SHM Undertow
   (Classic −12, Blend, Both).
 
@@ -655,7 +680,7 @@ it is the 1.30 low-pass, bit for bit (`tests/flttest.cpp`, `tests/regressq.cpp`)
   sees them, Morph glides Flt2 Offset / Flt2 Reso / Flt FM (the modes and Route switch at the
   end). Not in MUTATE, not mod-matrix destinations (the Cutoff / Reso destinations still move
   filter 1, and filter 2 through Flt2 Offset). Projects saved before 1.31 load with LP, Flt2 Off.
-- Programs 100–104 (FLT): FLT Init (BP filter 2 an octave up, parallel), FLT Comb Cathedral,
+- Programs: FLT Init (BP filter 2 an octave up, parallel), FLT Comb Cathedral,
   FLT Vowel Twins, FLT Notch Drift, FLT FM Growl.
 
 ## Strum (ORBIT page, function key 5, second page, third column; 1.27)
@@ -1059,9 +1084,8 @@ Dly Mix, Ensemble, Morph, Chord Prog, Loop, Binaural (not each mod-matrix / macr
 which would light 8–12 cells on a page). How: a "call twin", a second copy of the switch (same
 parameter, same actions) over it with the halo cut into its opaque background, shown only while
 the switch is at its first step (`IndexedEnabling`, the dim-twin mechanism); no extra text and no
-cell taken. A macro whose route A is Off (Mac Dest A) is drawn dimmed on QUICK and MACROS: in
-1.47 only MAC Init, MAC Dawn Ritual and MAC Storm Front set them (assigning macros in every program
-is phase 2).
+cell taken. A macro whose route A is Off (Mac Dest A) is drawn dimmed on QUICK and MACROS: since
+1.48 every factory program sets all four (see Programs), so the dimmed look means you cleared a route.
 
 **Signal flow on every page (1.29).** Top right, every page shows Nebula's chain as a row of pills:
 MOTION, then VOICES → FILTER → COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT. The stages
@@ -1291,44 +1315,54 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 ## Programs
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
-Every saved preset / project stores Nebula's state with a data-schema version (currently 35);
+Every saved preset / project stores Nebula's state with a data-schema version (currently 38);
 older ones load with the newer features neutral.
+
+**1.48: the list goes by sound family.** **Start Here** first, then the core families (NEB, the moods DRM / COS /
+MEL / FRZ / ABY, MOV movement, EXP expression: Start Here is their Init), then one family per module, each opened
+by its **Init** (Start Here with only that module switched on at plain settings). Every program sounds as in 1.47;
+only the order and five names changed (Init Nebula → Start Here, Soft Glow / Faded Memory / Shimmer Halo → NEB …,
+PLY Three Over Two / Five Four Harp → PLS …). Projects and presets saved by 1.47 or older come back with the same
+program and the same Morph Target (the old numbers are mapped; the 1.47 list is in `tests/progmap.h`). MPC
+automation of Morph Target recorded in a sequence is not mapped (it stores the old number).
+
+**Macros in every program (1.48).** Each program sets Macro 1–4 (routes A and B) and starts them at 0, its own
+sound: **1** Bright (Cutoff +50 %, Reso +20 %; Dark = Cutoff −50 % when the program's Cutoff is above 4 kHz),
+**2** Shine (Shimmer +60 %, Rev Send +25 %), **3** Layer (towards Osc 2 +40 %, Detune +30 %, when Osc 2 adds its own
+colour) or Wide (Width +60 %, Detune +40 %), **4** the program's own module: Water (Wtr Lvl +100 %), Texture (Tex
+Scan +60 %, Tex Mix +30 %), Grain (Grain Dens +50 %, Spray +40 %), Strings (Str Bright +50 %, Decay +40 %), Pulse
+(+40 %), Strum (+40 %), Vowel (±35 %, towards the far end of the vowels) or Ring (Reso Mix +40 %), else Echo (Dly Fb +60 %, Rev Send +20 %) or Reverb.
+Only modules the program already runs are routed (a route opens its module, which would cost CPU at Macro 0).
+The MAC programs keep their own designed macros.
 
 | # | Name | Character |
 |---|------|-----------|
-| 0–3 | Init Nebula, Soft Glow, Faded Memory, Shimmer Halo | Phase 1 starters (unchanged numbers) |
-| 4–6 | COS Deep Space Drone, COS Event Horizon, COS Cosmic Choir | Cosmic: planetary tuning, deep sub, wide choir (Sus2, A Dorian, Just) |
-| 7–9 | DRM Orbit Pad, DRM Glass Nebula, DRM Stardust Pluck | Dream: Orbit-locked pad, glassy maj7 in D Lydian, fast-attack sparkle with dotted delay |
-| 10–12 | MEL Lost Signal, MEL Faded Postcard, MEL Old Observatory | Melancholy: A minor, worn tape, E Dorian m7, Saturn-tuned D Phrygian min9 |
-| 13–15 | ABY Solar Wind, ABY Dark Matter, ABY Abyssal Tide | Abyss: dark sub + noise, inharmonic (tritone +23 ct, Quartal, Mars), deep resonant tides |
-| 16–18 | FRZ Frozen Moon, FRZ Ice Cathedral, FRZ Still Aurora | Frozen: very slow evolution, huge bright reverb, Stability 95–100 % |
-| 19–21 | MOV Gravity Well, MOV Comet Trail, MOV Tidal Pulse | Movement: Gravity on a dark 5th+Oct drone; shimmering pad for Flyby passes (alternating) with LFO width/shimmer; D Dorian m7 with filter pulse, S&H layer steps and a little pitch walk |
-| 22–24 | STR Constellation, STR Distant Lights, STR Night Bells | Stars: dreamy D Lydian (Just) pad with bright stars on half notes; dark A minor drone with soft, slow free-running sine stars on the chord tones (Memory); G pentatonic Moon-tuned bells on whole notes over Gravity |
-| 25–27 | COL Cosmic Choir, COL Glass Resonance, COL Vowel Dusk | Colour: a wide Just-tuned saw choir singing slowly moving vowels (Lush reverb); bright glass resonators ringing on a soft 5th drone; dark D minor drone through an O–U throat with a low resonance |
-| 28–35 | COS Lush Horizon, DRM Velvet Sky, MEL Rainy Window, ABY Sunken Choir, FRZ Glacier Hymn, MOV Drifting Moons, STR Lush Starfield, COL Singing Bowls | 1.11 bank: Jupiter-tuned wide 5th+Oct drone in Lush (+7 shimmer); airy F Lydian sus2 dream pad (Lush); A minor rainy-tape drone with a soft vowel and noise; deep C Phrygian choir an octave down, low formants and a −12 Lush shimmer; E Lydian sus4 hymn with a +19 shimmer and a huge Lush tail; D Dorian 5th drone with smooth layer / filter LFOs and Gravity on the shimmer (Lush); E minor-pentatonic Just pad with slow stars (Lush, +7); Platonic-tuned G minor-pentatonic singing bowls (long resonators over noise) |
-| 40–43 | GRN Stardust Cloud, GRN Octave Halo, GRN Reverse Tides, GRN Glitter Rain | Grain (1.15): a soft sine/triangle pad with a wide, slightly reversed cloud of its own grains; an A minor saw pad with an octave-up grain halo (Lush); a dark tape drone with long, mostly reversed grains an octave down (Memory); E minor-pentatonic Just bells (Lush, +7 shimmer, dotted delay) in a dense rain of short random-pitch grains |
-| 44–46 | SYM Taraf Dawn, SYM Glass Harp, SYM Dusk Strings | Sympathetic strings (1.18): a D Phrygian Just saw/triangle 5th drone with two octaves of bright, slightly detuned strings ringing along; a G Lydian Just sine pad (Lush) over three octaves of glassy, long, wide strings; a dark A minor-pentatonic tape drone with one octave of long, dark, detuned strings (Memory) |
-| 47–49 | MOV Breathing Cloud, MOV Tidal Strings, EXP Cloud Breath | 1.19 Grain / Strings modulation: a soft pad whose grain cloud breathes in and out (LFO 2 → Grn Mix) while the grains grow and shrink (LFO 3 → Grn Size) and scatter (LFO 1 → Grn Spry); a D minor Just drone whose strings swell and fade (LFO 2 → Str Mix), brighten and darken (LFO 3 → Str Brt) and ring longer or shorter (LFO 1 → Str Dcy); a G Lydian Just pad where pad pressure opens an octave-up grain cloud (→ Grn Mix, Grn Dens) and the mod wheel brings in three octaves of strings (→ Str Mix, Str Brt) |
-| 53–58 | WTR Raindrops, WTR Shoreline, WTR Rain Garden, WTR Cave Drips, WTR Abyssal, WTR Ice Lake | Water (1.22): Real drops on the C minor-pentatonic scale over the Hiss stream and a soft sine pad; Synth drops, the recorded Water bed and 10 s sea waves under a wide triangle pad; rain on a C pentatonic sine pad; slow low drops echoing in a cave over a dark drone with a little Abyss; bubbles rising in the deep (Depth 85, Submerge, Abyss, Sonar and whales); ice tinkles, pews and creaks over a bright Lush pad. Level trims are estimates (not yet level-matched like the TEX programs) |
-| 50–52 | TEX Choir Veil, TEX Organ Memory, TEX Bell Garden | Texture (1.20): a soft triangle pad dissolving into the Choir texture (vowels drifting slowly, wide Classic reverb); a dark tape drone on the Organ texture an octave down (Key −12, long smooth windows, Memory); the Bells texture (C pentatonic) scanned at a walking pace over a C Lydian sine pad (Lush, +12 shimmer) |
-| 59–67 | GRN Init, SYM Init, TEX Init, WTR Init, COL Init, STR Init, PLS Init, ARP Init, SUB Init | 1.28: one Init per family, each Init Nebula with only that family's stage switched on at plain settings (Grain 50 %, Strings 50 %, the Choir texture, Water on, a vowel + formant + resonator, Constellation on, Pulse 60 % on quarters, Strum 80 % over a maj7, Sub 40 % with Mono Bass at 120 Hz): start here to build one |
-| 68–74 | PLS Heartbeat Nebula, PLS Tape Gate, PLS Pluck Sequence, PLS Pump Horizon, PLS Slow Breath, PLS Ice Stutter, PLS Dub Chord | Pulse (1.26): a soft quarter-note heartbeat tremolo; a driven saw drone chopped in 1/16 with a 1/8 echo; a C minor min9 pad plucked in eighths; a wide saw pad ducking on every beat (Pump, Mono Bass, Lush); a whole-note breathing sine pad; ice tinkles over a 1/16 plucked Lush pad; a minor chord plucked on dotted quarters into a long dub delay (Mono Bass) |
-| 75–82 | ARP Harp of Saturn, ARP Slow Strum, ARP Music Box, ARP Random Stars, ARP Glass Steps, ARP Dark Pluck, ARP Rain Arp, ARP Strings Harp | Strum (1.27): a maj7 harp in eighths over a triangle drone; a wide m7 strummed up and down on half notes with long ring; a music box (add9 an octave up, 1/16, short ring); a min9 in random order with a Lush tail; Quartal glass steps going down in triplets through the resonator; a dark minor pluck in eighths (Mono Bass, delay); sus2 tones in random sixteenths under rain; a Just sus4 harp in quarters ringing into sympathetic strings |
-| 83–87 | SUB Deep Floor, SUB Club Drone, SUB Vinyl Night, SUB Pressure Wave, SUB Earth Choir | Mono Bass (1.25): low drones that stay mono below 90–200 Hz: a sine floor an octave down with a strong sub; a driven, very wide saw drone with a light beat pump; a worn tape night drone; a half-note pumping pressure wave; a deep vowel choir in Lush |
-| 88–99 | COS Pulsar, COS Quasar Arp, DRM Lullaby Arp, DRM Pulse Clouds, MEL Broken Radio, MEL Strummed Letter, ABY Sonar Pulse, ABY Deep Strum, FRZ Crystal Arp, FRZ Frozen Pulse, GRN Pulse Grain, TEX Choir Steps | The moods with the 1.25–1.27 features: a slow Lush pulsar; a min9 arpeggio in dotted eighths; an add9 lullaby; a grain cloud breathing in dotted quarters; a gated, worn radio; a minor m7 letter strummed down; sonar pings and a whole-note pump in the deep (Mono Bass); a Phrygian minor strum in the abyss; Quartal crystal triplets an octave up; a frozen Lush pad plucked in eighths; an octave-up grain cloud plucked in sixteenths; a maj7 up / down over the Choir texture |
-| 115–119 | XFM Init, XFM Lyra Storm, XFM Chain Drone, XFM Self Bells, XFM Iron Choir | Cross FM (1.34): Init Nebula with the voices modulating each other in pairs; driven triangle pairs with a dark delay that growl and beat against each other (play 2 or 4 notes); a saw/triangle chord as a modulation ring; sine bells from Osc 2 an octave and a fifth up modulating Osc 1 (fast attack, Lush); dark, heavy saw pairs under a long damped reverb |
-| 120–124 | ENV Init, ENV Swell Choir, ENV Bowed Glass, ENV Pluck Harp, ENV Breath Fade | Amp envelope (1.35): Init Nebula decaying to 60 % over 3 s; a saw choir that blooms slowly (Swell) and fades long; bowed glass with a soft attack and a decay to 55 % (Lush); a punchy harp strummed in eighths; a breathing pad with a slow swell and a 20 s straight release |
-| 125–128 | WTR Sync Drops, MOV Vowel Tide, TEX Scan Drift, PLS Breathing Gate | The gaps closed (1.36): Real drops on the 1/8 grid in C minor pentatonic; a saw choir whose vowel and formant mix move with two LFOs; the Choir texture scanned and breathed by two LFOs; a half-note gate an LFO deepens and opens |
-| 129–132 | MOV Strange Attractor, MOV Wandering Choir, MOV Breathing Space, MOV Voice Swarm | Mod sources (1.37): Chaos on cutoff and pan of a resonant saw pad; Walk on detune and shimmer of a Lush choir with a little per-voice vibrato; Follow opening the reverb send and shimmer as the chord swells; a slow per-voice triangle drifting every note of a sus chord on its own |
-| 133–135 | MAC Init, MAC Dawn Ritual, MAC Storm Front | Macros (1.38): Init with Bloom / Dark / Wide / Voice macros; a Lush pad whose macros bring sunrise, strings, texture and pulse; a driven pad whose macros snarl, echo, hail grains and sink |
-| 136–139 | PRG Init, PRG Pop Drone, PRG Minor Saga, PRG Circle Bells | Chord progressions (1.39): Init walking I-V; a sus2 saw pad on I-vi-IV-V; an A minor saga on i-VI-III-VII with a slow glide; Lydian bells around the circle of fifths |
-| 140–142 | LOOP Init, LOOP Half Cloud, LOOP Reverse Tide | Looper (1.40; press LOOP REC or turn Loop on): 2-bar takes; half-speed takes feeding the Grain cloud in a Lush pad; 8-bar takes played backwards under a saw drone |
-| 143–144 | MOV Binaural Orbit, MOV Headphone Flyby | Binaural space (1.41, headphones): Gravity orbiting the head; Flyby passes on the button and on notes, side to side |
-| 145–147 | PRG Diatonic Keys, PRG Diatonic Minor, PRG Diatonic Circle | Diatonic progressions (1.42): Cmaj7 / Am7 / Fmaj7 / G7 saw pad (play C); m7 chords on i-VI-III-VII in A minor (play A); add9 around the diatonic circle of fifths with Harm Drift |
-| 110–114 | SBH Init, SBH Undertone Choir, SBH Rhythm Divider, PLY Three Over Two, PLY Five Four Harp | Subharmonics and polyrhythms (1.33): Init Nebula with / 3 and / 4 undertones; two detuned saws with / 3 and / 5 undertones (a minor, utonal choir); a driven saw/square bass whose / 12 and / 16 subharmonics tick like a slow rhythm machine; a m7 harp in quarters against a plucked eighth-note pulse at 3:2; a Lush maj9 harp strummed up and down in eighths at 5:4 over a soft quarter-note pulse |
-| 105–109 | SHM Init, SHM Fifth Heaven, SHM Reverse Cathedral, SHM Swell Choir, SHM Undertow | Shimmer voices (1.32): Init Nebula with more shimmer and a fifth blended in; a bright triangle/sine pad with a Classic shimmer a fifth up; a saw drone in a huge room whose shimmer runs backwards; a wide Lush saw choir that blooms after every chord (+19, Blend, Swell); a dark drone with an octave-down shimmer, a fourth below blended in, reversed and swelling |
-| 100–104 | FLT Init, FLT Comb Cathedral, FLT Vowel Twins, FLT Notch Drift, FLT FM Growl | Multimode filter (1.31): Init Nebula with a resonant band-pass an octave up in parallel; a saw drone through a 220 Hz comb (metallic, slowly swept by the filter LFO); two band-passes in parallel 1.7 octaves apart (a vowel-like double peak); a detuned saw/square pad through a slowly sweeping notch with a low-pass after it; a driven saw bass with filter FM at the note's pitch and a high-pass 2.5 octaves under the cutoff |
-| 36–39 | EXP Breath Pad, EXP Swell Choir, EXP Wind Organ, EXP Pressure Glow | Express (play them with pad pressure and the mod wheel): a dark pad that opens and blooms as you press (slow "breathing" glide), wheel = shimmer + detune; a D minor vowel choir where pressure crossfades the layers and fills the Lush reverb; a breathy square organ (hard curve: only firm pressure opens it), wheel = delay feedback + reverb; a G Lydian glow where pressure adds +19 Lush shimmer and brightness over a soft resonator |
+| 0 | Start Here | The classic Nebula pad (Init Nebula until 1.47): the Init of the core families |
+| 1–3 | NEB Soft Glow, NEB Faded Memory, NEB Shimmer Halo | The first Nebula sounds: soft glow, worn tape memory, bright shimmer halo |
+| 4–9 | DRM Orbit Pad, Glass Nebula, Stardust Pluck, Velvet Sky, Lullaby Arp, Pulse Clouds | Dream: Orbit-locked pad, glassy maj7 in D Lydian, fast-attack sparkle, Lush velvet pad, a lullaby strum, pulsing clouds |
+| 10–15 | COS Deep Space Drone, Event Horizon, Cosmic Choir, Lush Horizon, Pulsar, Quasar Arp | Cosmic: planetary tuning, deep sub, wide choir, Jupiter-tuned Lush horizon, a pulsar gate, a quasar strum |
+| 16–21 | MEL Lost Signal, Faded Postcard, Old Observatory, Rainy Window, Broken Radio, Strummed Letter | Melancholy: A minor, worn tape, E Dorian m7, Saturn-tuned D Phrygian min9, rain on the window, a broken radio, a strummed letter |
+| 22–27 | FRZ Frozen Moon, Ice Cathedral, Still Aurora, Glacier Hymn, Crystal Arp, Frozen Pulse | Frozen: very slow evolution, huge bright reverb, Stability 95–100 %; a crystal strum and a frozen pulse |
+| 28–33 | ABY Solar Wind, Dark Matter, Abyssal Tide, Sunken Choir, Sonar Pulse, Deep Strum | Abyss: dark sub and noise, inharmonic tides, a sunken choir, a sonar pulse, a deep strum |
+| 34–46 | MOV Gravity Well, Comet Trail, Tidal Pulse, Drifting Moons, Breathing Cloud, Tidal Strings, Vowel Tide, Strange Attractor, Wandering Choir, Breathing Space, Voice Swarm, Binaural Orbit, Headphone Flyby | Movement: Gravity, Flyby, LFOs on the grains, strings and vowels, the Chaos / Walk / Follow / Vox LFO sources, and the binaural space (headphones) |
+| 47–51 | EXP Breath Pad, Swell Choir, Wind Organ, Pressure Glow, Cloud Breath | Express: play them with pad pressure and the mod wheel |
+| 52–56 | SHM Init, Fifth Heaven, Reverse Cathedral, Swell Choir, Undertow | Shimmer voices (1.32): a fifth blended in, Classic intervals, Reverse / Swell shimmer |
+| 57–61 | COL Init, Cosmic Choir, Glass Resonance, Vowel Dusk, Singing Bowls | Colour (1.10): singing vowels and tuned resonators |
+| 62–67 | GRN Init, Stardust Cloud, Octave Halo, Reverse Tides, Glitter Rain, Pulse Grain | Grain (1.15): clouds made from the drone's own grains |
+| 68–71 | SYM Init, Taraf Dawn, Glass Harp, Dusk Strings | Sympathetic strings (1.18) ringing along with the drone |
+| 72–77 | TEX Init, Choir Veil, Organ Memory, Bell Garden, Choir Steps, Scan Drift | Texture (1.20): the WAV textures played on every voice |
+| 78–85 | WTR Init, Raindrops, Shoreline, Rain Garden, Cave Drips, Abyssal, Ice Lake, Sync Drops | Water (1.22): drops, waves, a cave, ice and the abyss, tuned to the key; Sync Drops on the tempo |
+| 86–90 | STR Init, Constellation, Distant Lights, Night Bells, Lush Starfield | Stars: the Constellation voice playing sparse bells in the key |
+| 91–99 | ARP Init, Harp of Saturn, Slow Strum, Music Box, Random Stars, Glass Steps, Dark Pluck, Rain Arp, Strings Harp | Strum (1.27): slow arpeggios of the chord over the drone |
+| 100–110 | PLS Init, Heartbeat Nebula, Tape Gate, Pluck Sequence, Pump Horizon, Slow Breath, Ice Stutter, Dub Chord, Breathing Gate, Three Over Two, Five Four Harp | Pulse (1.26): tempo-synced gates and tremolos; Three Over Two and Five Four Harp (PLY until 1.47) play Pulse / Strum polyrhythms |
+| 111–116 | SUB Init, Deep Floor, Club Drone, Vinyl Night, Pressure Wave, Earth Choir | Mono Bass (1.25): low drones that stay mono below 90–200 Hz |
+| 117–119 | SBH Init, Undertone Choir, Rhythm Divider | Subharmonics (1.33): undertones of each oscillator |
+| 120–124 | FLT Init, Comb Cathedral, Vowel Twins, Notch Drift, FM Growl | Multimode filter (1.31): band-pass, comb, notch, filter FM |
+| 125–129 | XFM Init, Lyra Storm, Chain Drone, Self Bells, Iron Choir | Cross FM (1.34): the voices modulate each other |
+| 130–134 | ENV Init, Swell Choir, Bowed Glass, Pluck Harp, Breath Fade | Amp envelope (1.35): decays, swells, a true pluck |
+| 135–137 | MAC Init, Dawn Ritual, Storm Front | Macros (1.38) with their own designed routes (see Macros) |
+| 138–144 | PRG Init, Pop Drone, Minor Saga, Circle Bells, Diatonic Keys, Diatonic Minor, Diatonic Circle | Chord progressions (1.39, 1.42): play one chord, Nebula walks the progression |
+| 145–147 | LOOP Init, Half Cloud, Reverse Tide | Looper (1.40): press LOOP REC or turn Loop on |
 
 All factory programs are level-matched to Init Nebula (1.11 bank, 1.15 GRN, 1.18 SYM, 1.19 and 1.20 TEX
 programs: within 0.2 dB RMS, 3-note chord; EXP Cloud Breath without pressure / wheel; the 1.28 programs

@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
+#include "progmap.h"   // 1.48: programs by their 1.47 numbers
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float)
 { return op == audioMasterVersion ? 2400 : 0; }
@@ -53,7 +54,7 @@ struct Inst
             done += n;
         }
     }
-    void prog(int p) { e->dispatcher(e, effSetProgram, 0, p, nullptr, 0); }
+    void prog(int p) { e->dispatcher(e, effSetProgram, 0, nebProg(e, p), nullptr, 0); }   // 1.48: 1.47 numbers (progmap.h)
     void set(int i, float v) { e->setParameter(e, i, v); }
     float get(int i) { return e->getParameter(e, i); }
     void chord() { midi(0x90, 48, 100); midi(0x90, 55, 100); midi(0x90, 64, 100); }
@@ -61,7 +62,7 @@ struct Inst
     std::string progName(int p)
     {
         char b[256] = {};
-        e->dispatcher(e, effGetProgramNameIndexed, p, 0, b, 0);
+        e->dispatcher(e, effGetProgramNameIndexed, nebProg(e, p), 0, b, 0);
         return b;
     }
     std::string text(int i)

@@ -514,3 +514,26 @@ Keep harnesses here; never put build outputs in this folder.
   note played inside ii starts on its moved pitch (E -> F); Just: vi lands on 5/3 of the Root (218.0 Hz,
   Parallel 220); blocks 128 / 37 / 512 / random bit-identical; project / program; 60 s extremes;
   programs 145-147 within +-2 dB of Init; CPU Diatonic / Parallel < 1.05.
+- **1.48: the program list in sound families.** Program numbers changed (Start Here, then the families;
+  `src/NebulaSetup.h` kProgOrder). **`progmap.h`** has the 1.47 list (`kProg147`) and the renames
+  (`kRenamed148`); `nebProg(effect, oldNumber)` returns the number, in the DLL at hand, of the program that
+  was `oldNumber` in 1.47 (found by name; with a 1.47 DLL it returns `oldNumber`), so one harness runs the
+  same programs on both sides. **regress** now renders all 148 programs (was the first 25) and
+  **regressq** maps every program, the worst case (program 0) and the Quality switch (old 21) through it.
+  The harnesses that pick programs by their old number go through it too: the `prog()` / `progName()` of
+  coltest, graintest, stringtest, muttest, modnewtest, morphtest, spectest, watertest and texturetest, the
+  Morph Target choices of graintest / stringtest / texturetest / morphtest, strumtest's program 8 and
+  gaptest's names (Init Nebula -> Start Here); macrotest expects the 1.48 macro texts ("Texture 40 %") and
+  Start Here's macros. Full run 2026-11-28, Nebula 1.48.0 (reference parts that need an older DLL skipped,
+  regress / regressq / ordertest against 1.47): every Nebula harness PASS (coltest's ~0.1 % Eco CPU
+  comparison needed a second run, as noted above).
+- **ordertest.exe `<new.dll>` [`<1.47 reference dll>`|`-`] [`levels`]** (1.48, build like flttest; ~5 min
+  with `levels`; `ORDER_ONLY=<program name>` runs part 4 on one program): the list (148 programs, program 0
+  Start Here, names 1-24 characters and unique, each family in one run, core families NEB DRM COS MEL FRZ
+  ABY MOV EXP first, every other family opened by its Init); Macro 1-4 at 0 with route A in every program;
+  value texts (Start Here "Bright 0 %" / "Bright 40 %", "Shine", MAC Init's "Dark", no route = "40 %");
+  every macro of every program changes the sound (difference >= -32 dB re the program, 2-6 s of a 3-note
+  chord; quietest: the Water macro, -30 dB, sparse drops), all four at 100 % finite, <= 0 dBFS and <= +8 dB
+  (loudest +6.8 dB, COL Cosmic Choir); with the 1.47 DLL: 8 projects (program p, Morph Target t, Morph 50 %;
+  renamed and moved programs) load as the same program and target and render bit for bit as in 1.47, a
+  project saved again before any audio still loads right, and 1.48 projects round-trip.

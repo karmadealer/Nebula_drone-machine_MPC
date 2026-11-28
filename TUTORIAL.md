@@ -10,6 +10,25 @@ primo suono a una performance in 10 minuti. I dettagli completi sono nel [README
    **Enable Enhancements** ed **External Plugin Support**.
 3. Su una traccia plugin scegli **External Plugins → KD → Nebula**.
 
+## I primi 5 minuti sull'MPC Live III (1.48)
+1. **Caricalo**: traccia plugin → **External Plugins → KD → Nebula**. Si apre sulla pagina **QUICK**
+   (tasto funzione 1) con il preset **Start Here**.
+2. **Fai un drone**: accendi **HOLD** (terza colonna), suona un pad grave e la sua quinta, togli le dita:
+   il suono continua. Ripremi una nota tenuta per toglierla, una nuova la aggiunge (fino a 4). **RELEASE**
+   sfuma tutto.
+3. **Dagli carattere** con le prime due colonne di QUICK (ogni colonna è un gruppo di quattro Q-Link):
+   i **Moods** (Drone = corpo, Space = riverbero, Dream = largo e fluttuante, Memory = nastro vecchio) e le
+   **Macro**, pronte in ogni preset: **Macro 1** più brillante (Dark su un preset già brillante), **Macro 2**
+   Shine (shimmer), **Macro 3** Layer (verso il secondo oscillatore) o Wide, **Macro 4** il modulo del preset
+   (Water, Texture, Grain, Strings, Pulse, Strum, Vowel) oppure Echo. Il valore dice cosa fa: "Bright 40 %".
+4. **Prova i preset** mentre il drone suona (scivola verso il nuovo suono). La lista va per famiglie: Start
+   Here e i classici **NEB**, poi **DRM** (sognanti), **COS** (cosmici), **MEL** (malinconici), **FRZ**
+   (glaciali), **ABY** (abissi), **MOV** (in movimento), **EXP** (da suonare con pressione e rotella), poi una
+   famiglia per modulo, ognuna aperta dal suo **Init** (Start Here con acceso solo quel modulo).
+5. **Tieni un momento**: Nebula evolve da solo. **CAPTURE** (quarta colonna) quando ti piace, **RECALL** per
+   tornarci, **RE-EVOLVE** per un percorso nuovo (**Variation** = quanto si allontana). Registra con
+   Resample o Bounce dell'MPC.
+
 ### Come è organizzato lo schermo (1.47)
 Sei tasti funzione, un gruppo ciascuno, **al massimo quattro pagine per tasto**; ripremi lo stesso
 tasto per la pagina successiva (dopo l'ultima si torna alla prima):
@@ -78,7 +97,7 @@ controllo o cambi pagina.
   percentuali e i cent ("40 %", "+4 ct").
 
 ## 1. Il primo drone (2 minuti)
-1. Vai alla pagina **QUICK** (tasto funzione 1). Il preset *Init Nebula* è già aperto e "sognante".
+1. Vai alla pagina **QUICK** (tasto funzione 1). Il preset *Start Here* (fino alla 1.47 *Init Nebula*) è già aperto e "sognante".
 2. Accendi **HOLD** (terza colonna). La modalità predefinita è **Drone**; accanto al nome leggi
    *Armed*, poi *Held n* con il numero di note tenute.
 3. Suona 2–3 pad (per esempio una nota grave e la sua quinta), poi **togli le dita**: il suono
@@ -104,7 +123,7 @@ riapertura del progetto.
 
 ## 2. Dare carattere: la pagina QUICK
 La prima colonna (MOODS) sono le quattro macro fisse di Nebula, che funzionano in ogni preset; la
-seconda (MACROS) le **Macro 1–4** del preset (grigie se il preset non le usa, vedi 6q). La forma d'onda
+seconda (MACROS) le **Macro 1–4** del preset (dalla 1.48 pronte in ogni preset, vedi 6q). La forma d'onda
 (**Osc1 Morph**, pagina ENGINE), la luminosità (**Cutoff**, FILTER), lo **Shimmer** (REVERB) e quanto si
 muove da solo (**Evo Depth**, EVOLVE) sono nelle loro pagine e sulle Q-Link del Program Mode. I Moods:
 - **Drone**: più corpo (sub, accordi, rumore) e code più lunghe. 50 % = come da preset.
@@ -114,8 +133,10 @@ muove da solo (**Evo Depth**, EVOLVE) sono nelle loro pagine e sulle Q-Link del 
 - Dream e Memory alti insieme = un ricordo lontano e sognante.
 - **Freeze** (pagina REVERB) congela la coda del riverbero: suona sopra una "nuvola" ferma.
 
-Prova anche i preset: le famiglie **COS** (cosmici), **DRM** (sognanti), **MEL** (malinconici),
-**ABY** (abissi scuri), **FRZ** (glaciali), **MOV** (in movimento), **STR** (stelle). Cambiare preset mentre tieni un
+Prova anche i preset (dalla 1.48 in ordine di famiglia, **Start Here** per primo): **NEB** (i classici),
+**DRM** (sognanti), **COS** (cosmici), **MEL** (malinconici), **FRZ** (glaciali), **ABY** (abissi scuri),
+**MOV** (in movimento), **EXP** (pressione e rotella), poi una famiglia per modulo con il suo **Init**
+(SHM, COL, GRN, SYM, TEX, WTR, STR stelle, ARP, PLS, SUB, SBH, FLT, XFM, ENV, MAC, PRG, LOOP). Cambiare preset mentre tieni un
 drone **non lo interrompe**: il suono scivola verso quello nuovo.
 
 ## 3. Lasciarlo evolvere (pagina EVOLVE, tasto 5)
@@ -462,7 +483,8 @@ Quattro aggiunte al suono; tutte spente di default (i preset e i progetti di pri
    l'oscillatore 1 diviso per 2…16 (Sub2 per l'oscillatore 2), con la sua forma d'onda: /3 e /5 danno un
    colore minore profondo; divisioni alte sulle note basse diventano un ritmo. **Pulse Poly / Strum Poly**
    (pagina ORBIT, quarta colonna) fanno suonare Pulse e Strum in poliritmo (3:2, 4:3, 5:4…). Preset
-   **SBH** e **PLY**.
+   **SBH** e i due poliritmi della famiglia **PLS** (*PLS Three Over Two*, *PLS Five Four Harp*: fino alla
+   1.47 si chiamavano PLY).
 4. **Cross FM** (pagina OSC MOD, terza colonna): le voci si modulano tra loro. Suona un accordo di 2–4
    note e alza **Cross FM**: **Pairs** (a coppie, dal basso), **Chain** (in catena) o **Self** (dentro ogni
    voce l'oscillatore 2 modula l'1: campane FM). **XFM Tone** scuro = morbido, chiaro = metallico. Preset
@@ -488,12 +510,15 @@ In **Mod Src** compaiono **Chaos** (un attrattore di Lorenz: si muove sempre sen
 Dalla 1.44 Chaos, Walk e Vox LFO entrano in **CAPTURE / RECALL** e nel progetto: un momento richiamato
 rifà esattamente lo stesso caos.
 
-## 6q. Macro (pagina QUICK, seconda colonna; pagine MACROS e MAC B-C, tasto 1 premuto tre e quattro volte; 1.38, 1.47)
+## 6q. Macro (pagina QUICK, seconda colonna; pagine MACROS e MAC B-C, tasto 1 premuto tre e quattro volte; 1.38, 1.47, 1.48)
 Quattro manopole **Macro 1–4** (seconda colonna di QUICK e di MACROS), ognuna con tre destinazioni (**Mac Dest
 A / B / C**, una delle 26 della matrice) e tre profondità (**Mac Amt**, ±100 %). Su MACROS ogni riga è una
 macro: la Macro, la sua destinazione A e quanto la muove, una accanto all'altra; le route B e C sono su MAC
-B-C. Una Macro senza destinazione A appare grigia: oggi le usano solo i preset MAC. A 0 % il suono è quello del
-preset: girale durante la performance. Preset **MAC** (prova *MAC Dawn Ritual*).
+B-C. Dalla 1.48 **ogni preset** imposta le quattro macro e il valore dice cosa fanno ("Bright 40 %"):
+**Macro 1** Bright (o Dark su un preset brillante), **Macro 2** Shine, **Macro 3** Layer o Wide, **Macro 4** il
+modulo del preset (Water, Texture, Grain, Strings, Pulse, Strum, Vowel, Ring) oppure Echo / Reverb. Una Macro
+senza destinazione A appare grigia (hai tolto la route). A 0 % il suono è quello del preset: girale durante la
+performance. I preset **MAC** hanno macro disegnate a mano (prova *MAC Dawn Ritual*).
 
 ## 6r. Progressioni di accordi (pagina HARMONY, tasto 3, quarta colonna; 1.39, 1.42)
 **Chord Prog** fa camminare il drone da solo su una progressione (I-IV, I-V, I-vi-IV-V, i-VI-III-VII,

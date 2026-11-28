@@ -1,0 +1,70 @@
+# Nebula — what's new
+
+Short notes for players, newest first: what you hear, see and can do. The technical notes (what changed
+inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
+projects and the factory programs exactly as before.
+
+## 1.48.0 — easier to start
+- **Presets in sound families.** The preset list now starts with **Start Here** (the classic Nebula pad) and
+  goes family by family: the core sounds first (NEB, DRM Dream, COS Cosmic, MEL Melancholy, FRZ Frozen,
+  ABY Abyss, MOV Movement, EXP Expression), then one family per module, each opened by its **Init**
+  (SHM Shimmer, COL Colour, GRN Grain, SYM Strings, TEX Texture, WTR Water, STR Stars, ARP Strum, PLS Pulse,
+  SUB Mono Bass, SBH Subharmonics, FLT Filter, XFM Cross FM, ENV Envelope, MAC Macros, PRG Chord progressions,
+  LOOP Looper). Every preset sounds as before; five were renamed (Init Nebula → Start Here, Soft Glow /
+  Faded Memory / Shimmer Halo → NEB …, PLY Three Over Two / Five Four Harp → PLS …).
+- **Four macros in every preset.** Turn Macro 1–4 on QUICK and they do something musical straight away:
+  **Macro 1** brighter (or darker on a bright preset), **Macro 2** more shimmer, **Macro 3** towards the second
+  oscillator or wider, **Macro 4** the preset's own module (water, texture, grain, strings, pulse, strum,
+  vowels) or more echo. At 0 every preset sounds exactly as before.
+- **Macros say what they do**: "Bright 40 %", "Shine 0 %", "Layer 70 %", "Water 20 %".
+- Your projects from 1.47 and older load with the same preset and the same Morph Target.
+- A quick start: [the first 5 minutes on the MPC Live III](README.md#the-first-5-minutes-mpc-live-iii)
+  (in Italian in the tutorial and on the printable cheat sheet).
+
+## 1.47.0 — a new page map
+23 pages, at most four per function key; QUICK gathers the Moods, the Macros, HOLD and the moment buttons;
+LOOPER on PLAY, RESONATE on the FX key; every control always on the same Q-Link; a golden halo on a module
+that is off.
+
+## Earlier versions
+- **1.46.0** — Italian tutorial up to date; PRG Diatonic Minor 2 dB quieter (it was too loud).
+- **1.45.0** — Binaural: Gravity's orbit and a Flyby can pass behind your head.
+- **1.44.0** — CAPTURE / RECALL and your projects also keep the Chaos, Walk and Vox LFO movements.
+- **1.43.0** — Looper takes up to 64 s (16 bars at 60 BPM).
+- **1.42.0** — Diatonic chord progressions (the chord quality follows the scale); 3 PRG presets.
+- **1.41.0** — Binaural 3D space for headphones (Gravity, Flyby and Pan moves around your head); 2 presets.
+- **1.40.0** — Looper / resampler: record 1–16 bars and play them back slower, faster, reversed or into Grain;
+  3 LOOP presets.
+- **1.39.0** — Chord progressions that follow the MPC's song position; 4 PRG presets.
+- **1.38.0** — Macro 1–4: four knobs, three destinations each; 3 MAC presets.
+- **1.37.0** — New movement sources: Chaos, Walk, Follow (the level) and a per-voice LFO; 4 presets.
+- **1.36.0** — Water locked to the tempo, eight new modulation destinations, MUTATE over more modules.
+- **1.35.0** — A full amp envelope (Decay, Sustain, curves); 5 ENV presets.
+- **1.34.0** — Cross FM between the voices; 5 XFM presets.
+- **1.33.0** — Subharmonics and Pulse / Strum polyrhythms; 5 presets.
+- **1.32.0** — Shimmer intervals, a fifth blended in, Reverse / Swell shimmer; 5 SHM presets.
+- **1.31.0** — Multimode filter (LP / BP / HP / Notch / Comb, a second filter, filter FM); 5 FLT presets.
+- **1.30.0** — A more telling screen: family colours, icons, values with units, dimmed modules that are off.
+- **1.29.0** — A clearer screen with a QUICK first page.
+- **1.28.0** — 100 presets, an Init per family.
+- **1.27.0** — Strum, a slow arpeggio of the chord over the drone.
+- **1.26.0** — Pulse, a tempo-synced gate / tremolo.
+- **1.25.0** — Mono Bass: the lows in mono.
+- **1.24.0** — MUTATE locks (keep the oscillators, filter, FX or modulation out of a mutation).
+- **1.23.0** — MUT BACK / MUT FWD through the last 8 mutations.
+- **1.22.0** — Water: drops, rain, a cave, bubbles, ice, waves and the abyss, tuned to the key.
+- **1.21.0** — Clearer controls: family colours, linked marks, values that say what they do.
+- **1.20.0** — Texture: play WAV files (5 included, or your own) on every voice.
+- **1.19.0** — Modulate Grain and the strings.
+- **1.18.0** — Sympathetic strings that ring along with the drone.
+- **1.16.0** — Spectral Freeze, a freeze without beating.
+- **1.15.0** — Grain, a granular cloud made from the drone.
+- **1.14.0** — Program Morph: glide towards another preset.
+- **1.13.0** — Tempo sync for the LFOs and the evolution.
+- **1.11.0** — MUTATE, instant variations, and a bigger sound bank.
+- **1.10.0** — Colour: vowel formants and a resonator tuned to your notes.
+- **1.9.0** — Quality: Eco / Normal / High.
+- **1.8.0** — Lush reverb mode.
+- **1.7.0** — Express: pad pressure and the mod wheel.
+- **1.0 – 1.6** — The drone engine: Hold, evolution with CAPTURE / RECALL, harmony and tuning, moods,
+  movement (LFOs, Gravity, Flyby), Constellation stars.
