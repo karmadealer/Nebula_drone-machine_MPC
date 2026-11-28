@@ -4,6 +4,17 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.50.0 — knobs that say what they do
+- **Values in words.** Turn a knob and its value tells you what you hear, with the number beside it:
+  Cutoff "Dark 600 Hz" → "Warm 2.2 kHz" → "Airy 12 kHz", Rev Size "Room" → "Hall" → "Church" → "Cosmos",
+  Drift "Steady" → "Seasick", Grain Size "Dust" → "Grains" → "Smear", Evo Speed "Glacial" → "Fast",
+  every LFO "Still" → "Slow" → "Wave" → "Pulse" → "Flutter", Delay Feedback "Single" → "Endless". Drone
+  and Space read "As set" in the middle (the preset as it is). The full list is in the
+  [README](README.md) ("Telling values and captions").
+- **Captions that explain.** Every block of four says what it is for: "CROSS FM · VOICES RING",
+  "FILTER 2 · 2ND COLOUR", "MOMENT · SAVE & RETURN", "AUTO SOURCES · RATES".
+- The sound, the presets and your projects are exactly as in 1.49. Nebula FX 1.11 gets the same words.
+
 ## 1.49.0 — lighter on the MPC
 - **Less CPU, the same sound.** The voice filter modes BP / HP / Notch, the second filter and Flt FM, the High
   quality tape and the shimmer's Blend / Reverse voices cost less; every preset and every project sounds exactly

@@ -3,6 +3,7 @@
 //
 // Usage: srctest <nebula.dll> [<1.36 reference dll> | -] [levels]
 // Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/srctest.cpp
+#include <cctype>
 #include "nebharness.h"
 
 static int progByName(const char* n)
@@ -50,7 +51,8 @@ int main(int argc, char** argv)
         Inst a;
         const std::string t0 = a.text(iCr), t1 = a.text(P("Follow Time")), t2 = a.text(P("VLFO Shape"));
         printf("      defaults: %s | %s | %s\n", t0.c_str(), t1.c_str(), t2.c_str());
-        CHECK(t1 == "300 ms" && t2 == "Sine", "defaults (Follow Time 300 ms, VLFO Shape Sine)");
+        auto bare = [](const std::string& t) { const size_t s = t.find(' '); return (!t.empty() && std::isalpha((unsigned char)t[0]) && s != std::string::npos && s + 1 < t.size() && (std::isdigit((unsigned char)t[s + 1]) || t[s + 1] == '+' || t[s + 1] == '-')) ? t.substr(s + 1) : t; };   // 1.50: "Warm 2.2 kHz" -> "2.2 kHz"
+        CHECK(bare(t1) == "300 ms" && t2 == "Sine", "defaults (Follow Time 300 ms, VLFO Shape Sine)");
         static const char* sn[4] = {"Chaos", "Walk", "Follow", "Vox LFO"};
         bool names = true;
         for (int k = 0; k < 4; ++k) { a.set(P("Mod3 Src"), chN(8 + k, nSrc)); names = names && a.text(P("Mod3 Src")) == sn[k]; }

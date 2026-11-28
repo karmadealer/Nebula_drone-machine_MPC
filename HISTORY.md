@@ -4,6 +4,47 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.50.0 — telling values (Nebula FX 1.11.0)
+
+Value texts and skin captions only: `process()` is untouched, every program in every Quality mode renders
+bit for bit as 1.49 (Tests below).
+
+- **`nebtext::tell()`** (src/NebulaText.h, shared with Nebula FX): puts a word for the value's band before a
+  numeric text ("2.2 kHz" -> "Warm 2.2 kHz"). Bands are `Word {below, word}` tables (`kWCutoff`, `kWRoom`,
+  ... ; Nebula-only ones in `NebulaState.h`), thresholds in the parameter's own unit; a non-numeric text
+  ("Off", "Mono", wave names, landmarks) is left alone; the whole text stays <= `kTellMax` (13) characters
+  or the word is left out. `Nebula::formatValue()` = the 1.21-1.49 texts (now `formatPlain()`) + the word;
+  Nebula FX the same (its 1.8-1.10 texts are `formatPlain()`). UI thread only; the tables are `constexpr`.
+- **The number always stays.** host_sim infers a parameter's kind from its texts (32 / 64 / 128 probes);
+  word-only texts would turn a knob into a menu in params.json and in the skin. params.json 1.49 -> 1.50 and
+  FX 1.10 -> 1.11: the same kinds and choices for every parameter, only the default texts differ (66 in
+  Nebula, 28 in FX). Integer and choice parameters keep their texts for the same reason.
+- **Landmarks**: Drone / Space "As set" at exactly 50 % (the program unchanged), Loop Speed Half / Normal /
+  Double at 50 / 100 / 200 %.
+- **Captions** (make_skins.py): "NAME · WHAT IT DOES", at most `CAP_MAX` = 22 characters (checked: the
+  caption pill must stay in its 292 px column). The page subtitles stay short (the room between logo and
+  signal-flow strip is ~26 characters).
+- **Not possible**: a division's musical length with the MPC tempo: the skin shows a choice's fixed
+  `replacementStrings` from the build, not `formatValue()`.
+- Versions: Nebula 1.50.0 (`version` 6000), Nebula FX 1.11.0 (2100). Previews `design/preview-1.50/`.
+- **Width check**: besides 13 characters, `tellWidth()` estimates the text's width in the value font (m / w wide,
+  i / l / t / . / space narrow) and drops the word over 11.5 (measured on the previews: "Grains 120 ms" fits,
+  "Smooth 120 ms" ran past the value line, so Follow Time / Press Glide read "Soft" in the middle band).
+
+**Tests (2026-11-28, all run here).** Reference = 1.49.0 (a15c09a) built in a temporary worktree *in place*
+(a reference DLL copied away from its project folder does not find `Content/` and its texture programs
+differ: 14 false DIFFs). `regress` 148 programs x 2 block sizes and `regressq` bit-identical to 1.49;
+`fxregress` bit-identical to FX 1.10; exprtest, lushtest, qualtest, coltest, muttest, graintest, stringtest,
+spectest, morphtest, modnewtest, texturetest, watertest, undotest, locktest, monotest, pulsetest, strumtest,
+flttest, shimtest, subtest, xfmtest, envtest, gaptest, srctest, macrotest, progtest, looptest, bintest, diatest,
+srccaptest, reartest, ordertest, perftest, freezetest, synctest, offtest, guardtest, soaktest (quick); FX:
+fxtest, fxsynctest, fxevotest, fxgraintest, fxstringtest, fxmodtest, spectest, morphtest, soaktest (quick):
+all PASS. Seven harnesses compared default value texts ("120 ms", "60 %", "2.0 s", "300 ms", "1.5 s",
+"100 %"): they now strip the 1.50 word first (`bare()`) and check the same number; looptest expects Loop
+Speed "Normal". fxgraintest's CPU check (Grain worst case <= x1.25) read x1.264 once while the suite loaded the
+machine, x1.215 / x1.223 re-run alone (texts do not reach `process()`). host_sim: Nebula and FX PASS (the
+usual chunk WARN). skin_check PASS (Nebula, FX).
+
 ## 1.49.0 — performance (roadmap phase 3)
 
 Every factory program in every Quality mode renders bit for bit as 1.48 (the proof is listed under Tests).

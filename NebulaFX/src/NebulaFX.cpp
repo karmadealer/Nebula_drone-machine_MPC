@@ -243,7 +243,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 2000;                             // 1.10.0 (1*1000 + 10*100: after 1.9.0's 1900)
+        i.version = 2100;                             // 1.11.0 (1*1000 + 11*100: after 1.10.0's 2000)
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -839,7 +839,52 @@ public:
     // 1.8 talking values (Nebula/src/NebulaText.h, shared with Nebula): what a switch / choice
     // does, and the unit of times, frequencies and levels (the MPC does not show the unit label).
     // UI thread only: no effect on the sound.
+    // 1.11 telling values (as Nebula 1.50, NebulaText.h tell()): the 1.8-1.10 text, then for a
+    // continuous parameter a word for what its value does to the sound before the number
+    // ("Hall 65 %", "Echoes 40 %"). UI thread only: no effect on the sound.
     bool formatValue(int index, float plain, std::string& out) override
+    {
+        if (!formatPlain(index, plain, out)) return false;
+        using namespace nebtext;
+        static constexpr Word kWEvoSpd[4] = {{15.0f, "Glacial"}, {40.0f, "Slow"}, {70.0f, "Flowing"}, {0.0f, "Fast"}};
+        static constexpr Word kWAmount[3] = {{25.0f, "Subtle"}, {60.0f, "Strong"}, {0.0f, "Wild"}};
+        static constexpr Word kWVar[3]    = {{25.0f, "Close"}, {65.0f, "Varied"}, {0.0f, "New"}};
+        static constexpr Word kWWide[3]   = {{60.0f, "Narrow"}, {110.0f, "Wide"}, {0.0f, "Huge"}};   // Width 0..150 %
+        switch (index)
+        {
+            case kSize:       tell(kWRoom, plain, out); break;
+            case kRevPre:     tell(kWPreDly, plain, out); break;
+            case kRevDamp:    tell(kWDamp, plain, out); break;
+            case kBloom:      tell(kWBloom, plain, out); break;
+            case kShimmer:    tell(kWShimmer, plain, out); break;
+            case kRevMix: case kDlyMix: case kGrainMix: case kStrMix: tell(kWMix, plain, out); break;
+            case kDlyFb:      tell(kWDlyFb, plain, out); break;
+            case kDlyTone:    tell(kWDlyTone, plain, out); break;
+            case kDlyTime:    tell(kWDlyTime, plain, out); break;
+            case kEnsMix:     tell(kWEns, plain, out); break;
+            case kDrive:      tell(kWDrive, plain, out); break;
+            case kAir:        tell(kWAir, plain, out); break;
+            case kLowCut:     tell(kWLowCut, plain, out); break;
+            case kWow:        tell(kWWow, plain, out); break;
+            case kWidth:      tell(kWWide, plain, out); break;
+            case kGrainSprd: case kStrSpread: tell(kWWidth, plain, out); break;
+            case kEvoSpeed:   tell(kWEvoSpd, plain, out); break;
+            case kEvoDepth:   tell(kWAmount, plain, out); break;
+            case kVariation:  tell(kWVar, plain, out); break;
+            case kGrainSize:  tell(kWGrainSize, plain, out); break;
+            case kGrainDens:  tell(kWGrainDens, plain, out); break;
+            case kGrainSpray: tell(kWSpray, plain, out); break;
+            case kStrDecay:   tell(kWStrRing, plain, out); break;
+            case kStrBright:  tell(kWBright, plain, out); break;
+            case kStrDetune:  tell(kWStrDetune, plain, out); break;
+            case kWalkRate:   tell(kWRateHz, plain, out); break;
+            case kFollowTime: tell(kWFollow, plain, out); break;
+            default: break;
+        }
+        return true;
+    }
+
+    bool formatPlain(int index, float plain, std::string& out)   // 1.11: the 1.8-1.10 texts
     {
         using namespace nebtext;
         // 1.9 status texts (as Nebula 1.29): CAPTURE "Stored" / RECALL "Ready" once a moment is

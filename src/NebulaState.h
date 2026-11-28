@@ -382,7 +382,102 @@ inline void Nebula::parameterChanged(int index, float plain)
     writeRun_.store(kQuality, std::memory_order_relaxed);
 }
 
+// 1.50 telling values: the 1.21-1.49 text (formatPlain), then, for a continuous parameter, a word for
+// what its value does to the sound before the number ("Warm 2.2 kHz"; NebulaText.h tell(), tables
+// in design/ui-phase1-map.md). UI thread only, like every value text: no effect on the sound.
 inline bool Nebula::formatValue(int index, float plain, std::string& out)
+{
+    if (!formatPlain(index, plain, out)) return false;
+    using namespace nebtext;
+    // Nebula-only words (the shared tables are in NebulaText.h).
+    static constexpr Word kWDream[3]  = {{35.0f, "Hazy"}, {70.0f, "Dreamy"}, {0.0f, "Afloat"}};
+    static constexpr Word kWMemory[3] = {{35.0f, "Faded"}, {70.0f, "Worn"}, {0.0f, "Ancient"}};
+    static constexpr Word kWEvoSpd[4] = {{15.0f, "Glacial"}, {40.0f, "Slow"}, {70.0f, "Flowing"}, {0.0f, "Fast"}};
+    static constexpr Word kWAmount[3] = {{25.0f, "Subtle"}, {60.0f, "Strong"}, {0.0f, "Wild"}};    // Evo Depth
+    static constexpr Word kWMove[3]   = {{25.0f, "Calm"}, {60.0f, "Lively"}, {0.0f, "Restless"}};
+    static constexpr Word kWStab[3]   = {{40.0f, "Free"}, {90.0f, "Tonal"}, {0.0f, "Pure"}};
+    static constexpr Word kWVar[3]    = {{25.0f, "Close"}, {65.0f, "Varied"}, {0.0f, "New"}};
+    static constexpr Word kWOften[3]  = {{25.0f, "Rare"}, {60.0f, "Some"}, {0.0f, "Often"}};       // Harm Drift
+    static constexpr Word kWWobble[3] = {{25.0f, "Gentle"}, {60.0f, "Wobble"}, {0.0f, "Wild"}};    // LFO Depth
+    static constexpr Word kWMutate[3] = {{25.0f, "Nudge"}, {60.0f, "Change"}, {0.0f, "Wild"}};
+    static constexpr Word kWGrav[3]   = {{30.0f, "Light"}, {70.0f, "Strong"}, {0.0f, "Heavy"}};
+    static constexpr Word kWFly[3]    = {{30.0f, "Slow"}, {70.0f, "Pass"}, {0.0f, "Whoosh"}};
+    static constexpr Word kWDist[3]   = {{30.0f, "Close"}, {70.0f, "Mid"}, {0.0f, "Far"}};
+    static constexpr Word kWDrone[2]  = {{50.0f, "Thin"}, {0.0f, "Full"}};
+    static constexpr Word kWSpace[2]  = {{50.0f, "Dry"}, {0.0f, "Big"}};
+    switch (index)
+    {
+        case kDrone: case kSpace:   // 50 % = the program as it is
+            if (std::lround(plain) == 50) { out = "As set"; return true; }
+            tell(index == kDrone ? kWDrone : kWSpace, plain, out);
+            return true;
+        case kLoopSpeed:            // landmarks of the varispeed
+        {
+            const int v = (int)std::lround(plain);
+            if (v == 50) out = "Half";
+            else if (v == 100) out = "Normal";
+            else if (v == 200) out = "Double";
+            return true;
+        }
+        case kDream:       tell(kWDream, plain, out); break;
+        case kMemory:      tell(kWMemory, plain, out); break;
+        case kCutoff:      tell(kWCutoff, plain, out); break;
+        case kReso:        tell(kWReso, plain, out); break;
+        case kLowCut:      tell(kWLowCut, plain, out); break;
+        case kAir:         tell(kWAir, plain, out); break;
+        case kNoiseLevel:  tell(kWNoise, plain, out); break;
+        case kNoiseTone:   tell(kWNoiseTone, plain, out); break;
+        case kDetune:      tell(kWDetune, plain, out); break;
+        case kDrift:       tell(kWDrift, plain, out); break;
+        case kWow:         tell(kWWow, plain, out); break;
+        case kSpread: case kStarWidth: case kGrainSprd: case kStrSpread: case kTexWidth: case kWaterWidth:
+            tell(kWWidth, plain, out); break;
+        case kDrive:       tell(kWDrive, plain, out); break;
+        case kEnsMix:      tell(kWEns, plain, out); break;
+        case kDlyFb:       tell(kWDlyFb, plain, out); break;
+        case kDlyTone:     tell(kWDlyTone, plain, out); break;
+        case kDlyTime:     tell(kWDlyTime, plain, out); break;
+        case kRevSize:     tell(kWRoom, plain, out); break;
+        case kRevPre:      tell(kWPreDly, plain, out); break;
+        case kRevDamp:     tell(kWDamp, plain, out); break;
+        case kBloom:       tell(kWBloom, plain, out); break;
+        case kShimmer:     tell(kWShimmer, plain, out); break;
+        case kRevMix: case kDlyMix: case kGrainMix: case kTexMix: case kStrMix: case kFmtMix: case kResoMix:
+            tell(kWMix, plain, out); break;
+        case kEvoSpeed:    tell(kWEvoSpd, plain, out); break;
+        case kEvoDepth:    tell(kWAmount, plain, out); break;
+        case kMovement:    tell(kWMove, plain, out); break;
+        case kStability:   tell(kWStab, plain, out); break;
+        case kVariation:   tell(kWVar, plain, out); break;
+        case kHarmDrift:   tell(kWOften, plain, out); break;
+        case kLfoDepth:    tell(kWWobble, plain, out); break;
+        case kMutAmt:      tell(kWMutate, plain, out); break;
+        case kGravity:     tell(kWGrav, plain, out); break;
+        case kFlySpeed:    tell(kWFly, plain, out); break;
+        case kFlyDist:     tell(kWDist, plain, out); break;
+        case kLfoRate: case kLfo1Rate: case kLfo2Rate: case kLfo3Rate: case kLfo4Rate: case kWalkRate: case kVlfoRate:
+            tell(kWRateHz, plain, out); break;
+        case kFollowTime: case kPrsGlide: tell(kWFollow, plain, out); break;
+        case kProgGlide:   tell(kWGlide, plain, out); break;
+        case kAttack:      tell(kWAttack, plain, out); break;
+        case kRelease:     tell(kWRelease, plain, out); break;
+        case kAmpDecay:    tell(kWDecay, plain, out); break;
+        case kResoDecay: case kStarLen: tell(kWRing, plain, out); break;
+        case kStrDecay:    tell(kWStrRing, plain, out); break;
+        case kStrDetune:   tell(kWStrDetune, plain, out); break;
+        case kResoBright: case kStrBright: case kStarTone: case kTexTone: tell(kWBright, plain, out); break;
+        case kXfmAmt: case kFltFm: tell(kWGrowl, plain, out); break;
+        case kXfmTone:     tell(kWHarsh, plain, out); break;
+        case kGrainSize:   tell(kWGrainSize, plain, out); break;
+        case kGrainDens:   tell(kWGrainDens, plain, out); break;
+        case kGrainSpray:  tell(kWSpray, plain, out); break;
+        case kDropDens: case kStarDens: tell(kWDensity, plain, out); break;
+        default: break;
+    }
+    return true;
+}
+
+inline bool Nebula::formatPlain(int index, float plain, std::string& out)
 {
     // 1.12 reserved parameters (former output meter): no value to show.
     if (index == kOutL || index == kOutR) { out = "-"; return true; }

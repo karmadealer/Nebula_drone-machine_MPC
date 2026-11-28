@@ -590,3 +590,9 @@ Keep harnesses here; never put build outputs in this folder.
   cores (a genuine difference between the core types, not noise), so the limit is 0.80x (was 0.75x, which only
   the efficiency cores met reliably). 2026-11-28: 10 of 10 runs unpinned PASS
   (0.69-0.75x) and 5 of 5 with BENCH_CPU=6 PASS (0.67-0.68x).
+- **1.50 (FX 1.11) telling values**: continuous parameters read "word number" ("Grains 120 ms"). graintest,
+  stringtest, xfmtest, envtest, srctest and progtest strip the word with `bare()` before comparing a default
+  text; looptest expects Loop Speed "Normal" (100 %). Reference DLLs must stay in their built project folder
+  (`build/native/` beside `Content/`): a copy elsewhere does not load the WAV textures and regress reports
+  DIFFs on the texture programs. Full run 2026-11-28, Nebula 1.50.0 / FX 1.11.0 vs 1.49.0 / 1.10.0: all PASS
+  (regress, regressq, fxregress bit for bit; list in HISTORY.md).

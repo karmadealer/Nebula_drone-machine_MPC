@@ -2,6 +2,7 @@
 // Drives nebula.dll through the VST2 ABI (nebharness.h).
 // Usage: xfmtest <nebula.dll> [<1.33 reference dll> | -] [levels]
 // Build: zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/xfmtest.cpp -o <tmp>/xfmtest.exe
+#include <cctype>
 #include "nebharness.h"
 
 static int iAmt, iMode, iTone;
@@ -33,7 +34,8 @@ int main(int argc, char** argv)
         CHECK(iAmt == iSP + 1 && iMode == iSP + 2 && iTone == iSP + 3, "Cross FM / XFM Mode / XFM Tone appended after Strum Poly");
         const std::string t0 = a.text(iAmt), t1 = a.text(iMode), t2 = a.text(iTone);
         printf("      defaults: %s | %s | %s\n", t0.c_str(), t1.c_str(), t2.c_str());
-        CHECK(t0 == "Off" && t1 == "Pairs: 1<>2" && t2 == "60 %", "defaults Cross FM Off, Pairs, Tone 60 %");
+        auto bare = [](const std::string& t) { const size_t s = t.find(' '); return (!t.empty() && std::isalpha((unsigned char)t[0]) && s != std::string::npos && s + 1 < t.size() && (std::isdigit((unsigned char)t[s + 1]) || t[s + 1] == '+' || t[s + 1] == '-')) ? t.substr(s + 1) : t; };   // 1.50: "Warm 2.2 kHz" -> "2.2 kHz"
+        CHECK(t0 == "Off" && t1 == "Pairs: 1<>2" && bare(t2) == "60 %", "defaults Cross FM Off, Pairs, Tone 60 %");
         a.set(iMode, 1.0f); CHECK(a.text(iMode) == "Self: osc 2>1", "value text Self");
     }
 

@@ -6,7 +6,7 @@
             "importFiles": [],
             "localComponentDefinitions": [
                 {
-                    "key": "knobUni0 tone linked",
+                    "key": "knobBi0 tone linked",
                     "value": {
                         "version": 2,
                         "actions": [
@@ -22,14 +22,14 @@
                                 "onAction": "Double Click",
                                 "handler": "Show Overlay",
                                 "handleName": "Data",
-                                "additionalData": "knob overlay"
+                                "additionalData": "knob overlay bipolar"
                             },
                             {
                                 "version": 1,
                                 "onAction": "Enter Pressed",
                                 "handler": "Show Overlay",
                                 "handleName": "Data",
-                                "additionalData": "knob overlay"
+                                "additionalData": "knob overlay bipolar"
                             }
                         ],
                         "backgroundData": {
@@ -84,7 +84,7 @@
                                     "data": {
                                         "version": 2,
                                         "knobType": "FilmStrip",
-                                        "filmStrip": "planet_u_tone.png",
+                                        "filmStrip": "planet_b_tone.png",
                                         "numFrames": 65,
                                         "invert": false,
                                         "handleName": "Data"
@@ -1116,7 +1116,7 @@
                     }
                 },
                 {
-                    "key": "knobUni0 space linked",
+                    "key": "knobBi0 space linked",
                     "value": {
                         "version": 2,
                         "actions": [
@@ -1132,14 +1132,14 @@
                                 "onAction": "Double Click",
                                 "handler": "Show Overlay",
                                 "handleName": "Data",
-                                "additionalData": "knob overlay"
+                                "additionalData": "knob overlay bipolar"
                             },
                             {
                                 "version": 1,
                                 "onAction": "Enter Pressed",
                                 "handler": "Show Overlay",
                                 "handleName": "Data",
-                                "additionalData": "knob overlay"
+                                "additionalData": "knob overlay bipolar"
                             }
                         ],
                         "backgroundData": {
@@ -1194,7 +1194,7 @@
                                     "data": {
                                         "version": 2,
                                         "knobType": "FilmStrip",
-                                        "filmStrip": "planet_u_space.png",
+                                        "filmStrip": "planet_b_space.png",
                                         "numFrames": 65,
                                         "invert": false,
                                         "handleName": "Data"
@@ -2091,6 +2091,233 @@
                     }
                 },
                 {
+                    "key": "knobUni0 space linked",
+                    "value": {
+                        "version": 2,
+                        "actions": [
+                            {
+                                "version": 1,
+                                "onAction": "Mouse Down",
+                                "handler": "Q-Link",
+                                "handleName": "Data",
+                                "additionalData": ""
+                            },
+                            {
+                                "version": 1,
+                                "onAction": "Double Click",
+                                "handler": "Show Overlay",
+                                "handleName": "Data",
+                                "additionalData": "knob overlay"
+                            },
+                            {
+                                "version": 1,
+                                "onAction": "Enter Pressed",
+                                "handler": "Show Overlay",
+                                "handleName": "Data",
+                                "additionalData": "knob overlay"
+                            }
+                        ],
+                        "backgroundData": {
+                            "version": 1,
+                            "focussed": {
+                                "version": 1,
+                                "colour": "00000000",
+                                "image": ""
+                            },
+                            "unfocussed": {
+                                "version": 1,
+                                "colour": "00000000",
+                                "image": ""
+                            }
+                        },
+                        "ignoreMousePresses": false,
+                        "disableCoarseDataWheel": false,
+                        "componentsData": [
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "focus",
+                                    "type": "Focus",
+                                    "data": {
+                                        "version": 1,
+                                        "backgroundColour": "19ffffff",
+                                        "outlineColour": "ffa46bff",
+                                        "backgroundInset": 4.0,
+                                        "outlineThickness": 1.0
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "WhenFocussed",
+                                    "boundsType": "Absolute",
+                                    "bounds": "0 0 292 133"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "knob",
+                                    "type": "Knob",
+                                    "data": {
+                                        "version": 2,
+                                        "knobType": "FilmStrip",
+                                        "filmStrip": "planet_u_space.png",
+                                        "numFrames": 65,
+                                        "invert": false,
+                                        "handleName": "Data"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "10 12 108 108"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "family",
+                                    "type": "Image",
+                                    "data": {
+                                        "version": 2,
+                                        "imageType": "Regular",
+                                        "colour": "0",
+                                        "image": "fam_space.png"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "121 34 6 24"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "name",
+                                    "type": "Label",
+                                    "data": {
+                                        "version": 1,
+                                        "textStyle": {
+                                            "version": 1,
+                                            "font": {
+                                                "version": 1,
+                                                "name": "Titillium Web",
+                                                "style": "SemiBold",
+                                                "height": 21.0
+                                            },
+                                            "colour": "fff4efff",
+                                            "justification": "left verticallyCentred",
+                                            "case": "Original"
+                                        },
+                                        "type": "Name",
+                                        "handleName": "Data"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "132 30 152 32"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "value",
+                                    "type": "Label",
+                                    "data": {
+                                        "version": 1,
+                                        "textStyle": {
+                                            "version": 1,
+                                            "font": {
+                                                "version": 1,
+                                                "name": "Titillium Web",
+                                                "style": "Regular",
+                                                "height": 28.0
+                                            },
+                                            "colour": "fff4efff",
+                                            "justification": "left verticallyCentred",
+                                            "case": "Original"
+                                        },
+                                        "type": "Value",
+                                        "handleName": "Data"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "132 64 152 38"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "linked",
+                                    "type": "Image",
+                                    "data": {
+                                        "version": 2,
+                                        "imageType": "Regular",
+                                        "colour": "0",
+                                        "image": "link_space.png"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "262 5 22 22"
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
                     "key": "knobUni1 motion linked dim QUICK 12",
                     "value": {
                         "version": 2,
@@ -2728,6 +2955,233 @@
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
                                     "bounds": "18 46 256 78"
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "key": "knobUni0 tone linked",
+                    "value": {
+                        "version": 2,
+                        "actions": [
+                            {
+                                "version": 1,
+                                "onAction": "Mouse Down",
+                                "handler": "Q-Link",
+                                "handleName": "Data",
+                                "additionalData": ""
+                            },
+                            {
+                                "version": 1,
+                                "onAction": "Double Click",
+                                "handler": "Show Overlay",
+                                "handleName": "Data",
+                                "additionalData": "knob overlay"
+                            },
+                            {
+                                "version": 1,
+                                "onAction": "Enter Pressed",
+                                "handler": "Show Overlay",
+                                "handleName": "Data",
+                                "additionalData": "knob overlay"
+                            }
+                        ],
+                        "backgroundData": {
+                            "version": 1,
+                            "focussed": {
+                                "version": 1,
+                                "colour": "00000000",
+                                "image": ""
+                            },
+                            "unfocussed": {
+                                "version": 1,
+                                "colour": "00000000",
+                                "image": ""
+                            }
+                        },
+                        "ignoreMousePresses": false,
+                        "disableCoarseDataWheel": false,
+                        "componentsData": [
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "focus",
+                                    "type": "Focus",
+                                    "data": {
+                                        "version": 1,
+                                        "backgroundColour": "19ffffff",
+                                        "outlineColour": "ffa46bff",
+                                        "backgroundInset": 4.0,
+                                        "outlineThickness": 1.0
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "WhenFocussed",
+                                    "boundsType": "Absolute",
+                                    "bounds": "0 0 292 133"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "knob",
+                                    "type": "Knob",
+                                    "data": {
+                                        "version": 2,
+                                        "knobType": "FilmStrip",
+                                        "filmStrip": "planet_u_tone.png",
+                                        "numFrames": 65,
+                                        "invert": false,
+                                        "handleName": "Data"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "10 12 108 108"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "family",
+                                    "type": "Image",
+                                    "data": {
+                                        "version": 2,
+                                        "imageType": "Regular",
+                                        "colour": "0",
+                                        "image": "fam_tone.png"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "121 34 6 24"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "name",
+                                    "type": "Label",
+                                    "data": {
+                                        "version": 1,
+                                        "textStyle": {
+                                            "version": 1,
+                                            "font": {
+                                                "version": 1,
+                                                "name": "Titillium Web",
+                                                "style": "SemiBold",
+                                                "height": 21.0
+                                            },
+                                            "colour": "fff4efff",
+                                            "justification": "left verticallyCentred",
+                                            "case": "Original"
+                                        },
+                                        "type": "Name",
+                                        "handleName": "Data"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "132 30 152 32"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "value",
+                                    "type": "Label",
+                                    "data": {
+                                        "version": 1,
+                                        "textStyle": {
+                                            "version": 1,
+                                            "font": {
+                                                "version": 1,
+                                                "name": "Titillium Web",
+                                                "style": "Regular",
+                                                "height": 28.0
+                                            },
+                                            "colour": "fff4efff",
+                                            "justification": "left verticallyCentred",
+                                            "case": "Original"
+                                        },
+                                        "type": "Value",
+                                        "handleName": "Data"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "132 64 152 38"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "linked",
+                                    "type": "Image",
+                                    "data": {
+                                        "version": 2,
+                                        "imageType": "Regular",
+                                        "colour": "0",
+                                        "image": "link_tone.png"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "262 5 22 22"
                                 }
                             }
                         ]
@@ -141966,7 +142420,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "MOODS"
+                                    "text": "MOODS · ANY PROGRAM"
                                 }
                             },
                             "handle remapping": {
@@ -141979,7 +142433,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 70 22"
+                                "bounds": "44 47 217 22"
                             }
                         },
                         {
@@ -142004,7 +142458,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "MACROS"
+                                    "text": "MACROS · THIS PROGRAM"
                                 }
                             },
                             "handle remapping": {
@@ -142017,7 +142471,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 81 22"
+                                "bounds": "356 47 238 22"
                             }
                         },
                         {
@@ -142042,7 +142496,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "HOLD"
+                                    "text": "HOLD · KEEP THE DRONE"
                                 }
                             },
                             "handle remapping": {
@@ -142055,7 +142509,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 60 22"
+                                "bounds": "668 47 238 22"
                             }
                         },
                         {
@@ -142080,7 +142534,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "MOMENT"
+                                    "text": "MOMENT · SAVE & RETURN"
                                 }
                             },
                             "handle remapping": {
@@ -142093,7 +142547,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 81 22"
+                                "bounds": "980 47 249 22"
                             }
                         },
                         {
@@ -142101,7 +142555,7 @@
                             "componentData": {
                                 "version": 1,
                                 "name": "Drone",
-                                "type": "knobUni0 tone linked",
+                                "type": "knobBi0 tone linked",
                                 "data": {
                                     "version": 1,
                                     "handleName": "Data"
@@ -142249,7 +142703,7 @@
                             "componentData": {
                                 "version": 1,
                                 "name": "Space",
-                                "type": "knobUni0 space linked",
+                                "type": "knobBi0 space linked",
                                 "data": {
                                     "version": 1,
                                     "handleName": "Data"
@@ -143187,7 +143641,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "LOOP"
+                                    "text": "LOOP · RECORD THE BUS"
                                 }
                             },
                             "handle remapping": {
@@ -143200,7 +143654,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 60 22"
+                                "bounds": "44 47 238 22"
                             }
                         },
                         {
@@ -143225,7 +143679,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "PLAYBACK"
+                                    "text": "PLAY IT BACK"
                                 }
                             },
                             "handle remapping": {
@@ -143238,7 +143692,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 102 22"
+                                "bounds": "356 47 144 22"
                             }
                         },
                         {
@@ -143263,7 +143717,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "HOLD"
+                                    "text": "HOLD · KEEP THE DRONE"
                                 }
                             },
                             "handle remapping": {
@@ -143276,7 +143730,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 60 22"
+                                "bounds": "668 47 238 22"
                             }
                         },
                         {
@@ -143301,7 +143755,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "MOMENT"
+                                    "text": "MOMENT · SAVE & RETURN"
                                 }
                             },
                             "handle remapping": {
@@ -143314,7 +143768,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 81 22"
+                                "bounds": "980 47 249 22"
                             }
                         },
                         {
@@ -144451,7 +144905,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "MOODS"
+                                    "text": "MOODS · ANY PROGRAM"
                                 }
                             },
                             "handle remapping": {
@@ -144464,7 +144918,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 70 22"
+                                "bounds": "44 47 217 22"
                             }
                         },
                         {
@@ -144489,7 +144943,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "MACRO"
+                                    "text": "MACRO · ONE KNOB"
                                 }
                             },
                             "handle remapping": {
@@ -144502,7 +144956,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 70 22"
+                                "bounds": "356 47 186 22"
                             }
                         },
                         {
@@ -144527,7 +144981,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "TARGET A"
+                                    "text": "TARGET A · WHAT MOVES"
                                 }
                             },
                             "handle remapping": {
@@ -144540,7 +144994,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 102 22"
+                                "bounds": "668 47 238 22"
                             }
                         },
                         {
@@ -144565,7 +145019,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "DEPTH A"
+                                    "text": "DEPTH A · HOW FAR"
                                 }
                             },
                             "handle remapping": {
@@ -144578,7 +145032,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 91 22"
+                                "bounds": "980 47 196 22"
                             }
                         },
                         {
@@ -144586,7 +145040,7 @@
                             "componentData": {
                                 "version": 1,
                                 "name": "Drone",
-                                "type": "knobUni0 tone linked",
+                                "type": "knobBi0 tone linked",
                                 "data": {
                                     "version": 1,
                                     "handleName": "Data"
@@ -144770,7 +145224,7 @@
                             "componentData": {
                                 "version": 1,
                                 "name": "Space",
-                                "type": "knobUni0 space linked",
+                                "type": "knobBi0 space linked",
                                 "data": {
                                     "version": 1,
                                     "handleName": "Data"
@@ -145960,7 +146414,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "TARGET B"
+                                    "text": "TARGET B · WHAT MOVES"
                                 }
                             },
                             "handle remapping": {
@@ -145973,7 +146427,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 102 22"
+                                "bounds": "44 47 238 22"
                             }
                         },
                         {
@@ -145998,7 +146452,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "DEPTH B"
+                                    "text": "DEPTH B · HOW FAR"
                                 }
                             },
                             "handle remapping": {
@@ -146011,7 +146465,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 91 22"
+                                "bounds": "356 47 196 22"
                             }
                         },
                         {
@@ -146036,7 +146490,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "TARGET C"
+                                    "text": "TARGET C · WHAT MOVES"
                                 }
                             },
                             "handle remapping": {
@@ -146049,7 +146503,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 102 22"
+                                "bounds": "668 47 238 22"
                             }
                         },
                         {
@@ -146074,7 +146528,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "DEPTH C"
+                                    "text": "DEPTH C · HOW FAR"
                                 }
                             },
                             "handle remapping": {
@@ -146087,7 +146541,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 91 22"
+                                "bounds": "980 47 196 22"
                             }
                         },
                         {
@@ -147629,7 +148083,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "OSC 1"
+                                    "text": "OSC 1 · WAVE & LEVEL"
                                 }
                             },
                             "handle remapping": {
@@ -147642,7 +148096,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 70 22"
+                                "bounds": "44 47 228 22"
                             }
                         },
                         {
@@ -147667,7 +148121,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "OSC 1 PITCH"
+                                    "text": "OSC 1 · PITCH & SUB"
                                 }
                             },
                             "handle remapping": {
@@ -147680,7 +148134,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 133 22"
+                                "bounds": "356 47 217 22"
                             }
                         },
                         {
@@ -147705,7 +148159,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "OSC 2"
+                                    "text": "OSC 2 · WAVE & LEVEL"
                                 }
                             },
                             "handle remapping": {
@@ -147718,7 +148172,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 70 22"
+                                "bounds": "668 47 228 22"
                             }
                         },
                         {
@@ -147743,7 +148197,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "OSC 2 PITCH"
+                                    "text": "OSC 2 · PITCH"
                                 }
                             },
                             "handle remapping": {
@@ -147756,7 +148210,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 133 22"
+                                "bounds": "980 47 154 22"
                             }
                         },
                         {
@@ -148693,7 +149147,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "VOICES"
+                                    "text": "VOICES · HOW MANY"
                                 }
                             },
                             "handle remapping": {
@@ -148706,7 +149160,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 81 22"
+                                "bounds": "44 47 196 22"
                             }
                         },
                         {
@@ -148731,7 +149185,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "ANALOG"
+                                    "text": "ANALOG · DRIFT & HISS"
                                 }
                             },
                             "handle remapping": {
@@ -148744,7 +149198,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 81 22"
+                                "bounds": "356 47 238 22"
                             }
                         },
                         {
@@ -148769,7 +149223,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "AIR & WIDTH"
+                                    "text": "TOP, BOTTOM & WIDTH"
                                 }
                             },
                             "handle remapping": {
@@ -148782,7 +149236,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 133 22"
+                                "bounds": "668 47 217 22"
                             }
                         },
                         {
@@ -148807,7 +149261,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "CPU"
+                                    "text": "CPU · OVERLOAD GUARD"
                                 }
                             },
                             "handle remapping": {
@@ -148820,7 +149274,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 49 22"
+                                "bounds": "980 47 228 22"
                             }
                         },
                         {
@@ -149670,7 +150124,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "FILTER 1"
+                                    "text": "FILTER 1 · BRIGHTNESS"
                                 }
                             },
                             "handle remapping": {
@@ -149683,7 +150137,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 102 22"
+                                "bounds": "44 47 238 22"
                             }
                         },
                         {
@@ -149708,7 +150162,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "FILTER 2"
+                                    "text": "FILTER 2 · 2ND COLOUR"
                                 }
                             },
                             "handle remapping": {
@@ -149721,7 +150175,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 102 22"
+                                "bounds": "356 47 238 22"
                             }
                         },
                         {
@@ -149746,7 +150200,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "ENVELOPE"
+                                    "text": "ENVELOPE · RISE & FALL"
                                 }
                             },
                             "handle remapping": {
@@ -149759,7 +150213,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 102 22"
+                                "bounds": "668 47 249 22"
                             }
                         },
                         {
@@ -149784,7 +150238,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "CURVES & FADE"
+                                    "text": "CURVES & HOLD FADE"
                                 }
                             },
                             "handle remapping": {
@@ -149797,7 +150251,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 154 22"
+                                "bounds": "980 47 207 22"
                             }
                         },
                         {
@@ -150946,7 +151400,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SUB 1"
+                                    "text": "SUB 1 · OCTAVES BELOW"
                                 }
                             },
                             "handle remapping": {
@@ -150959,7 +151413,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 70 22"
+                                "bounds": "44 47 238 22"
                             }
                         },
                         {
@@ -150984,7 +151438,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SUB 2"
+                                    "text": "SUB 2 · OCTAVES BELOW"
                                 }
                             },
                             "handle remapping": {
@@ -150997,7 +151451,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 70 22"
+                                "bounds": "356 47 238 22"
                             }
                         },
                         {
@@ -151022,7 +151476,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "CROSS FM"
+                                    "text": "CROSS FM · VOICES RING"
                                 }
                             },
                             "handle remapping": {
@@ -151035,7 +151489,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 102 22"
+                                "bounds": "668 47 249 22"
                             }
                         },
                         {
@@ -151060,7 +151514,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "FILTER LFO"
+                                    "text": "FILTER LFO · SLOW SWAY"
                                 }
                             },
                             "handle remapping": {
@@ -151073,7 +151527,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 123 22"
+                                "bounds": "980 47 249 22"
                             }
                         },
                         {
@@ -152148,7 +152602,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "KEY"
+                                    "text": "KEY · ROOT & TUNING"
                                 }
                             },
                             "handle remapping": {
@@ -152161,7 +152615,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 49 22"
+                                "bounds": "44 47 217 22"
                             }
                         },
                         {
@@ -152186,7 +152640,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "DRIFT"
+                                    "text": "DRIFT · CHORD WANDERS"
                                 }
                             },
                             "handle remapping": {
@@ -152199,7 +152653,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 70 22"
+                                "bounds": "356 47 238 22"
                             }
                         },
                         {
@@ -152224,7 +152678,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "CHORD"
+                                    "text": "CHORD · ADDED TONES"
                                 }
                             },
                             "handle remapping": {
@@ -152237,7 +152691,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 70 22"
+                                "bounds": "668 47 217 22"
                             }
                         },
                         {
@@ -152262,7 +152716,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "PROGRESSION"
+                                    "text": "PROGRESSION · CHANGES"
                                 }
                             },
                             "handle remapping": {
@@ -152275,7 +152729,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 133 22"
+                                "bounds": "980 47 238 22"
                             }
                         },
                         {
@@ -153650,7 +154104,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "STARS"
+                                    "text": "STARS · SPARKLE NOTES"
                                 }
                             },
                             "handle remapping": {
@@ -153663,7 +154117,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 70 22"
+                                "bounds": "44 47 238 22"
                             }
                         },
                         {
@@ -153688,7 +154142,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "RHYTHM"
+                                    "text": "RHYTHM · HOW OFTEN"
                                 }
                             },
                             "handle remapping": {
@@ -153701,7 +154155,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 81 22"
+                                "bounds": "356 47 207 22"
                             }
                         },
                         {
@@ -153726,7 +154180,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "NOTES"
+                                    "text": "NOTES · WHICH PITCHES"
                                 }
                             },
                             "handle remapping": {
@@ -153739,7 +154193,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 70 22"
+                                "bounds": "668 47 238 22"
                             }
                         },
                         {
@@ -155024,7 +155478,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "GRAIN CLOUD"
+                                    "text": "GRAINS · SIZE & RAIN"
                                 }
                             },
                             "handle remapping": {
@@ -155037,7 +155491,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 133 22"
+                                "bounds": "44 47 228 22"
                             }
                         },
                         {
@@ -155062,7 +155516,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "GRAIN PLAY"
+                                    "text": "GRAINS · PITCH & PLAY"
                                 }
                             },
                             "handle remapping": {
@@ -155075,7 +155529,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 123 22"
+                                "bounds": "356 47 238 22"
                             }
                         },
                         {
@@ -155100,7 +155554,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "TEXTURE"
+                                    "text": "TEXTURE · SAMPLE BED"
                                 }
                             },
                             "handle remapping": {
@@ -155113,7 +155567,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 91 22"
+                                "bounds": "668 47 228 22"
                             }
                         },
                         {
@@ -155138,7 +155592,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "TEX MOTION & TONE"
+                                    "text": "TEXTURE · SCAN & TONE"
                                 }
                             },
                             "handle remapping": {
@@ -155151,7 +155605,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 196 22"
+                                "bounds": "980 47 238 22"
                             }
                         },
                         {
@@ -156673,7 +157127,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "WATER"
+                                    "text": "WATER · SCENE & LEVEL"
                                 }
                             },
                             "handle remapping": {
@@ -156686,7 +157140,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 70 22"
+                                "bounds": "44 47 238 22"
                             }
                         },
                         {
@@ -156711,7 +157165,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "DROPS"
+                                    "text": "DROPS · RAIN & DRIPS"
                                 }
                             },
                             "handle remapping": {
@@ -156724,7 +157178,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 70 22"
+                                "bounds": "356 47 228 22"
                             }
                         },
                         {
@@ -156749,7 +157203,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "BED & SEA"
+                                    "text": "BED & SEA · WAVES"
                                 }
                             },
                             "handle remapping": {
@@ -156762,7 +157216,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 112 22"
+                                "bounds": "668 47 196 22"
                             }
                         },
                         {
@@ -156787,7 +157241,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "DEEP"
+                                    "text": "DEEP · UNDERWATER"
                                 }
                             },
                             "handle remapping": {
@@ -156800,7 +157254,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 60 22"
+                                "bounds": "980 47 196 22"
                             }
                         },
                         {
@@ -158322,7 +158776,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "TAPE & ENSEMBLE"
+                                    "text": "TAPE · WARMTH & CHORUS"
                                 }
                             },
                             "handle remapping": {
@@ -158335,7 +158789,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 175 22"
+                                "bounds": "44 47 249 22"
                             }
                         },
                         {
@@ -158360,7 +158814,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "DELAY"
+                                    "text": "DELAY · ECHOES"
                                 }
                             },
                             "handle remapping": {
@@ -158373,7 +158827,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 70 22"
+                                "bounds": "356 47 165 22"
                             }
                         },
                         {
@@ -158398,7 +158852,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "DELAY TIME"
+                                    "text": "ECHO TIME · SYNC/FREE"
                                 }
                             },
                             "handle remapping": {
@@ -158411,7 +158865,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 123 22"
+                                "bounds": "668 47 238 22"
                             }
                         },
                         {
@@ -159481,7 +159935,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "ROOM"
+                                    "text": "ROOM · SIZE & COLOUR"
                                 }
                             },
                             "handle remapping": {
@@ -159494,7 +159948,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 60 22"
+                                "bounds": "44 47 228 22"
                             }
                         },
                         {
@@ -159519,7 +159973,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SHIMMER"
+                                    "text": "SHIMMER · OCTAVE HALO"
                                 }
                             },
                             "handle remapping": {
@@ -159532,7 +159986,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 91 22"
+                                "bounds": "356 47 238 22"
                             }
                         },
                         {
@@ -159557,7 +160011,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "BLOOM & FREEZE"
+                                    "text": "BLOOM · SWELL & FREEZE"
                                 }
                             },
                             "handle remapping": {
@@ -159570,7 +160024,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 165 22"
+                                "bounds": "668 47 249 22"
                             }
                         },
                         {
@@ -159595,7 +160049,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SEND & MONO"
+                                    "text": "MIX & MONO BASS"
                                 }
                             },
                             "handle remapping": {
@@ -159608,7 +160062,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 133 22"
+                                "bounds": "980 47 175 22"
                             }
                         },
                         {
@@ -160615,7 +161069,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "FORMANT"
+                                    "text": "FORMANT · VOWELS"
                                 }
                             },
                             "handle remapping": {
@@ -160628,7 +161082,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 91 22"
+                                "bounds": "44 47 186 22"
                             }
                         },
                         {
@@ -160653,7 +161107,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "RESONATOR"
+                                    "text": "RESONATOR · RINGING"
                                 }
                             },
                             "handle remapping": {
@@ -160666,7 +161120,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 112 22"
+                                "bounds": "356 47 217 22"
                             }
                         },
                         {
@@ -160691,7 +161145,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "STRINGS"
+                                    "text": "STRINGS · SYMPATHETIC"
                                 }
                             },
                             "handle remapping": {
@@ -160704,7 +161158,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 91 22"
+                                "bounds": "668 47 238 22"
                             }
                         },
                         {
@@ -160729,7 +161183,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "STRING SPACE"
+                                    "text": "STRINGS · WIDTH & TUNE"
                                 }
                             },
                             "handle remapping": {
@@ -160742,7 +161196,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 144 22"
+                                "bounds": "980 47 249 22"
                             }
                         },
                         {
@@ -162037,7 +162491,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "EVOLUTION"
+                                    "text": "EVOLVE · SLOW CHANGE"
                                 }
                             },
                             "handle remapping": {
@@ -162050,7 +162504,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 112 22"
+                                "bounds": "44 47 228 22"
                             }
                         },
                         {
@@ -162075,7 +162529,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "STEADY"
+                                    "text": "STEADY · HOLD IT STILL"
                                 }
                             },
                             "handle remapping": {
@@ -162088,7 +162542,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 81 22"
+                                "bounds": "356 47 249 22"
                             }
                         },
                         {
@@ -162113,7 +162567,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "MOMENT"
+                                    "text": "MOMENT · SAVE & RETURN"
                                 }
                             },
                             "handle remapping": {
@@ -162126,7 +162580,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 81 22"
+                                "bounds": "980 47 249 22"
                             }
                         },
                         {
@@ -162917,7 +163371,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "ORBIT"
+                                    "text": "ORBIT · REPEAT IN BARS"
                                 }
                             },
                             "handle remapping": {
@@ -162930,7 +163384,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 70 22"
+                                "bounds": "44 47 249 22"
                             }
                         },
                         {
@@ -162955,7 +163409,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "PULSE"
+                                    "text": "PULSE · RHYTHMIC GATE"
                                 }
                             },
                             "handle remapping": {
@@ -162968,7 +163422,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 70 22"
+                                "bounds": "356 47 238 22"
                             }
                         },
                         {
@@ -162993,7 +163447,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "STRUM"
+                                    "text": "STRUM · CHORD STRUMS"
                                 }
                             },
                             "handle remapping": {
@@ -163006,7 +163460,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 70 22"
+                                "bounds": "668 47 228 22"
                             }
                         },
                         {
@@ -163031,7 +163485,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "POLY & WATER"
+                                    "text": "POLYRHYTHM & WATER"
                                 }
                             },
                             "handle remapping": {
@@ -163044,7 +163498,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 144 22"
+                                "bounds": "980 47 207 22"
                             }
                         },
                         {
@@ -164727,7 +165181,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "MUTATE"
+                                    "text": "MUTATE · NEW VARIANT"
                                 }
                             },
                             "handle remapping": {
@@ -164740,7 +165194,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 81 22"
+                                "bounds": "44 47 228 22"
                             }
                         },
                         {
@@ -164765,7 +165219,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "LOCKS"
+                                    "text": "LOCKS · KEEP THESE"
                                 }
                             },
                             "handle remapping": {
@@ -164778,7 +165232,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 70 22"
+                                "bounds": "356 47 207 22"
                             }
                         },
                         {
@@ -164803,7 +165257,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "KEY"
+                                    "text": "KEY · ALSO HARMONY"
                                 }
                             },
                             "handle remapping": {
@@ -164816,7 +165270,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 49 22"
+                                "bounds": "668 47 207 22"
                             }
                         },
                         {
@@ -164841,7 +165295,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "MORPH"
+                                    "text": "MORPH · BLEND PROGRAM"
                                 }
                             },
                             "handle remapping": {
@@ -164854,7 +165308,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 70 22"
+                                "bounds": "980 47 238 22"
                             }
                         },
                         {
@@ -165783,7 +166237,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "GRAVITY & 3D"
+                                    "text": "GRAVITY · SWAY & 3D"
                                 }
                             },
                             "handle remapping": {
@@ -165796,7 +166250,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 144 22"
+                                "bounds": "44 47 217 22"
                             }
                         },
                         {
@@ -165821,7 +166275,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "FLYBY"
+                                    "text": "FLYBY · PASSING SOUND"
                                 }
                             },
                             "handle remapping": {
@@ -165834,7 +166288,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 70 22"
+                                "bounds": "356 47 238 22"
                             }
                         },
                         {
@@ -165859,7 +166313,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "PATH"
+                                    "text": "PATH · SPEED & RANGE"
                                 }
                             },
                             "handle remapping": {
@@ -165872,7 +166326,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 60 22"
+                                "bounds": "668 47 228 22"
                             }
                         },
                         {
@@ -165897,7 +166351,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "TARGET"
+                                    "text": "DIRECTION & NOTE"
                                 }
                             },
                             "handle remapping": {
@@ -165910,7 +166364,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 81 22"
+                                "bounds": "980 47 186 22"
                             }
                         },
                         {
@@ -166830,7 +167284,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "LFO 1"
+                                    "text": "LFO 1 · SLOW SHAPE"
                                 }
                             },
                             "handle remapping": {
@@ -166843,7 +167297,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 70 22"
+                                "bounds": "44 47 207 22"
                             }
                         },
                         {
@@ -166868,7 +167322,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "LFO 2"
+                                    "text": "LFO 2 · SLOW SHAPE"
                                 }
                             },
                             "handle remapping": {
@@ -166881,7 +167335,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 70 22"
+                                "bounds": "356 47 207 22"
                             }
                         },
                         {
@@ -166906,7 +167360,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "LFO 3"
+                                    "text": "LFO 3 · SLOW SHAPE"
                                 }
                             },
                             "handle remapping": {
@@ -166919,7 +167373,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 70 22"
+                                "bounds": "668 47 207 22"
                             }
                         },
                         {
@@ -166944,7 +167398,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "LFO 4"
+                                    "text": "LFO 4 · SLOW SHAPE"
                                 }
                             },
                             "handle remapping": {
@@ -166957,7 +167411,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 70 22"
+                                "bounds": "980 47 207 22"
                             }
                         },
                         {
@@ -168267,7 +168721,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SLOT 1"
+                                    "text": "SLOT 1 · SOURCE > DEST"
                                 }
                             },
                             "handle remapping": {
@@ -168280,7 +168734,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 81 22"
+                                "bounds": "44 47 249 22"
                             }
                         },
                         {
@@ -168305,7 +168759,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SLOT 2"
+                                    "text": "SLOT 2 · SOURCE > DEST"
                                 }
                             },
                             "handle remapping": {
@@ -168318,7 +168772,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 81 22"
+                                "bounds": "356 47 249 22"
                             }
                         },
                         {
@@ -168343,7 +168797,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SLOT 3"
+                                    "text": "SLOT 3 · SOURCE > DEST"
                                 }
                             },
                             "handle remapping": {
@@ -168356,7 +168810,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 81 22"
+                                "bounds": "668 47 249 22"
                             }
                         },
                         {
@@ -168381,7 +168835,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SLOT 4"
+                                    "text": "SLOT 4 · SOURCE > DEST"
                                 }
                             },
                             "handle remapping": {
@@ -168394,7 +168848,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 81 22"
+                                "bounds": "980 47 249 22"
                             }
                         },
                         {
@@ -169836,7 +170290,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SLOT 5"
+                                    "text": "SLOT 5 · SOURCE > DEST"
                                 }
                             },
                             "handle remapping": {
@@ -169849,7 +170303,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 81 22"
+                                "bounds": "44 47 249 22"
                             }
                         },
                         {
@@ -169874,7 +170328,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SLOT 6"
+                                    "text": "SLOT 6 · SOURCE > DEST"
                                 }
                             },
                             "handle remapping": {
@@ -169887,7 +170341,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 81 22"
+                                "bounds": "356 47 249 22"
                             }
                         },
                         {
@@ -169912,7 +170366,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SLOT 7"
+                                    "text": "SLOT 7 · SOURCE > DEST"
                                 }
                             },
                             "handle remapping": {
@@ -169925,7 +170379,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 81 22"
+                                "bounds": "668 47 249 22"
                             }
                         },
                         {
@@ -169950,7 +170404,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "SLOT 8"
+                                    "text": "SLOT 8 · SOURCE > DEST"
                                 }
                             },
                             "handle remapping": {
@@ -169963,7 +170417,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 81 22"
+                                "bounds": "980 47 249 22"
                             }
                         },
                         {
@@ -171405,7 +171859,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "PRESSURE"
+                                    "text": "PRESSURE · PRESS HARD"
                                 }
                             },
                             "handle remapping": {
@@ -171418,7 +171872,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "44 47 102 22"
+                                "bounds": "44 47 238 22"
                             }
                         },
                         {
@@ -171443,7 +171897,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "WHEEL"
+                                    "text": "WHEEL · MOD WHEEL"
                                 }
                             },
                             "handle remapping": {
@@ -171456,7 +171910,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "356 47 70 22"
+                                "bounds": "356 47 196 22"
                             }
                         },
                         {
@@ -171481,7 +171935,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "FREE SOURCES"
+                                    "text": "AUTO SOURCES · RATES"
                                 }
                             },
                             "handle remapping": {
@@ -171494,7 +171948,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "668 47 144 22"
+                                "bounds": "668 47 228 22"
                             }
                         },
                         {
@@ -171519,7 +171973,7 @@
                                     },
                                     "type": "Text",
                                     "handleName": "Data",
-                                    "text": "RESPONSE"
+                                    "text": "RESPONSE · HOW FAST"
                                 }
                             },
                             "handle remapping": {
@@ -171532,7 +171986,7 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "980 47 102 22"
+                                "bounds": "980 47 217 22"
                             }
                         },
                         {

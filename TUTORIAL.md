@@ -95,6 +95,12 @@ controllo o cambi pagina.
   (evoluzione ferma), i Sync "On: tempo" (segue il tempo dell'MPC) o "Off: free" (velocità
   libera). I tempi hanno l'unità: "450 ms", "2.5 s", "2.2 kHz", "-6.0 dB"; dalla 1.30 anche le
   percentuali e i cent ("40 %", "+4 ct").
+- **Valori che descrivono il suono (1.50)**: le manopole continue dicono con una parola cosa
+  succede al suono, con il numero accanto: Cutoff "Warm 2.2 kHz" (da "Dull" ad "Airy"), Rev Size
+  "Hall 45 %" (Room, Hall, Church, Cosmos), Drift "Seasick 80 %", Grain Size "Dust" / "Grains" /
+  "Smear", gli LFO "Still" (più lenti di un minuto) / "Slow" / "Wave" / "Pulse" / "Flutter". Drone e
+  Space a metà dicono "As set": il preset così com'è. E ogni colonna dice a cosa serve
+  ("CROSS FM · VOICES RING", "MOMENT · SAVE & RETURN"). Tabella completa nel README.
 
 ## 1. Il primo drone (2 minuti)
 1. Vai alla pagina **QUICK** (tasto funzione 1). Il preset *Start Here* (fino alla 1.47 *Init Nebula*) è già aperto e "sognante".

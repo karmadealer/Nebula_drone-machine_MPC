@@ -2,6 +2,7 @@
 // Drives nebula.dll through the VST2 ABI (nebharness.h).
 // Usage: envtest <nebula.dll> [<1.34 reference dll> | -] [levels]
 // Build: zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/envtest.cpp -o <tmp>/envtest.exe
+#include <cctype>
 #include "nebharness.h"
 
 static int iDec, iSus, iAc, iRc, iAtk, iRel;
@@ -44,7 +45,8 @@ int main(int argc, char** argv)
         CHECK(iDec == iXT + 1 && iSus == iXT + 2 && iAc == iXT + 3 && iRc == iXT + 4, "Amp Decay / Sustain / Atk / Rel Curve appended after XFM Tone");
         const std::string t0 = a.text(iDec), t1 = a.text(iSus), t2 = a.text(iAc), t3 = a.text(iRc);
         printf("      defaults: %s | %s | %s | %s\n", t0.c_str(), t1.c_str(), t2.c_str(), t3.c_str());
-        CHECK(t0 == "2.0 s" && t1 == "100 %" && t2 == "Natural" && t3 == "Natural", "defaults Decay 2 s, Sustain 100 %, curves Natural");
+        auto bare = [](const std::string& t) { const size_t s = t.find(' '); return (!t.empty() && std::isalpha((unsigned char)t[0]) && s != std::string::npos && s + 1 < t.size() && (std::isdigit((unsigned char)t[s + 1]) || t[s + 1] == '+' || t[s + 1] == '-')) ? t.substr(s + 1) : t; };   // 1.50: "Warm 2.2 kHz" -> "2.2 kHz"
+        CHECK(bare(t0) == "2.0 s" && t1 == "100 %" && t2 == "Natural" && t3 == "Natural", "defaults Decay 2 s, Sustain 100 %, curves Natural");
         a.set(iAc, 0.75f); const std::string l = a.text(iAc);
         a.set(iAc, 1.0f); const std::string s = a.text(iAc);
         a.set(iAc, 0.0f); const std::string p = a.text(iAc);

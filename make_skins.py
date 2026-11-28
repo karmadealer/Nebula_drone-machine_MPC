@@ -47,32 +47,39 @@ PROGRAM_QLINKS = {
 }
 
 
-# Column captions (Q-Link columns, left to right); "" = no caption.
+# Column captions (Q-Link columns, left to right); "" = no caption. 1.50: "NAME · WHAT IT DOES", so
+# a block says what it is for (and explains the terse control names under it); at most CAP_MAX
+# characters (the caption pill must stay inside its column).
+CAP_MAX = 22
 CAPTIONS = {
-    "QUICK": ["MOODS", "MACROS", "HOLD", "MOMENT"],
-    "LOOPER": ["LOOP", "PLAYBACK", "HOLD", "MOMENT"],
-    "MACROS": ["MOODS", "MACRO", "TARGET A", "DEPTH A"],
-    "MAC B-C": ["TARGET B", "DEPTH B", "TARGET C", "DEPTH C"],
-    "ENGINE": ["OSC 1", "OSC 1 PITCH", "OSC 2", "OSC 2 PITCH"],
-    "TEXTURE": ["VOICES", "ANALOG", "AIR & WIDTH", "CPU"],
-    "FILTER": ["FILTER 1", "FILTER 2", "ENVELOPE", "CURVES & FADE"],
-    "OSC MOD": ["SUB 1", "SUB 2", "CROSS FM", "FILTER LFO"],
-    "HARMONY": ["KEY", "DRIFT", "CHORD", "PROGRESSION"],
-    "STARS": ["STARS", "RHYTHM", "NOTES", ""],
-    "CLOUD": ["GRAIN CLOUD", "GRAIN PLAY", "TEXTURE", "TEX MOTION & TONE"],
-    "WATER": ["WATER", "DROPS", "BED & SEA", "DEEP"],
-    "FX": ["TAPE & ENSEMBLE", "DELAY", "DELAY TIME", ""],
-    "REVERB": ["ROOM", "SHIMMER", "BLOOM & FREEZE", "SEND & MONO"],
-    "RESONATE": ["FORMANT", "RESONATOR", "STRINGS", "STRING SPACE"],
-    "EVOLVE": ["EVOLUTION", "STEADY", "", "MOMENT"],
-    "ORBIT": ["ORBIT", "PULSE", "STRUM", "POLY & WATER"],
-    "MUTATE": ["MUTATE", "LOCKS", "KEY", "MORPH"],
-    "MOVE": ["GRAVITY & 3D", "FLYBY", "PATH", "TARGET"],
-    "LFO": ["LFO 1", "LFO 2", "LFO 3", "LFO 4"],
-    "MOD 1-4": ["SLOT 1", "SLOT 2", "SLOT 3", "SLOT 4"],
-    "MOD 5-8": ["SLOT 5", "SLOT 6", "SLOT 7", "SLOT 8"],
-    "EXPRESS": ["PRESSURE", "WHEEL", "FREE SOURCES", "RESPONSE"],
+    "QUICK": ["MOODS · ANY PROGRAM", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
+    "LOOPER": ["LOOP · RECORD THE BUS", "PLAY IT BACK", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
+    "MACROS": ["MOODS · ANY PROGRAM", "MACRO · ONE KNOB", "TARGET A · WHAT MOVES", "DEPTH A · HOW FAR"],
+    "MAC B-C": ["TARGET B · WHAT MOVES", "DEPTH B · HOW FAR", "TARGET C · WHAT MOVES", "DEPTH C · HOW FAR"],
+    "ENGINE": ["OSC 1 · WAVE & LEVEL", "OSC 1 · PITCH & SUB", "OSC 2 · WAVE & LEVEL", "OSC 2 · PITCH"],
+    "TEXTURE": ["VOICES · HOW MANY", "ANALOG · DRIFT & HISS", "TOP, BOTTOM & WIDTH", "CPU · OVERLOAD GUARD"],
+    "FILTER": ["FILTER 1 · BRIGHTNESS", "FILTER 2 · 2ND COLOUR", "ENVELOPE · RISE & FALL", "CURVES & HOLD FADE"],
+    "OSC MOD": ["SUB 1 · OCTAVES BELOW", "SUB 2 · OCTAVES BELOW", "CROSS FM · VOICES RING", "FILTER LFO · SLOW SWAY"],
+    "HARMONY": ["KEY · ROOT & TUNING", "DRIFT · CHORD WANDERS", "CHORD · ADDED TONES", "PROGRESSION · CHANGES"],
+    "STARS": ["STARS · SPARKLE NOTES", "RHYTHM · HOW OFTEN", "NOTES · WHICH PITCHES", ""],
+    "CLOUD": ["GRAINS · SIZE & RAIN", "GRAINS · PITCH & PLAY", "TEXTURE · SAMPLE BED", "TEXTURE · SCAN & TONE"],
+    "WATER": ["WATER · SCENE & LEVEL", "DROPS · RAIN & DRIPS", "BED & SEA · WAVES", "DEEP · UNDERWATER"],
+    "FX": ["TAPE · WARMTH & CHORUS", "DELAY · ECHOES", "ECHO TIME · SYNC/FREE", ""],
+    "REVERB": ["ROOM · SIZE & COLOUR", "SHIMMER · OCTAVE HALO", "BLOOM · SWELL & FREEZE", "MIX & MONO BASS"],
+    "RESONATE": ["FORMANT · VOWELS", "RESONATOR · RINGING", "STRINGS · SYMPATHETIC", "STRINGS · WIDTH & TUNE"],
+    "EVOLVE": ["EVOLVE · SLOW CHANGE", "STEADY · HOLD IT STILL", "", "MOMENT · SAVE & RETURN"],
+    "ORBIT": ["ORBIT · REPEAT IN BARS", "PULSE · RHYTHMIC GATE", "STRUM · CHORD STRUMS", "POLYRHYTHM & WATER"],
+    "MUTATE": ["MUTATE · NEW VARIANT", "LOCKS · KEEP THESE", "KEY · ALSO HARMONY", "MORPH · BLEND PROGRAM"],
+    "MOVE": ["GRAVITY · SWAY & 3D", "FLYBY · PASSING SOUND", "PATH · SPEED & RANGE", "DIRECTION & NOTE"],
+    "LFO": ["LFO 1 · SLOW SHAPE", "LFO 2 · SLOW SHAPE", "LFO 3 · SLOW SHAPE", "LFO 4 · SLOW SHAPE"],
+    "MOD 1-4": ["SLOT 1 · SOURCE > DEST", "SLOT 2 · SOURCE > DEST", "SLOT 3 · SOURCE > DEST", "SLOT 4 · SOURCE > DEST"],
+    "MOD 5-8": ["SLOT 5 · SOURCE > DEST", "SLOT 6 · SOURCE > DEST", "SLOT 7 · SOURCE > DEST", "SLOT 8 · SOURCE > DEST"],
+    "EXPRESS": ["PRESSURE · PRESS HARD", "WHEEL · MOD WHEEL", "AUTO SOURCES · RATES", "RESPONSE · HOW FAST"],
 }
+for _pg, _caps in CAPTIONS.items():
+    for _c in _caps:
+        if len(_c) > CAP_MAX:
+            raise SystemExit("make_skins: caption %r of %s is longer than %d characters" % (_c, _pg, CAP_MAX))
 SUBTITLES = {
     "QUICK": "Space Drone Machine", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
     "MAC B-C": "Macro Routes B & C", "ENGINE": "Engine", "TEXTURE": "Texture", "FILTER": "Filter & Amp Envelope",

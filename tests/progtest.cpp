@@ -2,6 +2,7 @@
 //
 // Usage: progtest <nebula.dll> [<1.38 reference dll> | -] [levels]
 // Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/progtest.cpp
+#include <cctype>
 #include "nebharness.h"
 
 static int progByName(const char* n)
@@ -41,7 +42,8 @@ int main(int argc, char** argv)
     {
         CHECK(iPat == P("Mac4 Amt C") + 1 && iBars == iPat + 1 && iGl == iPat + 2, "Chord Prog / Prog Bars / Prog Glide appended after Mac4 Amt C");
         Inst a;
-        CHECK(a.text(iPat) == "Off" && a.text(iBars) == "2 bars" && a.text(iGl) == "1.5 s", "defaults Off, 2 bars, 1.5 s");
+        auto bare = [](const std::string& t) { const size_t s = t.find(' '); return (!t.empty() && std::isalpha((unsigned char)t[0]) && s != std::string::npos && s + 1 < t.size() && (std::isdigit((unsigned char)t[s + 1]) || t[s + 1] == '+' || t[s + 1] == '-')) ? t.substr(s + 1) : t; };   // 1.50: "Warm 2.2 kHz" -> "2.2 kHz"
+        CHECK(a.text(iPat) == "Off" && a.text(iBars) == "2 bars" && bare(a.text(iGl)) == "1.5 s", "defaults Off, 2 bars, 1.5 s");
         a.set(iPat, chN(5, 9));
         CHECK(a.text(iPat) == "i-VI-III-VII", "pattern names");
     }

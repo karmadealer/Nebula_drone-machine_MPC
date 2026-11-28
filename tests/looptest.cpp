@@ -3,6 +3,7 @@
 //
 // Usage: looptest <nebula.dll> [<1.39 reference dll> | -] [levels]
 // Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/looptest.cpp
+#include <cctype>
 #include "nebharness.h"
 
 static int progByName(const char* n)
@@ -43,7 +44,7 @@ int main(int argc, char** argv)
         CHECK(iOn == P("Prog Glide") + 1 && iRec == iOn + 1 && iBars == iOn + 2 && iSpd == iOn + 3 && iRev == iOn + 4
               && iLvl == iOn + 5 && iGr == iOn + 6, "Loop / LOOP REC / Loop Bars / Speed / Rev / Level / Grain appended after Prog Glide");
         Inst a;
-        CHECK(a.text(iOn) == "Off" && a.text(iBars) == "4 bars" && a.text(iSpd) == "100 %" && a.text(iLvl) == "70 %"
+        CHECK(a.text(iOn) == "Off" && a.text(iBars) == "4 bars" && a.text(iSpd) == "Normal" /* 1.50: 100 % */ && a.text(iLvl) == "70 %"
               && a.text(iGr) == "0 %", "defaults: Off, 4 bars, 100 %, 70 %, Grain 0 %");
     }
 

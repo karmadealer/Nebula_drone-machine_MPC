@@ -12,6 +12,7 @@
 // (continuous Grain params morph, Grain Pitch / Freeze stay A), CPU budget (worst-case Grain
 // adds <= 25 % to the heaviest factory program in Normal; Eco cheaper), GRN programs: 30 s
 // finite / unclipped, RMS within +-1.5 dB of Init (table).
+#include <cctype>
 #include <windows.h>
 #include <algorithm>
 #include <chrono>
@@ -190,9 +191,10 @@ int main(int argc, char** argv)
         // 1.46: talking values (1.21 units, 1.30 "Off" where 0 switches a stage off): Mix / Reverse "Off",
         // Spray / Spread "20 %" / "60 %" -- the number before the unit is what is checked (as Size / Dens).
         auto zero = [](const std::string& t) { return t == "0" || t == "Off"; };
+        auto bare = [](const std::string& t) { const size_t s = t.find(' '); return (!t.empty() && std::isalpha((unsigned char)t[0]) && s != std::string::npos && s + 1 < t.size() && (std::isdigit((unsigned char)t[s + 1]) || t[s + 1] == '+' || t[s + 1] == '-')) ? t.substr(s + 1) : t; };   // 1.50: "Warm 2.2 kHz" -> "2.2 kHz"
         auto num = [](const std::string& t, const char* n) { const size_t k = std::strlen(n); return t.compare(0, k, n) == 0 && (t.size() == k || t[k] == ' '); };
-        CHECK(in.get(iMix) == 0.0f && zero(in.text(iMix)) && in.text(iSize).rfind("120", 0) == 0 && in.text(iDens).rfind("12.0", 0) == 0   // 1.21: "120 ms", "12.0/s"
-              && in.text(iPitch) == "0 st" && num(in.text(iSpray), "20") && num(in.text(iSprd), "60") && zero(in.text(iRev))
+        CHECK(in.get(iMix) == 0.0f && zero(in.text(iMix)) && bare(in.text(iSize)).rfind("120", 0) == 0 && bare(in.text(iDens)).rfind("12.0", 0) == 0   // 1.21: "120 ms", "12.0/s"
+              && in.text(iPitch) == "0 st" && num(bare(in.text(iSpray)), "20") && num(bare(in.text(iSprd)), "60") && zero(in.text(iRev))
               && in.get(iFrz) == 0.0f,
               "defaults Mix 0, Size %s, Dens %s, Pitch %s, Spray %s, Spread %s, Reverse %s, Freeze off",
               in.text(iSize).c_str(), in.text(iDens).c_str(), in.text(iPitch).c_str(), in.text(iSpray).c_str(),

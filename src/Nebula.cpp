@@ -862,7 +862,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 5900;   // 1.49.0 (1*1000 + 49*100 + 0, monotonic)
+        i.version = 6000;   // 1.50.0 (1*1000 + 50*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1044,6 +1044,7 @@ public:
     void parameterChanged(int index, float plain) override;
 
     bool formatValue(int index, float plain, std::string& out) override;
+    bool formatPlain(int index, float plain, std::string& out);   // 1.50: the texts before the telling words
 
     // ----- audio --------------------------------------------------------------
     void process(mpc::ProcessContext& ctx) override

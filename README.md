@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.49.0** — lighter on the MPC with the same sound (the multimode filter, High quality and the shimmer voices cost less) and a **CPU Guard** that thins the instance when it runs over a CPU budget; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Not yet tested on MPC hardware.
+**Status: version 1.50.0** — the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Not yet tested on MPC hardware.
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -1105,6 +1105,49 @@ parameter, same actions) over it with the halo cut into its opaque background, s
 the switch is at its first step (`IndexedEnabling`, the dim-twin mechanism); no extra text and no
 cell taken. A macro whose route A is Off (Mac Dest A) is drawn dimmed on QUICK and MACROS: since
 1.48 every factory program sets all four (see Programs), so the dimmed look means you cleared a route.
+
+**Telling values and captions (1.50).** A value says what it does to the sound, not only a number:
+a continuous control shows a word for its band of values before the number ("Warm 2.2 kHz", "Peaky
+15 %", "Hall 45 %", "Echoes 40 %", "Seasick 80 %", "Glacial 10 %", "Wave 0.25 Hz"). The number stays
+(it is the precise part); "Off", "Mono", the wave names and landmarks stay as before; Drone and Space
+read "As set" at 50 % (the program as it is), Loop Speed "Half" / "Normal" / "Double". The words and
+their bands:
+
+| Controls | Words (each up to the next limit) |
+|---|---|
+| Cutoff | Dull < 300 Hz · Dark < 900 · Warm < 3 k · Open < 8 k · Airy |
+| Resonance | Smooth < 12 % · Peaky < 45 · Ringing < 75 · Whistle |
+| Low Cut · Air | Full < 35 Hz · Clean < 70 · Lean < 130 · Thin · Plain < 15 % · Silky < 45 · Bright < 75 · Airy |
+| Noise Level · Noise Tone | Breath < 10 % · Hiss < 35 · Rush < 70 · Storm · Deep < 700 Hz · Soft < 2 k · Hiss < 5 k · Fizz |
+| Detune · Drift · Wow | Clean < 4 ct · Lush < 14 · Wide < 28 · Swarm · Steady < 15 % · Analog < 40 · Loose < 70 · Seasick · Tape < 20 · Warble < 50 · Warped < 80 · Seasick |
+| Spread and every Width (Mono at 0) | Narrow < 35 % · Wide < 75 · Huge |
+| Rev / Dly / Grain / Tex / Str / Formant / Reso Mix | Touch < 25 % · Blend < 60 · Rich < 90 · Full |
+| Tape Drive · Ensemble · Shimmer | Warm < 30 % · Hot < 65 · Crushed · Subtle < 30 · Chorus < 70 · Deep · Glint < 30 · Shine < 65 · Halo |
+| Rev Size · Pre-Delay · Damping · Bloom | Room < 25 % · Hall < 55 · Church < 85 · Cosmos · Tight < 12 ms · Close < 50 · Apart < 120 · Slap · Bright < 25 % · Warm < 60 · Dark · Quick < 25 · Soft < 65 · Slow |
+| Dly Feedbk · Dly Tone · Dly Time | Single < 20 % · Echoes < 50 · Long < 80 · Endless · Dark < 1.5 kHz · Tape < 5 k · Clear · Double < 60 ms · Slap < 150 · Echo < 600 · Long |
+| Amp Attack · Decay · Release | Snap < 30 ms · Soft < 0.4 s · Slow < 3 s · Glacial · Short < 0.3 s · Medium < 3 s · Long · Short < 0.2 s · Tail < 2 s · Long < 8 s · Endless |
+| Reso Decay, Star Length · Str Decay | Short < 1 s · Ring < 5 · Long · Short < 4 s · Ring < 12 · Long |
+| Bright / Tone (Reso, Str, Star, Tex) · Str Detune | Dark < 30 % · Mellow < 70 · Bright · Pure < 20 · Beating < 60 · Sour |
+| Cross FM, Flt FM · XFM Tone | Edge < 25 % · Growl < 60 · Chaos · Smooth < 35 · Edgy < 70 · Harsh |
+| Grain Size · Dens · Spray | Dust < 45 ms · Grains < 150 · Smear · Sparse < 4/s · Rain < 15 · Wash · Tight < 20 % · Loose < 60 · Wild |
+| Drop / Star Density | Sparse < 30 % · Rain < 70 · Storm |
+| Every rate in Hz (LFO, LFO 1–4, Walk, Voice LFO) | Still (slower than a minute) · Slow < 0.1 Hz · Wave < 1 · Pulse < 5 · Flutter |
+| Follow Time, Press Glide · Prog Glide | Fast < 80 ms · Soft < 600 · Slow · Snap < 0.1 s · Glide < 1 s · Melt |
+| Evo Speed · Evo Depth · Movement | Glacial < 15 % · Slow < 40 · Flowing < 70 · Fast · Subtle < 25 · Strong < 60 · Wild · Calm < 25 · Lively < 60 · Restless |
+| Stability · Variation · Harm Drift | Free < 40 % · Tonal < 90 · Pure · Close < 25 · Varied < 65 · New · Rare < 25 · Some < 60 · Often |
+| LFO Depth · Mutate Amt · Gravity | Gentle < 25 % · Wobble < 60 · Wild · Nudge < 25 · Change < 60 · Wild · Light < 30 · Strong < 70 · Heavy |
+| Fly Speed · Fly Dist | Slow < 30 % · Pass < 70 · Whoosh · Close < 30 · Mid < 70 · Far |
+| Dream · Memory (Off at 0) | Hazy < 35 % · Dreamy < 70 · Afloat · Faded < 35 · Worn < 70 · Ancient |
+
+Every column caption now says what its block is for, "NAME · WHAT IT DOES" ("FILTER 2 · 2ND COLOUR",
+"CROSS FM · VOICES RING", "AUTO SOURCES · RATES", "MOMENT · SAVE & RETURN"), which also explains the terse
+control names under it. Only texts change: parameters (names, ids, order, ranges), programs, projects and
+the sound are as in 1.49 (`regress` / `regressq` bit for bit). A text is at most 13 characters and fits the knob's value
+line (an estimated width, measured on the previews; a word that would not fit is left out); the number always stays, so the MPC and host_sim still
+treat every knob as a continuous control. Not done: the musical length of a division ("1/4 · 0.5 s"), because
+the skin shows a choice's fixed texts written into the skin at build time, not the plugin's live text; and
+longer page subtitles, which have no room between the logo and the signal-flow strip. Nebula FX 1.11 uses
+the same words for the parameters it shares (`src/NebulaText.h`).
 
 **Signal flow on every page (1.29).** Top right, every page shows Nebula's chain as a row of pills:
 MOTION, then VOICES → FILTER → COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT. The stages
