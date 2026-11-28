@@ -196,8 +196,12 @@ inline void Nebula::modTick(bool advance)
     bool jump = forceGlide_;                      // state load
     if (advance)
     {
-        if (captureReq_) modCap_ = mod_;
-        if (recallReq_ && (capValid_ || captureReq_)) { mod_ = modCap_; jump = true; }
+        if (captureReq_) { modCap_ = mod_; srcCap_ = getSrc(); srcCapValid_ = true; }   // 1.44: + the sources
+        if (recallReq_ && (capValid_ || captureReq_))
+        {
+            mod_ = modCap_; jump = true;
+            if (srcCapValid_) setSrc(srcCap_);   // 1.44: Chaos / Walk / Vox LFO replay from the moment
+        }
         for (int i = 0; i < Move::kLfos; ++i)
         {
             if (lfoSync_[i] && starSong_ && ppqPerSample_ > 0.0)

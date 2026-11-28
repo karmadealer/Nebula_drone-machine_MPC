@@ -21,6 +21,10 @@
 //        name, a missing file plays the built-in texture (and its name is kept for the next save)
 //   v20: + u8 1, u8 steps, u8 position, steps x {u16 n, n x {u16 parameter, f32 before, f32 after}}
 //        (1.23 MUTATE history, oldest step first, normalised values of the parameters it changed)
+//   v30: + u8 1, f64 live Water clock, f64 captured one
+//   v37: + u8 1, live SrcState {f64 Lorenz x, y, z, f64 Vox LFO phase, f32 walk, f32 smoothed walk,
+//        u32 walk step counter}, u8 captured (0/1), captured SrcState (1.44: Chaos / Walk / Vox LFO in
+//        CAPTURE / RECALL and the project; older projects: none, the sources keep running as before)
 inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
 {
     // 1.13.1: loaded but not yet applied by the audio thread: save what was loaded (as Nebula FX).
@@ -90,6 +94,11 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
     // v30: the Water clock, live and captured.
     out.push_back(1);
     for (int i = kPubWater; i < kPubWater + 4; ++i) put32(out, w[i]);
+    // v37 (1.44): the mod sources, live, then a captured flag and the captured ones.
+    out.push_back(1);
+    for (int i = kPubSrc; i < kPubSrc + kSrcWords; ++i) put32(out, w[i]);
+    out.push_back((uint8_t)(w[kPubSrc + 2 * kSrcWords] ? 1 : 0));
+    for (int i = kPubSrc + kSrcWords; i < kPubSrc + 2 * kSrcWords; ++i) put32(out, w[i]);
     if (locked) mutating_.store(false, std::memory_order_release);
 }
 
@@ -119,6 +128,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     int histPosIn = 0;
     stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false; stagedHasStar_ = false;
     stagedHasWater_ = false;
+    stagedHasSrc_ = false; stagedSrcCapValid_ = false;   // 1.44
     if (v >= 3 && size >= pos + 1 + 28 && data[pos] == 1)
     {
         readEvo(data + pos + 1, stagedEvo_);
@@ -212,6 +222,14 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                 stagedWaterCap_ = readF64(data + q + 9);
                                 stagedHasWater_ = std::isfinite(stagedWater_) && std::isfinite(stagedWaterCap_)
                                                   && std::fabs(stagedWater_) < 1.0e15 && std::fabs(stagedWaterCap_) < 1.0e15;
+                                // v37 (1.44): the mod sources, live and captured (after the Water clock).
+                                const size_t r = q + 17;
+                                if (v >= 37 && size >= r + 2 + 2 * kSrcBytes && data[r] == 1)
+                                {
+                                    stagedHasSrc_ = readSrc(data + r + 1, stagedSrc_);
+                                    stagedSrcCapValid_ = stagedHasSrc_ && data[r + 1 + kSrcBytes] == 1
+                                                         && readSrc(data + r + 2 + kSrcBytes, stagedSrcCap_);
+                                }
                             }
                         }
                     }
@@ -585,6 +603,9 @@ inline void Nebula::publishEvo()
     packF64(starCap_.pos, w + kPubStar + 2);
     packF64((double)waterK_, w + kPubWater);       // 1.36
     packF64((double)waterCap_, w + kPubWater + 2);
+    packSrc(getSrc(), w + kPubSrc);                  // 1.44
+    packSrc(srcCap_, w + kPubSrc + kSrcWords);
+    w[kPubSrc + 2 * kSrcWords] = srcCapValid_ ? 1u : 0u;
     const uint32_t s = pubSeq_.load(std::memory_order_relaxed);
     pubSeq_.store(s + 1, std::memory_order_relaxed);
     std::atomic_thread_fence(std::memory_order_release);
@@ -620,6 +641,44 @@ inline void Nebula::packMod(const ModState& m, uint32_t* w)
         uint64_t b; std::memcpy(&b, &d, 8);
         w[2 * i] = (uint32_t)b; w[2 * i + 1] = (uint32_t)(b >> 32);
     }
+}
+
+// 1.44 SrcState <-> words / bytes: f64 x, y, z, Vox LFO phase, f32 walk, walkS, u32 walk counter.
+inline void Nebula::packSrc(const SrcState& s, uint32_t* w)
+{
+    packF64(s.x, w); packF64(s.y, w + 2); packF64(s.z, w + 4); packF64(s.vlfo, w + 6);
+    std::memcpy(&w[8], &s.walk, 4); std::memcpy(&w[9], &s.walkS, 4); w[10] = s.walkN;
+}
+
+inline bool Nebula::readSrc(const uint8_t* p, SrcState& s)
+{
+    auto f64 = [&](const uint8_t* q, double& d)
+    {
+        const uint64_t b = (uint64_t)get32(q) | ((uint64_t)get32(q + 4) << 32);
+        std::memcpy(&d, &b, 8);
+        return std::isfinite(d);
+    };
+    SrcState t;
+    bool ok = f64(p, t.x) && f64(p + 8, t.y) && f64(p + 16, t.z) && f64(p + 24, t.vlfo);
+    ok = ok && std::fabs(t.x) <= 100.0 && std::fabs(t.y) <= 100.0 && std::fabs(t.z) <= 200.0 && t.vlfo >= 0.0 && t.vlfo < 1.0e6;
+    const uint32_t a = get32(p + 32), b = get32(p + 36);
+    std::memcpy(&t.walk, &a, 4); std::memcpy(&t.walkS, &b, 4);
+    ok = ok && std::isfinite(t.walk) && std::isfinite(t.walkS) && std::fabs(t.walk) <= 1.0f && std::fabs(t.walkS) <= 1.0f;
+    t.walkN = get32(p + 40);
+    if (ok) s = t;
+    return ok;
+}
+
+inline Nebula::SrcState Nebula::getSrc() const
+{
+    SrcState s;
+    s.x = lzX_; s.y = lzY_; s.z = lzZ_; s.vlfo = vlfoPh_; s.walk = walk_; s.walkS = walkS_; s.walkN = walkN_;
+    return s;
+}
+
+inline void Nebula::setSrc(const SrcState& s)
+{
+    lzX_ = s.x; lzY_ = s.y; lzZ_ = s.z; vlfoPh_ = s.vlfo; walk_ = s.walk; walkS_ = s.walkS; walkN_ = s.walkN;
 }
 
 inline void Nebula::packF64(double d, uint32_t* w)
@@ -702,6 +761,11 @@ inline void Nebula::adoptEvoState()
         for (int i = kLfo1Shape; i < kMutate; ++i) set(i, param(i).def);
     if (stagedHasMod_) { mod_ = stagedMod_; modCap_ = stagedModCap_; }
     else { mod_ = ModState(); modCap_ = ModState(); }
+    // 1.44: the sources go on from where the project left them; older projects keep the running ones
+    // (as before) and their capture has no sources (RECALL leaves them running, as in 1.37-1.43).
+    if (stagedHasSrc_) setSrc(stagedSrc_);
+    srcCapValid_ = stagedSrcCapValid_;
+    srcCap_ = stagedSrcCapValid_ ? stagedSrcCap_ : SrcState();
     // Projects saved before Phase 6 (schema < 7): Constellation off, clock from zero.
     if (stagedPreStar_)
         for (int i = kStarOn; i < kMutate; ++i) set(i, param(i).def);

@@ -79,7 +79,7 @@ SUBTITLES = {
     "FILTER": "Filter", "AMP": "Amp Envelope", "RESONATE": "Colour & Strings", "OSC MOD": "Subharmonics & Cross FM", "HARMONY": "Harmony", "CHORDS": "Chord Progression", "STARS": "Constellation",
     "CLOUD": "Grain & Texture", "WATER": "Water", "LOOPER": "Looper (up to 64 s)", "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution",
     "ORBIT": "Tempo, Pulse & Strum", "MUTATE": "Mutate & Morph", "MOVE": "Movement", "LFO": "LFO",
-    "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8", "EXPRESS": "Expression", "SOURCES": "Mod Sources", "MACROS": "Macros & Targets", "MACRO AMT": "Macro Depths",
+    "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8", "EXPRESS": "Expression", "SOURCES": "Mod Sources (in Capture)", "MACROS": "Macros & Targets", "MACRO AMT": "Macro Depths",
 }
 
 # 1.29 signal flow (top right of every page): the audio chain of src/Nebula.cpp ("Signal flow") and

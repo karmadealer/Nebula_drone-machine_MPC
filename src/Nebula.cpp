@@ -319,6 +319,12 @@
 //   still allocated in prepare() for every instance (screen / Q-Link writes come on the audio thread;
 //   the MPC wants no large allocations at run time). Off / no take = 1.42 bit for bit.
 //
+// 1.44 SOURCES IN CAPTURE / RECALL: the Lorenz point of Chaos, the Walk value, its smoothing and step
+//   counter, and the Vox LFO phase (SrcState) are captured with the LFO phases and restored by RECALL,
+//   so the moment replays exactly; the project keeps them live and captured (extra state v37). A
+//   1.37-1.43 project has no SrcState: it loads as before and its RECALL leaves the sources running.
+//   Follow has no state of its own (it follows the bus). Never captured / recalled = 1.43 bit for bit.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -820,7 +826,7 @@ public:
     // v33: same layout; marks the 1.39 chord progression (older: Off).
     // v34: same layout; marks the 1.40 looper (older: Loop Off; the take itself is never saved).
     // v35: same layout; marks the 1.41 binaural space (older: Off).
-    static constexpr uint32_t kSchemaVersion = 36;
+    static constexpr uint32_t kSchemaVersion = 37;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -828,7 +834,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 5300;   // 1.43.0 (1*1000 + 43*100 + 0, monotonic)
+        i.version = 5400;   // 1.44.0 (1*1000 + 44*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -920,8 +926,9 @@ public:
             for (auto& o : flyOff_) o = 0.0f;
             modInit_ = false;
             for (auto& o : modOff_) o = 0.0f;
-            lzX_ = -6.0; lzY_ = -8.0; lzZ_ = 22.0; walk_ = walkS_ = 0.0f; walkN_ = 0;   // 1.37
-            followAcc_ = follow_ = 0.0f; vlfoPh_ = 0.0; vlfoPitch_ = vlfoPitchT_;
+            // 1.37 sources from their start; 1.44: unless this reset adopted a project that saved them.
+            if (!(newState && stagedHasSrc_)) setSrc(SrcState());
+            followAcc_ = follow_ = 0.0f; vlfoPitch_ = vlfoPitchT_;
             progPos_ = 0.0; progStep_ = -1; progCents_ = progT_ = 0.0f;   // 1.39
             progDeg_ = progSemis_ = progFold_ = 0; diaOn_ = false;        // 1.42
             for (auto& v : voices_) { v.dia = v.diaT = 0.0f; for (auto& s : v.slots) s.dia = s.diaT = 0.0f; }
@@ -1341,7 +1348,10 @@ private:
     static constexpr int kPubMod = 16;         // publish words 16..25 live ModState, 26..35 captured
     static constexpr int kPubStar = 36;        // words 36..37 live star clock, 38..39 captured
     static constexpr int kPubWater = 40;       // 1.36: words 40..41 live Water clock, 42..43 captured
-    static constexpr int kPubWords = 44;
+    static constexpr int kPubSrc = 44;         // 1.44: words 44..54 live SrcState, 55..65 captured, 66 captured flag
+    static constexpr int kSrcWords = 11;
+    static constexpr int kPubWords = 67;
+    static constexpr size_t kSrcBytes = 44;    // one SrcState in the extra state
     static constexpr size_t kModBytes = 40;    // one ModState in the extra state
     static constexpr int kModGain = Move::kNumDest;   // extra destination: Flyby level swell
     static constexpr int kModN = Move::kNumDest + 1;
@@ -1366,6 +1376,10 @@ private:
     struct StarState { double pos = 0.0; };
     // Phase 5 modulator phases (cycles): everything needed to replay the LFOs and Gravity.
     struct ModState { double lfo[Move::kLfos] = {0, 0, 0, 0}; double grav = 0.0; };
+    // 1.44 the state of the 1.37 sources that CAPTURE / RECALL and the project keep: the Lorenz point
+    // of Chaos, the Walk value / its smoothed value / its step counter, the Vox LFO phase. (Follow is
+    // the bus level: it follows the sound, so it has no state of its own to recall.)
+    struct SrcState { double x = -6.0, y = -8.0, z = 22.0, vlfo = 0.0; float walk = 0.0f, walkS = 0.0f; uint32_t walkN = 0; };
 
     // One chord tone of a voice: a stereo pair of oscillators that crossfades in and out.
     struct Slot
@@ -1454,6 +1468,10 @@ private:
     static void packF64(double d, uint32_t* w);
     static double readF64(const uint8_t* p);
     static void readMod(const uint8_t* p, ModState& m);
+    static void packSrc(const SrcState& s, uint32_t* w);   // 1.44: kSrcWords words (also the extra state)
+    static bool readSrc(const uint8_t* p, SrcState& s);
+    SrcState getSrc() const;
+    void setSrc(const SrcState& s);
     static void put32(std::vector<uint8_t>& out, uint32_t v);
     static uint32_t get32(const uint8_t* p);
     static float getF(const uint8_t* p, float lo, float hi);
@@ -1730,6 +1748,10 @@ private:
 
     // Movement (Phase 5): modulator phases, matrix settings, slewed destinations, Flyby.
     ModState mod_, modCap_, stagedMod_, stagedModCap_;
+    // 1.44 sources in CAPTURE / RECALL: srcCapValid_ = a capture made since 1.44 (a 1.37-1.43 project's
+    // capture has none: RECALL leaves the sources running, as it did then).
+    SrcState srcCap_, stagedSrc_, stagedSrcCap_;
+    bool srcCapValid_ = false, stagedHasSrc_ = false, stagedSrcCapValid_ = false;
     bool stagedHasMod_ = false, stagedPreMove_ = false, modInit_ = false;
     int modShape_[Move::kLfos] = {}, slotSrc_[Move::kSlots] = {}, slotDst_[Move::kSlots] = {};
     double modInc_[Move::kLfos] = {}, gravInc_ = 0.0;

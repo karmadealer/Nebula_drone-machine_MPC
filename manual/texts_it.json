@@ -162,7 +162,7 @@
           "scopo": "Subarmoniche dei due oscillatori e Cross FM: le voci che si modulano tra loro."
         },
         "SOURCES": {
-          "scopo": "Le nuove sorgenti di modulazione: Chaos, Walk, Follow e Vox LFO (si scelgono in Mod Src)."
+          "scopo": "Le nuove sorgenti di modulazione: Chaos, Walk, Follow e Vox LFO (si scelgono in Mod Src). Chaos, Walk e Vox LFO entrano in CAPTURE / RECALL."
         }
       },
       "controls": {
@@ -224,7 +224,7 @@
           "consiglio": "Non è il Freeze del riverbero."
         },
         "CAPTURE": {
-          "cosa": "Fotografa il momento attuale dell'evoluzione (si salva col progetto).",
+          "cosa": "Fotografa il momento attuale dell'evoluzione, degli LFO e delle sorgenti Chaos, Walk e Vox LFO (si salva col progetto).",
           "consiglio": "Il valore mostra Exact, o Approx se poi hai cambiato suono o accordo."
         },
         "RECALL": {

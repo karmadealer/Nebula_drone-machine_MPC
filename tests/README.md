@@ -430,6 +430,15 @@ Keep harnesses here; never put build outputs in this folder.
   project keeps Loop On without a take and never records by itself; Loop Grain opens the cloud; blocks
   128 / 37 / 512 / random bit-identical; 60 s of takes of takes with full FX finite and unclipped;
   CPU while recording + playing < 1.15x; programs 140-142 within +-2 dB of Init.
+- **srccaptest.exe `<new.dll>` [`<1.43 reference dll>`|`-`]** (1.44, build like flttest; ~30 s): Chaos /
+  Walk / Vox LFO in CAPTURE / RECALL and the project. On a dry centred sine with the source -> Pan at
+  100 %: CAPTURE after 3 s, 15 s, RECALL, 15 s; the balance traces (L - R) / (L + R), 0.1 s windows, from
+  9 s on (past RECALL's ~1.5 s glide) agree within 1 % of their swing (1.43: they differ by 70-100 %);
+  a project continues the live sources and keeps the captured ones (reload + RECALL); with the 1.43 DLL:
+  routes never captured, and CAPTURE / RECALL with an LFO route, bit-identical; a 1.43 project with
+  Chaos / Walk and a capture loads and recalls bit for bit as in 1.43; a corrupt source block is
+  ignored. (A dB pan ratio and the Init sound were not usable: Init's own stereo motion and a hard pan's
+  near-silent channel swamp the measure.)
 - 1.43 **looptest** (4b): 16-bit takes up to 64 s. 16 bars at 60 BPM: A4 for 40 s then E5; after the
   note-off the take plays E5 at its 50th second and A4 a whole take later (a 32 s buffer could not);
   the playback of 2 s of a quiet A4 equals the live signal to 66 dB (16-bit rounding; the take's start
