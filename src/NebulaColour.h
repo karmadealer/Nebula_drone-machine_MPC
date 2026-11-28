@@ -42,7 +42,8 @@ struct Colour
     // One pitch-class snapshot on the 128-sample grid (computed by the voice engine).
     struct Tick
     {
-        float vowelMod = 0.0f;          // vowel offset from Vowel Move (vowel units)
+        float vowelMod = 0.0f;          // vowel offset from Vowel Move (vowel units; 1.36: + Vowel routes)
+        float fmMod = 0.0f, rsMod = 0.0f;   // 1.36: Fmt Mix / Reso Mix routes (added to the mixes, 0 = none)
         int n = 0;                      // number of sounding pitch classes (strongest first)
         float pc[kCombs] = {};          // cents above C, [0, 1200)
     };
@@ -51,6 +52,7 @@ struct Colour
     float fmMixT = 0.0f, vowelT = 0.0f, shiftT = 0.0f;   // mix 0..1, vowel 0..4, shift st
     float rsMixT = 0.0f, decayS = 3.0f, bright = 0.5f;
     bool eco = false;
+    bool modOn = false;   // 1.36: a route targets Vowel / Fmt Mix / Reso Mix: run the stage at mixes 0
 
     void prepare(float sr)
     {
@@ -79,14 +81,14 @@ struct Colour
         if (rm1_ > 0.0f) { resetCombs(); rmOn_ = true; }
     }
 
-    bool needsRun() const { return fmMixT > 0.0f || fm1_ > 0.0f || rsMixT > 0.0f || rm1_ > 0.0f; }
+    bool needsRun() const { return fmMixT > 0.0f || fm1_ > 0.0f || rsMixT > 0.0f || rm1_ > 0.0f || modOn; }
 
     // 32-sample grid.
     void tick(const Tick& t, bool pitchTick)
     {
         // Formant mix and vowel / shift glides.
         fm0_ = fm1_;
-        fm1_ = glide(fm1_, fmMixT);
+        fm1_ = glide(fm1_, t.fmMod != 0.0f ? std::clamp(fmMixT + t.fmMod, 0.0f, 1.0f) : fmMixT);
         if (!fmOn_ && fm1_ > 0.0f)
         {
             resetFormant(); fmOn_ = true;
@@ -106,7 +108,7 @@ struct Colour
 
         // Resonator mix and tuning.
         rm0_ = rm1_;
-        rm1_ = glide(rm1_, rsMixT);
+        rm1_ = glide(rm1_, t.rsMod != 0.0f ? std::clamp(rsMixT + t.rsMod, 0.0f, 1.0f) : rsMixT);
         if (!rmOn_ && rm1_ > 0.0f) { resetCombs(); rmOn_ = true; pitchTick = true; }
         if (rmOn_ && rm0_ == 0.0f && rm1_ == 0.0f) rmOn_ = false;
         if (rmOn_ && pitchTick) retune(t);

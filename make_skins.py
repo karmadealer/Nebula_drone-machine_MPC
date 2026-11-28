@@ -61,7 +61,7 @@ CAPTIONS = {
     "FX": ["TAPE", "DELAY", "ECHO", "ENSEMBLE"],
     "REVERB": ["ROOM", "SHIMMER", "BLOOM & FREEZE", "SEND & MONO"],
     "EVOLVE": ["EVOLUTION", "ORBIT", "MOMENT", "MUTATE"],
-    "ORBIT": ["ORBIT & POLY", "TEMPO", "PULSE", "STRUM"],
+    "ORBIT": ["ORBIT & POLY", "TEMPO & WATER", "PULSE", "STRUM"],
     "MUTATE": ["MUTATE", "LOCKS", "KEY", "MORPH"],
     "MOVE": ["GRAVITY", "FLYBY", "PATH", "TARGET"],
     "LFO": ["LFO 1", "LFO 2", "LFO 3", "LFO 4"],
@@ -92,7 +92,7 @@ FLOW = {
         "ENGINE": ["VOICES"], "TEXTURE": ["VOICES", "FILTER"], "FILTER": ["FILTER"], "AMP": ["FILTER"],
         "RESONATE": ["COLOUR", "STRINGS"], "OSC MOD": ["VOICES"], "HARMONY": ["VOICES"], "STARS": ["LAYERS"],
         "CLOUD": ["VOICES", "GRAIN"], "WATER": ["LAYERS"], "FX": ["FX"], "REVERB": ["REVERB", "OUT"],
-        "EVOLVE": ["MOTION"], "ORBIT": ["MOTION"], "MUTATE": ["MOTION"], "MOVE": ["MOTION"],
+        "EVOLVE": ["MOTION"], "ORBIT": ["MOTION", "LAYERS"], "MUTATE": ["MOTION"], "MOVE": ["MOTION"],
         "LFO": ["MOTION"], "MOD 1-4": ["MOTION"], "MOD 5-8": ["MOTION"], "EXPRESS": ["MOTION"],
     },
 }
@@ -120,7 +120,7 @@ TINTS = ["ff8fc4", "ffa45c", "ffd36b", "6fd3ff", "72eda9", None]
 # it on.
 DIMS = {
     "WATER": ["Drop Source", "Bed", "Abyss", "Water Level", "Drop Density", "Bed Level", "Sonar", "Water Scene",
-              "Drop Notes", "Waves", "Submerge", "Water Depth", "Scene Amt", "Wave Period", "Water Width"],
+              "Drop Notes", "Waves", "Submerge", "Water Depth", "Scene Amt", "Wave Period", "Water Width", "Water Sync"],
     "CONSTELL": ["Star Sync", "Star Range", "Star Level", "Star Div", "Star Oct", "Star Density", "Star Rate",
                  "Star Tone", "Star Length", "Star Notes", "Star Width"],
     "Grain Mix": ["Grain Size", "Grain Pitch", "Grain Dens", "Reverse", "Grain Spray", "Grain Spread", "Grain Freeze"],

@@ -55,6 +55,13 @@ public:
     float levelT = 0.7f, depthT = 0.0f, densT = 0.35f, amtT = 0.5f, bedLvlT = 0.4f;
     float wavesT = 0.0f, waveSec = 9.0f, abyssT = 0.0f, sonarT = 0.0f, submergeT = 0.0f, widthT = 0.7f;
     int scene = kDrops, src = 1, notes = 1, bed = kBedHiss;
+    // 1.36 Water Sync: 0 = free (1.35); else the tuned events (drops, Rain's big drops, Cave drops,
+    // bubble trains, ice tinkles, sonar pings) start only on a grid step, with the probability that
+    // keeps their rate (rate x step, capped at 1), and the waves last whole bars. gridPos = position
+    // in steps at the start of this tick, gridStep = steps per tick (Nebula::waterTick()).
+    int syncDiv = 0;
+    double gridPos = 0.0, gridStep = 0.0;
+    float stepSec = 0.125f, barSec = 2.0f;
 
     // Harmony context of a tick (Nebula::waterTick()).
     struct Key
@@ -146,6 +153,14 @@ public:
     void tick(uint32_t seed, int64_t k, const Key& key)
     {
         seed_ = seed; k_ = k; key_ = key;
+        // 1.36 Water Sync: a tick that holds a grid step draws its random numbers from the step's
+        // index, so a step plays the same events wherever the 32-sample ticks fall around it (the
+        // same bar = the same water, whatever the block sizes or the song's start).
+        if (syncDiv != 0)
+        {
+            const double b = std::ceil(gridPos);
+            if (b < gridPos + gridStep) k_ = (int64_t(1) << 45) + (int64_t)b;
+        }
         const float onTarget = onT ? 1.0f : 0.0f;
         on_ += tick_ * (onTarget - on_);
         if (std::fabs(onTarget - on_) < 1.0e-5f) on_ = onTarget;
@@ -329,6 +344,17 @@ private:
     }
     // Poisson-like trigger: true with probability rate * chunk / sr this tick.
     bool fire(int lane, float perSec) const { return rnd(lane) < perSec * (float)kChunk * inv_; }
+    // 1.36: fire() on the Water Sync grid; wait = samples from the tick start to the grid step.
+    bool fireT(int lane, float perSec, int& wait) const
+    {
+        if (syncDiv == 0) return fire(lane, perSec);
+        const double b = std::ceil(gridPos);
+        if (b >= gridPos + gridStep) return false;
+        wait = (int)((b - gridPos) / gridStep * (double)kChunk);
+        wait = wait < 0 ? 0 : (wait > kChunk - 1 ? kChunk - 1 : wait);
+        const float p = perSec * stepSec;
+        return rnd(lane) < (p < 1.0f ? p : 1.0f);
+    }
 
     void pan(Ev& v, float p, float g) const
     {
@@ -483,13 +509,13 @@ private:
     {
         const float dens = densT, amt = amt_;
         const int base0 = 60 + key_.root - (depth_ > 0.5f ? 12 : 0);   // sinks an octave below half depth
-        const int wait0 = (int)(rnd(9) * (float)kChunk);               // inside the chunk
+        int wait0 = (int)(rnd(9) * (float)kChunk);                     // inside the chunk
         const float w = 0.75f;
         switch (scene)
         {
             case kDrops:
             {
-                if (!fire(0, (0.3f + 4.0f * dens) * (0.3f + 0.7f * surf))) break;
+                if (!fireT(0, (0.3f + 4.0f * dens) * (0.3f + 0.7f * surf), wait0)) break;
                 const int base = base0 + (src == 1 ? 12 : 0);           // the Real drop sits higher
                 const int note = notes == 0 ? -1 : pickNote(base, 1, rnd(1));
                 if (notes != 0 && note < 0) break;
@@ -508,11 +534,12 @@ private:
                         0.9f * (2.0f * rnd(7) - 1.0f));
                 }
                 // a few big close drops (Drop Density), low and tuned
-                if (fire(0, 0.25f + 1.0f * dens))
+                int waitB = wait0;
+                if (fireT(0, 0.25f + 1.0f * dens, waitB))
                 {
                     const int note = notes == 0 ? -1 : pickNote(base0, 1, rnd(1));
                     if (notes == 0 || note >= 0)
-                        drop(wait0, note, rnd(1), 0.5f * (0.35f + 0.65f * rnd(2)), w * (2.0f * rnd(3) - 1.0f), 1.0f, true);
+                        drop(waitB, note, rnd(1), 0.5f * (0.35f + 0.65f * rnd(2)), w * (2.0f * rnd(3) - 1.0f), 1.0f, true);
                 }
                 // far thunder when it pours: three low rolls
                 if (I > 0.6f && fire(8, (I - 0.6f) * 0.12f))
@@ -525,7 +552,7 @@ private:
             }
             case kCave:
             {
-                if (!fire(0, 0.1f + 1.2f * dens)) break;
+                if (!fireT(0, 0.1f + 1.2f * dens, wait0)) break;
                 const int note = notes == 0 ? -1 : pickNote(base0, 1, rnd(1));
                 if (notes != 0 && note < 0) break;
                 drop(wait0, note, rnd(1), 1.8f * (0.35f + 0.65f * rnd(2)), 0.4f * (2.0f * rnd(3) - 1.0f), 1.0f, true);
@@ -533,7 +560,7 @@ private:
             }
             case kBubbles:
             {
-                if (!fire(0, 1.0f / (5.5f - 3.5f * dens))) break;
+                if (!fireT(0, 1.0f / (5.5f - 3.5f * dens), wait0)) break;
                 const int k = 4 + (int)(amt * 10.0f + rnd(1));
                 const uint16_t m = notes == 0 ? (uint16_t)0x0FFF : noteMask();
                 int cand[40], nc = 0;
@@ -541,7 +568,7 @@ private:
                     if ((m >> Harmony::pc(nn)) & 1u) cand[nc++] = nn;
                 if (nc == 0) break;
                 int deg = std::min(nc - 1, (int)(4.0f * rnd(2)));
-                float t = 0.0f, gap = 0.11f + 0.04f * rnd(3), p = 0.6f * (2.0f * rnd(4) - 1.0f);
+                float t = syncDiv ? (float)wait0 * inv_ : 0.0f, gap = 0.11f + 0.04f * rnd(3), p = 0.6f * (2.0f * rnd(4) - 1.0f);
                 for (int i = 0; i < k; ++i)
                 {
                     const float u = 0.5f * (EvoLanes::hashRnd(seed_, 400 + i, k_) + 1.0f);
@@ -556,7 +583,8 @@ private:
             }
             case kIce:
             {
-                if (fire(0, (0.35f + 1.5f * dens)))
+                int waitT = wait0;
+                if (fireT(0, (0.35f + 1.5f * dens), waitT))
                 {
                     const int nTk = 1 + (int)(3.0f * rnd(1));
                     for (int i = 0; i < nTk; ++i)
@@ -566,7 +594,9 @@ private:
                         const int note = notes == 0 ? -1 : pickNote(72 + key_.root - (depth_ > 0.5f ? 12 : 0), 1, u);
                         if (note < 0 && notes != 0) continue;
                         const float hz = note < 0 ? 523.0f * std::exp2(u) : noteHz(note);
-                        tinkle((int)(u2 * 0.25f * sr_), hz, 0.05f * (0.4f + 0.6f * u2), 0.7f * (2.0f * u - 1.0f));
+                        // 1.36: synced tinkles start on the step (+ up to 30 ms between them)
+                        const int at = syncDiv ? waitT + (int)(u2 * 0.03f * sr_) * (i > 0 ? 1 : 0) : (int)(u2 * 0.25f * sr_);
+                        tinkle(at, hz, 0.05f * (0.4f + 0.6f * u2), 0.7f * (2.0f * u - 1.0f));
                     }
                 }
                 if (fire(4, 0.02f + 0.12f * amt)) pew(wait0, 0.07f, 0.9f * (2.0f * rnd(5) - 1.0f));
@@ -581,13 +611,14 @@ private:
     {
         if (sonar_ <= 0.01f) return;
         // sonar: a ping on the fifth (or the second) of the key, with three echoes
-        if (fire(10, (0.07f + 0.1f * sonar_)))
+        int waitS = 0;
+        if (fireT(10, (0.07f + 0.1f * sonar_), waitS))
         {
             const int note = 60 + key_.root + (rnd(11) < 0.7f ? 7 : 2);
             const float hz = noteHz(note), p = 0.8f * (2.0f * rnd(12) - 1.0f), a = 0.05f * sonar_;
             static const float dt[4] = {0.0f, 0.85f, 1.75f, 2.7f}, g[4] = {1.0f, 0.32f, 0.14f, 0.06f};
             for (int e = 0; e < 4; ++e)
-                syn(ev_, kPool, (int)(dt[e] * sr_), hz, e == 0 ? 0.55f : 0.4f, 0.0f, 0.02f, a * g[e],
+                syn(ev_, kPool, waitS + (int)(dt[e] * sr_), hz, e == 0 ? 0.55f : 0.4f, 0.0f, 0.02f, a * g[e],
                     (e & 1) ? -p - 0.3f : p, true);
         }
         // whale: a slow glide through 4 scale notes around octave 3
@@ -647,6 +678,11 @@ private:
             Wave& nw = wave_[waveSlot_];
             const float u = rnd(30);
             nw.on = true; nw.age = 0.0f; nw.P = waveSec * (0.85f + 0.35f * u);
+            if (syncDiv != 0)   // 1.36: whole bars, no jitter
+            {
+                const float bars = std::floor(waveSec / barSec + 0.5f);
+                nw.P = (bars < 1.0f ? 1.0f : bars) * barSec;
+            }
             waveSide_ = -waveSide_; nw.side = waveSide_;
             nw.cut = -1.0f; nw.crack = 0.0f;
             nw.r1.s = 0x2C1B3C6Du ^ (uint32_t)(k_ * 2654435761u); nw.r2.s = 0x297A2D39u ^ (uint32_t)(k_ * 40503u);

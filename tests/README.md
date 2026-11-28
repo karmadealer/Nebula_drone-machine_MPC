@@ -384,3 +384,17 @@ Keep harnesses here; never put build outputs in this folder.
   follow t / t²; every curve reaches the same level; the release curves are ordered and end in
   silence; no click when the envelope moves while playing; blocks 128 / 37 / 512 / random
   bit-identical; project / program change; ENV programs 120–124 within ±1.5 dB of Init.
+- **gaptest.exe `<new.dll>` [`<1.35 reference dll>`|`-`] [`levels`]** (1.36, build like flttest; ~10 s):
+  Water Sync appended after Rel Curve (last), choices; 8 destinations appended after Str Brt (Mod /
+  Press / Wheel Dest); with the 1.35 DLL: 14 renders x 6 s (CAPTURE pressed) bit-identical, 20 MUTATE
+  presses on programs whose new modules are off bit-identical, a 1.35 project loads Water Sync Off and
+  keeps its Str Brt route; every new destination changes the sound (Fmt Mix opens Colour at 0); MUTATE
+  moves Water / Texture / Pulse / Strum / Mono Freq / Colour while on and their locks keep them, 30
+  presses never switch a module on; Water Sync 1/16: >= 85 % of the drop onsets on the grid (free:
+  ~20 %); synced and playing, bar 5 plays the same water after different pasts; RECALL replays the
+  captured water (>= 80 % of onsets), also after a project reload; blocks 128 / 37 / 512 / random within
+  1e-6 (Dream and Pulse Gate are set aside: not block-exact since 1.26 / Phase 4); 60 s with every new
+  route at 100 % finite and unclipped; programs 125-128 within +-2 dB of Init.
+- 1.36 updates: **locktest** counts the 1.36 MUTATE parameters in their families (Texture: Osc; Water
+  and Mono Freq: FX; Pulse and Strum: Mod); **modnewtest** accepts the longer destination lists (the
+  first 18 unchanged).

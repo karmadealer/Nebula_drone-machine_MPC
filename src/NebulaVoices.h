@@ -557,6 +557,7 @@ inline void Nebula::xfmTick()
 inline void Nebula::controlTick()
 {
     modTick(true);
+    if (extMod_) applyExtMod();   // 1.36: routes to Texture / Water / Strum / Pulse
     starTick();
     waterTick();   // 1.22: touches no audio (the stage renders only while it runs)
     evolveTick(true);

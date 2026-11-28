@@ -24,7 +24,10 @@ struct Move
     // Destinations (index 0 = Off). 1.19 (Phase 26): Grain / Strings destinations appended after
     // Shimmer (existing indices never move; saved projects keep their plain index).
     enum Dest { kOff = 0, kPitch, kDetune, kCutoff, kReso, kLayer, kPan, kWidth, kRevSend, kDlyFb, kShimmer,
-                kGrainMix, kGrainSize, kGrainDens, kGrainSpray, kStrMix, kStrDecay, kStrBright, kNumDest };
+                kGrainMix, kGrainSize, kGrainDens, kGrainSpray, kStrMix, kStrDecay, kStrBright,
+                // 1.36: Colour, Texture, Water, Pulse and Strum (appended, same rule)
+                kVowel, kFmtMix, kResoMix, kTexMix, kTexScan, kWaterLvl, kPulse, kStrum, kNumDest };
+    static constexpr int kFirstExtDest = kVowel;     // destinations read per block in readParams()
     static constexpr int kLegacyDest = kGrainMix;   // destinations up to 1.18 (11 choices)
     enum Shape { kSine = 0, kTri, kSaw, kSquare, kSH, kSmooth };
     // Gravity: Earth : Mars : Jupiter orbital periods.

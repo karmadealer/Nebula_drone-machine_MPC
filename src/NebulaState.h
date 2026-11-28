@@ -56,7 +56,7 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
     out.push_back(1);
     for (int i = kPubMod; i < kPubStar; ++i) put32(out, w[i]);
     out.push_back(1);
-    for (int i = kPubStar; i < kPubWords; ++i) put32(out, w[i]);
+    for (int i = kPubStar; i < kPubStar + 4; ++i) put32(out, w[i]);
     out.push_back(1);
     put32(out, mutCount_.load(std::memory_order_relaxed));
     // v18: the file of the selected Texture slot (or the project's missing file, still missing).
@@ -87,6 +87,9 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
                 putF(e.before[i]); putF(e.after[i]);
             }
     }
+    // v30: the Water clock, live and captured.
+    out.push_back(1);
+    for (int i = kPubWater; i < kPubWater + 4; ++i) put32(out, w[i]);
     if (locked) mutating_.store(false, std::memory_order_release);
 }
 
@@ -115,6 +118,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     std::vector<HistEntry> histIn;
     int histPosIn = 0;
     stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false; stagedHasStar_ = false;
+    stagedHasWater_ = false;
     if (v >= 3 && size >= pos + 1 + 28 && data[pos] == 1)
     {
         readEvo(data + pos + 1, stagedEvo_);
@@ -201,6 +205,14 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                             }
                             if (ok) histPosIn = data[pos + 2];
                             else histIn.clear();
+                            // v30: Water clock, live and captured (after a whole history only).
+                            if (ok && v >= 30 && size >= q + 17 && data[q] == 1)
+                            {
+                                stagedWater_ = readF64(data + q + 1);
+                                stagedWaterCap_ = readF64(data + q + 9);
+                                stagedHasWater_ = std::isfinite(stagedWater_) && std::isfinite(stagedWaterCap_)
+                                                  && std::fabs(stagedWater_) < 1.0e15 && std::fabs(stagedWaterCap_) < 1.0e15;
+                            }
                         }
                     }
                 }
@@ -233,6 +245,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreSubh_ = v < 27;
     stagedPreXfm_ = v < 28;
     stagedPreAmp_ = v < 29;
+    stagedPreWsync_ = v < 30;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -552,6 +565,8 @@ inline void Nebula::publishEvo()
     packMod(modCap_, w + kPubMod + 10);
     packF64(star_.pos, w + kPubStar);
     packF64(starCap_.pos, w + kPubStar + 2);
+    packF64((double)waterK_, w + kPubWater);       // 1.36
+    packF64((double)waterCap_, w + kPubWater + 2);
     const uint32_t s = pubSeq_.load(std::memory_order_relaxed);
     pubSeq_.store(s + 1, std::memory_order_relaxed);
     std::atomic_thread_fence(std::memory_order_release);
@@ -733,8 +748,19 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.35 (schema < 29): Sustain 100 %, curves 0 (and every later late parameter).
     else if (stagedPreAmp_)
         for (int i = kAmpDecay; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.36 (schema < 30): Water Sync Off (and every later late parameter).
+    else if (stagedPreWsync_)
+        for (int i = kWaterSync; i < kNumParams; ++i) set(i, param(i).def);
     // ... and Shim Intvl +12 where Rev Mode is Classic: Classic ignored it before 1.32 (same sound).
     if (stagedPreShim_ && getInt(kRevMode) == 0) set(kShimInt, 0.0f);
+    // 1.36: the Water clock continues from the project's (set at the next water tick, after a
+    // possible reset of the sample clock); older projects keep the running one.
+    if (stagedHasWater_)
+    {
+        waterK_ = (int64_t)stagedWater_;   // published as loaded until the next tick
+        waterLoadK_ = waterK_ + 1; waterCap_ = (int64_t)stagedWaterCap_;
+        waterLoadPending_ = true;
+    }
     if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played

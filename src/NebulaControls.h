@@ -163,6 +163,13 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     water_.bedLvlT = clamp(pv(kBedLvl) * 0.01f, 0.0f, 1.0f);
     water_.wavesT = clamp(pv(kWaves) * 0.01f, 0.0f, 1.0f);
     water_.waveSec = clamp(pv(kWavePer), 4.0f, 16.0f);
+    // 1.36 Water Sync: the grid of the tuned water events (Off = free, the 1.35 water).
+    {
+        static const double kWsBeats[5] = {0.0, 1.0, 0.5, 0.25, 1.0 / 3.0};
+        waterSync_ = clamp(getInt(kWaterSync), 0, 4);
+        waterDivBeats_ = waterSync_ ? kWsBeats[waterSync_] : 1.0;
+        waterBpm_ = bpm;
+    }
     water_.abyssT = clamp(pv(kAbyss) * 0.01f, 0.0f, 1.0f);
     water_.sonarT = clamp(pv(kSonar) * 0.01f, 0.0f, 1.0f);
     water_.submergeT = clamp(pv(kSubmerge) * 0.01f, 0.0f, 1.0f);
@@ -219,6 +226,24 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
             if (exAmt_[r] != 0.0f)
             { gm = gm || exDst_[r] == Move::kGrainMix; sm = sm || exDst_[r] == Move::kStrMix; }
         grain_.modOn = gm; strings_.modOn = sm;
+    }
+    // 1.36: routes to the Colour / Texture / Water / Pulse / Strum destinations. The knob values are
+    // kept as bases; applyExtMod() adds the slewed route values (here and after every modTick(), so
+    // the stages, which latch their targets on the 32 / 128 grid, see the same values whatever the
+    // block size). No route = nothing touched (bit-exact 1.35). A route to a mix opens its stage at 0.
+    {
+        bool ext = false, pl = false, col = false;
+        auto see = [&](int d) { ext = true; pl = pl || d == Move::kPulse; col = col || d <= Move::kResoMix; };
+        for (int s = 0; s < Move::kSlots; ++s)
+            if (slotSrc_[s] != 0 && slotAmt_[s] != 0.0f && slotDst_[s] >= Move::kFirstExtDest) see(slotDst_[s]);
+        for (int r = 0; r < 4; ++r)
+            if (exAmt_[r] != 0.0f && exDst_[r] >= Move::kFirstExtDest) see(exDst_[r]);
+        extMod_ = ext; pulseExt_ = pl; colour_.modOn = col;
+        if (ext)
+        {
+            extBase_[3] = tex_.mixT; extBase_[4] = tex_.scanT; extBase_[5] = water_.levelT; extBase_[6] = strumAmtT_;
+            applyExtMod();
+        }
     }
     exCoef_ = 1.0f - std::exp(-(float)kChunk / (clamp(pv(kPrsGlide), 10.0f, 3000.0f) * 0.001f * sr_));
     prsCurve_ = clamp(getInt(kPrsCurve), 0, 2);
@@ -382,4 +407,19 @@ inline void Nebula::fxTick(const FxMod& m)
     reverb_.set(revSize_, revPre_, revDamp_, m.bloom, m.shim, freeze_);
     ensDepthCur_ = m.ens;
     revSend1_ = clamp(1.0f + m.rev, 0.0f, 2.5f);
+}
+
+// 1.36: the knob values (extBase_, read per block) + the routes' slewed values (modCur_), clamped:
+// Tex Mix, Water Level, Strum + 0.6 x mod, Tex Scan + 0.5 x mod (stages that latch on the control
+// grid). Pulse: + 0.6 x mod per 32-sample chunk through pulseRing_ (the bus loop reads it). Colour
+// (Vowel + 2 x mod, Fmt / Reso Mix + 0.6 x mod) runs in the bus loop too: colourSnapshot() puts its
+// routes into the per-tick ring (Colour::Tick).
+inline void Nebula::applyExtMod()
+{
+    const float* m = modCur_;
+    tex_.mixT = clamp(extBase_[3] + 0.6f * m[Move::kTexMix], 0.0f, 1.0f);
+    tex_.scanT = clamp(extBase_[4] + 0.5f * m[Move::kTexScan], 0.0f, 1.0f);
+    water_.levelT = clamp(extBase_[5] + 0.6f * m[Move::kWaterLvl], 0.0f, 1.0f);
+    strumAmtT_ = clamp(extBase_[6] + 0.6f * m[Move::kStrum], 0.0f, 1.0f);
+    pulseRing_[(clock_ / (uint64_t)kChunk) & (uint64_t)(kRing - 1)] = 0.6f * m[Move::kPulse];
 }

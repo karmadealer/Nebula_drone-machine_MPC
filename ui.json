@@ -307,7 +307,7 @@
         {"param": "Pulse Shape", "widget": "knob", "overlay": "menu"},
         {"param": "Strum Div", "widget": "knob", "overlay": "menu"},
         {"param": "Strum Poly", "widget": "knob", "overlay": "menu"},
-        "empty",
+        {"param": "Water Sync", "widget": "knob", "overlay": "menu"},
         {"param": "Pulse Width", "widget": "knob"},
         {"param": "Strum Ring", "widget": "knob"}
       ]

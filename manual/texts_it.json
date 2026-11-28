@@ -123,7 +123,7 @@
           "scopo": "Il motore che fa cambiare il suono da solo, i pulsanti per fotografarlo e MUTATE per una variazione istantanea."
         },
         "ORBIT": {
-          "scopo": "Aggancia l'evoluzione al tempo dell'MPC; Pulse e Strum a tempo, anche in poliritmo."
+          "scopo": "Aggancia l'evoluzione al tempo dell'MPC; Pulse e Strum a tempo, anche in poliritmo; Water Sync (1.36) mette l'acqua a tempo."
         },
         "MUTATE": {
           "scopo": "Variazioni istantanee (MUTATE) con la cronologia delle ultime 8 (MUT BACK / MUT FWD), i blocchi che tengono fuori una famiglia (Lock) e il Morph verso un altro preset (quarta colonna).",
@@ -597,7 +597,7 @@
         },
         "Press Dest #": {
           "cosa": "Cosa muove la pressione dei pad (aftertouch), destinazione 1 o 2.",
-          "valori": "come le destinazioni MOD (Pitch, Cutoff, Rev Send, Grn Mix, Str Mix…)"
+          "valori": "come le destinazioni MOD (Pitch, Cutoff, Rev Send, Grn Mix, Str Mix…), Vowel … Strum (1.36)"
         },
         "Press Amt #": {
           "cosa": "Quanto e in che verso la pressione muove la sua destinazione.",
@@ -661,7 +661,7 @@
         },
         "Mod# Dest": {
           "cosa": "Cosa viene mosso.",
-          "valori": "Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, Grn Mix/Size/Dens/Spry, Str Mix/Dcy/Brt"
+          "valori": "Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, Grn Mix/Size/Dens/Spry, Str Mix/Dcy/Brt, Vowel, Fmt Mix, Reso Mix, Tex Mix/Scan, Wtr Lvl, Pulse, Strum"
         },
         "Mod# Depth": {
           "cosa": "Quanto e in che verso (100 % su Pitch = ±2 semitoni, su Cutoff = ±3 ottave).",
@@ -776,6 +776,10 @@
         "Rel Curve": {
           "cosa": "Forma di Decay e Release: negativo = cade subito, positivo = tiene il livello e sfuma diritto.",
           "consiglio": "0 = Natural."
+        },
+        "Water Sync": {
+          "cosa": "Mette le gocce intonate dell'acqua sulla griglia del tempo dell'MPC (1/4 … 1/16, 1/8T).",
+          "consiglio": "Off = acqua libera come prima; con il play, la stessa battuta suona la stessa acqua."
         }
       },
       "programs_intro": [
@@ -859,7 +863,11 @@
         "ENV Swell Choir": "Coro di saw che sboccia lentamente (Atk Curve +100 %) e sfuma lungo.",
         "ENV Bowed Glass": "Vetro ad arco: attacco morbido, decay verso il 55 %, Lush.",
         "ENV Pluck Harp": "Arpa pizzicata: attacco secco, Strum in ottavi, coda corta.",
-        "ENV Breath Fade": "Pad che respira: salita lenta e una release di 20 s che tiene il livello."
+        "ENV Breath Fade": "Pad che respira: salita lenta e una release di 20 s che tiene il livello.",
+        "WTR Sync Drops": "Gocce vere in 1/8, Do minore pentatonico, con un po' di delay.",
+        "MOV Vowel Tide": "Coro di saw: due LFO muovono la vocale e il formante.",
+        "TEX Scan Drift": "La texture Choir scansionata e fatta respirare da due LFO.",
+        "PLS Breathing Gate": "Un gate a metà battuta che un LFO apre e approfondisce."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

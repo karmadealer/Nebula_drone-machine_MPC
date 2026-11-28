@@ -33,10 +33,11 @@ public:
 
     // Once per block. amt 0..1, beats = step length in quarter notes, songPpq valid only when
     // playing (< 0 = free-running), ppqPerSample from the tempo. Returns false while idle.
-    bool begin(float amt, float beats, int shape, float width, double songPpq, double ppqPerSample)
+    // 1.36: force = a mod route drives Pulse (run even at 0: setAmt() moves it per chunk).
+    bool begin(float amt, float beats, int shape, float width, double songPpq, double ppqPerSample, bool force = false)
     {
         amtT_ = amt < 0.0f ? 0.0f : (amt > 1.0f ? 1.0f : amt);
-        if (amt_ == 0.0f && amtT_ == 0.0f) { g_ = 1.0f; return false; }
+        if (!force && amt_ == 0.0f && amtT_ == 0.0f) { g_ = 1.0f; return false; }
         if (beats < 0.01f) beats = 0.01f;
         shape_ = shape < 0 ? 0 : (shape > 3 ? 3 : shape);
         w_ = width < 0.05f ? 0.05f : (width > 0.95f ? 0.95f : width);
@@ -48,6 +49,7 @@ public:
         }
         return true;
     }
+    void setAmt(float amt) { amtT_ = amt < 0.0f ? 0.0f : (amt > 1.0f ? 1.0f : amt); }   // 1.36, per chunk
     inline float next()
     {
         if (amt_ != amtT_)

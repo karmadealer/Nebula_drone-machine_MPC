@@ -95,11 +95,14 @@ static std::vector<int> family(int f)
 {
     static const char* osc[] = {"Osc1 Wave", "Osc1 Morph", "Osc1 Level", "Osc2 Wave", "Osc2 Morph", "Osc2 Level",
                                 "Osc2 Oct", "Osc2 Semi", "Osc2 Fine", "Detune", "Spread", "Sub Level",
-                                "Noise Level", "Noise Tone", "Drone Voices", "Chord Level", nullptr};
+                                "Noise Level", "Noise Tone", "Drone Voices", "Chord Level",
+                                "Tex Mix", "Tex Scan", "Tex Pos", "Tex Tone", nullptr};   // 1.36: + Texture
     static const char* flt[] = {"Air", "Cutoff", "Resonance", "LFO Rate", "LFO Depth", "Vowel", "Vowel Move",
                                 "Fmt Shift", "Formant Mix", "Reso Mix", "Reso Decay", "Reso Bright", nullptr};
     static const char* fx[] = {"Tape Drive", "Ensemble", "Ens Depth", "Dly Feedbk", "Dly Tone", "Dly Mix",
-                               "Rev Size", "Damping", "Bloom", "Shimmer", "Rev Mix", nullptr};
+                               "Rev Size", "Damping", "Bloom", "Shimmer", "Rev Mix",
+                               "Drop Density", "Scene Amt", "Water Depth", "Water Width", "Drop Notes", "Mono Freq",
+                               nullptr};   // 1.36: + Water, Mono Freq
     static const char* harm[] = {"Root", "Scale", "Tuning", "Voicing", "Chord Oct", "Harm Drift", nullptr};
     std::vector<int> v;
     if (f == 3)
@@ -111,6 +114,7 @@ static std::vector<int> family(int f)
         }
         for (int m = 1; m <= 8; ++m)
             for (const char* s : {" Src", " Dest", " Depth"}) v.push_back(P(("Mod" + std::to_string(m) + s).c_str()));
+        for (const char* s : {"Pulse", "Pulse Shape", "Pulse Width", "Strum", "Strum Mode", "Strum Ring"}) v.push_back(P(s));   // 1.36
         return v;
     }
     const char** t = f == 0 ? osc : f == 1 ? flt : f == 2 ? fx : harm;

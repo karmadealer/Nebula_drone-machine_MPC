@@ -502,7 +502,35 @@ inline void Nebula::waterTick()
             for (const auto& sl : v.slots)
                 if (sl.gT > 0.0f) key.chord |= (uint16_t)(1u << Harmony::pc(v.note + sl.off));
         }
-    water_.tick(Stars::seed(evo_.varSeed) ^ 0x57415452u, (int64_t)(clock_ / (uint64_t)kChunk), key);
+    // 1.36: the water clock. Free: k = clock / 32 + waterOff_ (0 until a RECALL / project load:
+    // the 1.35 clock). Water Sync on with the transport playing: k and the grid follow the song
+    // position (the same bar plays the same water). CAPTURE stores k, RECALL rewinds the water to
+    // it (the events after it repeat; what was ringing keeps ringing).
+    const int64_t base = (int64_t)(clock_ / (uint64_t)kChunk);
+    if (waterLoadPending_) { waterOff_ = waterLoadK_ - base; waterLoadPending_ = false; }
+    int64_t k = base + waterOff_;
+    if (captureReq_) waterCap_ = k;
+    if (recallReq_ && (capValid_ || captureReq_)) { waterOff_ = waterCap_ - base; k = waterCap_; }
+    water_.syncDiv = waterSync_;
+    if (waterSync_ != 0)
+    {
+        if (starSong_ && ppqPerSample_ > 0.0)
+        {
+            const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+            k = (int64_t)std::floor(ppq * 4096.0);   // > 1 tick apart up to 5000 BPM: unique per tick
+            water_.gridPos = ppq / waterDivBeats_ + 1.0e-7;
+            water_.gridStep = (double)kChunk * ppqPerSample_ / waterDivBeats_;
+        }
+        else
+        {
+            water_.gridStep = (double)kChunk * waterBpm_ / (60.0 * (double)sr_ * waterDivBeats_);
+            water_.gridPos = (double)k * water_.gridStep + 1.0e-7;
+        }
+        water_.stepSec = (float)(waterDivBeats_ * 60.0 / waterBpm_);
+        water_.barSec = (float)(beatsPerBar_ * 60.0 / waterBpm_);
+    }
+    waterK_ = k;
+    water_.tick(Stars::seed(evo_.varSeed) ^ 0x57415452u, k, key);
 }
 
 // ---- harmony (tables in NebulaHarmony.h) -------------------------------------------
@@ -535,6 +563,13 @@ inline void Nebula::stageModSnapshot()
 inline void Nebula::colourSnapshot(Colour::Tick& t)
 {
     t.vowelMod = vowelMove_ * 2.0f * lane_[4];
+    t.fmMod = t.rsMod = 0.0f;
+    if (extMod_)   // 1.36 routes (slewed modCur_, latched with the rest of the tick)
+    {
+        if (modCur_[Move::kVowel] != 0.0f) t.vowelMod += 2.0f * modCur_[Move::kVowel];
+        t.fmMod = 0.6f * modCur_[Move::kFmtMix];
+        t.rsMod = 0.6f * modCur_[Move::kResoMix];
+    }
     float pc[24], w[24]; int m = 0;
     auto add = [&](float cents, float wt)
     {

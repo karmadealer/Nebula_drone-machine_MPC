@@ -276,6 +276,15 @@
 //   Phase modulation is bounded (the oscillator levels never change), so even full feedback cannot
 //   run away. Cross FM 0 = 1.33 bit for bit.
 //
+// 1.35 AMP ENVELOPE (Amp Decay / Sustain / Atk Curve / Rel Curve, NebulaEnv.h): defaults = 1.34.
+//
+// 1.36 THE GAPS CLOSED: Water Sync (late parameter; the tuned water events on a tempo grid, the
+//   song position decides while playing), the water clock in CAPTURE / RECALL and the project
+//   (schema 30, kPubWater), 8 mod / Express destinations appended (Move::kVowel .. kStrum, applied
+//   by applyExtMod() on the control grid, Colour through Colour::Tick, Pulse through pulseRing_),
+//   and MUTATE over Texture / Water / Mono Freq / Pulse / Strum while each is on (never switching
+//   one on or off; Lock Osc / FX / FX / Mod / Mod). Off / unused = 1.35 bit for bit.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -708,6 +717,7 @@ public:
         kAmpSus,      // 1.35 Amp Sustain: level held while the note (or the drone) is held (100 % = as before)
         kAtkCurve,    // 1.35 Atk Curve: attack shape, punchy (-) .. natural (0) .. linear (+50) .. swell (+100)
         kRelCurve,    // 1.35 Rel Curve: decay / release shape, fast fall (-) .. natural (0) .. straight fade (+)
+        kWaterSync,   // 1.36 Water Sync: Off (free, as before) / 1/4 / 1/8 / 1/16 / 1/8T grid for the tuned water events
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -747,7 +757,8 @@ public:
     // v27: same layout; marks the 1.33 subharmonics / polyrhythm parameters (older: off, 1:1).
     // v28: same layout; marks the 1.34 Cross FM parameters (older projects load with Cross FM 0).
     // v29: same layout; marks the 1.35 amp envelope parameters (older: Sustain 100 %, curves 0).
-    static constexpr uint32_t kSchemaVersion = 29;
+    // v30: + u8 1, f64 live Water clock, f64 captured Water clock (32-sample ticks; 1.36).
+    static constexpr uint32_t kSchemaVersion = 30;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -755,7 +766,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 4500;   // 1.35.0 (1*1000 + 35*100 + 0, monotonic)
+        i.version = 4600;   // 1.36.0 (1*1000 + 36*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1106,10 +1117,15 @@ public:
             const int pp = clamp(getInt(kPulsePoly), 0, kPolys - 1);
             if (pp != 0) pulseBeats = pulseBeats * kPolyM[pp] / kPolyN[pp];
         }
-        const bool pulseRun = pulse_.begin(pv(kPulseAmt) * 0.01f, pulseBeats,
+        // 1.36: a mod route to Pulse adds to the amount per 32-sample chunk (pulseRing_, written by
+        // applyExtMod() at the chunk's control tick); no route: the 1.35 value, untouched.
+        const float pulseBase = pv(kPulseAmt) * 0.01f;
+        auto pulseAt = [&](uint64_t c) { return clamp(pulseBase + pulseRing_[(c / (uint64_t)kChunk) & (uint64_t)(kRing - 1)], 0.0f, 1.0f); };
+        const float pulseAmt = pulseExt_ ? pulseAt(blockClock_) : pulseBase;
+        const bool pulseRun = pulse_.begin(pulseAmt, pulseBeats,
                                            getInt(kPulseShape), pv(kPulseWidth) * 0.01f,
                                            starSong_ ? blockPpq_ : -1.0,
-                                           ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_);
+                                           ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_, pulseExt_);
 
         for (int i = 0; i < n; ++i)
         {
@@ -1144,7 +1160,11 @@ public:
             }
 
             float l = L[i], r = R[i];
-            if (pulseRun) { const float pg = pulse_.next(); l *= pg; r *= pg; }   // 1.26 Pulse
+            if (pulseRun)   // 1.26 Pulse
+            {
+                if (pulseExt_ && (c % (uint64_t)kChunk) == 0) pulse_.setAmt(pulseAt(c));   // 1.36 route
+                const float pg = pulse_.next(); l *= pg; r *= pg;
+            }
             // Tape saturation (asymmetric tanh + gentle top roll-off).
             if (!hiRun)
             {
@@ -1221,7 +1241,8 @@ private:
     static constexpr int kLanes = 8;
     static constexpr int kPubMod = 16;         // publish words 16..25 live ModState, 26..35 captured
     static constexpr int kPubStar = 36;        // words 36..37 live star clock, 38..39 captured
-    static constexpr int kPubWords = 40;
+    static constexpr int kPubWater = 40;       // 1.36: words 40..41 live Water clock, 42..43 captured
+    static constexpr int kPubWords = 44;
     static constexpr size_t kModBytes = 40;    // one ModState in the extra state
     static constexpr int kModGain = Move::kNumDest;   // extra destination: Flyby level swell
     static constexpr int kModN = Move::kNumDest + 1;
@@ -1539,7 +1560,8 @@ private:
                                          0.0f, 0.0f,    // 1.32 Shim Blend 0 %, Shim Mode Normal
                                          1.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f,    // 1.33 1/3 off, 1/4 off, 1:1, 1:1
                                          0.0f, 0.0f, 60.0f,    // 1.34 Cross FM 0 %, Pairs, Tone 60 %
-                                         2000.0f, 100.0f, 0.0f, 0.0f};   // 1.35 Decay 2 s, Sustain 100 %, curves 0
+                                         2000.0f, 100.0f, 0.0f, 0.0f,   // 1.35 Decay 2 s, Sustain 100 %, curves 0
+                                         0.0f};   // 1.36 Water Sync Off
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1654,6 +1676,19 @@ private:
     // Constellation (Phase 6): step clock (live, captured, staged), voices, settings.
     StarState star_, starCap_;
     double stagedStar_ = 0.0, stagedStarCap_ = 0.0;
+    // 1.36 Water clock (32-sample ticks): k = clock_ / 32 + waterOff_ (free) or the song position
+    // (Water Sync on, transport playing); CAPTURE stores it, RECALL rewinds the water to it.
+    int64_t waterOff_ = 0, waterK_ = 0, waterCap_ = 0, waterLoadK_ = 0;
+    bool waterLoadPending_ = false;
+    double stagedWater_ = 0.0, stagedWaterCap_ = 0.0;
+    bool stagedHasWater_ = false, stagedPreWsync_ = false;
+    int waterSync_ = 0;
+    double waterDivBeats_ = 1.0, waterBpm_ = 120.0;
+    // 1.36 mod-matrix / Express routes to the Colour, Texture, Water, Pulse and Strum destinations.
+    bool extMod_ = false, pulseExt_ = false;
+    float extBase_[7] = {};
+    float pulseRing_[kRing] = {};   // 1.36 Pulse route per 32-sample chunk (kRing chunks = 1024 samples >= a block)
+    void applyExtMod();
     bool stagedHasStar_ = false, stagedPreStar_ = false;
 
     // Express (1.7): live pad pressure and mod wheel. Targets are set by MIDI, smoothed on the

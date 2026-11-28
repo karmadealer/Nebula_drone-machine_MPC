@@ -182,19 +182,22 @@ int main(int argc, char** argv)
         {
             const char* lists[] = {"Mod1 Dest", "Mod8 Dest", "Press Dest 1", "Press Dest 2", "Wheel Dest 1", "Wheel Dest 2"};
             bool ok = true;
-            for (const char* l : lists) ok = ok && choiceCount(probe, probe.P(l)) == 18;
-            CHECK(ok, "every destination list (8 slots, Press 1-2, Wheel 1-2) has 18 choices");
+            // 1.36 appended 8 more (Vowel .. Strum, tests/gaptest.cpp): 26 choices, the first 18 unchanged.
+            const int nd = choiceCount(probe, probe.P("Mod1 Dest"));
+            for (const char* l : lists) ok = ok && choiceCount(probe, probe.P(l)) == nd && nd >= 18;
+            CHECK(ok, "every destination list (8 slots, Press 1-2, Wheel 1-2) has the same >= 18 choices");
+            const float dn = (float)(nd - 1);
             const char* old[11] = {"Off", "Pitch", "Detune", "Cutoff", "Reso", "Layer", "Pan", "Width", "Rev Send", "Dly Fdbk", "Shimmer"};
             const int d = probe.P("Mod1 Dest");
             bool same = true, neu = true;
-            for (int k = 0; k < 11; ++k) { probe.set(d, k / 17.0f); same = same && probe.text(d) == old[k]; }
-            for (int k = 0; k < 7; ++k) { probe.set(d, (11 + k) / 17.0f); neu = neu && probe.text(d) == kNames[k] && std::strlen(kNames[k]) <= 8; }
+            for (int k = 0; k < 11; ++k) { probe.set(d, k / dn); same = same && probe.text(d) == old[k]; }
+            for (int k = 0; k < 7; ++k) { probe.set(d, (11 + k) / dn); neu = neu && probe.text(d) == kNames[k] && std::strlen(kNames[k]) <= 8; }
             probe.set(d, 0.0f);
             CHECK(same, "indices 0-10 unchanged (Off ... Shimmer)");
             CHECK(neu, "indices 11-17 = Grn Mix, Grn Size, Grn Dens, Grn Spry, Str Mix, Str Dcy, Str Brt (<= 8 chars)");
             const VstIntPtr ver = probe.e->dispatcher(probe.e, effGetVendorVersion, 0, 0, nullptr, 0);
             CHECK(probe.e->numParams >= 181 && ver >= 2900, "%d params (>= 181: 1.19 added none, 1.20 Texture follows), version %d >= 2900", probe.e->numParams, (int)ver);
-            CHECK(Move::kNumDest == 18 && Move::kGrainMix == 11 && Move::kStrBright == 17, "Move::Dest appended (kGrainMix 11 .. kStrBright 17)");
+            CHECK(Move::kNumDest >= 18 && Move::kGrainMix == 11 && Move::kStrBright == 17, "Move::Dest appended (kGrainMix 11 .. kStrBright 17)");
         }
 
         // B. each destination moves its target over its range, and only its target

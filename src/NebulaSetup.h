@@ -118,7 +118,10 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                                            "Width", "Rev Send", "Dly Fdbk", "Shimmer",
                                            // 1.19: appended (Move::kGrainMix ...); value text <= 8 chars
                                            "Grn Mix", "Grn Size", "Grn Dens", "Grn Spry",
-                                           "Str Mix", "Str Dcy", "Str Brt"};
+                                           "Str Mix", "Str Dcy", "Str Brt",
+                                           // 1.36: appended (Move::kVowel ...)
+                                           "Vowel", "Fmt Mix", "Reso Mix", "Tex Mix", "Tex Scan",
+                                           "Wtr Lvl", "Pulse", "Strum"};
     for (int i = 0; i < Move::kSlots; ++i)
     {
         const std::string n = std::to_string(i + 1);
@@ -1032,6 +1035,40 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kAttack, 4000}, {kAtkCurve, 75}, {kRelease, 20000}, {kRelCurve, 100}, {kMemory, 30},
                           {kRevSize, 90}, {kRevMix, 55}, {kBloom, 65}, {kEvoDepth, 15}});
 
+    // ---- 1.36: the gaps closed. Water Sync, and LFOs on the Colour / Texture / Water / Pulse
+    // destinations. Level-matched to Init Nebula with a held chord (tests/gaptest.cpp levels).
+    prog("WTR Sync Drops", {{kMaster, -7.5f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70}, {kCutoff, 1800},
+                          {kAttack, 3000}, {kRelease, 10000}, {kDroneVox, 1}, {kChordLvl, 30}, {kStability, 95},
+                          {kRevSize, 80}, {kRevMix, 40}, {kBloom, 60}, {kShimmer, 8}, {kEvoDepth, 15}, {kDream, 30},
+                          {kVoices, 6}, {kScale, 5}, {kDlyMix, 22}, {kDlyFb, 35},
+                          {kWaterOn, 1}, {kWaterLvl, 75}, {kWaterScene, 0}, {kDropSrc, 1}, {kDropDens, 60},
+                          {kDropNotes, 1}, {kSceneAmt, 45}, {kWaterBed, 1}, {kBedLvl, 35}, {kWaterWidth, 75},
+                          {kWaterSync, 2}});
+    prog("MOV Vowel Tide", {{kMaster, -9.7f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 2}, {kOsc2Fine, 7},
+                          {kOsc2Level, 45}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 2600},
+                          {kAttack, 3000}, {kRelease, 10000}, {kRevMode, 1}, {kRevSize, 85}, {kRevMix, 48},
+                          {kBloom, 65}, {kEvoDepth, 15}, {kVowel, 30}, {kFmtMix, 45}, {kResoMix, 10},
+                          {kLfo2Shape, 0}, {kLfo2Rate, 0.05f}, {kLfo3Shape, 5}, {kLfo3Rate, 0.02f},
+                          {kM1Src, 2}, {kM1Dst, Move::kVowel}, {kM1Amt, 60},
+                          {kM2Src, 3}, {kM2Dst, Move::kFmtMix}, {kM2Amt, 35}});
+    prog("TEX Scan Drift", {{kMaster, -5.7f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70}, {kCutoff, 3200},
+                          {kAir, 40}, {kAttack, 3500}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 30},
+                          {kStability, 95}, {kRevSize, 85}, {kRevMix, 45}, {kBloom, 70}, {kShimmer, 10},
+                          {kEvoDepth, 15}, {kDream, 40}, {kVoices, 6},
+                          {kTexMix, 55}, {kTexSlot, (float)texSlotOf("01 Choir.wav")}, {kTexPitch, 1}, {kTexScan, 20},
+                          {kTexPos, 10}, {kTexGrain, 450}, {kTexTone, 45}, {kTexWidth, 75},
+                          {kLfo2Shape, 5}, {kLfo2Rate, 0.03f}, {kLfo3Shape, 0}, {kLfo3Rate, 0.011f},
+                          {kM1Src, 2}, {kM1Dst, Move::kTexScan}, {kM1Amt, 50},
+                          {kM2Src, 3}, {kM2Dst, Move::kTexMix}, {kM2Amt, 40}});
+    prog("PLS Breathing Gate", {{kMaster, -1.9f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 9}, {kSpread, 75}, {kCutoff, 2000},
+                          {kAttack, 2000}, {kRelease, 9000}, {kRevSize, 80}, {kRevMix, 45}, {kBloom, 60},
+                          {kEvoDepth, 15}, {kPulseAmt, 35}, {kPulseDiv, 10}, {kPulseShape, 1}, {kPulseWidth, 55},
+                          {kLfo2Shape, 0}, {kLfo2Rate, 0.06f},
+                          {kM1Src, 2}, {kM1Dst, Move::kPulse}, {kM1Amt, 50}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -1137,6 +1174,8 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(floatParam ("ampsus",    "Amp Sustain",  0.0f, 100.0f, 100.0f, "%", 0));
     addParam(floatParam ("atkcurve",  "Atk Curve",    -100.0f, 100.0f, 0.0f, "%", 0));
     addParam(floatParam ("relcurve",  "Rel Curve",    -100.0f, 100.0f, 0.0f, "%", 0));
+    // 1.36 Water Sync (appended; Off = the free-running water of 1.22-1.35).
+    addParam(choiceParam("watersync", "Water Sync",   {"Off", "1/4", "1/8", "1/16", "1/8T"}, 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -1235,6 +1274,8 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
 // evolution, moods, movement switches, stars, Express routes, Rev Mode, Osc1 pitch and, unless
 // Mutate Harm is on, Root / Scale / Tuning / Voicing / Chord Oct (and only open chords).
 // 1.24: Lock Osc / Filter / FX / Mod keep a whole family (see the 1.24 note in Nebula.cpp).
+// 1.36: + Texture (Osc family), Water and Mono Freq (FX), Pulse and Strum (Mod), each only while
+// its module is on (Tex Mix / Pulse / Strum above 0, WATER / Mono Bass On); Colour was in Filter.
 // Deterministic: every random number is a hash of (press counter, parameter, salt); the
 // counter is saved in the project (extra state v12), so after a reload the same presses give
 // the same parameters. Jumps glide like a program change (30 ms control glide, evolution
@@ -1318,6 +1359,14 @@ inline void Nebula::mutate()
         if (harm) mutC(n, a, 0.5f, kDroneVox, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12});
         else mutC(n, a, 0.5f, kDroneVox, {0, 1, 2, 3, 4, 5, 6});
         mutF(n, a, kChordLvl, 20.0f, 30.0f);
+        // 1.36 Texture (only while it plays: MUTATE never switches a module on or off).
+        if (get(kTexMix) > 0.0f)
+        {
+            mutF(n, a, kTexMix, 20.0f, 60.0f);
+            mutF(n, a, kTexScan, 5.0f, 50.0f);
+            mutF(n, a, kTexPos, 0.0f, 100.0f);
+            mutF(n, a, kTexTone, 35.0f, 65.0f);
+        }
       }
       if (!lkFlt)
       {
@@ -1350,6 +1399,16 @@ inline void Nebula::mutate()
         mutF(n, a, kBloom, 35.0f, 65.0f);
         mutF(n, a, kShimmer, 5.0f, 30.0f);
         mutF(n, a, kRevMix, 40.0f, 50.0f);
+        // 1.36 Water and Mono Bass (only while they are on).
+        if (getBool(kWaterOn))
+        {
+            mutF(n, a, kDropDens, 15.0f, 60.0f);
+            mutF(n, a, kSceneAmt, 30.0f, 70.0f);
+            mutF(n, a, kWaterDepth, 0.0f, 40.0f);
+            mutF(n, a, kWaterWidth, 50.0f, 90.0f);
+            mutC(n, a, 0.4f, kDropNotes, {1, 2});
+        }
+        if (getBool(kMonoBass)) mutF(n, a, kMonoFreq, 80.0f, 200.0f);
       }
         if (harm)
         {
@@ -1398,6 +1457,20 @@ inline void Nebula::mutate()
                 set(amt, depth * a);
                 ++routed;
             }
+        }
+        // 1.36 Pulse and Strum (only while they play): rhythm, shape and ring, not the tempo grid's
+        // Poly ratios.
+        if (get(kPulseAmt) > 0.0f)
+        {
+            mutF(n, a, kPulseAmt, 30.0f, 80.0f);
+            mutC(n, a, 0.4f, kPulseShape, {0, 1, 2, 3});
+            mutF(n, a, kPulseWidth, 30.0f, 70.0f);
+        }
+        if (get(kStrumAmt) > 0.0f)
+        {
+            mutF(n, a, kStrumAmt, 50.0f, 100.0f);
+            mutC(n, a, 0.4f, kStrumMode, {0, 1, 2, 3});
+            mutF(n, a, kStrumRing, 100.0f, 400.0f);
         }
       }
     }
