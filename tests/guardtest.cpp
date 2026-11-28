@@ -3,7 +3,8 @@
 // measured time (guardScale_: "this CPU is N times slower"); everything else is the plugin's own code.
 //   (A) thinning: worst case (8 voices x Unison 7) with Guard 40 % on a CPU 60x slower: one step at a
 //       time, at least 0.5 s apart, up to Unison 1 + 4 voices; the value text says what is capped; the
-//       real CPU of the thinned instance is much lower; output finite and <= 0 dBFS.
+//       real CPU of the thinned instance (best of 5 interleaved 1 s renders against a full instance) is
+//       much lower; output finite and <= 0 dBFS.
 //   (B) no click: a still drone (Start Here, 8 voices x Unison 7) thinned step by step: the largest
 //       second difference of the output in any 5 ms window stays within 1.5x of the unthinned drone's.
 //   (C) recovery: the CPU fast again: one step back at a time, each after >= 4 s under half the budget,
@@ -14,7 +15,7 @@
 //   (E) Guard Off while thinned: unthinned at once (the next block). A setting change starts unthinned.
 //   (F) block sizes 32 / 128 / 512: the same steps at the same times (+-1 block).
 // Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/guardtest.cpp -o <tmp>/guardtest.exe
-// Run:   guardtest.exe     (~1 min)
+// Run:   guardtest.exe     (~1 min; BENCH_CPU=<n> pins it to logical CPU n, like bench / perftest)
 #include <windows.h>
 #include <algorithm>
 #include <chrono>
@@ -141,7 +142,6 @@ int main()
         Inst in;
         worstCase(in);
         in.render(44100);   // settle
-        const double tFull = in.render(44100);
         in.guard(2);        // 40 %
         in.n->guardScale_ = 60.0f;
         std::vector<std::pair<double, int>> log;
@@ -160,11 +160,30 @@ int main()
         CHECK(in.n->unison_ == 1 && in.n->voiceLimit_ == 4, "capped: Unison %d, %d voices for new notes", in.n->unison_, in.n->voiceLimit_);
         CHECK(in.text() == "40 %: Uni 1, 4 vx", "value text \"%s\"", in.text().c_str());
         CHECK(fin && peak <= 1.0f, "finite, peak %.3f", peak);
-        in.n->guardScale_ = 60.0f;
-        in.render(44100);
-        const double tThin = in.render(44100);
-        // (the 8 voices already sounding keep playing: only new notes see the voice cap)
-        CHECK(tThin < 0.75 * tFull, "real CPU thinned / full = %.2f (%.2f %% -> %.2f %% of a core)", tThin / tFull, 100.0 * tFull, 100.0 * tThin);
+        // Real CPU, thinned vs full: a second instance of the same worst case with the guard Off (rendered
+        // as long, so both are in the same state), then 1 s of each, alternately, best of 5, on one core
+        // (a run that moves between core types on a hybrid CPU jumps by 30 % or more).
+        in.n->guardScale_ = 60.0f;   // stays thinned
+        Inst full;
+        worstCase(full);
+        full.render(44100 * 7);
+        // Without BENCH_CPU the comparison still runs on one core: the one the thread is on now (else
+        // the best of each side may come from different core types), released afterwards.
+        const bool pinNow = std::getenv("BENCH_CPU") == nullptr;
+        const DWORD_PTR keep = pinNow ? SetThreadAffinityMask(GetCurrentThread(), (DWORD_PTR)1 << GetCurrentProcessorNumber()) : 0;
+        double tFull = 1e9, tThin = 1e9;
+        for (int r = 0; r < 5; ++r)
+        {
+            tFull = std::min(tFull, full.render(44100));
+            tThin = std::min(tThin, in.render(44100));
+        }
+        if (pinNow && keep) SetThreadAffinityMask(GetCurrentThread(), keep);
+        // (the 8 voices already sounding keep playing: only new notes see the voice cap.) Measured on the
+        // i7-1355U, best of 5 on one core: 0.67 on the efficiency cores (CPU 4-11), 0.70-0.74 on the
+        // performance cores (CPU 0-3: the wide core runs the unison loops relatively cheaply, the reverb's
+        // fixed cost weighs more). The limit 0.80 holds on both core types; 0.75 (1.49.0) did not on P cores.
+        CHECK(full.n->guardLevel_ == 0 && in.n->guardLevel_ == Nebula::kGuardMax, "timed at L%d (thinned) vs L%d (full)", in.n->guardLevel_, full.n->guardLevel_);
+        CHECK(tThin < 0.80 * tFull, "real CPU thinned / full = %.2f (%.2f %% -> %.2f %% of a core; best of 5 interleaved)", tThin / tFull, 100.0 * tFull, 100.0 * tThin);
         const double lastUp = c.empty() ? 0.0 : c.back().first;   // the last step thinner
 
         printf("-- (C) recovery\n");

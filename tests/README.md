@@ -563,7 +563,7 @@ Keep harnesses here; never put build outputs in this folder.
   ~1 min). A desktop core never reaches the budgets, so it scales the measured time (`guardScale_`, "a CPU N
   times slower"); the rest is the plugin's own code. (A) worst case, Guard 40 % on a 60x slower CPU: one step
   every 0.5 s to the last level (Unison 1, 4 voices for new notes), value text "40 %: Uni 1, 4 vx", finite,
-  real CPU 0.64x (the 8 voices already sounding keep playing); (B) a still drone thinned step by step: the
+  real CPU < 0.80x (the 8 voices already sounding keep playing); (B) a still drone thinned step by step: the
   largest second difference per 5 ms stays within 1.5x of the unthinned drone's (measured 1.00x); (C) CPU fast
   again: one step back every >= 4 s to Unison 7 / 8 voices; (D) a simulated load 10 % over budget unthinned and
   90 % of it at level 1 (set block by block, so it does not depend on the core the thread runs on): thins once
@@ -583,3 +583,10 @@ Keep harnesses here; never put build outputs in this folder.
   regressq / perftest against 1.48, ordertest without its 1.47 part), soaktest quick PASS; Nebula FX 1.10.0 (shared
   NebulaFx.h): fxregress vs FX 1.10 bit-identical, fxtest, fxsynctest, fxevotest, fxgraintest, fxstringtest,
   fxmodtest, spectest, morphtest, soaktest quick, host_sim PASS.
+- 1.49 **guardtest** (A), made reliable: it failed about 1 run in 5 unpinned ("real CPU thinned / full = 0.88").
+  The CPU check now times a second, unthinned instance of the same worst case against the thinned one, 1 s each,
+  alternately, best of 5, on one core (BENCH_CPU=<n>, as bench / perftest; without it the core the thread is on
+  is pinned for that measurement only). Measured: 0.67x on the efficiency cores, 0.70-0.74x on the performance
+  cores (a genuine difference between the core types, not noise), so the limit is 0.80x (was 0.75x, which only
+  the efficiency cores met reliably). 2026-11-28: 10 of 10 runs unpinned PASS
+  (0.69-0.75x) and 5 of 5 with BENCH_CPU=6 PASS (0.67-0.68x).
