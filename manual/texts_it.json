@@ -12,7 +12,8 @@
         "RECALL",
         "RE-EVOLVE",
         "MUTATE",
-        "FLYBY"
+        "FLYBY",
+        "LOOP REC"
       ],
       "intro": {
         "cosa": [
@@ -121,6 +122,9 @@
         "WATER": {
           "scopo": "Acqua accordata sulla tonalità del drone: gocce, pioggia, grotta, bolle, ghiaccio, onde del mare e l'abisso, tutto sintetizzato.",
           "nota": "Spento finché WATER è Off."
+        },
+        "LOOPER": {
+          "scopo": "Looper / resampler: registra 1–16 battute del bus e le risuona sotto quello che suoni (non si salva col progetto)."
         },
         "FX": {
           "scopo": "La catena di effetti prima del riverbero: saturazione a nastro, delay e chorus (ensemble)."
@@ -843,6 +847,29 @@
         },
         "Prog Glide": {
           "cosa": "Tempo di scivolata verso l'accordo successivo."
+        },
+        "Loop": {
+          "cosa": "Suona la ripresa del looper; acceso senza ripresa, prima registra. Stato: Wait, Rec, Play.",
+          "consiglio": "Il cambio preset non lo spegne."
+        },
+        "LOOP REC": {
+          "cosa": "Ogni pressione registra una nuova ripresa (con il play: dalla battuta successiva)."
+        },
+        "Loop Bars": {
+          "cosa": "Lunghezza della ripresa: 1–16 battute (al massimo 32 s)."
+        },
+        "Loop Speed": {
+          "cosa": "Velocità come un nastro: 50 % = un'ottava sotto e lunga il doppio."
+        },
+        "Loop Rev": {
+          "cosa": "Suona la ripresa al contrario."
+        },
+        "Loop Level": {
+          "cosa": "Volume del loop."
+        },
+        "Loop Grain": {
+          "cosa": "Con Loop acceso il loop entra nella nuvola Grain e la apre di tanto.",
+          "consiglio": "La ripresa diventa una nuvola granulare di sé stessa."
         }
       },
       "programs_intro": [
@@ -941,7 +968,10 @@
         "PRG Init": "Init che cammina I-V ogni 2 battute.",
         "PRG Pop Drone": "Pad saw sus2 su I-vi-IV-V.",
         "PRG Minor Saga": "La minore, i-VI-III-VII ogni 4 battute con glide lento.",
-        "PRG Circle Bells": "Campane in Re lidio sul circolo delle quinte, una battuta per accordo."
+        "PRG Circle Bells": "Campane in Re lidio sul circolo delle quinte, una battuta per accordo.",
+        "LOOP Init": "Riprese di 2 battute (premi LOOP REC o accendi Loop).",
+        "LOOP Half Cloud": "Riprese a metà velocità dentro la nuvola Grain, pad Lush.",
+        "LOOP Reverse Tide": "Riprese di 8 battute al contrario sotto un drone saw."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

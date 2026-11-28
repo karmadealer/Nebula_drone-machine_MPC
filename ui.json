@@ -292,6 +292,20 @@
       ]
     },
     {
+      "name": "LOOPER",
+      "controls": [
+        {"param": "Loop", "widget": "switch"},
+        {"param": "Loop Speed", "widget": "knob"},
+        {"param": "Loop Level", "widget": "knob"},
+        "empty",
+        {"param": "LOOP REC", "widget": "switch"},
+        {"param": "Loop Rev", "widget": "switch"},
+        {"param": "Loop Grain", "widget": "knob"},
+        "empty",
+        {"param": "Loop Bars", "widget": "knob", "overlay": "menu"}
+      ]
+    },
+    {
       "name": "FX",
       "controls": [
         {"param": "Tape Drive", "widget": "knob"},

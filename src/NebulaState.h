@@ -249,6 +249,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreSrc_ = v < 31;
     stagedPreMacro_ = v < 32;
     stagedPreProg_ = v < 33;
+    stagedPreLoop_ = v < 34;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -345,7 +346,9 @@ inline void Nebula::parameterChanged(int index, float plain)
         // 1.22: Water values of the program (default = Water off), likewise.
         for (int k = 0; k < kNumWater; ++k) set(kWaterOn + k, waterProg_[(size_t)pr][(size_t)k]);
         // 1.25+: late values of the program (default = every late feature off), likewise.
-        for (int k = 0; k < kNumLate; ++k) set(kLateFirst + k, lateProg_[(size_t)pr][(size_t)k]);
+        for (int k = 0; k < kNumLate; ++k)
+            if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec)   // 1.40: performance, kept
+                set(kLateFirst + k, lateProg_[(size_t)pr][(size_t)k]);
     }
     // 1.13: every program is free-running (its LFO Rates and Evo Speed are the sound): Sync Off.
     // A state load writes its own Sync values later in the run, so they win.
@@ -532,6 +535,16 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
             if (index == kRelCurve && v == 100) { out = "Straight"; return true; }
             if (v == -100) { out = index == kAtkCurve ? "Punchy" : "Fast"; return true; }
             return withUnit(param(index), plain, out);
+        }
+        // 1.40 Loop: what the looper is doing (the MPC re-reads it on a redraw).
+        case kLoopOn:
+        {
+            // Idle: Off / On (the segment names); busy: Wait (for the bar), Rec, Play.
+            static const char* kSt[5] = {"", "Wait", "Rec", "Play", ""};
+            const int st = loopStateSnap_.load(std::memory_order_relaxed);
+            if (st >= 1 && st <= 3) { out = kSt[st]; return true; }
+            out = plain < 0.5f ? "Off" : "On";
+            return true;
         }
         case kAmpSus:
             if (std::lround(plain) == 0) { out = "One-shot"; return true; }
@@ -763,6 +776,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.39 (schema < 33): Chord Prog Off (and every later one).
     else if (stagedPreProg_)
         for (int i = kProgPat; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.40 (schema < 34): Loop Off (and every later one).
+    else if (stagedPreLoop_)
+        for (int i = kLoopOn; i < kNumParams; ++i) set(i, param(i).def);
     // ... and Shim Intvl +12 where Rev Mode is Classic: Classic ignored it before 1.32 (same sound).
     if (stagedPreShim_ && getInt(kRevMode) == 0) set(kShimInt, 0.0f);
     // 1.36: the Water clock continues from the project's (set at the next water tick, after a

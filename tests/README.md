@@ -421,3 +421,12 @@ Keep harnesses here; never put build outputs in this folder.
   there 1.6 s after; synced: bar 3 of I-vi-IV-V is IV after different stopped pasts; blocks 128 / 37 /
   512 / random bit-identical; project round trip; 60 s Drift at 300 BPM finite and unclipped; programs
   136-139 within +-2 dB of Init.
+- **looptest.exe `<new.dll>` [`<1.39 reference dll>`|`-`] [`levels`]** (1.40, build like flttest; ~20 s):
+  the seven looper parameters appended after Prog Glide, defaults; Loop Off = 1.39 bit for bit (8
+  renders, settings moved); on a dry 440 Hz sine: Loop On records (Rec) then plays (Play), the take
+  plays at Loop Level after note-off, repeats every bar, keeps its pitch, no click at the seam; Speed
+  50 % = an octave down; Rev plays a swell backwards; LOOP REC at ppq 0.5 waits for the bar (Wait ->
+  Rec); Loop Off keeps a new take, Loop On plays it; a program change keeps Loop and the take; a
+  project keeps Loop On without a take and never records by itself; Loop Grain opens the cloud; blocks
+  128 / 37 / 512 / random bit-identical; 60 s of takes of takes with full FX finite and unclipped;
+  CPU while recording + playing < 1.15x; programs 140-142 within +-2 dB of Init.

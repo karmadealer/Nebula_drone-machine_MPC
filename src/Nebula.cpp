@@ -297,6 +297,11 @@
 //   degrees every Prog Bars (song position while playing, its own tempo clock when stopped) and
 //   glides progCents_ (added to every voice's pitch, the Colour resonator follows). Off = 1.38.
 //
+// 1.40 LOOPER (NebulaLoop.h, after Colour, before Grain): LOOP REC / Loop On record 1-16 bars of the
+//   bus (on the bar while playing) into a 32 s buffer allocated in prepare(), played back with
+//   varispeed / reverse; Loop Grain opens the cloud while Loop is On. Loop / LOOP REC are kept on a
+//   program change; the take is not saved. Off with no take = 1.39 bit for bit.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -328,6 +333,7 @@
 #include "NebulaMono.h"         // 1.25: Mono Bass
 #include "NebulaPulse.h"        // 1.26: Pulse
 #include "NebulaEnv.h"          // 1.35: amp envelope (Decay / Sustain / curves)
+#include "NebulaLoop.h"         // 1.40: looper / resampler
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
 
 #include <algorithm>
@@ -742,6 +748,13 @@ public:
         kProgPat,     // 1.39 Chord Prog: Off / a progression of scale degrees the drone moves through
         kProgBars,    // 1.39 Prog Bars: bars per chord (1 / 2 / 4 / 8)
         kProgGlide,   // 1.39 Prog Glide: glide time to the next chord
+        kLoopOn,      // 1.40 Loop: plays the take (On with nothing recorded = records one first); performance
+        kLoopRec,     // 1.40 LOOP REC: every press records a new take (on the next bar while the MPC plays)
+        kLoopBars,    // 1.40 Loop Bars: take length 1 / 2 / 4 / 8 / 16 bars (at most 32 s)
+        kLoopSpeed,   // 1.40 Loop Speed: varispeed 25 .. 200 % (pitch moves with it, like tape)
+        kLoopRev,     // 1.40 Loop Rev: plays the take backwards
+        kLoopLvl,     // 1.40 Loop Level
+        kLoopGrain,   // 1.40 Loop Grain: opens the Grain cloud while the loop plays (the loop feeds it)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -785,7 +798,8 @@ public:
     // v31: same layout; marks the 1.37 source parameters (older: defaults).
     // v32: same layout; marks the 1.38 macros (older: Macro 0, routes Off).
     // v33: same layout; marks the 1.39 chord progression (older: Off).
-    static constexpr uint32_t kSchemaVersion = 33;
+    // v34: same layout; marks the 1.40 looper (older: Loop Off; the take itself is never saved).
+    static constexpr uint32_t kSchemaVersion = 34;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -793,7 +807,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 4900;   // 1.39.0 (1*1000 + 39*100 + 0, monotonic)
+        i.version = 5000;   // 1.40.0 (1*1000 + 40*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -824,6 +838,7 @@ public:
         hiStep_ = 1.0f / (0.03f * sr_);                                  // ~30 ms Normal <-> High crossfade
         colour_.prepare(sr_);
         grain_.prepare(sr_);
+        looper_.prepare(sr_);   // 1.40: the take buffer (32 s stereo) allocated here, never in process()
         grain_.modRing = grainRing_; grain_.modMask = kRing - 1;      // 1.19 modulation
         strings_.modRing = strRing_; strings_.modMask = kRing - 1;
         spec_.prepare(sr_);   // 1.16: FFT / overlap-add buffers allocated here (never in process())
@@ -938,6 +953,8 @@ public:
         lastRecBtn_ = getBool(kRecall);
         lastReEvoBtn_ = getBool(kReEvolve);
         lastFlyBtn_ = getBool(kFlyBtn);
+        lastLoopBtn_ = getBool(kLoopRec);   // 1.40
+        if (newState) loopNoAuto_ = getBool(kLoopOn);   // a project's Loop On never records by itself
         captureReq_ = recallReq_ = reEvolveReq_ = flyReq_ = false;
 
         if (newState)
@@ -1092,6 +1109,35 @@ public:
                 colour_.processRun(L + i, R + i, len, ph);
                 i += len;
             }
+
+        // 1.40 Looper: records the bus here and plays the take back into it (before Grain, so the
+        // loop goes through the cloud, the strings and the FX). Skipped entirely while idle.
+        {
+            const bool on = getBool(kLoopOn), btn = getBool(kLoopRec);
+            looper_.set(on, clamp(pv(kLoopLvl) * 0.01f, 0.0f, 1.0f), clamp(pv(kLoopSpeed) * 0.01f, 0.25f, 2.0f), getBool(kLoopRev));
+            const bool press = btn != lastLoopBtn_;
+            if (!on) loopNoAuto_ = false;
+            // Loop On with nothing recorded records a take first (not after a project load: the
+            // take is not in the project; turn Loop off and on, or press LOOP REC).
+            const bool first = on && !loopNoAuto_ && looper_.state() == Looper::kEmpty;
+            lastLoopBtn_ = btn;
+            if (press || first)
+            {
+                static const int kBars[5] = {1, 2, 4, 8, 16};
+                const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
+                const double bpm = ppqPerSample_ > 0.0 ? ppqPerSample_ * 60.0 * (double)sr_ : 120.0;
+                const double lenS = (double)kBars[clamp(getInt(kLoopBars), 0, 4)] * bpb * 60.0 / bpm * (double)sr_;
+                int barIn = -1;
+                if (starSong_ && ppqPerSample_ > 0.0)
+                {
+                    const double next = std::ceil(blockPpq_ / bpb - 1.0e-9) * bpb;
+                    barIn = (int)std::lround((next - blockPpq_) / ppqPerSample_);
+                }
+                looper_.arm((int)std::lround(lenS), barIn);
+            }
+            if (looper_.needsRun() && R != L) looper_.process(L, R, n);
+            loopStateSnap_.store((int)looper_.state(), std::memory_order_relaxed);
+        }
 
         // 1.15 Grain cloud, after Colour and before the tape. Skipped entirely while Grain Mix is
         // 0 and its ramp has ended (default): the legacy path is untouched.
@@ -1596,7 +1642,8 @@ private:
                                          0.0f, 0.0f, 0.0f, 0.0f,                   // 1.38 Macro 1-4 at 0
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,       // 1.38 macro routes Off / 0 %
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                         0.0f, 1.0f, 1500.0f};   // 1.39 Chord Prog Off, 2 bars, 1.5 s
+                                         0.0f, 1.0f, 1500.0f,    // 1.39 Chord Prog Off, 2 bars, 1.5 s
+                                         0.0f, 0.0f, 2.0f, 100.0f, 0.0f, 70.0f, 0.0f};   // 1.40 looper
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1728,6 +1775,10 @@ private:
     int64_t progStep_ = -1;
     float progCents_ = 0.0f, progT_ = 0.0f, progCoef_ = 1.0f;
     void progTick();
+    // 1.40 looper (NebulaLoop.h): state for the Loop status text, edge detection of the buttons.
+    Looper looper_;
+    bool stagedPreLoop_ = false, lastLoopBtn_ = false, loopNoAuto_ = false;
+    std::atomic<int> loopStateSnap_{0};
     // 1.37 sources (modTick, 32-sample grid). Not part of CAPTURE / RECALL: they run on.
     bool chaosOn_ = false, walkOn_ = false, followOn_ = false, vlfoOn_ = false;
     double lzX_ = -6.0, lzY_ = -8.0, lzZ_ = 22.0, chaosDt_ = 0.0;

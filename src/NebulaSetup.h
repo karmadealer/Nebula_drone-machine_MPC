@@ -1142,6 +1142,18 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kChordLvl, 35}, {kRevMode, 1}, {kRevSize, 85}, {kRevMix, 50}, {kShimmer, 25},
                           {kEvoDepth, 10}, {kProgPat, 7}, {kProgBars, 0}, {kProgGlide, 600}});
 
+    // ---- 1.40: looper. Loop / LOOP REC are yours (a program never starts or stops the loop); these
+    // set how a take plays back. Without a take they are their base sound (level-matched like Init).
+    prog("LOOP Init", {{kMaster, -6.0f}, {kLoopBars, 1}, {kLoopLvl, 70}});
+    prog("LOOP Half Cloud", {{kMaster, -7.9f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 9}, {kSpread, 75}, {kCutoff, 2600},
+                          {kAttack, 2500}, {kRelease, 9000}, {kRevMode, 1}, {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65},
+                          {kEvoDepth, 15}, {kLoopBars, 2}, {kLoopSpeed, 50}, {kLoopLvl, 60}, {kLoopGrain, 40}});
+    prog("LOOP Reverse Tide", {{kMaster, -9.2f}, {kOsc1Wave, 2}, {kOsc1Morph, 25}, {kOsc2Wave, 2}, {kOsc2Fine, 7},
+                          {kOsc2Level, 45}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 1900},
+                          {kAttack, 3000}, {kRelease, 10000}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70},
+                          {kEvoDepth, 15}, {kLoopBars, 3}, {kLoopRev, 1}, {kLoopLvl, 65}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -1271,6 +1283,15 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                                                        "ii-V-I", "Circle", "Drift"}, 0));
     addParam(choiceParam("progbars",  "Prog Bars",    {"1 bar", "2 bars", "4 bars", "8 bars"}, 1));
     addParam(logParam   ("progglide", "Prog Glide",   10.0f, 8000.0f, 1500.0f, "ms", 0));
+    // 1.40 looper (appended; Loop Off and no take = nothing runs). Loop / LOOP REC are performance
+    // controls: a program change keeps them (see the late loop in parameterChanged).
+    addParam(boolParam  ("loopon",    "Loop",         false));
+    addParam(boolParam  ("looprec",   "LOOP REC",     false));
+    addParam(choiceParam("loopbars",  "Loop Bars",    {"1 bar", "2 bars", "4 bars", "8 bars", "16 bars"}, 2));
+    addParam(logParam   ("loopspeed", "Loop Speed",   25.0f, 200.0f, 100.0f, "%", 0));
+    addParam(boolParam  ("looprev",   "Loop Rev",     false));
+    addParam(floatParam ("looplvl",   "Loop Level",   0.0f, 100.0f, 70.0f, "%", 0));
+    addParam(floatParam ("loopgrain", "Loop Grain",   0.0f, 100.0f, 0.0f, "%", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -1291,7 +1312,9 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         for (int k = 0; k < kNumStr; ++k) morph_.setValue(*this, g, kStrMix + k, strProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumTex; ++k) morph_.setValue(*this, g, kTexMix + k, texProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumWater; ++k) morph_.setValue(*this, g, kWaterOn + k, waterProg_[(size_t)g][(size_t)k]);
-        for (int k = 0; k < kNumLate; ++k) morph_.setValue(*this, g, kLateFirst + k, lateProg_[(size_t)g][(size_t)k]);
+        for (int k = 0; k < kNumLate; ++k)
+            if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec)   // 1.40: performance, kept
+                morph_.setValue(*this, g, kLateFirst + k, lateProg_[(size_t)g][(size_t)k]);
     }
     // 1.15: the continuous Grain params morph too (Grain Pitch / Grain Freeze are discrete: stay A).
     // 1.18: so do the continuous Strings params (Str Range is discrete: stays A).

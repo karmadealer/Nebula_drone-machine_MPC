@@ -624,7 +624,8 @@ def dim_rows(rows):
 #   capture ◉ store the moment, recall ↺ back to it, reevolve ⟲ a new path, release ■ end the drone,
 #   back ◀ / fwd ▶ through the MUTATE history, mutate ✦ a new variation, flyby ➝ a passing sound.
 ICONS = {"CAPTURE": "capture", "RECALL": "recall", "RE-EVOLVE": "reevolve", "RELEASE": "release",
-         "MUT BACK": "back", "MUT FWD": "fwd", "MUTATE": "mutate", "FLYBY": "flyby"}
+         "MUT BACK": "back", "MUT FWD": "fwd", "MUTATE": "mutate", "FLYBY": "flyby",
+         "LOOP REC": "looprec"}   # 1.40: a record dot inside a loop arrow
 
 
 def _arrow_head(cv, x, y, ang, size):
@@ -680,6 +681,12 @@ def draw_icon(cv, name, cx, cy, rgb, alpha=1.0, glow=False):
         big = cov(np.sqrt(np.abs(cv.x - cx)) + np.sqrt(np.abs(cv.y - cy)) - math.sqrt(s * 1.0), 0.35)
         m = np.maximum(big, cov(np.sqrt(np.abs(cv.x - (cx + s * 1.05))) + np.sqrt(np.abs(cv.y - (cy - s * 0.7)))
                                 - math.sqrt(s * 0.38), 0.35))
+    elif name == "looprec":   # 1.40: record dot in a loop arrow (a new take of the loop)
+        r = s * 0.86
+        m = np.maximum(cov(sd_circle(cv, cx, cy, s * 0.40)), _arc_cov(cv, cx, cy, r, 250, 560, 3.0))
+        e = math.radians(560)
+        m = np.maximum(m, _arrow_head(cv, cx + r * math.cos(e) + 4.0 * math.cos(e + math.pi / 2),
+                                      cy + r * math.sin(e) + 4.0 * math.sin(e + math.pi / 2), e + math.pi / 2, 8.5))
     elif name == "flyby":   # a comet: head and a fading tail
         hx = cx + s * 0.75
         m = cov(sd_circle(cv, hx, cy, s * 0.32))

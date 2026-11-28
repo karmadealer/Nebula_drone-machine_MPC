@@ -37,6 +37,9 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     grain_.freezeT = getBool(kGrainFrz);
     grain_.poolT = quality_ == kQEco ? GrainCloud::kPoolEco : (quality_ == kQHigh ? GrainCloud::kPoolHigh : GrainCloud::kPoolNormal);
     grain_.seedT = evo_.varSeed;
+    // 1.40 Loop Grain: while Loop is On the loop feeds the cloud and opens it by this much.
+    if (getBool(kLoopOn) && pv(kLoopGrain) > 0.0f)
+        grain_.mixT = clamp(grain_.mixT + pv(kLoopGrain) * 0.01f, 0.0f, 1.0f);
     wave1_ = (float)getInt(kOsc1Wave); morph1_ = pv(kOsc1Morph) * 0.01f;
     wave2_ = (float)getInt(kOsc2Wave); morph2_ = pv(kOsc2Morph) * 0.01f;
     cents1Base_ = getInt(kOsc1Oct) * 1200.0f + getInt(kOsc1Semi) * 100.0f + pv(kOsc1Fine);
