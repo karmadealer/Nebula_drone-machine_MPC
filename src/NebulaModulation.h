@@ -35,6 +35,7 @@ inline uint32_t Nebula::soundHash() const
             || i == kCapture || i == kRecall || i == kReEvolve
             || i == kFlyBtn || i == kFlySrc || i == kFlyNote) continue;
         if (i == kLoopOn || i == kLoopRec) continue;   // 1.40: performance (the take is not captured)
+        if (i == kCpuGuard) continue;                  // 1.49: a CPU setting, not the sound
         // 1.7 Express routes act only on live pressure / wheel (never captured): performance.
         if (i >= kPrsDst1 && i <= kPrsCurve) continue;
         // 1.11 Mutate controls do not shape the sound (their results are ordinary parameters).

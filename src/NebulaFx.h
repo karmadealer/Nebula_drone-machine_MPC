@@ -386,10 +386,54 @@ private:
 };
 
 // ---------------------------------------------------------------------------
+// 1.49: the delay line of the two-head shifters (OctaveUp, ReverseShift): DelayLine's write() and
+// readLinear() with the same arithmetic and buffer size, plus readIn(): readLinear() without its two
+// clamps, for a delay the caller keeps inside [1, maxDelay] (the clamps would not change it: the
+// same value bit for bit, two compares less per head).
+// ---------------------------------------------------------------------------
+class HeadLine
+{
+public:
+    void prepare(int maxDelaySamples)
+    {
+        int size = 16;
+        while (size < maxDelaySamples + 2) size <<= 1;
+        buf_.assign((size_t)size, 0.0f);
+        mask_ = size - 1; maxDelay_ = maxDelaySamples; write_ = 0;
+    }
+    void reset() { std::fill(buf_.begin(), buf_.end(), 0.0f); write_ = 0; }
+    void write(float x) { buf_[(size_t)write_] = x; write_ = (write_ + 1) & mask_; }
+    float readIn(float delaySamples) const
+    {
+        const int   d  = (int)delaySamples;
+        const float f  = delaySamples - (float)d;
+        const int   i0 = (write_ - d) & mask_;
+        const int   i1 = (i0 - 1) & mask_;
+        const float a = buf_[(size_t)i0], b = buf_[(size_t)i1];
+        return a + f * (b - a);
+    }
+private:
+    std::vector<float> buf_;
+    int mask_ = 0, maxDelay_ = 0, write_ = 0;
+};
+
+// 1.49: sin01(p) for p in [0, 0.5] (the shifters' windows, p = phase / 2): the same polynomial, without
+// the wrap that only p >= 1 needs (same value bit for bit).
+inline float sin01h(float p)
+{
+    const float x = 1.0f - 2.0f * p;
+    float y = 4.0f * x * (1.0f - std::fabs(x));
+    y = 0.225f * (y * std::fabs(y) - y) + y;
+    return y;
+}
+
+// ---------------------------------------------------------------------------
 // Octave-up pitch shifter: two crossfaded read heads sweeping a short window.
 // 1.32: any ratio (setRatio: the heads sweep at (ratio - 1) samples per sample; below 1 the delay
 // grows). The default sweep 1 / kWin is the octave of 1.31 and before, the same value bit for bit;
 // a ratio change keeps the delay continuous (only the sweep speed changes): no click.
+// 1.49: ph stays in [0, 1] (the wrap below; ph + 1 can round to exactly 1), so both delays lie in
+// [1, kWin + 1] <= the line's kWin + 8: readIn() reads what readLinear() did.
 // ---------------------------------------------------------------------------
 class OctaveUp
 {
@@ -401,15 +445,15 @@ public:
     {
         d_.write(x);
         float p2 = ph_ + 0.5f; if (p2 >= 1.0f) p2 -= 1.0f;
-        const float a = d_.readLinear(1.0f + kWin * (1.0f - ph_));
-        const float b = d_.readLinear(1.0f + kWin * (1.0f - p2));
-        const float wa = sin01(ph_ * 0.5f), wb = sin01(p2 * 0.5f);   // sin(pi*ph): 0 at the jumps
+        const float a = d_.readIn(1.0f + kWin * (1.0f - ph_));
+        const float b = d_.readIn(1.0f + kWin * (1.0f - p2));
+        const float wa = sin01h(ph_ * 0.5f), wb = sin01h(p2 * 0.5f);   // sin(pi*ph): 0 at the jumps
         ph_ += inc_; if (ph_ >= 1.0f) ph_ -= 1.0f; else if (ph_ < 0.0f) ph_ += 1.0f;
         return (a * wa * wa + b * wb * wb);
     }
 private:
     static constexpr float kWin = 2048.0f;
-    DelayLine d_;
+    HeadLine d_;
     float ph_ = 0.0f, inc_ = 1.0f / kWin;
 };
 
@@ -419,6 +463,7 @@ private:
 // sample), each under a sin^2 window (the two windows sum to 1). Each grain plays the last span /
 // (1 + ratio) samples backwards and pitched by the ratio: a reverse cascade. span = 0.5 s; the
 // line is allocated in prepare(). The delay is continuous when the ratio changes.
+// 1.49: inc > 0 keeps ph in [0, 1), so the delays lie in [1, span + 1] <= the line's span + 8 (readIn()).
 // ---------------------------------------------------------------------------
 class ReverseShift
 {
@@ -435,14 +480,14 @@ public:
     {
         d_.write(x);
         float p2 = ph_ + 0.5f; if (p2 >= 1.0f) p2 -= 1.0f;
-        const float a = d_.readLinear(1.0f + span_ * ph_);
-        const float b = d_.readLinear(1.0f + span_ * p2);
-        const float wa = sin01(ph_ * 0.5f), wb = sin01(p2 * 0.5f);
+        const float a = d_.readIn(1.0f + span_ * ph_);
+        const float b = d_.readIn(1.0f + span_ * p2);
+        const float wa = sin01h(ph_ * 0.5f), wb = sin01h(p2 * 0.5f);
         ph_ += inc_; if (ph_ >= 1.0f) ph_ -= 1.0f;
         return a * wa * wa + b * wb * wb;
     }
 private:
-    DelayLine d_;
+    HeadLine d_;
     float span_ = 22050.0f, ph_ = 0.0f, inc_ = 3.0f / 22050.0f;
 };
 
@@ -453,6 +498,8 @@ private:
 // samples per sample; the jumps happen where its sin^2 window is 0. Output = window-weighted
 // average of the heads (unity gain, never above the largest head). The delay is continuous
 // when the ratio changes (only the sweep speed changes), so Shim Interval steps never click.
+// 1.49: each ph stays in [0, 1] and each window below 1.12 x 89 ms, so the delays lie in
+// [1, win + 1] inside the line (0.105 s + 8): readIn() reads what readLinear() did.
 // ---------------------------------------------------------------------------
 class LushShift
 {
@@ -481,12 +528,12 @@ public:
         d_.write(x);
         // 1.2.1: the 4 window weights first, in a loop the compiler vectorises (same values).
         float ws[kHeads];
-        for (int i = 0; i < kHeads; ++i) { float w = sin01(ph_[i] * 0.5f); w *= w; ws[i] = w; }   // sin^2(pi*ph)
+        for (int i = 0; i < kHeads; ++i) { float w = sin01h(ph_[i] * 0.5f); w *= w; ws[i] = w; }   // sin^2(pi*ph)
         float num = 0.0f, den = 0.0f;
         for (int i = 0; i < kHeads; ++i)
         {
             const float w = ws[i];
-            num += w * d_.readLinear(1.0f + win_[i] * (1.0f - ph_[i]));
+            num += w * d_.readIn(1.0f + win_[i] * (1.0f - ph_[i]));   // 1.49: in [1, win + 1] (see above)
             den += w;
             ph_[i] += inc_[i];
             if (ph_[i] >= 1.0f)     { ph_[i] -= 1.0f; newGrain(i); }
@@ -501,7 +548,7 @@ private:
         win_[i] = base_[i] * (0.88f + 0.24f * rng_.nextFloat());
         inc_[i] = (ratio_ - 1.0f) / win_[i];
     }
-    DelayLine d_;
+    HeadLine d_;
     Xorshift32 rng_;
     float base_[kHeads] = {}, win_[kHeads] = {}, ph_[kHeads] = {}, inc_[kHeads] = {};
     float ratio_ = 2.0f;

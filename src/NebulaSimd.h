@@ -46,6 +46,20 @@ inline void f4transpose(F4& a0, F4& a1, F4& a2, F4& a3)
     a3 = __builtin_shufflevector(t2, t3, 2, 3, 6, 7);
 }
 
+// 1.49: |x| per lane (clears the sign bit, as fabs does).
+typedef int I4 __attribute__((vector_size(16)));
+inline F4 f4abs(F4 x) { return (F4)((I4)x & 0x7FFFFFFF); }
+
+// 1.49: sin01() (NebulaFx.h) per lane: the same operations in the same order.
+inline F4 f4sin01(F4 p)
+{
+    p = p >= 1.0f ? p - 1.0f : p;
+    const F4 x = 1.0f - 2.0f * p;
+    F4 y = 4.0f * x * (1.0f - f4abs(x));
+    y = 0.225f * (y * f4abs(y) - y) + y;
+    return y;
+}
+
 // One step of a phase accumulator in [0, 1): p += d; if (p >= 1) p -= 1 (per lane).
 inline F4 f4phaseStep(F4 p, F4 d)
 {

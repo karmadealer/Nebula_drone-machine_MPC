@@ -111,7 +111,7 @@
         {"param": "Voices", "widget": "knob"},
         {"param": "Drift", "widget": "knob"},
         {"param": "Air", "widget": "knob"},
-        "empty",
+        {"param": "CPU Guard", "widget": "switch"},
         {"param": "Unison", "widget": "knob"},
         {"param": "Wow", "widget": "knob"},
         {"param": "Low Cut", "widget": "knob"},

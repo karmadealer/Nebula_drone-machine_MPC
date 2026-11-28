@@ -4,6 +4,64 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.49.0 — performance (roadmap phase 3)
+
+Every factory program in every Quality mode renders bit for bit as 1.48 (the proof is listed under Tests).
+The before / after CPU table is in the [README](README.md#cpu) (1.49 performance).
+
+- **Multimode filter side by side** (`renderFilterExtSb` / `filterExtRunG`, NebulaVoices.h). Until 1.48 only
+  the plain low-pass ran all voices side by side (`VoiceLP::run`, 1.22.2); as soon as a voice used the 1.31
+  filter (BP / HP / Notch, filter 2, route, Flt FM or the 15 ms mode crossfade) every voice went through
+  `renderFilterExt()` one sample at a time. Now the voices' buffers stay in `vb` / `vg` as for the low-pass and
+  the filters run after the voice loop, 4 voice channels per vector register (NEON on arm64), two registers
+  interleaved: lane-major copies of the chunk (4 x 4 transposes), per lane the scalar code's operations in its
+  order (`VoiceLP::step`, the mode selection, filter 2, the route, the crossfade, the Flt FM coefficients with
+  the same division; `f4sin01` in NebulaSimd.h is `sin01` per lane), the result written back in place and
+  added with the envelope gain voice by voice by the existing loop. The comb (a delay line per voice) and mono
+  output stay on `renderFilterExt()`. FLT programs: 10-11 % less CPU for the whole program in Normal, 17 % in High (desktop, both core types).
+- **High: the oversampled tape 128 samples at a time.** Nebula ran `TapeHi::process()` per sample inside the
+  bus loop; Nebula FX already used `TapeHi::processBlock()` (1.2.1: the FIR sums vectorised across time,
+  bit-identical to per-sample calls with the same parameters). The bus loop now fills up to 128 samples of
+  Pulse-gained input, runs `processBlock()` and reads the result, whenever Tape Drive is not ramping in that
+  block (`drvRamp`: per-sample tape parameters, the per-sample path as before). Nothing between Pulse and the
+  tape reads earlier samples of the loop (fxTick touches neither). High's extra cost over Normal falls by about
+  half; no change to the filter, so the sound is the same in High too (no alias measurement needed: the bits
+  are those of 1.48).
+- **Shimmer heads.** `OctaveUp`, `ReverseShift` and `LushShift` read their lines through `HeadLine::readIn()`:
+  `DelayLine::readLinear()` without the two clamps, which their delays provably never reach (phase in [0, 1],
+  delays in [1, window + 1] inside the line), and `sin01h()` (the windows' `sin01` without the wrap that only a
+  phase >= 1 needs). Same values bit for bit; 3-6 % less for the reverb with Blend / Reverse. There was no
+  per-sample transcendental to remove (`sin01` is a polynomial, the glides' `exp` run in `prepare()`), and the
+  extensions already cost nothing when off (`extOn_`, `swellOn_`). Tried and dropped: running the up to 8 heads
+  of the Classic / Blend / Reverse shifters side by side in vector registers (bit-identical, but 30-50 % slower
+  on the desktop: packing the lanes stalls on store forwarding).
+- **CPU Guard** (param 290, appended; schema 39, older projects load Off; `guardUpdate()` in
+  NebulaControls.h). `process()` times itself (`std::chrono::steady_clock`, a vDSO clock read on the MPC's
+  Linux, no system call) only while the guard is on or still thinned; Off = the 1.48 path without a clock read.
+  The share of the block time used is averaged over ~0.25 s (the average restarts at each step, so it measures
+  the current level only). Over the budget (60 / 40 / 25 %) 0.5 s or more after the last step: one step thinner,
+  skipping a step that would cap nothing in this program: Unison 5, 3, then Unison 2 + 6 voices, Unison 1 + 4
+  voices. The caps act in `readParams()` exactly like Eco's (the unison gain glide fades the extra oscillators;
+  the voice cap applies to new notes, the sounding ones keep playing). Under half the budget for `guardWait_`:
+  one step back; the wait is 4 s, doubled (up to 64 s) each time the guard had to thin again within 10 s of a
+  step back, reset after a calm minute. A setting change starts unthinned; prepare() too. Never saved (a project
+  reloads unthinned); kept on a program change and never morphed (like Quality); not in the sound hash. Value
+  text: "Off: never thins" / "60 %: thins late" / "40 %: thins" / "25 %: thins early" (the skin's segments show
+  the part before ':'); a host's own parameter view also sees what it has capped ("40 %: Uni 3"). TEXTURE page,
+  fourth column (CPU), first row: a four-segment switch, the tone family.
+- **Denormals / disabled modules.** No new state that can go subnormal (the new code runs the same filters and
+  lines as before; FTZ is set around `process()` on every CPU). offtest (Colour / Grain / Strings at mix 0 cost
+  what they cost before they were ever on; dying tails keep the CPU flat, no subnormal output) passes.
+- **Tests.** New `tests/perftest.cpp` (the new paths vs 1.48: High with Drive ramps + Pulse, the multimode
+  filter with mode / comb switching, the shimmer modes, mono and stereo, random blocks; the CPU Guard parameter
+  rules; CPU new / 1.48), `tests/guardtest.cpp` (thinning, no click, recovery, hysteresis and back-off, Off,
+  block sizes, with a simulated slow CPU), `tests/shimbench.cpp` (ShimmerReverb vs a reference tree, bit for bit
+  and time). Results: regress 296 renders and regressq 899 runs bit-identical to 1.48, plain and FMA
+  (`-mcpu=x86_64_v3`), also with `-DNEBULA_SCALAR` (the scalar fallback = the generic-vector code = 1.48);
+  Nebula FX fxregress 875 runs bit-identical to FX 1.10 (plain and FMA; FX shares NebulaFx.h); perftest,
+  guardtest, shimbench PASS; the whole harness suite PASS (see tests/README.md); host_sim PASS (the known
+  state-chunk WARN); builds native / arm32 / arm64 with 0 warnings.
+
 ## 1.48.0 — ease of use (roadmap phase 2)
 
 - **Program order.** The 148 programs keep their definitions (and their order in `src/NebulaSetup.h`, the

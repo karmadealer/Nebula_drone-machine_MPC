@@ -1329,6 +1329,9 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(floatParam ("bindepth",  "3D Depth",     0.0f, 100.0f, 70.0f, "%", 0));
     // 1.42 (appended; Parallel = the 1.39 progression: the whole drone moves by the degree's interval).
     addParam(choiceParam("progmode",  "Prog Mode",    {"Parallel", "Diatonic"}, 0));
+    // 1.49 (appended; Off = 1.48): the instance's CPU budget (share of the audio block time) above which
+    // it thins its unison / voices. A setting like Quality: kept on a program change, never morphed.
+    addParam(choiceParam("cpuguard",  "CPU Guard",    {"Off", "60 %", "40 %", "25 %"}, 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -1350,7 +1353,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         for (int k = 0; k < kNumTex; ++k) morph_.setValue(*this, g, kTexMix + k, texProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumWater; ++k) morph_.setValue(*this, g, kWaterOn + k, waterProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumLate; ++k)
-            if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec)   // 1.40: performance, kept
+            if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec && kLateFirst + k != kCpuGuard)   // 1.40: performance, kept; 1.49: a setting
                 morph_.setValue(*this, g, kLateFirst + k, lateProg_[(size_t)g][(size_t)k]);
     }
     // 1.15: the continuous Grain params morph too (Grain Pitch / Grain Freeze are discrete: stay A).

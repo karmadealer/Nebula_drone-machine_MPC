@@ -237,7 +237,19 @@ Freeze funziona uguale: blocca la coda Lush finché non lo spegni.
 Puoi cambiarlo mentre suona (sfuma senza click). Cambiare preset non cambia Quality: resta
 quello che hai scelto per quella traccia. I progetti vecchi si aprono in Normal.
 Dalla 1.20.1 Nebula usa circa l'11–14 % di CPU in meno in tutte e tre le modalità, con lo stesso
-identico suono (anche i progetti salvati suonano uguali).
+identico suono (anche i progetti salvati suonano uguali). La 1.49 alleggerisce ancora, sempre con lo
+stesso suono: i filtri BP / HP / Notch, il filtro 2 e il Flt FM, la modalità High (circa metà del
+costo in più di prima) e le voci Blend / Reverse dello shimmer.
+
+**CPU Guard** (1.49, stessa pagina, in alto a destra) è una protezione contro i sovraccarichi:
+scegli una soglia, cioè quanta parte del tempo del blocco audio questa istanza può usare
+(*60 %*, *40 %* o *25 %*). Se Nebula la supera per mezzo secondo, si alleggerisce di un passo:
+unisono 5, poi 3, poi unisono 2 e al massimo 6 voci per le note nuove, infine unisono 1 e 4 voci
+(le note che suonano già continuano). Ogni passo sfuma come il cambio a Eco, senza click. Quando
+il carico resta sotto metà della soglia per qualche secondo, torna indietro di un passo alla
+volta. Il valore dice la soglia ("40 %: thins"); *Off* (predefinito) non interviene mai e il suono
+è quello di sempre. Non cambia con i preset e non viene salvato lo stato di alleggerimento: un
+progetto si riapre sempre pieno.
 
 ## 6e. Colore: vocali e risonanze (pagina RESONATE, tasto 4 premuto tre volte, prime due colonne)
 Due effetti di timbro prima del nastro, spenti finché non alzi il loro Mix:
@@ -654,5 +666,6 @@ Freeze) con il motore di evoluzione di Nebula, da mettere su batteria, campioni,
 
 ## Consigli
 - Se l'MPC fatica (soprattutto i modelli più vecchi), metti **Quality** su *Eco* e abbassa
-  **Voices** e **Unison** (pagina TEXTURE).
+  **Voices** e **Unison** (pagina TEXTURE). Con molte tracce, **CPU Guard** su *40 %* lascia che sia
+  Nebula ad alleggerirsi da sola quando serve.
 - Le code del riverbero arrivano a 30 s: è normale che il suono continui dopo RELEASE.

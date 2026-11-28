@@ -537,3 +537,49 @@ Keep harnesses here; never put build outputs in this folder.
   (loudest +6.8 dB, COL Cosmic Choir); with the 1.47 DLL: 8 projects (program p, Morph Target t, Morph 50 %;
   renamed and moved programs) load as the same program and target and render bit for bit as in 1.47, a
   project saved again before any audio still loads right, and 1.48 projects round-trip.
+- **1.49 performance (roadmap phase 3): every Quality mode bit for bit as 1.48.** Proof, all run 2026-11-28:
+  regress (296 renders) and regressq (899 runs) against the 1.48 DLL (commit 90db368, built in a worktree with
+  `git -C plugins/Nebula worktree add -f <tmp>/ref 90db368` + `python tools/build.py <tmp>/ref`), plain and
+  with `-mcpu=x86_64_v3` (FMA, both sides); the same two comparisons with a `-DNEBULA_SCALAR` build (the
+  scalar fallback that arm32 runs); Nebula FX `NebulaFX/tests/fxregress.cpp` against FX 1.10 (875 runs, plain
+  and FMA). **NEON**: the side-by-side code (NebulaSimd.h `F4`, `VoiceLP::run`, `renderFilterExtSb`) is written
+  with the compiler's generic vector types, so the x86-64 test build runs the very source the arm64 build
+  turns into NEON (SSE there): the generic-vector build and the scalar build both equal 1.48 bit for bit,
+  and with FMA contraction too (arm64 fuses `a * b + c`; clang forms the fused operation from the source
+  expression, which is written the same way in both paths, so both fuse alike). No ULP-level difference
+  was found anywhere; none is allowed by the tests.
+- **perftest.exe `<new.dll>` `<1.48 reference dll>`** (1.49, build like regress with `-Iframework`; ~1 min,
+  `BENCH_CPU=<n>` pins it): the 1.49 paths regressq does not reach, against 1.48 bit for bit: High with Tape
+  Drive jumps (ramped blocks run TapeHi per sample, the others `processBlock()` 128 at a time) with Pulse in
+  front, stereo and mono output (R == L); the multimode filter side by side (FLT Init, 8 voices x Unison 7,
+  Flt Mode LP / BP / HP / Notch / Comb moved while playing so the run switches between the side-by-side and
+  the per-voice comb path, Flt2 Mode, Route, Flt FM, a voice released), stereo and mono; the shimmer (Rev
+  Mode Classic / Lush x Shim Mode x Blend x Shim Intvl x Normal / High); random blocks 1-512 everywhere. Then
+  CPU Guard 25 % on the worst case (never over budget on a desktop) = 1.48; the parameter (last, default Off,
+  value texts, kept on a program change, a 1.48 project loads Off and sounds as in 1.48, a 1.49 project keeps
+  it); CPU new / 1.48 of four cases (FLT U7 x 8, SHM Undertow, Start Here High, worst case High), none
+  slower than 1.04x.
+- **guardtest.exe** (1.49, no argument: compiles Nebula.cpp in like offtest, `-Iframework -Iplugins/Nebula/src`;
+  ~1 min). A desktop core never reaches the budgets, so it scales the measured time (`guardScale_`, "a CPU N
+  times slower"); the rest is the plugin's own code. (A) worst case, Guard 40 % on a 60x slower CPU: one step
+  every 0.5 s to the last level (Unison 1, 4 voices for new notes), value text "40 %: Uni 1, 4 vx", finite,
+  real CPU 0.64x (the 8 voices already sounding keep playing); (B) a still drone thinned step by step: the
+  largest second difference per 5 ms stays within 1.5x of the unthinned drone's (measured 1.00x); (C) CPU fast
+  again: one step back every >= 4 s to Unison 7 / 8 voices; (D) a simulated load 10 % over budget unthinned and
+  90 % of it at level 1 (set block by block, so it does not depend on the core the thread runs on): thins once
+  and stays (<= 3 changes in 60 s); a load that flaps: the wait before a step back doubles (4, 8, 16, 32 s); (E) Off while thinned:
+  unthinned at the next block, a new setting starts unthinned; (F) blocks 32 / 128 / 512: the same steps at
+  the same times.
+- **shimbench.exe** (1.49, see its header for the build line: it includes the NebulaFx.h of a reference tree
+  and of the working tree): ShimmerReverb Classic / Lush x plain / Blend / Reverse / both / Swell, the two
+  versions sample for sample (bit-identical) and their time.
+- 1.49 **diatest**: "Prog Mode appended after 3D Depth" no longer requires it to be the last parameter (CPU
+  Guard, 290, follows it).
+- Running the whole suite in one loop (1.49 note): pass `-` as the reference only to the harnesses whose usage
+  says `[<ref dll> | -]`; locktest, monotest, pulsetest, spectest, strumtest, texturetest, undotest, morphtest and
+  modnewtest take the reference DLL as an optional argument and try to load a literal `-` (they then fail on
+  "cannot load -"): run them with the DLL alone. texturetest finds the factory textures by a path relative to the
+  repository root: run it from there. 2026-11-28, Nebula 1.49.0: every Nebula harness PASS this way (regress /
+  regressq / perftest against 1.48, ordertest without its 1.47 part), soaktest quick PASS; Nebula FX 1.10.0 (shared
+  NebulaFx.h): fxregress vs FX 1.10 bit-identical, fxtest, fxsynctest, fxevotest, fxgraintest, fxstringtest,
+  fxmodtest, spectest, morphtest, soaktest quick, host_sim PASS.

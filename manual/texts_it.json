@@ -102,7 +102,7 @@
           "scopo": "I due oscillatori e il sub: forma d'onda, intonazione, volume e posizione stereo."
         },
         "TEXTURE": {
-          "scopo": "Spessore e vita del suono: voci, unisono, detune e Quality (CPU); l'instabilità analogica (Drift, Wow, rumore); i due estremi dello spettro (Air, Low Cut) e la larghezza."
+          "scopo": "Spessore e vita del suono: voci, unisono, detune e Quality (CPU); l'instabilità analogica (Drift, Wow, rumore); i due estremi dello spettro (Air, Low Cut) e la larghezza. In alto a destra il CPU Guard (1.49), che protegge l'MPC dai sovraccarichi."
         },
         "FILTER": {
           "scopo": "Il filtro della voce (5 modi, FM del filtro), un secondo filtro in serie o parallelo, l'inviluppo del volume (Attack, Decay, Sustain, Release) con le sue curve e la dissolvenza dell'Hold: la pagina classica di un synth.",
@@ -340,6 +340,10 @@
         "Quality": {
           "cosa": "Quanto lavora Nebula: Eco = meno CPU (unisono max 3, riverbero Classic); High = saturazione più pulita, più CPU.",
           "consiglio": "Non cambia con i preset: è un'impostazione dell'istanza."
+        },
+        "CPU Guard": {
+          "cosa": "Protegge l'MPC dai sovraccarichi: se questa istanza usa più CPU della soglia (60 / 40 / 25 % del tempo del blocco audio), alleggerisce un passo alla volta l'unisono (5, 3, 2, 1) e poi le voci per le note nuove (6, 4), senza click. Torna indietro da solo quando c'è di nuovo margine.",
+          "consiglio": "Off = nessun intervento (il suono di sempre). Con molte tracce prova 40 %. Non cambia con i preset."
         },
         "Amp Attack": {
           "cosa": "Tempo di salita del volume quando parte una nota."

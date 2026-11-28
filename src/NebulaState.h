@@ -273,6 +273,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreBin_ = v < 35;
     stagedPreDia_ = v < 36;
     stagedPreOrder_ = v < 38;
+    stagedPreGuard_ = v < 39;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -370,7 +371,7 @@ inline void Nebula::parameterChanged(int index, float plain)
         for (int k = 0; k < kNumWater; ++k) set(kWaterOn + k, waterProg_[(size_t)pr][(size_t)k]);
         // 1.25+: late values of the program (default = every late feature off), likewise.
         for (int k = 0; k < kNumLate; ++k)
-            if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec)   // 1.40: performance, kept
+            if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec && kLateFirst + k != kCpuGuard)   // 1.40: performance, kept; 1.49: a setting
                 set(kLateFirst + k, lateProg_[(size_t)pr][(size_t)k]);
     }
     // 1.13: every program is free-running (its LFO Rates and Evo Speed are the sound): Sync Off.
@@ -528,6 +529,18 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
             return pick(t, plain, out);
         }
         case kQuality:    return pick(kQualityText, plain, out);
+        case kCpuGuard:   // 1.49: the budget; while it thins, what it has capped
+        {
+            // The skin shows the fixed texts (the part before ':' on the segments); a host's own
+            // parameter view also sees what the guard has capped while it thins ("40 %: Uni 3").
+            const int g = clamp((int)std::lround(plain), 0, 3);
+            static const char* const idle[4] = {"Off: never thins", "60 %: thins late", "40 %: thins", "25 %: thins early"};
+            static const char* const b[4] = {"", "60 %", "40 %", "25 %"};
+            static const char* const t[kGuardMax + 1] = {"", ": Uni 5", ": Uni 3", ": Uni 2, 6 vx", ": Uni 1, 4 vx"};
+            const int lv = clamp(guardLevelSnap_.load(std::memory_order_relaxed), 0, kGuardMax);
+            out = g > 0 && lv > 0 ? std::string(b[g]) + t[lv] : std::string(idle[g]);
+            return true;
+        }
         case kFreezeMode: return pick(kFreezeModeText, plain, out);
         case kRevMode:    return pick(kRevModeText, plain, out);
         // 1.31 multimode filter.
@@ -870,6 +883,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.42 (schema < 36): Prog Mode Parallel (and every later one).
     else if (stagedPreDia_)
         for (int i = kProgMode; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.49 (schema < 39): CPU Guard Off (and every later one).
+    else if (stagedPreGuard_)
+        for (int i = kCpuGuard; i < kNumParams; ++i) set(i, param(i).def);
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
     if (stagedPreOrder_)
     {

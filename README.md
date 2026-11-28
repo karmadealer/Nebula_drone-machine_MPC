@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.48.0** — 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Not yet tested on MPC hardware.
+**Status: version 1.49.0** — lighter on the MPC with the same sound (the multimode filter, High quality and the shimmer voices cost less) and a **CPU Guard** that thins the instance when it runs over a CPU budget; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Not yet tested on MPC hardware.
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -771,11 +771,30 @@ A rhythmic gate / tremolo on the drone, locked to the MPC tempo.
 - **High**: the tape saturation runs at 2× the sample rate (63-tap halfband FIR up and down,
   coefficients computed at load, no allocation while playing). Aliasing of a 5 kHz saw at Tape
   Drive 100: −17.9 dB (Normal) → −32.3 dB (High) re total power. High adds 31 samples (0.7 ms)
-  of latency to the whole bus and costs about +6 % (worst case) to +20 % (Init) CPU.
+  of latency to the whole bus and costs about +6 % (worst case) to +20 % (Init) CPU; since 1.49
+  about half of that (the tape runs 128 samples at a time, same output bit for bit).
 - Switching crossfades (~30 ms Normal ↔ High, unison gain glide / 100 ms reverb crossfade for
   Eco): no click. Selecting a program does not change Quality (it is an instance setting; the
   factory programs stop before it). Changing it from Normal makes a capture Approx (Eco and High
   sound slightly different).
+
+**CPU Guard** (1.49, fourth column, CPU) protects the MPC from an overload caused by this instance:
+- **Off** (default): nothing is measured, nothing changes (1.48 bit for bit). Projects saved before 1.49
+  (data schema < 39) load Off.
+- **60 % / 40 % / 25 %**: the budget, the share of each audio block's time this Nebula may use. The
+  instance times its own processing (a clock read per block); while the average over ~0.25 s stays over the
+  budget it thins itself one step at a time, at least 0.5 s apart: **Unison 5**, **Unison 3**, **Unison 2 +
+  6 voices**, **Unison 1 + 4 voices** (a step that would change nothing in the program is skipped). The
+  unison steps fade like Eco's (unison gain glide: no click); the voice limit applies to new notes, the
+  ones already sounding keep playing. Once the load has stayed under half the budget for 4 s it steps back
+  one step at a time (if it had to thin again within 10 s of a step back, the wait doubles, up to 64 s, so it
+  never flaps). Turning it Off unthins at the next block.
+- Value text: the budget ("40 %: thins"); a host's own parameter view also shows what is capped while it
+  thins ("40 %: Uni 3"). Like Quality, a program change keeps it, Morph and MUTATE never touch it, and it is
+  not part of a capture. The thinning itself is never saved: a project reloads unthinned. While it thins,
+  the sound depends on the CPU load (that is its job); not thinning = bit for bit.
+- Desktop tests simulate a slow CPU (`tests/guardtest.cpp`); on a desktop core Nebula never comes near the
+  budgets (worst case ~4.5 %). On the MPC Live III it matters with many instances or very heavy programs.
 
 ## Colour (RESONATE page, function key 4, third page, first two columns)
 A timbre stage on the synth bus, after Low Cut / Air and before the tape. Off by default (both
@@ -1038,7 +1057,7 @@ projects and automation are not affected.
 | Key | Group | Pages (presses 1 → 4) | Contents (columns left to right · Q-Links top to bottom) |
 |---|---|---|---|
 | 1 | PLAY | QUICK / LOOPER / MACROS / MAC B-C | QUICK: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. LOOPER: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD · MOMENT (as on QUICK). MACROS, one row per macro: MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A. MAC B-C: TARGET B · DEPTH B · TARGET C · DEPTH C |
-| 2 | SOUND | ENGINE / TEXTURE / FILTER / OSC MOD | ENGINE: OSC 1 Wave, Morph, Level, Pan · OSC 1 PITCH Oct, Semi, Fine, Sub Level · OSC 2 · OSC 2 PITCH. TEXTURE: VOICES Voices, Unison, Detune, Quality · ANALOG Drift, Wow, Noise Level, Noise Tone · AIR & WIDTH Air, Low Cut, Spread. FILTER: FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · ENVELOPE Amp Attack, Decay, Sustain, Release · CURVES & FADE Atk Curve, Rel Curve, Hold Fade. OSC MOD: SUB 1 Sub1 Level, Sub1 Div · SUB 2 · CROSS FM Cross FM, XFM Mode, XFM Tone · FILTER LFO LFO Depth, LFO Rate |
+| 2 | SOUND | ENGINE / TEXTURE / FILTER / OSC MOD | ENGINE: OSC 1 Wave, Morph, Level, Pan · OSC 1 PITCH Oct, Semi, Fine, Sub Level · OSC 2 · OSC 2 PITCH. TEXTURE: VOICES Voices, Unison, Detune, Quality · ANALOG Drift, Wow, Noise Level, Noise Tone · AIR & WIDTH Air, Low Cut, Spread · CPU CPU Guard (1.49). FILTER: FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · ENVELOPE Amp Attack, Decay, Sustain, Release · CURVES & FADE Atk Curve, Rel Curve, Hold Fade. OSC MOD: SUB 1 Sub1 Level, Sub1 Div · SUB 2 · CROSS FM Cross FM, XFM Mode, XFM Tone · FILTER LFO LFO Depth, LFO Rate |
 | 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | HARMONY: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability · CHORD Drone Voices, Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode. STARS: STARS CONSTELL, Star Level, Star Tone, Star Width · RHYTHM Star Sync, Star Div (Sync) or Star Rate (Free), Star Density · NOTES Star Notes, Star Range, Star Oct, Star Length. CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width. WATER: WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | FX | FX / REVERB / RESONATE | FX: TAPE & ENSEMBLE Tape Drive, Ensemble, Ens Depth · DELAY Dly Mix, Dly Feedbk, Dly Tone · DELAY TIME Dly Sync, Dly Div (On) or Dly Time (Off). REVERB: ROOM Rev Size, Damping, Pre-Delay, Rev Mode · SHIMMER Shimmer, Shim Intvl, Shim Blend, Shim Mode · BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Mono Bass, Mono Freq (On). RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
 | 5 | MOTION | EVOLVE / ORBIT / MUTATE / MOVE | EVOLVE: EVOLUTION Evo Speed, Evo Depth, Movement, Randomness · STEADY Evo Freeze, Stability · MOMENT (as on QUICK). ORBIT: ORBIT Orbit, Orbit Len (On), Orbit Sync, Orbit Div (Sync On) · PULSE Pulse, Pulse Div, Pulse Shape, Pulse Width · STRUM Strum, Strum Mode, Strum Div, Strum Ring · POLY & WATER Pulse Poly, Strum Poly, Water Sync. MUTATE: MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod · Mutate Harm · Morph, Morph Target. MOVE: Gravity, Grav Period, Binaural, 3D Depth · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note |
@@ -1308,6 +1327,7 @@ parameters stay reserved (ids are permanent).
 | 280–286 | Loop / LOOP REC / Loop Bars / Loop Speed / Loop Rev / Loop Level / Loop Grain | Off/On, press, 1–16 bars, 25–200 %, Off/On, 0–100 %, 0–100 % | Off, -, 4 bars, 100 %, Off, 70 %, 0 % |
 | 287–288 | Binaural / 3D Depth | Off/On, 0–100 % | Off, 70 % |
 | 289 | Prog Mode | Parallel / Diatonic | Parallel |
+| 290 | CPU Guard | Off / 60 % / 40 % / 25 % | Off |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -1383,6 +1403,34 @@ a DC blocker, a peak limiter (-1.5 dBFS) and a soft clip. With every parameter a
 notes held the output stays below 0 dBFS and does not grow.
 
 ## CPU
+**1.49 performance (roadmap phase 3): less CPU, every program and Quality mode bit for bit as 1.48.**
+`tests/bench.cpp`, `BENCH_PROGS=all` (all 148 programs + the worst case, 3-note chord, 8 s at block 128 after
+1 s, best of 3, 1.48 and 1.49 timed interleaved), pinned to a performance core (CPU 2) and an efficiency core
+(CPU 6: narrower, closer to the Live III's ARM cores) of the desktop's i7-1355U; % of real time on one core:
+
+| Case | P core 1.48 | P core 1.49 | E core 1.48 | E core 1.49 | change |
+|---|---|---|---|---|---|
+| Mean of the 148 programs, Eco | 1.02 % | 1.01 % | 1.68 % | 1.67 % | −1 % |
+| Mean of the 148 programs, Normal | 1.09 % | 1.08 % | 1.79 % | 1.78 % | −1 % |
+| Mean of the 148 programs, High | 1.29 % | 1.17 % | 2.15 % | 1.94 % | −10 % |
+| FLT programs (5), Normal | 1.18 % | 1.06 % | 1.74 % | 1.55 % | −10 / −11 % |
+| FLT programs (5), High | 1.38 % | 1.15 % | 2.05 % | 1.69 % | −17 % |
+| SHM programs (5), High | 1.27 % | 1.14 % | 2.28 % | 2.05 % | −10 % |
+| Start Here, Normal | 0.84 % | 0.85 % | 1.53 % | 1.54 % | = |
+| Start Here, High | 1.05 % | 0.94 % | 1.92 % | 1.72 % | −10 % |
+| Worst case, Normal | 2.73 % | 2.76 % | 4.09 % | 4.08 % | = |
+| Worst case, High | 2.94 % | 2.84 % | 4.41 % | 4.25 % | −3 / −4 % |
+
+Best single cases: FLT FM Growl High ×0.79, FLT Init High ×0.80; with 8 voices × Unison 7 the FLT Init program
+costs ×0.83 (`tests/perftest.cpp`). Programs that use none of the changed paths measure ×0.98–1.02 (timing noise;
+every output is the same bit for bit). What changed: the multimode filter runs all
+voices side by side (NEON on arm64, as the low-pass already did), High runs the oversampled tape 128 samples at a
+time (High's extra cost over Normal halves: Start Here +0.21 → +0.10 % on the P core), the shimmer's two-head
+shifters and Lush heads skip clamps they never need (3–6 % of the reverb with Blend / Reverse,
+`tests/shimbench.cpp`). Not measured on the MPC yet: the in-order Cortex-A55-class cores of the Live III should
+gain at least as much (the side-by-side code exists for them). The **CPU Guard** (Quality and CPU, above) is the
+safety net on top.
+
 Host-sim on a desktop CPU: about 1.1–1.5 % of a 128-frame block with a 4-note chord at the
 default settings (unison 3); the evolution engine runs every 32 samples and costs well under
 0.1 %. A 4-note chord with min9 Drone Voices (16 extra tones) and Harm Drift: about 2.5 % (vs 1.6 % with Drone Voices Off, same run). The reverb is about a third of that, the voices most of the rest.

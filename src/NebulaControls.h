@@ -16,6 +16,13 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // gain glide) and runs the Classic reverb (Lush crossfades out); High oversamples the tape.
     quality_ = clamp(getInt(kQuality), 0, 2);
     if (quality_ == kQEco && unison_ > kEcoUni) unison_ = kEcoUni;
+    // 1.49 CPU Guard: while it thins, a lower unison (faded through the unison gain glide, like Eco)
+    // and fewer voices for new notes. Level 0 caps nothing (the values above, bit for bit).
+    if (guardLevel_ > 0)
+    {
+        unison_ = std::min(unison_, kGuardUni[guardLevel_]);
+        voiceLimit_ = std::min(voiceLimit_, kGuardVox[guardLevel_]);
+    }
     hiT_ = quality_ == kQHigh ? 1.0f : 0.0f;
     // 1.10 Colour (stage skipped while both mixes are 0).
     colour_.fmMixT = clamp(pv(kFmtMix) * 0.01f, 0.0f, 1.0f);
@@ -462,6 +469,57 @@ inline void Nebula::layoutUnison()
     fxMod_.shim = clamp(shimBase_ * (1.0f + 0.5f * lane_[6] * mov) + modCur_[Move::kShimmer] * 0.6f, 0.0f, 1.0f);
     fxMod_.rev = modCur_[Move::kRevSend];
     fxMod_.fb = modCur_[Move::kDlyFb] * 0.5f;
+}
+
+// 1.49 CPU Guard, after every block while it is on (process()): seconds = the block's own process()
+// time. The share of the block time it used is smoothed over ~0.25 s (restarted at each step, so it
+// measures the current level only); over the budget 0.5 s or more after the last step: one step thinner (skipping a step that would cap nothing in this program); under
+// half the budget for guardWait_ (4 s, doubled up to 64 s each time it had to thin again within 10 s
+// of a step back): one step back. A new setting starts unthinned. Realtime-safe: a clock read and a
+// few floats per block, no allocation, no lock, no I/O.
+inline bool Nebula::guardBites(int level) const
+{
+    int uni = clamp(getInt(kUnison), 1, kMaxUni);
+    if (quality_ == kQEco && uni > kEcoUni) uni = kEcoUni;
+    const int vox = clamp(getInt(kVoices), 2, kMaxVoices);
+    return kGuardUni[level] < uni || kGuardVox[level] < vox;
+}
+
+inline void Nebula::guardUpdate(int setting, double seconds, int frames)
+{
+    static const float kBudget[4] = {0.0f, 0.60f, 0.40f, 0.25f};
+    if (setting != guardSet_)
+    {
+        guardSet_ = setting; guardLevel_ = 0; guardLoad_ = 0.0f;
+        guardT_ = 0.0f; guardSinceDown_ = 1.0e9f; guardWait_ = 4.0f;
+    }
+    if (setting > 0 && frames > 0)
+    {
+        const float blockSec = (float)frames / sr_;
+        const float load = (float)(seconds * (double)guardScale_) / blockSec;
+        // A new level starts a new average (the old level's load must not decide the next step).
+        if (guardT_ == 0.0f) guardLoad_ = load;
+        else guardLoad_ += std::min(1.0f, blockSec / 0.25f) * (load - guardLoad_);
+        guardT_ += blockSec;
+        guardSinceDown_ += blockSec;
+        const float b = kBudget[setting];
+        if (guardLoad_ > b && guardT_ >= 0.5f && guardLevel_ < kGuardMax)
+        {
+            int lv = guardLevel_ + 1;
+            while (lv < kGuardMax && !guardBites(lv)) ++lv;
+            if (guardBites(lv))
+            {
+                if (guardSinceDown_ < 10.0f) guardWait_ = std::min(64.0f, 2.0f * guardWait_);
+                guardLevel_ = lv; guardT_ = 0.0f;
+            }
+        }
+        else if (guardLevel_ > 0 && guardLoad_ < 0.5f * b && guardT_ >= guardWait_)
+        {
+            --guardLevel_; guardT_ = 0.0f; guardSinceDown_ = 0.0f;
+        }
+        else if (guardLevel_ == 0 && guardT_ >= 60.0f) guardWait_ = 4.0f;   // calm for a minute: forget the back-off
+    }
+    guardLevelSnap_.store(guardLevel_, std::memory_order_relaxed);
 }
 
 // FX parameters, on the absolute 128-sample grid.

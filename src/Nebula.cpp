@@ -330,6 +330,18 @@
 //   turns it into a pinna-like high-shelf cut (6 -> 3 kHz, up to -9 dB x 3D Depth) on the mid signal.
 //   Pan routes stay in front. Binaural Off, 3D Depth 0 or nothing behind = 1.44 bit for bit.
 //
+// 1.49 PERFORMANCE (CPU; every Quality mode bit for bit as 1.48): the multimode filter (1.31: BP / HP /
+//   Notch, filter 2, route, Flt FM, the mode crossfade) runs all voices side by side like the low-pass
+//   (renderFilterExtSb; the comb stays per voice); High runs the oversampled tape 128 samples at a time
+//   (TapeHi::processBlock, vectorised across time) while Tape Drive is not ramping; the shimmer's
+//   two-head shifters (Classic, Blend, Reverse) and the Lush heads read their lines without the clamps
+//   their delays never reach. CPU GUARD (appended, default Off): the instance times its own process()
+//   and, while the smoothed share of the block stays over the chosen budget (60 / 40 / 25 %), thins
+//   itself one step at a time - Unison 5, 3, then Unison 2 + 6 voices, Unison 1 + 4 voices (new notes)
+//   - through the same unison gain glide as Eco (no click); it steps back after the load has stayed
+//   under half the budget for 4 s (8 s, 16 s ... if it had to thin again soon after). Off, or On and
+//   never over budget = 1.48 bit for bit. Never saved: a project reloads unthinned.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -369,6 +381,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -405,6 +418,10 @@ public:
     void set(const VoiceLPCoeffs& c) { c_ = c; }
     const VoiceLPCoeffs& get() const { return c_; }
     void reset() { ic1eq_ = ic2eq_ = 0.0f; }
+    // 1.49: the two integrator states (the side-by-side multimode run, Nebula::renderFilterExtSb).
+    float s1() const { return ic1eq_; }
+    float s2() const { return ic2eq_; }
+    void setState(float a, float b) { ic1eq_ = a; ic2eq_ = b; }
     // 1.31 multimode: one step of the same SVF with the given coefficients (FM: per sample), band
     // (v1) and low (v2) out; high = x - k v1 - v2, notch = x - k v1, normalised band = k v1.
     void step(float x, float a1, float a2, float a3, float& v1, float& v2)
@@ -788,6 +805,7 @@ public:
         kBinOn,       // 1.41 Binaural: the movement pans (Gravity, Flyby, Pan routes) become 3D azimuths for headphones
         kBinDepth,    // 1.41 3D Depth: strength of the interaural time / level differences
         kProgMode,    // 1.42 Prog Mode: Parallel (the whole drone moves) / Diatonic (every tone moves within the scale)
+        kCpuGuard,    // 1.49 CPU Guard: Off / 60 % / 40 % / 25 %: thins unison / voices while the instance's CPU stays over it
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -835,7 +853,8 @@ public:
     // v35: same layout; marks the 1.41 binaural space (older: Off).
     // v38: same layout; marks the 1.48 program order (older: program and Morph Target numbers are
     //      the 1.47 ones, mapped through legacyProg_).
-    static constexpr uint32_t kSchemaVersion = 38;
+    // v39: same layout; marks the 1.49 CPU Guard (older: Off).
+    static constexpr uint32_t kSchemaVersion = 39;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -843,7 +862,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 5800;   // 1.48.0 (1*1000 + 48*100 + 0, monotonic)
+        i.version = 5900;   // 1.49.0 (1*1000 + 49*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -857,6 +876,7 @@ public:
     void prepare(double sampleRate, int /*maxBlockSize*/) override
     {
         sr_ = (float)sampleRate;
+        guardSet_ = guardLevel_ = 0; guardLevelSnap_.store(0, std::memory_order_relaxed);   // 1.49: unthinned
         busCache_ = lpValid_ = false; noiseToneSet_ = -1.0f;   // 1.12.2: rate-dependent caches
         flt2CutSet_ = -1.0f;                                      // 1.31: filter 2 coefficients
         for (auto& v : voices_)
@@ -1027,6 +1047,18 @@ public:
 
     // ----- audio --------------------------------------------------------------
     void process(mpc::ProcessContext& ctx) override
+    {
+        // 1.49 CPU Guard: Off (and nothing thinned) = no timing, the 1.48 path.
+        const int gs = clamp(getInt(kCpuGuard), 0, 3);
+        if (gs == 0 && guardSet_ == 0) { processMorph(ctx); return; }
+        const auto t0 = std::chrono::steady_clock::now();
+        processMorph(ctx);
+        const double dt = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        guardUpdate(gs, dt, ctx.numFrames);
+    }
+
+    // The block (1.14 Morph pieces or whole), as process() before 1.49.
+    void processMorph(mpc::ProcessContext& ctx)
     {
         // 1.14: while Morph glides (or its target crossfades) the block runs in pieces that end
         // on the absolute 128-sample grid, so the morphed values change at the same samples
@@ -1243,6 +1275,14 @@ public:
                                            starSong_ ? blockPpq_ : -1.0,
                                            ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_, pulseExt_);
 
+        // 1.49 (CPU; same output bit for bit): High with constant tape settings (no Drive ramp in
+        // this block) runs the oversampled tape TapeHi::kMaxBlock samples at a time
+        // (TapeHi::processBlock: its FIR sums vectorised across time, bit-identical to process()
+        // per sample with the same parameters; nothing between Pulse and the tape depends on the
+        // samples before). The Pulse gain is applied in the same pass, in the same order.
+        const bool hiBlock = hiRun && !drvRamp;
+        float hiBuf[2][TapeHi::kMaxBlock], puBuf[2][TapeHi::kMaxBlock];
+        int hiAt = 0, hiEnd = 0;
         for (int i = 0; i < n; ++i)
         {
             // FX parameters (incl. evolved ones) change only on the absolute 128-sample grid.
@@ -1275,11 +1315,37 @@ public:
                 }
             }
 
-            float l = L[i], r = R[i];
-            if (pulseRun)   // 1.26 Pulse
+            float l, r, hl = 0.0f, hr = 0.0f;
+            if (hiBlock)
             {
-                if (pulseExt_ && (c % (uint64_t)kChunk) == 0) pulse_.setAmt(pulseAt(c));   // 1.36 route
-                const float pg = pulse_.next(); l *= pg; r *= pg;
+                if (i == hiEnd)
+                {
+                    hiAt = i; hiEnd = std::min(n, i + TapeHi::kMaxBlock);
+                    for (int k = i; k < hiEnd; ++k)
+                    {
+                        float a = L[k], b = R[k];
+                        if (pulseRun)   // 1.26 Pulse (as below)
+                        {
+                            const uint64_t ck = blockClock_ + (uint64_t)k;
+                            if (pulseExt_ && (ck % (uint64_t)kChunk) == 0) pulse_.setAmt(pulseAt(ck));
+                            const float pg = pulse_.next(); a *= pg; b *= pg;
+                        }
+                        puBuf[0][k - i] = hiBuf[0][k - i] = a;
+                        puBuf[1][k - i] = hiBuf[1][k - i] = b;
+                    }
+                    tapeHi_.processBlock(hiBuf[0], hiBuf[1], hiEnd - i, pre, bias, biasOut, comp, satMix);
+                }
+                l = puBuf[0][i - hiAt]; r = puBuf[1][i - hiAt];
+                hl = hiBuf[0][i - hiAt]; hr = hiBuf[1][i - hiAt];
+            }
+            else
+            {
+                l = L[i]; r = R[i];
+                if (pulseRun)   // 1.26 Pulse
+                {
+                    if (pulseExt_ && (c % (uint64_t)kChunk) == 0) pulse_.setAmt(pulseAt(c));   // 1.36 route
+                    const float pg = pulse_.next(); l *= pg; r *= pg;
+                }
             }
             // Tape saturation (asymmetric tanh + gentle top roll-off).
             if (!hiRun)
@@ -1293,8 +1359,7 @@ public:
             }
             else
             {
-                float hl = l, hr = r;
-                tapeHi_.process(hl, hr, pre, bias, biasOut, comp, satMix);
+                if (!hiBlock) { hl = l; hr = r; tapeHi_.process(hl, hr, pre, bias, biasOut, comp, satMix); }
                 if (hiCur_ < 1.0f)
                 {
                     if (satMix > 0.0f)
@@ -1681,6 +1746,14 @@ private:
     void fltTick();                                        // per chunk, in controlTick()
     void renderFilterExt(Voice& v, int vi, const float* bl, const float* br, const float* sp,
                          float* oL, float* oR, int n, int phase);
+#if NEBULA_SIMD
+    // 1.49 (CPU; same output bit for bit): renderFilterExt()'s filters for every voice side by side
+    // (NEON on arm64), in place in the voices' buffers; stereo, comb off.
+    void renderFilterExtSb(const int* fv, int nfv, float (*vb)[2][kChunk], const float (*subP)[kChunk], int n, int phase);
+    template <int G>
+    void filterExtRunG(VoiceLP* const* f1, VoiceLP* const* f2, const VoiceLPCoeffs* const* k1,
+                       float* const* xs, const float* const* sps, int m, int n, int phase);
+#endif
     std::vector<std::vector<float>> lateProg_;             // 1.25+: late values of each factory program
     // Late defaults (the programs are built before these parameters exist): Mono Bass Off, 120 Hz;
     // Pulse 0 %, 1/8, Sine, 50 %; Strum 0 %, Up, 1/4, 200 %; 1.31 filter LP, Flt2 Off, +1 oct, 0 %,
@@ -1699,7 +1772,8 @@ private:
                                          0.0f, 1.0f, 1500.0f,    // 1.39 Chord Prog Off, 2 bars, 1.5 s
                                          0.0f, 0.0f, 2.0f, 100.0f, 0.0f, 70.0f, 0.0f,    // 1.40 looper
                                          0.0f, 70.0f,    // 1.41 Binaural Off, 3D Depth 70 %
-                                         0.0f};          // 1.42 Prog Mode Parallel
+                                         0.0f,           // 1.42 Prog Mode Parallel
+                                         0.0f};          // 1.49 CPU Guard Off
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1839,6 +1913,17 @@ private:
     // natural minor), the parallel shift in semitones (progSemis_) and the fold (-12 when the degree's
     // root lies above the tritone). diaShift(pitch) = how far that pitch moves (semitones).
     bool progDia_ = false;      // Prog Mode Diatonic (the setting)
+    // 1.49 CPU Guard (runtime only, never saved; NebulaControls.h guardUpdate()). Level 0 = no cap.
+    static constexpr int kGuardMax = 4;
+    static constexpr int kGuardUni[kGuardMax + 1] = {kMaxUni, 5, 3, 2, 1};
+    static constexpr int kGuardVox[kGuardMax + 1] = {kMaxVoices, kMaxVoices, kMaxVoices, 6, 4};
+    int guardSet_ = 0, guardLevel_ = 0;     // setting the state belongs to, thinning step
+    float guardLoad_ = 0.0f;                // smoothed share of the block time used (1 = all of it)
+    float guardT_ = 0.0f, guardSinceDown_ = 1.0e9f, guardWait_ = 4.0f;   // seconds
+    float guardScale_ = 1.0f;               // tests only: scales the measured time (a slower CPU)
+    std::atomic<int> guardLevelSnap_{0};    // for the value text (UI thread)
+    void guardUpdate(int setting, double seconds, int frames);
+    bool guardBites(int level) const;
     bool diaOn_ = false;        // Diatonic and a step is playing: the voices get their own shifts
     int progDeg_ = 0, progSemis_ = 0, progFold_ = 0;
     int progPcs_[7] = {0, 2, 4, 5, 7, 9, 11}, progIdx_[12] = {};
@@ -1854,6 +1939,7 @@ private:
     bool stagedPreBin_ = false, binOn_ = false;
     bool stagedPreDia_ = false;   // 1.42
     bool stagedPreOrder_ = false; // 1.48: program numbers of 1.47 (Morph Target mapped)
+    bool stagedPreGuard_ = false; // 1.49: CPU Guard Off
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient

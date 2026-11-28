@@ -4,6 +4,15 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.49.0 — lighter on the MPC
+- **Less CPU, the same sound.** The voice filter modes BP / HP / Notch, the second filter and Flt FM, the High
+  quality tape and the shimmer's Blend / Reverse voices cost less; every preset and every project sounds exactly
+  as before, in Eco, Normal and High.
+- **CPU Guard** (TEXTURE page, top right): set a budget (60 %, 40 % or 25 %) and if this Nebula ever uses more
+  CPU than that, it thins itself a step at a time (fewer unison oscillators, then fewer voices for new notes)
+  without a click, and comes back by itself when there is room again. **Off** by default (nothing changes).
+  Useful with many tracks on one MPC. It stays as you set it when you change preset.
+
 ## 1.48.0 — easier to start
 - **Presets in sound families.** The preset list now starts with **Start Here** (the classic Nebula pad) and
   goes family by family: the core sounds first (NEB, DRM Dream, COS Cosmic, MEL Melancholy, FRZ Frozen,

@@ -54,7 +54,7 @@ CAPTIONS = {
     "MACROS": ["MOODS", "MACRO", "TARGET A", "DEPTH A"],
     "MAC B-C": ["TARGET B", "DEPTH B", "TARGET C", "DEPTH C"],
     "ENGINE": ["OSC 1", "OSC 1 PITCH", "OSC 2", "OSC 2 PITCH"],
-    "TEXTURE": ["VOICES", "ANALOG", "AIR & WIDTH", ""],
+    "TEXTURE": ["VOICES", "ANALOG", "AIR & WIDTH", "CPU"],
     "FILTER": ["FILTER 1", "FILTER 2", "ENVELOPE", "CURVES & FADE"],
     "OSC MOD": ["SUB 1", "SUB 2", "CROSS FM", "FILTER LFO"],
     "HARMONY": ["KEY", "DRIFT", "CHORD", "PROGRESSION"],

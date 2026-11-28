@@ -518,6 +518,163 @@ inline void Nebula::renderFilterExt(Voice& v, int vi, const float* bl, const flo
     v.combW = cw;
 }
 
+#if NEBULA_SIMD
+// 1.49 (CPU; same output bit for bit): renderFilterExt() for every voice at once when the output is
+// stereo and the comb is off (filter 1 LP / BP / HP / Notch, filter 2, route, Flt FM, the config
+// crossfade). Lanes = voice channels (2q left, 2q + 1 right), four per vector register (NEON on
+// arm64), two registers interleaved. Each lane runs the scalar code's operations in its order (the
+// Flt FM coefficients are computed per lane: the two channels of a voice get the same values), and
+// the filtered signal goes back into the voice's buffer; render() then adds it with the envelope
+// gain, voice by voice, with the scalar code's expression.
+inline void Nebula::renderFilterExtSb(const int* fv, int nfv, float (*vb)[2][kChunk], const float (*subP)[kChunk], int n, int phase)
+{
+    VoiceLP* f1[2 * kMaxVoices]; VoiceLP* f2[2 * kMaxVoices]; const VoiceLPCoeffs* k1[2 * kMaxVoices];
+    float* xs[2 * kMaxVoices]; const float* sps[2 * kMaxVoices];
+    for (int q = 0; q < nfv; ++q)
+    {
+        Voice& v = voices_[fv[q]];
+        f1[2 * q] = &v.fl; f1[2 * q + 1] = &v.fr;
+        f2[2 * q] = &v.f2l; f2[2 * q + 1] = &v.f2r;
+        k1[2 * q] = k1[2 * q + 1] = &v.fl.get();   // as renderFilterExt(): filter 1 of both channels uses fl's
+        xs[2 * q] = vb[fv[q]][0]; xs[2 * q + 1] = vb[fv[q]][1];
+        sps[2 * q] = sps[2 * q + 1] = subP[fv[q]];
+    }
+    const int m = 2 * nfv;
+    int j = 0;
+    for (; m - j > 4; j += 8) filterExtRunG<2>(f1 + j, f2 + j, k1 + j, xs + j, sps + j, m - j < 8 ? m - j : 8, n, phase);
+    if (m - j > 0) filterExtRunG<1>(f1 + j, f2 + j, k1 + j, xs + j, sps + j, m - j, n, phase);
+}
+
+template <int G>
+inline void Nebula::filterExtRunG(VoiceLP* const* f1, VoiceLP* const* f2, const VoiceLPCoeffs* const* k1,
+                                  float* const* xs, const float* const* sps, int m, int n, int phase)
+{
+    using nebula::F4; using nebula::f4load; using nebula::f4store; using nebula::f4splat; using nebula::f4transpose;
+    constexpr int L = 4 * G;
+    const FltCfg c = fltCur_, p = fltPrev_;
+    const bool fade = fltFade0_ < 1.0f;
+    const float fa = fltFade0_, fd = (fltFade1_ - fltFade0_) / (float)kChunk;
+    const float fm0 = fltFm0_, fmd = (fltFm_ - fltFm0_) / (float)kChunk;
+    const bool fm = fltFm_ != 0.0f || fltFm0_ != 0.0f;
+    const bool f2on = c.m2 != 0 || p.m2 != 0;
+    const VoiceLPCoeffs k2 = lp2C_;
+    // Unused lanes: a silent filter (a2 = a3 = 0, g = 0) on silent pads; it stays at 0.
+    alignas(16) float ka1[L], ka2[L], ka3[L], kg[L], kk[L], s1[L], s2[L], t1[L], t2[L];
+    float padX[kChunk] = {}, padS[kChunk] = {};
+    float* x[L]; const float* sp[L];
+    for (int j = 0; j < L; ++j)
+    {
+        const bool on = j < m;
+        ka1[j] = on ? k1[j]->a1 : 1.0f; ka2[j] = on ? k1[j]->a2 : 0.0f; ka3[j] = on ? k1[j]->a3 : 0.0f;
+        kg[j] = on ? k1[j]->g : 0.0f; kk[j] = on ? k1[j]->k : 2.0f;
+        s1[j] = on ? f1[j]->s1() : 0.0f; s2[j] = on ? f1[j]->s2() : 0.0f;
+        t1[j] = on ? f2[j]->s1() : 0.0f; t2[j] = on ? f2[j]->s2() : 0.0f;
+        x[j] = on ? xs[j] : padX; sp[j] = on ? sps[j] : padS;
+    }
+    // Lane-major copies of the chunk: X[i][lane] (the input, then the output), S[i][lane] (sub phase).
+    alignas(16) float X[kChunk][L], S[kChunk][L];
+    {
+        int i = 0;
+        for (; i + 4 <= n; i += 4)
+            for (int g = 0; g < G; ++g)
+            {
+                F4 v0 = f4load(x[4 * g] + i), v1 = f4load(x[4 * g + 1] + i), v2 = f4load(x[4 * g + 2] + i), v3 = f4load(x[4 * g + 3] + i);
+                f4transpose(v0, v1, v2, v3);
+                f4store(&X[i][4 * g], v0); f4store(&X[i + 1][4 * g], v1); f4store(&X[i + 2][4 * g], v2); f4store(&X[i + 3][4 * g], v3);
+                if (fm)
+                {
+                    F4 w0 = f4load(sp[4 * g] + i), w1 = f4load(sp[4 * g + 1] + i), w2 = f4load(sp[4 * g + 2] + i), w3 = f4load(sp[4 * g + 3] + i);
+                    f4transpose(w0, w1, w2, w3);
+                    f4store(&S[i][4 * g], w0); f4store(&S[i + 1][4 * g], w1); f4store(&S[i + 2][4 * g], w2); f4store(&S[i + 3][4 * g], w3);
+                }
+            }
+        for (; i < n; ++i)
+            for (int j = 0; j < L; ++j) { X[i][j] = x[j][i]; if (fm) S[i][j] = sp[j][i]; }
+    }
+    F4 A1[G], A2[G], A3[G], KG[G], KK[G], I1[G], I2[G], J1[G], J2[G];
+    for (int g = 0; g < G; ++g)
+    {
+        A1[g] = f4load(ka1 + 4 * g); A2[g] = f4load(ka2 + 4 * g); A3[g] = f4load(ka3 + 4 * g);
+        KG[g] = f4load(kg + 4 * g); KK[g] = f4load(kk + 4 * g);
+        I1[g] = f4load(s1 + 4 * g); I2[g] = f4load(s2 + 4 * g); J1[g] = f4load(t1 + 4 * g); J2[g] = f4load(t2 + 4 * g);
+    }
+    const F4 B1 = f4splat(k2.a1), B2 = f4splat(k2.a2), B3 = f4splat(k2.a3), BG = f4splat(k2.g), BK = f4splat(k2.k);
+    for (int i = 0; i < n; ++i)
+    {
+        const float t = (float)(phase + 1 + i);
+        const float dmc = 0.75f * (fm0 + fmd * t);   // renderFilterExt(): dm = (this) * sin01(2 sp)
+        const float f = fade ? fa + fd * t : 1.0f;
+        for (int g = 0; g < G; ++g)
+        {
+            const F4 xv = f4load(&X[i][4 * g]);
+            F4 a1 = A1[g], a2 = A2[g], a3 = A3[g], b1 = B1, b2 = B2, b3 = B3;
+            if (fm)
+            {
+                const F4 dm = dmc * nebula::f4sin01(2.0f * f4load(&S[i][4 * g]));
+                const F4 u = 1.0f + dm, w = 1.0f - dm, ww = w * w;
+                { const F4 gu = KG[g] * u, inv = 1.0f / (ww + gu * (gu + KK[g] * w)); a1 = ww * inv; a2 = gu * w * inv; a3 = gu * gu * inv; }
+                if (f2on) { const F4 gu = BG * u, inv = 1.0f / (ww + gu * (gu + BK * w)); b1 = ww * inv; b2 = gu * w * inv; b3 = gu * gu * inv; }
+            }
+            // Filter 1 (VoiceLP::step): band bd, low lo.
+            const F4 v3 = xv - I2[g];
+            const F4 bd = a1 * I1[g] + a2 * v3;
+            const F4 lo = I2[g] + a2 * I1[g] + a3 * v3;
+            I1[g] = 2.0f * bd - I1[g];
+            I2[g] = 2.0f * lo - I2[g];
+            const F4 kv = KK[g];
+            auto sel1 = [&](int mm) -> F4 {
+                switch (mm) { case 0: return lo; case 1: return kv * bd; case 2: return xv - kv * bd - lo;
+                              default: return xv - kv * bd; } };
+            const F4 y1c = sel1(c.m1);
+            F4 out;
+            if (f2on)
+            {
+                const F4 in2 = c.route == 0 ? y1c : xv;
+                const F4 u3 = in2 - J2[g];
+                const F4 bd2 = b1 * J1[g] + b2 * u3;
+                const F4 lo2 = J2[g] + b2 * J1[g] + b3 * u3;
+                J1[g] = 2.0f * bd2 - J1[g];
+                J2[g] = 2.0f * lo2 - J2[g];
+                auto comb2 = [&](const FltCfg& q, F4 y1) -> F4 {
+                    if (q.m2 == 0) return y1;
+                    F4 y2;
+                    if (q.m2 == 1) y2 = lo2;
+                    else if (q.m2 == 2) y2 = BK * bd2;
+                    else if (q.m2 == 3) y2 = in2 - BK * bd2 - lo2;
+                    else y2 = in2 - BK * bd2;
+                    if (q.route == 0) return y2;
+                    return 0.70710678f * (y1 + y2); };
+                out = comb2(c, y1c);
+                if (fade) { const F4 o0 = comb2(p, sel1(p.m1)); out = o0 + f * (out - o0); }
+            }
+            else
+            {
+                out = y1c;
+                if (fade) { const F4 o0 = sel1(p.m1); out = o0 + f * (out - o0); }
+            }
+            f4store(&X[i][4 * g], out);
+        }
+    }
+    for (int g = 0; g < G; ++g)
+    {
+        f4store(s1 + 4 * g, I1[g]); f4store(s2 + 4 * g, I2[g]); f4store(t1 + 4 * g, J1[g]); f4store(t2 + 4 * g, J2[g]);
+    }
+    for (int j = 0; j < m; ++j) { f1[j]->setState(s1[j], s2[j]); f2[j]->setState(t1[j], t2[j]); }
+    {
+        int i = 0;
+        for (; i + 4 <= n; i += 4)
+            for (int g = 0; g < G; ++g)
+            {
+                F4 v0 = f4load(&X[i][4 * g]), v1 = f4load(&X[i + 1][4 * g]), v2 = f4load(&X[i + 2][4 * g]), v3 = f4load(&X[i + 3][4 * g]);
+                f4transpose(v0, v1, v2, v3);
+                f4store(x[4 * g] + i, v0); f4store(x[4 * g + 1] + i, v1); f4store(x[4 * g + 2] + i, v2); f4store(x[4 * g + 3] + i, v3);
+            }
+        for (; i < n; ++i)
+            for (int j = 0; j < m; ++j) x[j][i] = X[i][j];
+    }
+}
+#endif
+
 // 1.34 Cross FM, once per chunk: depth glide, modulator low-pass, the chunk just rendered becomes
 // the one the other voices read, and the voice map (Pairs / Chain by pitch; -1 = Self). Cross FM 0
 // and faded out: returns at once (render() then runs the 1.33 code).
@@ -862,7 +1019,9 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         // oscillator sum (vb) and envelope gains (vg) until then, and the voices are added to the
         // output in the same order with the same expression. Mono output and arm32: as before.
 #if NEBULA_SIMD
-        const bool sideBySide = outR != outL && !fltExt_;   // 1.31: the extended filter runs per voice
+        // 1.49: the extended filter (1.31) side by side too (renderFilterExtSb), except with the comb
+        // (a delay line per voice: renderFilterExt() voice by voice).
+        const bool sideBySide = outR != outL && (!fltExt_ || !combOn_);
         constexpr int kSb = kMaxVoices;
 #else
         const bool sideBySide = false;
@@ -1068,14 +1227,18 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
 #if NEBULA_SIMD
         if (nfv > 0)
         {
-            VoiceLP* fl[2 * kMaxVoices]; float* fx[2 * kMaxVoices];
-            for (int q = 0; q < nfv; ++q)
+            if (fltExt_) renderFilterExtSb(fv, nfv, vb, subP, n, phase);   // 1.49
+            else
             {
-                Voice& v = voices_[fv[q]];
-                fl[2 * q] = &v.fl; fx[2 * q] = vb[fv[q]][0];
-                fl[2 * q + 1] = &v.fr; fx[2 * q + 1] = vb[fv[q]][1];
+                VoiceLP* fl[2 * kMaxVoices]; float* fx[2 * kMaxVoices];
+                for (int q = 0; q < nfv; ++q)
+                {
+                    Voice& v = voices_[fv[q]];
+                    fl[2 * q] = &v.fl; fx[2 * q] = vb[fv[q]][0];
+                    fl[2 * q + 1] = &v.fr; fx[2 * q + 1] = vb[fv[q]][1];
+                }
+                VoiceLP::run(fl, fx, 2 * nfv, n);
             }
-            VoiceLP::run(fl, fx, 2 * nfv, n);
             float* oL = outL + from;
             float* oR = outR + from;
             for (int q = 0; q < nfv; ++q)

@@ -54,7 +54,8 @@ int main(int argc, char** argv)
 
     // (1) Parameter.
     {
-        CHECK(iMode == P("3D Depth") + 1 && iMode == numParams() - 1, "Prog Mode appended after 3D Depth (last)");
+        // 1.49: CPU Guard follows it (appended); Prog Mode was the last parameter in 1.42-1.48.
+        CHECK(iMode == P("3D Depth") + 1, "Prog Mode appended after 3D Depth");
         Inst a;
         CHECK(a.text(iMode) == "Parallel", "default Parallel");
         a.set(iMode, 1.0f);
