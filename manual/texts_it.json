@@ -91,6 +91,9 @@
         "FILTER": {
           "scopo": "Il filtro della voce (5 modi, un secondo filtro in serie o parallelo, FM del filtro), il suo LFO lento, gli inviluppi di volume e la dissolvenza dell'Hold."
         },
+        "AMP": {
+          "scopo": "Inviluppo del volume completo: Attack, Decay, Sustain, Release e la forma delle curve; Hold Fade e Hold Mode."
+        },
         "RESONATE": {
           "scopo": "Tutto ciò che risuona: il filtro a vocali (A–E–I–O–U) e i risonatori sulle note suonate (Colour), poi le corde simpatiche accordate sulla scala che il drone fa vibrare (Strings).",
           "nota": "Spenti finché Formant Mix, Reso Mix e Str Mix sono a 0. Le corde seguono Root / Scale / Tuning della pagina HARMONY."
@@ -757,6 +760,22 @@
         },
         "XFM Tone": {
           "cosa": "Filtro sul segnale che modula: scuro = morbido, chiaro = metallico."
+        },
+        "Amp Decay": {
+          "cosa": "Tempo di discesa dal picco al livello di Sustain.",
+          "consiglio": "Conta solo con Sustain sotto 100 %."
+        },
+        "Amp Sustain": {
+          "cosa": "Livello tenuto finché la nota è premuta (o tenuta da HOLD).",
+          "consiglio": "100 % = il Nebula di sempre; 0 % = nota pizzicata che si spegne da sola."
+        },
+        "Atk Curve": {
+          "cosa": "Forma della salita: negativo = attacco secco, positivo = salita lenta che sboccia (swell).",
+          "consiglio": "0 = Natural, il suono di prima."
+        },
+        "Rel Curve": {
+          "cosa": "Forma di Decay e Release: negativo = cade subito, positivo = tiene il livello e sfuma diritto.",
+          "consiglio": "0 = Natural."
         }
       },
       "programs_intro": [
@@ -835,7 +854,12 @@
         "XFM Lyra Storm": "Coppie di triangoli saturi che ringhiano e battono tra loro (suona 2 o 4 note).",
         "XFM Chain Drone": "Accordo saw/triangolo come un anello di modulazione.",
         "XFM Self Bells": "Campane FM: l'oscillatore 2 un'ottava e una quinta sopra modula l'1.",
-        "XFM Iron Choir": "Coppie di saw scure e pesanti sotto un riverbero lungo."
+        "XFM Iron Choir": "Coppie di saw scure e pesanti sotto un riverbero lungo.",
+        "ENV Init": "Init Nebula con un Decay di 3 s verso il 60 %.",
+        "ENV Swell Choir": "Coro di saw che sboccia lentamente (Atk Curve +100 %) e sfuma lungo.",
+        "ENV Bowed Glass": "Vetro ad arco: attacco morbido, decay verso il 55 %, Lush.",
+        "ENV Pluck Harp": "Arpa pizzicata: attacco secco, Strum in ottavi, coda corta.",
+        "ENV Breath Fade": "Pad che respira: salita lenta e una release di 20 s che tiene il livello."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

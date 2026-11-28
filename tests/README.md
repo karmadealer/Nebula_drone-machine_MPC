@@ -376,3 +376,11 @@ Keep harnesses here; never put build outputs in this folder.
   6 extremes x 60 s (100 %, 8 voices, saw) finite, < 1.0, no level growth; no click at depth / mode
   changes; blocks 128 / 37 / 512 / random bit-identical (the modulator's envelope scale is latched
   per chunk); project / program / 1.33 project; XFM levels; rough CPU.
+- **envtest.exe `<new.dll>` [`<1.34 reference dll>`|`-`] [`levels`]** (1.35, build like flttest; ~20 s):
+  Amp Decay / Amp Sustain / Atk Curve / Rel Curve appended after XFM Tone, defaults and texts
+  (Natural / Linear / Swell / Punchy / Straight / One-shot); defaults = 1.34 bit for bit (programs x
+  stopped / playing); Sustain 50 % = −6 dB; Sustain 0 decays to silence with the key down; the
+  attack curves are ordered (Punchy > Natural > Linear > Swell at 25 % of Attack) and Linear / Swell
+  follow t / t²; every curve reaches the same level; the release curves are ordered and end in
+  silence; no click when the envelope moves while playing; blocks 128 / 37 / 512 / random
+  bit-identical; project / program change; ENV programs 120–124 within ±1.5 dB of Init.
