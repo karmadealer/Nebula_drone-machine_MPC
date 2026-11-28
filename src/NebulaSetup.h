@@ -113,7 +113,8 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(choiceParam(("lfo" + n + "shape").c_str(), ("LFO" + n + " Shape").c_str(), shapes, lfoShapes[i]));
         addParam(logParam(("lfo" + n + "rate").c_str(), ("LFO" + n + " Rate").c_str(), 0.002f, 5.0f, lfoRates[i], "Hz", 3));
     }
-    const std::vector<std::string> srcs = {"Off", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Grav 1", "Grav 2", "Grav 3"};
+    const std::vector<std::string> srcs = {"Off", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Grav 1", "Grav 2", "Grav 3",
+                                           "Chaos", "Walk", "Follow", "Vox LFO"};   // 1.37: appended
     const std::vector<std::string> dsts = {"Off", "Pitch", "Detune", "Cutoff", "Reso", "Layer", "Pan",
                                            "Width", "Rev Send", "Dly Fdbk", "Shimmer",
                                            // 1.19: appended (Move::kGrainMix ...); value text <= 8 chars
@@ -1069,6 +1070,32 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kLfo2Shape, 0}, {kLfo2Rate, 0.06f},
                           {kM1Src, 2}, {kM1Dst, Move::kPulse}, {kM1Amt, 50}});
 
+    // ---- 1.37: the new mod sources. Level-matched to Init Nebula (tests/srctest.cpp levels).
+    prog("MOV Strange Attractor", {{kMaster, -9.5f}, {kOsc1Wave, 2}, {kOsc1Morph, 25}, {kOsc2Wave, 1}, {kOsc2Fine, 6},
+                          {kOsc2Level, 45}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 1500}, {kReso, 35},
+                          {kAttack, 3000}, {kRelease, 10000}, {kRevSize, 85}, {kRevMix, 48}, {kBloom, 65},
+                          {kEvoDepth, 10}, {kChaosRate, 0.15f},
+                          {kM1Src, Move::kSrcChaos}, {kM1Dst, Move::kCutoff}, {kM1Amt, 55},
+                          {kM2Src, Move::kSrcChaos}, {kM2Dst, Move::kPan}, {kM2Amt, 40}});
+    prog("MOV Wandering Choir", {{kMaster, -6.5f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 12}, {kSpread, 85}, {kCutoff, 2400},
+                          {kAttack, 3500}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 35}, {kRevMode, 1},
+                          {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70}, {kEvoDepth, 10}, {kWalkRate, 0.08f},
+                          {kVlfoRate, 4.5f}, {kM1Src, Move::kSrcVlfo}, {kM1Dst, Move::kPitch}, {kM1Amt, 6},
+                          {kM2Src, Move::kSrcWalk}, {kM2Dst, Move::kDetune}, {kM2Amt, 45},
+                          {kM3Src, Move::kSrcWalk}, {kM3Dst, Move::kShimmer}, {kM3Amt, 35}});
+    prog("MOV Breathing Space", {{kMaster, -11.9f}, {kOsc1Wave, 2}, {kOsc1Morph, 15}, {kOsc2Wave, 2}, {kOsc2Fine, 8},
+                          {kOsc2Level, 50}, {kUnison, 3}, {kDetune, 9}, {kSpread, 75}, {kCutoff, 2000},
+                          {kAttack, 1500}, {kRelease, 9000}, {kRevSize, 85}, {kRevMix, 45}, {kBloom, 60},
+                          {kEvoDepth, 15}, {kFollowTime, 900.0f}, {kFollowGain, 55},
+                          {kM1Src, Move::kSrcFollow}, {kM1Dst, Move::kRevSend}, {kM1Amt, 60},
+                          {kM2Src, Move::kSrcFollow}, {kM2Dst, Move::kShimmer}, {kM2Amt, 40}});
+    prog("MOV Voice Swarm", {{kMaster, -10.4f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 40}, {kUnison, 2}, {kDetune, 5}, {kSpread, 80}, {kCutoff, 2600},
+                          {kAttack, 2500}, {kRelease, 10000}, {kDroneVox, 3}, {kChordLvl, 40}, {kRevSize, 85},
+                          {kRevMix, 48}, {kBloom, 65}, {kEvoDepth, 10}, {kVlfoRate, 0.35f}, {kVlfoShape, 1},
+                          {kM1Src, Move::kSrcVlfo}, {kM1Dst, Move::kPitch}, {kM1Amt, 10}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -1176,6 +1203,13 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(floatParam ("relcurve",  "Rel Curve",    -100.0f, 100.0f, 0.0f, "%", 0));
     // 1.36 Water Sync (appended; Off = the free-running water of 1.22-1.35).
     addParam(choiceParam("watersync", "Water Sync",   {"Off", "1/4", "1/8", "1/16", "1/8T"}, 0));
+    // 1.37 mod sources (appended; used only by a route that picks Chaos / Walk / Follow / Vox LFO).
+    addParam(logParam   ("chaosrate", "Chaos Rate",   0.01f, 5.0f, 0.2f, "x", 2));
+    addParam(logParam   ("walkrate",  "Walk Rate",    0.01f, 5.0f, 0.2f, "Hz", 2));
+    addParam(logParam   ("followtime","Follow Time",  10.0f, 3000.0f, 300.0f, "ms", 0));
+    addParam(floatParam ("followgain","Follow Gain",  0.0f, 100.0f, 50.0f, "%", 0));
+    addParam(logParam   ("vlforate",  "VLFO Rate",    0.02f, 10.0f, 0.8f, "Hz", 2));
+    addParam(choiceParam("vlfoshape", "VLFO Shape",   {"Sine", "Triangle"}, 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the

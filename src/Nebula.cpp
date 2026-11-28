@@ -285,6 +285,10 @@
 //   and MUTATE over Texture / Water / Mono Freq / Pulse / Strum while each is on (never switching
 //   one on or off; Lock Osc / FX / FX / Mod / Mod). Off / unused = 1.35 bit for bit.
 //
+// 1.37 MOD SOURCES: Chaos (Lorenz x), Walk (reflected random walk), Follow (synth-bus envelope) and
+//   Vox LFO (per voice for Pitch) appended to the Src lists (Move::kSrcChaos ..), six late settings;
+//   sourceTick() runs each only while a route uses it. Unused = 1.36 bit for bit.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -718,6 +722,12 @@ public:
         kAtkCurve,    // 1.35 Atk Curve: attack shape, punchy (-) .. natural (0) .. linear (+50) .. swell (+100)
         kRelCurve,    // 1.35 Rel Curve: decay / release shape, fast fall (-) .. natural (0) .. straight fade (+)
         kWaterSync,   // 1.36 Water Sync: Off (free, as before) / 1/4 / 1/8 / 1/16 / 1/8T grid for the tuned water events
+        kChaosRate,   // 1.37 Chaos Rate: speed of the Chaos source (a Lorenz attractor)
+        kWalkRate,    // 1.37 Walk Rate: speed of the Walk source (a bounded random walk)
+        kFollowTime,  // 1.37 Follow Time: release of the Follow source (bus envelope follower; attack = 1/4)
+        kFollowGain,  // 1.37 Follow Gain: sensitivity of the Follow source (50 % = -60 .. -12 dBFS)
+        kVlfoRate,    // 1.37 VLFO Rate: rate of the Vox LFO source (one LFO per voice, own phase per note)
+        kVlfoShape,   // 1.37 VLFO Shape: Sine / Triangle
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -758,7 +768,8 @@ public:
     // v28: same layout; marks the 1.34 Cross FM parameters (older projects load with Cross FM 0).
     // v29: same layout; marks the 1.35 amp envelope parameters (older: Sustain 100 %, curves 0).
     // v30: + u8 1, f64 live Water clock, f64 captured Water clock (32-sample ticks; 1.36).
-    static constexpr uint32_t kSchemaVersion = 30;
+    // v31: same layout; marks the 1.37 source parameters (older: defaults).
+    static constexpr uint32_t kSchemaVersion = 31;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -766,7 +777,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 4600;   // 1.36.0 (1*1000 + 36*100 + 0, monotonic)
+        i.version = 4700;   // 1.37.0 (1*1000 + 37*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -857,6 +868,8 @@ public:
             for (auto& o : flyOff_) o = 0.0f;
             modInit_ = false;
             for (auto& o : modOff_) o = 0.0f;
+            lzX_ = -6.0; lzY_ = -8.0; lzZ_ = 22.0; walk_ = walkS_ = 0.0f; walkN_ = 0;   // 1.37
+            followAcc_ = follow_ = 0.0f; vlfoPh_ = 0.0; vlfoPitch_ = vlfoPitchT_;
             revSend0_ = revSend1_ = 1.0f; lastFbMod_ = 0.0f;
             mixSnap_ = true;
             for (auto& sv : stars_) sv = Stars::Voice();
@@ -1561,7 +1574,8 @@ private:
                                          1.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f,    // 1.33 1/3 off, 1/4 off, 1:1, 1:1
                                          0.0f, 0.0f, 60.0f,    // 1.34 Cross FM 0 %, Pairs, Tone 60 %
                                          2000.0f, 100.0f, 0.0f, 0.0f,   // 1.35 Decay 2 s, Sustain 100 %, curves 0
-                                         0.0f};   // 1.36 Water Sync Off
+                                         0.0f,     // 1.36 Water Sync Off
+                                         0.2f, 0.2f, 300.0f, 50.0f, 0.8f, 0.0f};   // 1.37 sources
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1681,7 +1695,21 @@ private:
     int64_t waterOff_ = 0, waterK_ = 0, waterCap_ = 0, waterLoadK_ = 0;
     bool waterLoadPending_ = false;
     double stagedWater_ = 0.0, stagedWaterCap_ = 0.0;
-    bool stagedHasWater_ = false, stagedPreWsync_ = false;
+    bool stagedHasWater_ = false, stagedPreWsync_ = false, stagedPreSrc_ = false;
+    // 1.37 sources (modTick, 32-sample grid). Not part of CAPTURE / RECALL: they run on.
+    bool chaosOn_ = false, walkOn_ = false, followOn_ = false, vlfoOn_ = false;
+    double lzX_ = -6.0, lzY_ = -8.0, lzZ_ = 22.0, chaosDt_ = 0.0;
+    float walk_ = 0.0f, walkS_ = 0.0f, walkStep_ = 0.0f, walkCoef_ = 0.0f;
+    uint32_t walkN_ = 0;
+    float followAcc_ = 0.0f, follow_ = 0.0f, followAtk_ = 0.0f, followRel_ = 0.0f, followShift_ = 0.0f;
+    double vlfoPh_ = 0.0, vlfoInc_ = 0.0;
+    int vlfoShape_ = 0;
+    float vlfoPitchT_ = 0.0f, vlfoPitch_ = 0.0f;   // depth of the Vox LFO -> Pitch routes (per voice)
+    float vlfoValue(double ph) const
+    {
+        const float p = (float)(ph - std::floor(ph));
+        return vlfoShape_ == 0 ? mpc::dsp::fastSin01(p) : 4.0f * std::fabs(p - 0.5f) - 1.0f;
+    }
     int waterSync_ = 0;
     double waterDivBeats_ = 1.0, waterBpm_ = 120.0;
     // 1.36 mod-matrix / Express routes to the Colour, Texture, Water, Pulse and Strum destinations.
@@ -1689,6 +1717,7 @@ private:
     float extBase_[7] = {};
     float pulseRing_[kRing] = {};   // 1.36 Pulse route per 32-sample chunk (kRing chunks = 1024 samples >= a block)
     void applyExtMod();
+    void sourceTick();   // 1.37
     bool stagedHasStar_ = false, stagedPreStar_ = false;
 
     // Express (1.7): live pad pressure and mod wheel. Targets are set by MIDI, smoothed on the

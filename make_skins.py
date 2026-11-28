@@ -32,7 +32,7 @@ import skin_build  # noqa: E402
 # SPACE / MOTION / MOD; MAIN became QUICK, COLOUR + STRINGS = RESONATE, GRAIN + SAMPLE = CLOUD,
 # MORPH joined MUTATE).
 GROUPS = [["QUICK", "PERFORM"], ["ENGINE", "TEXTURE", "FILTER", "AMP", "RESONATE", "OSC MOD"], ["HARMONY", "STARS", "CLOUD", "WATER"],
-          ["FX", "REVERB"], ["EVOLVE", "ORBIT", "MUTATE", "MOVE"], ["LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
+          ["FX", "REVERB"], ["EVOLVE", "ORBIT", "MUTATE", "MOVE"], ["LFO", "MOD 1-4", "MOD 5-8", "EXPRESS", "SOURCES"]]
 
 # Program Mode Q-Links (knob number: parameter name), laid out like the PERFORM page:
 # columns top to bottom = Q-Links 13, 9, 5, 1 / 14, 10, 6, 2 / ...
@@ -68,13 +68,14 @@ CAPTIONS = {
     "MOD 1-4": ["SLOT 1", "SLOT 2", "SLOT 3", "SLOT 4"],
     "MOD 5-8": ["SLOT 5", "SLOT 6", "SLOT 7", "SLOT 8"],
     "EXPRESS": ["PRESSURE 1", "PRESSURE 2", "WHEEL 1", "WHEEL 2"],
+    "SOURCES": ["CHAOS", "RANDOM WALK", "FOLLOWER", "VOICE LFO"],
 }
 SUBTITLES = {
     "QUICK": "Space Drone Machine", "PERFORM": "Perform", "ENGINE": "Engine", "TEXTURE": "Texture",
     "FILTER": "Filter", "AMP": "Amp Envelope", "RESONATE": "Colour & Strings", "OSC MOD": "Subharmonics & Cross FM", "HARMONY": "Harmony", "STARS": "Constellation",
     "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Effects", "REVERB": "Shimmer Reverb", "EVOLVE": "Evolution",
     "ORBIT": "Tempo, Pulse & Strum", "MUTATE": "Mutate & Morph", "MOVE": "Movement", "LFO": "LFO",
-    "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8", "EXPRESS": "Expression",
+    "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8", "EXPRESS": "Expression", "SOURCES": "Mod Sources",
 }
 
 # 1.29 signal flow (top right of every page): the audio chain of src/Nebula.cpp ("Signal flow") and
@@ -93,7 +94,7 @@ FLOW = {
         "RESONATE": ["COLOUR", "STRINGS"], "OSC MOD": ["VOICES"], "HARMONY": ["VOICES"], "STARS": ["LAYERS"],
         "CLOUD": ["VOICES", "GRAIN"], "WATER": ["LAYERS"], "FX": ["FX"], "REVERB": ["REVERB", "OUT"],
         "EVOLVE": ["MOTION"], "ORBIT": ["MOTION", "LAYERS"], "MUTATE": ["MOTION"], "MOVE": ["MOTION"],
-        "LFO": ["MOTION"], "MOD 1-4": ["MOTION"], "MOD 5-8": ["MOTION"], "EXPRESS": ["MOTION"],
+        "LFO": ["MOTION"], "MOD 1-4": ["MOTION"], "MOD 5-8": ["MOTION"], "EXPRESS": ["MOTION"], "SOURCES": ["MOTION"],
     },
 }
 
@@ -104,7 +105,7 @@ STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD")
 # they had before 1.29: QUICK = MAIN's, RESONATE = COLOUR's, CLOUD = GRAIN's.
 SEEDS = {"QUICK": 7, "PERFORM": 20, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "AMP": 319, "RESONATE": 72, "OSC MOD": 306, "CLOUD": 241,
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
-         "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202}
+         "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "SOURCES": 332}
 
 
 # 1.30: function-key group names (shown before the page subtitle) and the colour the nebula of their

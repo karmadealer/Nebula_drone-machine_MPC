@@ -147,6 +147,9 @@
         },
         "OSC MOD": {
           "scopo": "Subarmoniche dei due oscillatori e Cross FM: le voci che si modulano tra loro."
+        },
+        "SOURCES": {
+          "scopo": "Le nuove sorgenti di modulazione: Chaos, Walk, Follow e Vox LFO (si scelgono in Mod Src)."
         }
       },
       "controls": {
@@ -656,8 +659,8 @@
           "cosa": "Durata di un ciclo in note (4/1 = 4 battute)."
         },
         "Mod# Src": {
-          "cosa": "Chi muove: uno dei 4 LFO o uno dei 3 pianeti (Grav).",
-          "valori": "Off, LFO 1–4, Grav 1–3"
+          "cosa": "Chi muove: uno dei 4 LFO, uno dei 3 pianeti (Grav) o (1.37) Chaos, Walk, Follow, Vox LFO.",
+          "valori": "Off, LFO 1–4, Grav 1–3, Chaos, Walk, Follow, Vox LFO"
         },
         "Mod# Dest": {
           "cosa": "Cosa viene mosso.",
@@ -780,6 +783,25 @@
         "Water Sync": {
           "cosa": "Mette le gocce intonate dell'acqua sulla griglia del tempo dell'MPC (1/4 … 1/16, 1/8T).",
           "consiglio": "Off = acqua libera come prima; con il play, la stessa battuta suona la stessa acqua."
+        },
+        "Chaos Rate": {
+          "cosa": "Velocità della sorgente Chaos (attrattore di Lorenz): si muove sempre, senza mai ripetersi."
+        },
+        "Walk Rate": {
+          "cosa": "Velocità della sorgente Walk (passeggiata casuale): vaga senza mai saltare."
+        },
+        "Follow Time": {
+          "cosa": "Tempo di rilascio della sorgente Follow, che segue il volume del bus (attacco = 1/4)."
+        },
+        "Follow Gain": {
+          "cosa": "Sensibilità di Follow: più alto = reagisce anche a volumi bassi."
+        },
+        "VLFO Rate": {
+          "cosa": "Velocità del Vox LFO: un LFO per ogni voce, ognuna con la sua fase.",
+          "consiglio": "Su Pitch: ogni nota dell'accordo vibra per conto suo."
+        },
+        "VLFO Shape": {
+          "cosa": "Forma del Vox LFO: Sine o Triangle."
         }
       },
       "programs_intro": [
@@ -867,7 +889,11 @@
         "WTR Sync Drops": "Gocce vere in 1/8, Do minore pentatonico, con un po' di delay.",
         "MOV Vowel Tide": "Coro di saw: due LFO muovono la vocale e il formante.",
         "TEX Scan Drift": "La texture Choir scansionata e fatta respirare da due LFO.",
-        "PLS Breathing Gate": "Un gate a metà battuta che un LFO apre e approfondisce."
+        "PLS Breathing Gate": "Un gate a metà battuta che un LFO apre e approfondisce.",
+        "MOV Strange Attractor": "Chaos su cutoff e panorama di un pad saw risonante.",
+        "MOV Wandering Choir": "Walk su detune e shimmer di un coro Lush, con un vibrato per voce.",
+        "MOV Breathing Space": "Follow apre riverbero e shimmer quando l'accordo cresce.",
+        "MOV Voice Swarm": "Vox LFO lento a triangolo: ogni nota dell'accordo deriva per conto suo."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

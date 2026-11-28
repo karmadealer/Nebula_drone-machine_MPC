@@ -20,7 +20,10 @@ struct Move
     static constexpr int kLfos = 4;
     static constexpr int kSlots = 8;
     // Matrix sources: 0 Off, 1-4 LFO 1-4, 5-7 Gravity 1-3.
-    static constexpr int kSources = 8;
+    // 1.37: + 8 Chaos (Lorenz), 9 Walk (random walk), 10 Follow (bus envelope), 11 Vox LFO (per voice).
+    enum Src { kSrcChaos = 8, kSrcWalk, kSrcFollow, kSrcVlfo };
+    static constexpr int kSources = 12;
+    static constexpr int kLegacySources = 8;   // sources up to 1.36
     // Destinations (index 0 = Off). 1.19 (Phase 26): Grain / Strings destinations appended after
     // Shimmer (existing indices never move; saved projects keep their plain index).
     enum Dest { kOff = 0, kPitch, kDetune, kCutoff, kReso, kLayer, kPan, kWidth, kRevSend, kDlyFb, kShimmer,

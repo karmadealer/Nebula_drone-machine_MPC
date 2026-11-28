@@ -302,7 +302,10 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
         }
         v.drift[j] += driftCoef_ * (v.driftT[j] - v.drift[j]);
     }
-    const float common = wowCents_ + bendCents_ + v.tune + modCents_;
+    float common = wowCents_ + bendCents_ + v.tune + modCents_;
+    // 1.37 Vox LFO -> Pitch: each voice at its own phase (note x golden ratio), +-200 ct per unit.
+    if (vlfoPitch_ != 0.0f)
+        common += clamp(200.0f * vlfoPitch_ * vlfoValue(vlfoPh_ + 0.618034 * (double)(v.note < 0 ? 0 : v.note)), -1200.0f, 1200.0f);
     const float f1 = v.baseHz * std::exp2((cents1_ + common + v.drift[0] * drift_ * 18.0f) / 1200.0f);
     const float f2 = v.baseHz * std::exp2((cents2_ + common + v.drift[1] * drift_ * 18.0f) / 1200.0f);
     const float inv = 1.0f / sr_;
@@ -994,6 +997,12 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         // 1.22 Water: surface layers into the bus, Submerge on the bus, deep layers. Skipped
         // entirely while WATER is off and nothing rings (default): the legacy path is untouched.
         if (water_.needsRun()) water_.render(outL, outR, from, n, phase);
+        // 1.37 Follow source: the bus level, summed sample by sample (the same whatever the block).
+        if (followOn_)
+        {
+            if (outR != outL) for (int i = 0; i < n; ++i) followAcc_ += outL[from + i] * outL[from + i] + outR[from + i] * outR[from + i];
+            else for (int i = 0; i < n; ++i) followAcc_ += 2.0f * outL[from + i] * outL[from + i];
+        }
 
         // Movement bus stage: pan, width (M/S) and the Flyby level swell, ramped per sample
         // by absolute position in the chunk. Skipped entirely when neutral.

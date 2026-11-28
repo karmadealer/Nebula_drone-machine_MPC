@@ -413,6 +413,19 @@
         {"param": "Press Glide", "widget": "knob"},
         {"param": "Press Curve", "widget": "switch"}
       ]
+    },
+    {
+      "name": "SOURCES",
+      "controls": [
+        {"param": "Chaos Rate", "widget": "knob"},
+        {"param": "Walk Rate", "widget": "knob"},
+        {"param": "Follow Time", "widget": "knob"},
+        {"param": "VLFO Rate", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "Follow Gain", "widget": "knob"},
+        {"param": "VLFO Shape", "widget": "switch"}
+      ]
     }
   ]
 }

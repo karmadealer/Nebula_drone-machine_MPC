@@ -119,7 +119,7 @@ static std::vector<float> worstRun(MainFn m, int q, int blk)
     for (int s = 1; s <= 8; ++s)
     {
         char n[32];
-        std::snprintf(n, sizeof n, "Mod%d Src", s);   in.set(n, (float)(s % 4 + 1) / 8.0f);
+        std::snprintf(n, sizeof n, "Mod%d Src", s);   { const int i = in.P(n); in.e->setParameter(in.e, i, choiceNorm(in.e, i, s % 4 + 1)); }   // 1.37: by index (the list grew; = the 1.36 choice of (s % 4 + 1) / 8)
         std::snprintf(n, sizeof n, "Mod%d Dest", s);  { const int i = in.P(n); in.e->setParameter(in.e, i, choiceNorm(in.e, i, s)); }
         std::snprintf(n, sizeof n, "Mod%d Depth", s); in.set(n, 0.85f);
     }

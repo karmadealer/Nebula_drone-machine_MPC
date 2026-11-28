@@ -56,6 +56,9 @@ inline uint32_t Nebula::soundHash() const
         // normalised value; hash the 1.18 normalisation (index / 10) so captures stay Exact.
         if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1)
             v = (float)getInt(i) / (float)(Move::kLegacyDest - 1);
+        // 1.37: the source lists grew (8 -> 12): hash the 1.36 normalisation (index / 7).
+        if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 0)
+            v = (float)getInt(i) / (float)(Move::kLegacySources - 1);
         uint32_t b; std::memcpy(&b, &v, 4);
         h = (h ^ b) * 16777619u;
     }
@@ -213,15 +216,23 @@ inline void Nebula::modTick(bool advance)
         mod_.grav += gravInc_;
         if (mod_.grav >= 1.0e9) mod_.grav -= 1.0e9;
         flyTick();
+        sourceTick();   // 1.37: Chaos / Walk / Follow / Vox LFO (only those a route uses)
     }
 
     float src[Move::kSources];
     src[0] = 0.0f;
     for (int i = 0; i < Move::kLfos; ++i) src[1 + i] = Move::lfo(i, modShape_[i], mod_.lfo[i], modEdge_[i]);
     Move::gravity(mod_.grav, src + 1 + Move::kLfos);
+    // 1.37 sources: Chaos and Walk bipolar, Follow unipolar 0..1, Vox LFO bipolar (the global phase:
+    // a route to Pitch takes each voice's own phase instead, see updateVoiceControl()).
+    src[Move::kSrcChaos] = chaosOn_ ? clamp((float)lzX_ * (1.0f / 19.0f), -1.0f, 1.0f) : 0.0f;
+    src[Move::kSrcWalk] = walkS_;
+    src[Move::kSrcFollow] = follow_;
+    src[Move::kSrcVlfo] = vlfoOn_ ? vlfoValue(vlfoPh_) : 0.0f;
     float raw[kModN] = {};
     for (int s = 0; s < Move::kSlots; ++s)
-        if (slotSrc_[s] != 0 && slotDst_[s] != 0 && slotAmt_[s] != 0.0f)
+        if (slotSrc_[s] != 0 && slotDst_[s] != 0 && slotAmt_[s] != 0.0f
+            && !(slotSrc_[s] == Move::kSrcVlfo && slotDst_[s] == Move::kPitch))
             raw[slotDst_[s]] += src[slotSrc_[s]] * slotAmt_[s];
     // Express (1.7): live pressure / wheel, smoothed (Press Glide). Unipolar 0..1 sources.
     if (advance)
@@ -282,6 +293,59 @@ inline void Nebula::modTick(bool advance)
     busWid1_ = clamp(1.0f + modCur_[Move::kWidth], 0.0f, 2.0f);
     busGain1_ = clamp(1.0f + modCur_[kModGain], 0.1f, 2.0f);
     if (!advance) { busPan0_ = busPan1_; busWid0_ = busWid1_; busGain0_ = busGain1_; }
+}
+
+// 1.37 mod sources, once per 32-sample chunk (before the matrix sums them). Each runs only while
+// a route uses it (nothing per sample, nothing at all when unused):
+//   Chaos  = the x of a Lorenz attractor (sigma 10, rho 28, beta 8/3; Heun steps, Chaos Rate = time
+//            scale): smooth, never repeating, bounded (|x| < 20 -> /19, clamped).
+//   Walk   = a random walk reflected at +-1 (steps from a hash of a counter, Walk Rate = speed),
+//            smoothed by a one-pole at the same rate: wandering, never jumping.
+//   Follow = the synth bus level (drone + layers, before the FX), mean square per chunk -> dB ->
+//            0..1 (Follow Gain 50 %: -60 dBFS = 0, -12 dBFS = 1), attack Follow Time / 4, release
+//            Follow Time.
+//   Vox LFO = a sine / triangle at VLFO Rate; voices take it at their own phase (note x golden
+//            ratio) for Pitch, the other destinations get the global phase.
+inline void Nebula::sourceTick()
+{
+    if (chaosOn_)
+    {
+        const double h = chaosDt_;
+        for (int k = 0; k < 2; ++k)
+        {
+            const double dx = 10.0 * (lzY_ - lzX_), dy = lzX_ * (28.0 - lzZ_) - lzY_, dz = lzX_ * lzY_ - (8.0 / 3.0) * lzZ_;
+            const double x1 = lzX_ + h * dx, y1 = lzY_ + h * dy, z1 = lzZ_ + h * dz;
+            const double ex = 10.0 * (y1 - x1), ey = x1 * (28.0 - z1) - y1, ez = x1 * y1 - (8.0 / 3.0) * z1;
+            lzX_ += 0.5 * h * (dx + ex); lzY_ += 0.5 * h * (dy + ey); lzZ_ += 0.5 * h * (dz + ez);
+        }
+        if (!std::isfinite(lzX_) || std::fabs(lzX_) > 100.0 || std::fabs(lzY_) > 100.0 || std::fabs(lzZ_) > 200.0)
+        { lzX_ = -6.0; lzY_ = -8.0; lzZ_ = 22.0; }
+    }
+    if (walkOn_)
+    {
+        const uint32_t h = mutHash(++walkN_ * 0x9E3779B9u ^ 0x57414C4Bu);
+        const float u = (float)(h >> 8) * (1.0f / 16777216.0f) * 2.0f - 1.0f;
+        walk_ += walkStep_ * u;
+        if (walk_ > 1.0f) walk_ = 2.0f - walk_;
+        if (walk_ < -1.0f) walk_ = -2.0f - walk_;
+        walkS_ += walkCoef_ * (walk_ - walkS_);
+    }
+    if (followOn_)
+    {
+        const float ms = followAcc_ * (1.0f / (2.0f * (float)kChunk));
+        followAcc_ = 0.0f;
+        const float db = 10.0f * std::log10(ms + 1.0e-12f);
+        const float t = clamp((db + 60.0f + followShift_) * (1.0f / 48.0f), 0.0f, 1.0f);
+        follow_ += (t > follow_ ? followAtk_ : followRel_) * (t - follow_);
+        if (follow_ < 1.0e-6f) follow_ = 0.0f;
+    }
+    if (vlfoOn_)
+    {
+        vlfoPh_ += vlfoInc_;
+        if (vlfoPh_ >= 1.0e6) vlfoPh_ -= 1.0e6;
+    }
+    vlfoPitch_ += modSlew_ * (vlfoPitchT_ - vlfoPitch_);
+    if (std::fabs(vlfoPitchT_ - vlfoPitch_) < 1.0e-6f) vlfoPitch_ = vlfoPitchT_;
 }
 
 // Flyby pass: progress on the 32-sample grid; settings are taken at the trigger.

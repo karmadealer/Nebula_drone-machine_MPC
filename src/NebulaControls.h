@@ -205,6 +205,35 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         slotDst_[s] = clamp(getInt(kM1Src + 3 * s + 1), 0, Move::kNumDest - 1);
         slotAmt_[s] = clamp(pv(kM1Src + 3 * s + 2) * 0.01f, -1.0f, 1.0f);
     }
+    // 1.37 sources: which ones a route uses, and their rates.
+    {
+        bool ch = false, wk = false, fl = false, vl = false;
+        float vp = 0.0f;
+        for (int s = 0; s < Move::kSlots; ++s)
+        {
+            if (slotSrc_[s] == 0 || slotAmt_[s] == 0.0f || slotDst_[s] == 0) continue;
+            ch = ch || slotSrc_[s] == Move::kSrcChaos; wk = wk || slotSrc_[s] == Move::kSrcWalk;
+            fl = fl || slotSrc_[s] == Move::kSrcFollow; vl = vl || slotSrc_[s] == Move::kSrcVlfo;
+            if (slotSrc_[s] == Move::kSrcVlfo && slotDst_[s] == Move::kPitch) vp += slotAmt_[s];
+        }
+        chaosOn_ = ch; walkOn_ = wk; vlfoOn_ = vl;
+        if (fl && !followOn_) followAcc_ = 0.0f;
+        followOn_ = fl;
+        if (!fl) follow_ = 0.0f;
+        if (!wk) walk_ = walkS_ = 0.0f;
+        vlfoPitchT_ = vp;
+        const double chunkSec = (double)kChunk / (double)sr_;
+        chaosDt_ = 0.5 * 0.4 * (double)clamp(pv(kChaosRate), 0.01f, 5.0f) * chunkSec;   // 2 Heun steps per chunk
+        const float wr = clamp(pv(kWalkRate), 0.01f, 5.0f);
+        walkStep_ = 1.7f * std::sqrt(wr * (float)chunkSec);
+        walkCoef_ = 1.0f - std::exp(-6.2832f * wr * 2.0f * (float)chunkSec);
+        const float ft = clamp(pv(kFollowTime), 10.0f, 3000.0f) * 0.001f;
+        followRel_ = 1.0f - std::exp(-(float)chunkSec / ft);
+        followAtk_ = 1.0f - std::exp(-(float)chunkSec / (0.25f * ft));
+        followShift_ = (clamp(pv(kFollowGain), 0.0f, 100.0f) - 50.0f) * 0.4f;   // +-20 dB
+        vlfoInc_ = (double)clamp(pv(kVlfoRate), 0.02f, 10.0f) * chunkSec;
+        vlfoShape_ = clamp(getInt(kVlfoShape), 0, 1);
+    }
     gravity_ = clamp(pv(kGravity) * 0.01f, 0.0f, 1.0f);
     gravInc_ = (double)kChunk / ((double)clamp(pv(kGravRate), 5.0f, 300.0f) * (double)sr_);
     flySrc_ = clamp(getInt(kFlySrc), 0, 2);

@@ -398,3 +398,11 @@ Keep harnesses here; never put build outputs in this folder.
 - 1.36 updates: **locktest** counts the 1.36 MUTATE parameters in their families (Texture: Osc; Water
   and Mono Freq: FX; Pulse and Strum: Mod); **modnewtest** accepts the longer destination lists (the
   first 18 unchanged).
+- **srctest.exe `<new.dll>` [`<1.36 reference dll>`|`-`] [`levels`]** (1.37, build like flttest; ~15 s):
+  the six source settings appended after Water Sync, defaults; sources 8-11 = Chaos, Walk, Follow,
+  Vox LFO; with the 1.36 DLL: 12 renders x 5 s bit-identical, a 1.36 project keeps its Grav 3 route;
+  each source -> Pan swings the stereo image (Follow with the chord's attack), Chaos never repeats
+  like an LFO (best self-match over 2-18 s lags > 0.3 dB), Follow: louder or more Gain = more; Vox LFO
+  -> Pitch differs from LFO 1 -> Pitch (own phase per voice); blocks 128 / 37 / 512 / random
+  bit-identical; project round trip; 60 s with 8 routes at +-100 % and fastest rates finite and
+  unclipped; programs 129-132 within +-2 dB of Init.

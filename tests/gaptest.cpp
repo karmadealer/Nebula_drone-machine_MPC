@@ -49,7 +49,7 @@ int main(int argc, char** argv)
 
     // (1) Appended parameter and the destination list.
     {
-        CHECK(iSync == iRel + 1 && iSync == numParams() - 1, "Water Sync appended after Rel Curve (last parameter)");
+        CHECK(iSync == iRel + 1, "Water Sync appended after Rel Curve");
         Inst a;
         CHECK(a.get(iSync) == 0.0f && a.text(iSync) == "Off", "Water Sync default Off");
         a.set(iSync, chN(3, 5)); const std::string t16 = a.text(iSync);
