@@ -251,6 +251,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreProg_ = v < 33;
     stagedPreLoop_ = v < 34;
     stagedPreBin_ = v < 35;
+    stagedPreDia_ = v < 36;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -783,6 +784,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.41 (schema < 35): Binaural Off (and every later one).
     else if (stagedPreBin_)
         for (int i = kBinOn; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.42 (schema < 36): Prog Mode Parallel (and every later one).
+    else if (stagedPreDia_)
+        for (int i = kProgMode; i < kNumParams; ++i) set(i, param(i).def);
     // ... and Shim Intvl +12 where Rev Mode is Classic: Classic ignored it before 1.32 (same sound).
     if (stagedPreShim_ && getInt(kRevMode) == 0) set(kShimInt, 0.0f);
     // 1.36: the Water clock continues from the project's (set at the next water tick, after a

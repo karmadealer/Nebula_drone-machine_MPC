@@ -109,7 +109,7 @@
           "scopo": "Aggiunge accordi a ogni nota, fissa tonalità e scala, li fa cambiare piano e sceglie l'accordatura (anche 'cosmica')."
         },
         "CHORDS": {
-          "scopo": "Progressione di accordi a tempo: il drone si sposta sui gradi della scala ogni N battute."
+          "scopo": "Progressione di accordi a tempo: il drone si sposta sui gradi della scala ogni N battute. Prog Mode Diatonic: ogni nota resta nella scala e l'accordo cambia qualità (maggiore, minore) col grado."
         },
         "STARS": {
           "scopo": "Constellation: note rade e lente come campanelli ('stelle') nella tonalità del drone, suonate da Nebula stesso.",
@@ -848,6 +848,10 @@
         "Prog Glide": {
           "cosa": "Tempo di scivolata verso l'accordo successivo."
         },
+        "Prog Mode": {
+          "cosa": "Parallel: tutto il drone si sposta dello stesso intervallo. Diatonic: ogni nota sale degli stessi gradi della scala, così l'accordo diventa minore o maggiore come vuole il grado (I-vi in Do: Do Mi Sol → La Do Mi).",
+          "consiglio": "Diatonic con una Scale impostata e Drone Voices a 3–4 note; anche Harm Drift resta nella scala."
+        },
         "Loop": {
           "cosa": "Suona la ripresa del looper; acceso senza ripresa, prima registra. Stato: Wait, Rec, Play.",
           "consiglio": "Il cambio preset non lo spegne."
@@ -980,7 +984,10 @@
         "LOOP Half Cloud": "Riprese a metà velocità dentro la nuvola Grain, pad Lush.",
         "LOOP Reverse Tide": "Riprese di 8 battute al contrario sotto un drone saw.",
         "MOV Binaural Orbit": "Gravity forte e lenta che gira attorno alla testa (cuffie).",
-        "MOV Headphone Flyby": "Passaggi Flyby da un lato all'altro, col tasto e con le note (cuffie)."
+        "MOV Headphone Flyby": "Passaggi Flyby da un lato all'altro, col tasto e con le note (cuffie).",
+        "PRG Diatonic Keys": "Saw e maj7 in Do su I-vi-IV-V diatonico: Cmaj7, Am7, Fmaj7, G7. Suona il Do.",
+        "PRG Diatonic Minor": "La minore naturale, m7 su i-VI-III-VII diatonico ogni 4 battute. Suona il La.",
+        "PRG Diatonic Circle": "Circolo delle quinte diatonico con add9 e Harm Drift che resta nella scala."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

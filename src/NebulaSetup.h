@@ -1165,6 +1165,24 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kEvoDepth, 10}, {kGravity, 40}, {kFlySpeed, 35}, {kFlyDist, 30}, {kFlyDir, 2},
                           {kFlySrc, 2}, {kBinOn, 1}, {kBinDepth, 90}});
 
+    // ---- 1.42: diatonic progressions (Prog Mode Diatonic: the chord quality follows the degree).
+    // Play the Root (C for the first, A for the second): the chord tones stay inside the scale.
+    prog("PRG Diatonic Keys", {{kMaster, -8.0f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 3}, {kDetune, 8}, {kSpread, 75}, {kCutoff, 2600},
+                          {kAttack, 2000}, {kRelease, 9000}, {kDroneVox, 10}, {kChordLvl, 45}, {kRevMode, 1},
+                          {kRevSize, 85}, {kRevMix, 45}, {kBloom, 60}, {kEvoDepth, 10},
+                          {kProgPat, 3}, {kProgBars, 1}, {kProgGlide, 1800}, {kProgMode, 1}});
+    prog("PRG Diatonic Minor", {{kMaster, -7.6f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Fine, 6},
+                          {kOsc2Level, 40}, {kUnison, 3}, {kDetune, 9}, {kSpread, 75}, {kCutoff, 1900},
+                          {kAttack, 3000}, {kRelease, 11000}, {kScale, 1}, {kRoot, 9}, {kDroneVox, 8},
+                          {kChordLvl, 40}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70}, {kShimmer, 20},
+                          {kEvoDepth, 15}, {kProgPat, 5}, {kProgBars, 2}, {kProgGlide, 3500}, {kProgMode, 1}});
+    prog("PRG Diatonic Circle", {{kMaster, -8.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 2}, {kDetune, 6}, {kSpread, 70}, {kCutoff, 3200},
+                          {kAttack, 1500}, {kRelease, 8000}, {kDroneVox, 11}, {kChordLvl, 40}, {kHarmDrift, 25},
+                          {kRevMode, 1}, {kRevSize, 85}, {kRevMix, 50}, {kShimmer, 20},
+                          {kEvoDepth, 10}, {kProgPat, 7}, {kProgBars, 1}, {kProgGlide, 1200}, {kProgMode, 1}});
+
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
     addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
@@ -1306,6 +1324,8 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.41 binaural space (appended; Off = the plain stereo pan of before).
     addParam(boolParam  ("binaural",  "Binaural",     false));
     addParam(floatParam ("bindepth",  "3D Depth",     0.0f, 100.0f, 70.0f, "%", 0));
+    // 1.42 (appended; Parallel = the 1.39 progression: the whole drone moves by the degree's interval).
+    addParam(choiceParam("progmode",  "Prog Mode",    {"Parallel", "Diatonic"}, 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the

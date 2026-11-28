@@ -474,9 +474,9 @@ inline void Nebula::starTrigger(int64_t k)
         if (v.env.isActive() && (v.gate || v.held) && v.note >= 0)
         {
             drone = true;
-            mask |= (uint16_t)(1u << Harmony::pc(v.note));
+            mask |= (uint16_t)(1u << Harmony::pc(progPc(v.note)));   // 1.42: moved pitch classes when Diatonic
             for (const auto& sl : v.slots)
-                if (sl.gT > 0.0f) mask |= (uint16_t)(1u << Harmony::pc(v.note + sl.off));
+                if (sl.gT > 0.0f) mask |= (uint16_t)(1u << Harmony::pc(progPc(v.note + sl.off)));
         }
     if (!drone) return;
     if (!starChord_ && scaleMask_ != 0)
@@ -569,9 +569,9 @@ inline void Nebula::waterTick()
         if (v.env.isActive() && (v.gate || v.held) && v.note >= 0)
         {
             key.drone = true;
-            key.chord |= (uint16_t)(1u << Harmony::pc(v.note));
+            key.chord |= (uint16_t)(1u << Harmony::pc(progPc(v.note)));   // 1.42: moved when Diatonic
             for (const auto& sl : v.slots)
-                if (sl.gT > 0.0f) key.chord |= (uint16_t)(1u << Harmony::pc(v.note + sl.off));
+                if (sl.gT > 0.0f) key.chord |= (uint16_t)(1u << Harmony::pc(progPc(v.note + sl.off)));
         }
     // 1.36: the water clock. Free: k = clock / 32 + waterOff_ (0 until a RECALL / project load:
     // the 1.35 clock). Water Sync on with the transport playing: k and the grid follow the song
@@ -658,11 +658,11 @@ inline void Nebula::colourSnapshot(Colour::Tick& t)
     {
         if (!v.env.isActive() || v.note < 0) continue;
         const float vw = v.env.level() * v.vel;
-        const float b = 100.0f * (float)v.note + v.tuneT + common;
+        const float b = 100.0f * (float)v.note + v.tuneT + v.diaT + common;   // 1.42: + Diatonic
         add(b + cents1Base_, vw * (0.25f + lvl1_));
         add(b + cents2Base_, vw * lvl2_);
         for (const auto& s : v.slots)
-            if (s.gT > 0.0f) add(b + cents1Base_ + s.cT, vw * s.gT * chordLvlT_);
+            if (s.gT > 0.0f) add(b + cents1Base_ + s.cT + s.diaT, vw * s.gT * chordLvlT_);
     }
     // Strongest first (stable: equal weights keep their order).
     int idx[24];
@@ -684,6 +684,7 @@ inline void Nebula::assignTones(Voice& v, bool snapNow)
     v.tuneT = just ? centerCents_ + Harmony::justDev(v.note - centerPc_) : 0.0f;
     bool keep[kSlots] = {};
     bool placed[Harmony::kMaxTones + 1] = {};
+    bool fresh[kSlots] = {};   // 1.42: slots that take a new tone now
     for (int i = 0; i < n; ++i)
         for (int k = 0; k < kSlots; ++k)
         {
@@ -705,10 +706,11 @@ inline void Nebula::assignTones(Voice& v, bool snapNow)
             if (!keep[k] && v.slots[k].g <= 0.0f) { best = k; break; }
         if (best < 0) break;
         Slot& s = v.slots[best];
-        keep[best] = true;
+        keep[best] = true; fresh[best] = true;
         s.off = t[i];
         s.cT = s.c = 100.0f * (float)t[i] + (just ? Harmony::justDev(t[i]) : 0.0f);
         s.gT = gain;
+        s.dia = s.diaT = 0.0f;   // 1.42: set by diaTargets() below (a new tone starts at its target)
         s.g = snapNow ? gain : 0.0f;
         s.a0 = s.a1 = s.g * chordLvl_ * 0.5f;
         const uint32_t h = EvoLanes::mix32((uint32_t)(v.note * 131 + t[i] + 64) ^ (orderCounter_ * 0x9E3779B9u));
@@ -716,6 +718,15 @@ inline void Nebula::assignTones(Voice& v, bool snapNow)
         s.oR.setPhase((float)(EvoLanes::mix32(h) >> 8) * (1.0f / 16777216.0f));
     }
     if (snapNow) v.tune = v.tuneT;
+    // 1.42 Diatonic: per-note / per-tone targets (only touched while Diatonic runs or is gliding back).
+    bool dia = diaOn_ || v.diaT != 0.0f || v.dia != 0.0f;
+    for (int k = 0; k < kSlots && !dia; ++k) dia = v.slots[k].diaT != 0.0f || v.slots[k].dia != 0.0f;
+    if (dia)
+    {
+        diaTargets(v, snapNow);
+        for (int k = 0; k < kSlots; ++k)
+            if (snapNow || fresh[k]) v.slots[k].dia = v.slots[k].diaT;   // a new tone starts at its target
+    }
 }
 
 inline void Nebula::snapControls()

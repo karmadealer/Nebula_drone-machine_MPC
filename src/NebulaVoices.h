@@ -304,6 +304,7 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
     }
     float common = wowCents_ + bendCents_ + v.tune + modCents_;
     if (progCents_ != 0.0f) common += progCents_;   // 1.39 chord progression
+    if (v.dia != 0.0f) common += v.dia;             // 1.42 Diatonic: this note's own move
     // 1.37 Vox LFO -> Pitch: each voice at its own phase (note x golden ratio), +-200 ct per unit.
     if (vlfoPitch_ != 0.0f)
         common += clamp(200.0f * vlfoPitch_ * vlfoValue(vlfoPh_ + 0.618034 * (double)(v.note < 0 ? 0 : v.note)), -1200.0f, 1200.0f);
@@ -322,7 +323,8 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
     {
         if (s.g <= 0.0f && s.gT <= 0.0f) continue;
         // exp2 only when the pitch offset moved (it is constant once a tone has glided in).
-        if (!sameBits(s.c, s.expC)) { s.expC = s.c; s.expV = std::exp2(s.c / 1200.0f); }
+        const float sc = s.dia != 0.0f ? s.c + s.dia : s.c;   // 1.42 Diatonic: + the tone's own move
+        if (!sameBits(sc, s.expC)) { s.expC = sc; s.expV = std::exp2(sc / 1200.0f); }
         const float fs = f1 * s.expV * inv;
         s.oL.setInc(fs * chordDet_);
         s.oR.setInc(fs / chordDet_);
@@ -594,21 +596,71 @@ inline void Nebula::progTick()
                 deg = step == 0 ? 0 : kD[mutHash((uint32_t)step * 0x9E3779B9u ^ 0x50524F47u) >> 30];
             }
             else deg = kPat[p][(int)(step % kLen[p])];
-            uint16_t mask = scaleMask_;
-            int n = 0; for (int k = 0; k < 12; ++k) n += (mask >> k) & 1;
-            if (n != 7) mask = n == 0 ? (uint16_t)0x0AB5 : (uint16_t)0x05AD;   // major / natural minor
-            int pcs[7], c = 0;
-            for (int k = 0; k < 12 && c < 7; ++k) if ((mask >> k) & 1) pcs[c++] = k;
-            int semis = pcs[deg % 7];
-            if (semis > 6) semis -= 12;
-            progT_ = 100.0f * (float)semis;
+            progDeg_ = deg;
+            progScale();
+            progSemis_ = progPcs_[deg % 7] + progFold_;
+            progT_ = 100.0f * (float)progSemis_;
         }
     }
-    else { progT_ = 0.0f; progStep_ = -1; }
+    else { progT_ = 0.0f; progStep_ = -1; progDeg_ = 0; progSemis_ = 0; progFold_ = 0; }
+    diaOn_ = progDia_ && progPat_ != 0 && progStep_ >= 0;   // 1.42 (assignTones sets the targets)
+    if (diaOn_)   // Diatonic follows a Root / Scale change at once (Parallel waits for the next chord, as in 1.39)
+    {
+        progScale();
+        progSemis_ = progPcs_[progDeg_ % 7] + progFold_;
+        progT_ = 100.0f * (float)progSemis_;
+    }
     if (progCents_ != progT_)
     {
         progCents_ += progCoef_ * (progT_ - progCents_);
         if (std::fabs(progT_ - progCents_) < 0.01f) progCents_ = progT_;
+    }
+}
+
+// 1.42 the implied 7-note scale of the progression (Scale Free = major, a 5-note scale = natural minor)
+// and the fold: a degree whose root lies above the tritone moves down instead (-5 .. +6 semitones).
+inline void Nebula::progScale()
+{
+    uint16_t mask = scaleMask_;
+    int n = 0; for (int k = 0; k < 12; ++k) n += (mask >> k) & 1;
+    if (n != 7) mask = n == 0 ? (uint16_t)0x0AB5 : (uint16_t)0x05AD;   // major / natural minor
+    int c = 0;
+    for (int k = 0; k < 12 && c < 7; ++k) if ((mask >> k) & 1) progPcs_[c++] = k;
+    for (int k = 0, i = 0; k < 12; ++k) { if (i + 1 < 7 && progPcs_[i + 1] <= k) ++i; progIdx_[k] = i; }
+    progFold_ = progPcs_[progDeg_ % 7] > 6 ? -12 : 0;
+}
+
+// 1.42 how far a pitch moves in Diatonic mode: progDeg_ scale steps up from its scale note (a note
+// outside the scale moves with the scale note below it), with the same fold as the parallel shift.
+inline int Nebula::diaShift(int pitch) const
+{
+    const int i = progIdx_[Harmony::pc(pitch - root_)];
+    const int j = i + progDeg_ % 7;
+    return progPcs_[j % 7] + (j >= 7 ? 12 : 0) - progPcs_[i] + progFold_;
+}
+
+// 1.42 Diatonic targets of a voice and its chord tones (cents beyond progCents_ / the slot's c). Just /
+// Cosmic: the moved note is just to the Root, a moved chord tone pure over the moved note. Parallel or
+// no step: 0 (gliding back). snapNow (note on): the voice starts at its target.
+inline void Nebula::diaTargets(Voice& v, bool snapNow)
+{
+    if (!diaOn_ || v.note < 0)
+    {
+        v.diaT = 0.0f;
+        for (auto& s : v.slots) s.diaT = 0.0f;
+        if (snapNow) v.dia = 0.0f;
+        return;
+    }
+    const bool just = tuning_ != 0;
+    const int dn = diaShift(v.note);
+    v.diaT = 100.0f * (float)(dn - progSemis_)
+           + (just ? Harmony::justDev(v.note + dn - centerPc_) - Harmony::justDev(v.note - centerPc_) : 0.0f);
+    if (snapNow) v.dia = v.diaT;
+    for (auto& s : v.slots)
+    {
+        if (s.gT <= 0.0f) continue;   // fading out: keeps gliding to where it was going
+        const int off2 = s.off + diaShift(v.note + s.off) - dn;
+        s.diaT = 100.0f * (float)(off2 - s.off) + (just ? Harmony::justDev(off2) - Harmony::justDev(s.off) : 0.0f);
     }
 }
 
@@ -705,9 +757,19 @@ inline void Nebula::controlTick()
             }
             // Tuning glide and chord-tone crossfades (~1.5 s).
             v.tune += tuneCoef_ * (v.tuneT - v.tune);
+            if (v.dia != v.diaT)   // 1.42 Diatonic glide (Prog Glide, like progCents_)
+            {
+                v.dia += progCoef_ * (v.diaT - v.dia);
+                if (std::fabs(v.diaT - v.dia) < 0.01f) v.dia = v.diaT;
+            }
             for (auto& s : v.slots)
             {
                 s.c += tuneCoef_ * (s.cT - s.c);
+                if (s.dia != s.diaT)
+                {
+                    s.dia += progCoef_ * (s.diaT - s.dia);
+                    if (std::fabs(s.diaT - s.dia) < 0.01f) s.dia = s.diaT;
+                }
                 // Linear crossfade: a full-level tone takes ~1.5 s, then the slot is free.
                 if (s.g < s.gT) s.g = std::min(s.gT, s.g + fadeStep_);
                 else if (s.g > s.gT) s.g = std::max(s.gT, s.g - fadeStep_);

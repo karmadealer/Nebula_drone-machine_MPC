@@ -91,7 +91,7 @@ FAMILIES = {
     "key": ["Root", "Scale", "Tuning", "Planet", "Drone Voices", "Voicing", "Chord Oct", "Harm Drift",
             "Osc1 Oct", "Osc1 Semi", "Osc1 Fine", "Osc2 Oct", "Osc2 Semi", "Osc2 Fine", "Star Notes", "Star Range",
             "Star Oct", "Str Range", "Tex Pitch", "Grain Pitch", "Shim Intvl", "Fly Note", "Mutate Harm", "Drop Notes",
-            "Sub1 Div", "Sub2 Div", "Chord Prog", "Prog Bars"],
+            "Sub1 Div", "Sub2 Div", "Chord Prog", "Prog Bars", "Prog Mode"],
     "space": ["Space", "Dream", "Rev Size", "Size", "Pre-Delay", "Rev Pre", "Damping", "Rev Damp", "Bloom", "Shimmer",
               "Freeze", "Freeze Mode", "Rev Mode", "Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Fdbk",
               "Dly Tone", "Ensemble", "Ens Depth", "Spread", "Width", "Osc1 Pan", "Osc2 Pan", "Star Width",

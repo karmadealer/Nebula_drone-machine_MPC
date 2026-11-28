@@ -220,6 +220,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         const int pat = clamp(getInt(kProgPat), 0, 8);
         if (pat != progPat_) { progStep_ = -1; if (pat != 0 && progPat_ == 0 && !starSong_) progPos_ = 0.0; }
         progPat_ = pat;
+        progDia_ = getInt(kProgMode) == 1;   // 1.42
         static const int kBars[4] = {1, 2, 4, 8};
         progBars_ = kBars[clamp(getInt(kProgBars), 0, 3)];
         const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;

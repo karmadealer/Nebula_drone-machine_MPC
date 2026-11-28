@@ -225,7 +225,11 @@
         {"param": "Scale", "widget": "knob", "overlay": "menu"},
         {"param": "Chord Level", "widget": "knob"},
         "empty",
-        {"param": "Prog Glide", "widget": "knob"}
+        {"param": "Prog Glide", "widget": "knob"},
+        "empty",
+        {"param": "Harm Drift", "widget": "knob"},
+        "empty",
+        {"param": "Prog Mode", "widget": "switch"}
       ]
     },
     {

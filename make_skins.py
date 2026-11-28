@@ -5,7 +5,7 @@ same function key again cycles its sub-tabs, docs/ui-reference.md 3.5; Q-Links.j
 SubTab = sub-tab):
     1 PLAY    QUICK / PERFORM / MACROS / MACRO AMT (1.38)
     2 SOUND   ENGINE / TEXTURE / FILTER / AMP (1.35) / RESONATE (Colour + Strings) / OSC MOD (1.33)
-    3 LAYERS  HARMONY / CHORDS (1.39) / STARS / CLOUD (Grain + Texture source) / WATER / LOOPER (1.40)
+    3 LAYERS  HARMONY / CHORDS (1.39, Prog Mode 1.42) / STARS / CLOUD (Grain + Texture source) / WATER / LOOPER (1.40)
     4 SPACE   FX / REVERB
     5 MOTION  EVOLVE / ORBIT / MUTATE (+ Morph) / MOVE
     6 MOD     LFO / MOD 1-4 / MOD 5-8 / EXPRESS / SOURCES (1.37)
@@ -95,7 +95,7 @@ FLOW = {
         "QUICK": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "PERFORM": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "ENGINE": ["VOICES"], "TEXTURE": ["VOICES", "FILTER"], "FILTER": ["FILTER"], "AMP": ["FILTER"],
-        "RESONATE": ["COLOUR", "STRINGS"], "OSC MOD": ["VOICES"], "HARMONY": ["VOICES"], "CHORDS": ["VOICES"], "STARS": ["LAYERS"],
+        "RESONATE": ["COLOUR", "STRINGS"], "OSC MOD": ["VOICES"], "HARMONY": ["VOICES"], "CHORDS": ["VOICES", "LAYERS"], "STARS": ["LAYERS"],
         "CLOUD": ["VOICES", "GRAIN"], "WATER": ["LAYERS"], "LOOPER": ["LAYERS", "GRAIN"], "FX": ["FX"], "REVERB": ["REVERB", "OUT"],
         "EVOLVE": ["MOTION"], "ORBIT": ["MOTION", "LAYERS"], "MUTATE": ["MOTION"], "MOVE": ["MOTION"],
         "LFO": ["MOTION"], "MOD 1-4": ["MOTION"], "MOD 5-8": ["MOTION"], "EXPRESS": ["MOTION"], "SOURCES": ["MOTION"], "MACROS": ["MOTION"], "MACRO AMT": ["MOTION"],
@@ -143,7 +143,7 @@ DIMS = {
     "Dly Mix": ["Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Tone"],
     "Ensemble": ["Ens Depth"],
     "Morph": ["Morph Target"],
-    "Chord Prog": ["Prog Bars", "Prog Glide"],
+    "Chord Prog": ["Prog Bars", "Prog Glide", "Prog Mode"],
     "Loop": ["Loop Speed", "Loop Rev", "Loop Level", "Loop Grain"],
     "Binaural": ["3D Depth"],
     "Press Dest 1": ["Press Amt 1"], "Press Dest 2": ["Press Amt 2"],

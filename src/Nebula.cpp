@@ -306,6 +306,14 @@
 //   Woodworth's spherical head, a head-shadow low-pass and level difference on the far ear; binTick()
 //   per chunk, ramped in the render). Off = the 1.40 movement stage unchanged.
 //
+// 1.42 DIATONIC PROGRESSION (Prog Mode, late): Parallel (default) moves the whole drone by the degree's
+//   interval (the 1.39 sound). Diatonic moves every tone - the played / held notes, the Drone Voices
+//   chord tones and the Harmonic Drift tones - by the same number of SCALE steps, so the chord quality
+//   follows the degree (I-vi in C major: C E G -> A C E). Notes outside the scale move with the scale
+//   note below them. On top of progCents_ (the root's shift) each voice glides v.dia and each chord tone
+//   s.dia in Prog Glide; a new note or tone starts at its target. With Just / Cosmic tuning the moved
+//   notes are just to the Root again. Stars and water take the moved pitch classes. Parallel = 1.41.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -761,6 +769,7 @@ public:
         kLoopGrain,   // 1.40 Loop Grain: opens the Grain cloud while the loop plays (the loop feeds it)
         kBinOn,       // 1.41 Binaural: the movement pans (Gravity, Flyby, Pan routes) become 3D azimuths for headphones
         kBinDepth,    // 1.41 3D Depth: strength of the interaural time / level differences
+        kProgMode,    // 1.42 Prog Mode: Parallel (the whole drone moves) / Diatonic (every tone moves within the scale)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -806,7 +815,7 @@ public:
     // v33: same layout; marks the 1.39 chord progression (older: Off).
     // v34: same layout; marks the 1.40 looper (older: Loop Off; the take itself is never saved).
     // v35: same layout; marks the 1.41 binaural space (older: Off).
-    static constexpr uint32_t kSchemaVersion = 35;
+    static constexpr uint32_t kSchemaVersion = 36;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -814,7 +823,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 5100;   // 1.41.0 (1*1000 + 41*100 + 0, monotonic)
+        i.version = 5200;   // 1.42.0 (1*1000 + 42*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -909,6 +918,8 @@ public:
             lzX_ = -6.0; lzY_ = -8.0; lzZ_ = 22.0; walk_ = walkS_ = 0.0f; walkN_ = 0;   // 1.37
             followAcc_ = follow_ = 0.0f; vlfoPh_ = 0.0; vlfoPitch_ = vlfoPitchT_;
             progPos_ = 0.0; progStep_ = -1; progCents_ = progT_ = 0.0f;   // 1.39
+            progDeg_ = progSemis_ = progFold_ = 0; diaOn_ = false;        // 1.42
+            for (auto& v : voices_) { v.dia = v.diaT = 0.0f; for (auto& s : v.slots) s.dia = s.diaT = 0.0f; }
             revSend0_ = revSend1_ = 1.0f; lastFbMod_ = 0.0f;
             mixSnap_ = true;
             for (auto& sv : stars_) sv = Stars::Voice();
@@ -1360,6 +1371,7 @@ private:
         float g = 0.0f, gT = 0.0f;       // gain and its target (0 = fading out / free)
         float a0 = 0.0f, a1 = 0.0f;      // output gain at the start / end of the current chunk
         float expC = 0.0f, expV = 1.0f;  // 1.12.2: last exp2(c / 1200) and its input (exp2(0) = 1)
+        float dia = 0.0f, diaT = 0.0f;   // 1.42 Diatonic progression: cents on top of c (glides in Prog Glide)
     };
 
     struct Voice
@@ -1367,6 +1379,7 @@ private:
         MorphOsc o1[kMaxUni], o2[kMaxUni];
         Slot slots[kSlots];
         float tune = 0.0f, tuneT = 0.0f; // tuning offset of the played note in cents
+        float dia = 0.0f, diaT = 0.0f;   // 1.42 Diatonic progression: this note's cents beyond progCents_
         float subPh = 0.0f, subInc = 0.0f;
         VoiceLP fl, fr;                  // 1.12.2: SVF low-pass with shared coefficients
         AmpEnv env;                      // 1.35 (was ADSR: same output at the default curves)
@@ -1651,7 +1664,8 @@ private:
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                                          0.0f, 1.0f, 1500.0f,    // 1.39 Chord Prog Off, 2 bars, 1.5 s
                                          0.0f, 0.0f, 2.0f, 100.0f, 0.0f, 70.0f, 0.0f,    // 1.40 looper
-                                         0.0f, 70.0f};   // 1.41 Binaural Off, 3D Depth 70 %
+                                         0.0f, 70.0f,    // 1.41 Binaural Off, 3D Depth 70 %
+                                         0.0f};          // 1.42 Prog Mode Parallel
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1662,7 +1676,7 @@ private:
     std::atomic<int> texMissing_{-1};                      // slot whose project file is missing (-1 none)
     std::string texMissingName_;                           // its name (UI thread: kept in the state)
     float texKeyHz(const Voice& v) const
-    { return v.baseHz * std::exp2((wowCents_ + bendCents_ + v.tune + modCents_ + progCents_) / 1200.0f); }
+    { return v.baseHz * std::exp2((wowCents_ + bendCents_ + v.tune + modCents_ + progCents_ + v.dia) / 1200.0f); }
     int texSlotOf(const char* file) const { const int i = texBank_.find(file); return i < 0 ? 0 : i; }
     std::atomic<int> writeRun_{-1};
     std::atomic<uint32_t> mutCount_{0};                    // 1.11: MUTATE presses (extra state v12)
@@ -1783,12 +1797,24 @@ private:
     int64_t progStep_ = -1;
     float progCents_ = 0.0f, progT_ = 0.0f, progCoef_ = 1.0f;
     void progTick();
+    // 1.42 Diatonic: the step's degree in the implied 7-note scale (progPcs_, Free = major, Min Pent =
+    // natural minor), the parallel shift in semitones (progSemis_) and the fold (-12 when the degree's
+    // root lies above the tritone). diaShift(pitch) = how far that pitch moves (semitones).
+    bool progDia_ = false;      // Prog Mode Diatonic (the setting)
+    bool diaOn_ = false;        // Diatonic and a step is playing: the voices get their own shifts
+    int progDeg_ = 0, progSemis_ = 0, progFold_ = 0;
+    int progPcs_[7] = {0, 2, 4, 5, 7, 9, 11}, progIdx_[12] = {};
+    void progScale();
+    int diaShift(int pitch) const;
+    int progPc(int pitch) const { return diaOn_ ? pitch + diaShift(pitch) : pitch; }
+    void diaTargets(Voice& v, bool snapNow);
     // 1.40 looper (NebulaLoop.h): state for the Loop status text, edge detection of the buttons.
     Looper looper_;
     bool stagedPreLoop_ = false, lastLoopBtn_ = false, loopNoAuto_ = false;
     std::atomic<int> loopStateSnap_{0};
     // 1.41 binaural space (binTick() per chunk after modTick; the render ramps across the chunk).
     bool stagedPreBin_ = false, binOn_ = false;
+    bool stagedPreDia_ = false;   // 1.42
     float binDepth_ = 0.7f;
     float binRing_[2][128] = {};       // mid signal history (one per ear: the same input, kept apart for clarity)
     int binW_ = 0;

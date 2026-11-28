@@ -437,3 +437,14 @@ Keep harnesses here; never put build outputs in this folder.
   lows within 4 dB; Depth 30 % gives a smaller delay; a Flyby pass in 3D without clicks; blocks 128 /
   37 / 512 / random bit-identical; 60 s at Depth 100 % with a 5 Hz pan, Gravity and Flybys finite and
   unclipped; CPU < 1.10x; programs 143-144 within +-2 dB of Init.
+- **diatest.exe `<new.dll>` [`<1.41 reference dll>`|`-`] [`levels`]** (1.42, build like flttest; ~10 s):
+  Prog Mode appended after 3D Depth (last), Parallel by default; with the 1.41 DLL: Parallel (PRG
+  programs) and Diatonic with Chord Prog Off bit-identical (8 renders), a 1.41 project loads Parallel;
+  on a sine with maj7 tones (C E G B), ii-V-I: ii plays D F A C (F over F# >= 20 dB; Parallel D F# A C#),
+  V plays G B D F, I returns; A minor + Minor tones, i-VI-III-VII: VI = F A C (Parallel F Ab C) and no
+  out-of-scale pitch class within 30 dB on any chord (energies per channel: a chord tone's detuned L / R
+  pair beats in L + R; 32768-point windows so neighbouring semitones of octave 2 do not leak); Harm
+  Drift 100 % for 40 s stays in the scale; a 2 s glide never steps more than 1.5x the steady chord; a
+  note played inside ii starts on its moved pitch (E -> F); Just: vi lands on 5/3 of the Root (218.0 Hz,
+  Parallel 220); blocks 128 / 37 / 512 / random bit-identical; project / program; 60 s extremes;
+  programs 145-147 within +-2 dB of Init; CPU Diatonic / Parallel < 1.05.
