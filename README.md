@@ -922,8 +922,8 @@ through tape, ensemble, delay and the reverb). Everything is synthesised; the on
 - **Bed**: Off / **Hiss** (a soft filtered-noise stream) / **Water** (a recording of running water,
   darkened to 2.5 kHz, levelled and looped; left and right read it half a loop apart).
   **Bed Level** sets it. **Waves**: sea waves (a slow swell of filtered noise that opens at the
-  crest, a short foam, a far surf underneath) every **Wave Period** seconds (± 15 %), passing from
-  side to side.
+  crest, a short foam that darkens as the wash retreats, tiny bubbles fizzing in it, a far surf
+  underneath) every **Wave Period** seconds (± 15 %), passing from side to side.
 - **Water Depth** goes from the surface (0) to the abyss (100): the surface layers fade (down to
   30 %), drops sink an octave below 50 %, the Abyss grows. **Abyss**: deep rumble, pressure and a
   sub on the Root. **Sonar**: pings on the fifth (sometimes the second) with three echoes, and slow
@@ -1502,7 +1502,8 @@ sample.
 1.22: Water costs little: the six WTR programs run at 0.9–1.3 % of real time on the desktop
 (`tests/watertest.cpp`, 3-note chord, 24 s), about the same as the TEX programs; with WATER off
 nothing runs per sample. The heaviest layers are the Rain patter (up to ~30 short sines) and
-two waves overlapping (four filters + foam).
+two waves overlapping (four filters + foam). 1.50.2: up to three waves overlap, the foam has four
+2-pole filters and the fizz a few short sines: WTR Shoreline 1.02 → 1.08 % on the desktop.
 1.22.2: less CPU, same sound (see the 1.22.2 note below): about 5 % less (each program 2–9 %) on
 the desktop (mean of the 59 programs, Normal: 1.02 → 0.97 %; worst case Normal 2.62 → 2.48 %),
 more expected on the in-order Cortex-A55 of the Live III (not yet measured on hardware). Colour,
@@ -2047,24 +2048,29 @@ Internal WAV export is not planned. On the MPC use the track menu Bounce to Samp
 Bounce to Audio Track, or the Sampler with Resample source.
 
 ## Credits and licences
+**Licence.** Nebula and Nebula FX are © 2026 KD (Karma Dealer) and licensed under the
+[PolyForm Noncommercial License 1.0.0](LICENSE): free to use, study, change and share for any
+noncommercial purpose; they may not be sold or used commercially. That licence covers KD's own
+work only; the third-party parts below keep their own licences.
+
 - MPC Plugin SDK framework and DSP blocks: MIT, © 2026 inMusic Brands, Inc.
-- Harmony & tuning (`src/NebulaHarmony.h`): original code by KD, MIT. Just ratios are the
+- Harmony & tuning (`src/NebulaHarmony.h`): original code by KD. Just ratios are the
   classic 5-limit set; the planetary tones follow Hans Cousto's published method ("Die
   Kosmische Oktave", 1984: f = 2ⁿ / T); the periods are standard astronomical values.
-- Evolution lanes (`src/NebulaEvolve.h`): original code by KD, MIT; the integer hash uses the
+- Evolution lanes (`src/NebulaEvolve.h`): original code by KD; the integer hash uses the
   public-domain "lowbias32" constants by Chris Wellons.
-- Constellation (`src/NebulaStars.h`): original code by KD, MIT; two-operator phase modulation
+- Constellation (`src/NebulaStars.h`): original code by KD; two-operator phase modulation
   (Chowning 1973), step decisions from the same lowbias32 hash as the evolution lanes.
 - Mood macros and the Memory dust layer (hiss = high-passed white noise, crackle = random
-  impulses): original code by KD, MIT.
-- Grain cloud (`src/NebulaGrain.h`): original code by KD, MIT; textbook granular synthesis
+  impulses): original code by KD.
+- Grain cloud (`src/NebulaGrain.h`): original code by KD; textbook granular synthesis
   (Hann-windowed grains, linear interpolation), random numbers from the lowbias32 hash above.
-- Spectral Freeze (`src/NebulaSpectral.h`): original code by KD, MIT; own radix-2 FFT
+- Spectral Freeze (`src/NebulaSpectral.h`): original code by KD; own radix-2 FFT
   (decimation in time, precomputed twiddles, two real channels packed in one complex FFT) and
   STFT overlap-add (Allen & Rabiner 1977); the random-phase resynthesis is
   the textbook phase-randomising technique; Xorshift32 (Marsaglia 2003).
 - Nebula DSP (`src/NebulaFx.h`: morph oscillator, ensemble, delay, shimmer reverb, limiter):
-  original code by KD, MIT. Built from textbook techniques, no third-party code copied:
+  original code by KD. Built from textbook techniques, no third-party code copied:
   PolyBLEP (Välimäki & Huovilainen), Schroeder allpass diffusers (Schroeder 1962), feedback
   delay network with Householder matrix (Stautner & Puckette 1982; Jot 1991), delay-line
   pitch shifting with crossfaded read heads. 1.8 Lush mode: modulated FDN lines (Jot; Dattorro
@@ -2072,28 +2078,28 @@ Bounce to Audio Track, or the Sampler with Resample source.
   4-head granular delay-line shifter with jittered windows, Xorshift PRNG (Marsaglia 2003);
   all implemented from scratch. 1.9 Quality High: 2× oversampling with a halfband FIR designed
   in code (windowed sinc with a Kaiser window, Kaiser 1974; Bessel I0 by its power series),
-  polyphase up/down; original code, MIT.
-- 4-lane helpers (`src/NebulaSimd.h`, 1.22.2): original code by KD, MIT; compiler vector types
+  polyphase up/down; original code by KD.
+- 4-lane helpers (`src/NebulaSimd.h`, 1.22.2): original code by KD; compiler vector types
   (GCC / Clang vector extensions) that become NEON on arm64, no third-party code.
-- Sympathetic strings (`src/NebulaStrings.h`): original code by KD, MIT. Karplus & Strong
+- Sympathetic strings (`src/NebulaStrings.h`): original code by KD. Karplus & Strong
   (1983) plucked-string loop, extended as in Jaffe & Smith (1983): first-order allpass
   interpolation for the fractional delay (Thiran 1971), an allpass for string stiffness and a
   one-pole loss filter whose gain / phase at the string's pitch is compensated. No code copied.
-- Texture source (`src/NebulaTexture.h`): original code by KD, MIT; overlap-add granular
+- Texture source (`src/NebulaTexture.h`): original code by KD; overlap-add granular
   time-stretch with two crossfaded read heads (textbook technique, e.g. Roads, "Microsound",
   2001), smoothstep windows, Hermite interpolation, Butterworth biquad (RBJ cookbook formulas).
   WAV reading: the SDK's `dsp/wav.h` (MIT). **Factory textures** (`Content/Textures/*.wav`):
-  synthesised by `make_textures.py` (sine partials, filtered noise, fixed seeds; original, MIT,
+  synthesised by `make_textures.py` (sine partials, filtered noise, fixed seeds; original by KD,
   part of Nebula), no third-party samples.
-- Colour (`src/NebulaColour.h`): original code by KD, MIT. Formant frequencies: Peterson &
+- Colour (`src/NebulaColour.h`): original code by KD. Formant frequencies: Peterson &
   Barney (1952), "Control methods used in a study of the vowels", J. Acoust. Soc. Am. 24(2),
   average F1–F3 of adult male speakers (published measurement data). Band-passes are the SDK's
   SVF (Simper); the resonators are feedback comb filters (Karplus & Strong 1983; loop low-pass
   tuned by subtracting its phase delay, Jaffe & Smith 1983).
-- Water (`src/NebulaWater.h`, 1.22): original code by KD, MIT. Synth drop after K. van den Doel,
+- Water (`src/NebulaWater.h`, 1.22): original code by KD. Synth drop after K. van den Doel,
   "Physically based models for liquid sounds" (2005: a sine whose pitch rises as the bubble
   shrinks, exponential decay); TPT state-variable filters (Simper), one-pole filters, xorshift
-  noise (Marsaglia 2003); no code copied. Prototype scripts in `design/water/` (MIT).
+  noise (Marsaglia 2003); no code copied. Prototype scripts in `design/water/` (by KD).
   Sound sources, both from Pixabay, royalty free, Pixabay Content License:
   - "two drops", by freesound_community, Pixabay ID 87977: only measured (`make_water.py` writes
     the amplitude / pitch tables of its resonances to `src/NebulaWaterTables.h`); no audio from it

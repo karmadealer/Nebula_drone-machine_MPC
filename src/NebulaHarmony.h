@@ -1,6 +1,6 @@
 // Nebula - harmony & tuning (Phase 3). Pure functions and tables: no state, no clocks.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Drone Voices add chord tones above (or below) every sounding note. A chord is a list of
 // semitone offsets from the played note. With a Scale set, each tone is moved to the nearest

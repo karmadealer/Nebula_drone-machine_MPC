@@ -585,7 +585,10 @@ it from this repository with the zig toolchain. Changes to those headers must ke
 bit-exact (`plugins/Nebula/tests`).
 
 ## Credits and licences
-All DSP is original code by KD (MIT), shared with Nebula: Householder FDN (Jot 1991, Stautner &
+**Licence.** © 2026 KD (Karma Dealer), [PolyForm Noncommercial License 1.0.0](../LICENSE): free for
+any noncommercial use, not to be sold or used commercially (the SDK framework stays MIT, inMusic).
+
+All DSP is original code by KD, shared with Nebula: Householder FDN (Jot 1991, Stautner &
 Puckette 1982), Schroeder allpass diffusers (Schroeder 1962), delay-line pitch shifters,
 polyphase halfband FIR (Kaiser window), "lowbias32" hash constants by Chris Wellons (public
 domain), 1.5 Spectral Freeze: own radix-2 FFT and STFT overlap-add (Allen & Rabiner 1977), random-

@@ -1,6 +1,6 @@
 // Nebula - 1.18 Strings stage: a bank of sympathetic strings tuned to the key / scale (Phase 25).
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Sits on the synth bus after Low Cut / Air / Colour / Grain and before the tape. Nebula skips it
 // entirely while Strings Mix is 0 (the default) and its dry / wet ramp has ended, so projects and

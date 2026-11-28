@@ -1,6 +1,6 @@
 // Nebula - the Chaos and Walk mod sources (Nebula 1.37+, shared with Nebula FX 1.10+).
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Original code by KD for Nebula.
 //
 //   Chaos = the x of a Lorenz attractor (sigma 10, rho 28, beta 8/3; Heun steps of h): smooth, never

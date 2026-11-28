@@ -1,6 +1,6 @@
 // Nebula - Hold system, MIDI / Express, voice allocation, synthesis (control tick, render).
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Out-of-line member functions of class Nebula (Nebula.cpp). Not a standalone header:
 // Nebula.cpp includes it after the class definition. Moved verbatim in 1.12.4 (Phase 12).

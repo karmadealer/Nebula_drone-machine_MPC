@@ -4,7 +4,7 @@
 // Measured from "two drops" by freesound_community (Pixabay ID 87977, royalty free, Pixabay
 // Content License); no sample data is included, only these measurements.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #pragma once
 
 namespace nebula { namespace water_tables {

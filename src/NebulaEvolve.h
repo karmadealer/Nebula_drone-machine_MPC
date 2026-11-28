@@ -1,6 +1,6 @@
 // Nebula - evolution lanes (Phase 2). Pure, deterministic functions: no state, no clocks.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // A lane value is a function of (base seed, variation seed, generation, lane, t, K) only:
 //   raw = mix(slow sine orbit, smoothstep-interpolated counter-hash random, randomness)

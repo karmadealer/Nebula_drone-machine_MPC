@@ -1,6 +1,6 @@
 // Nebula - 1.10 Colour stage: formant filter + tuned resonator bank (Phase 9).
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Sits on the synth bus after Low Cut / Air and before the tape. Nebula skips it entirely while
 // both mixes are 0 (the default), so projects and programs without Colour stay bit-exact.

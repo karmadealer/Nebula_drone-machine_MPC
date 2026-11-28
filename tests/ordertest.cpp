@@ -18,7 +18,7 @@
 //    (8 projects, renamed and moved programs); saved again before any audio, it still loads right
 //    (no double mapping); a 1.48 project keeps its program and target.
 // Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/ordertest.cpp
-// Original code by KD for Nebula. SPDX-License-Identifier: MIT
+// Original code by KD for Nebula. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #include "nebharness.h"
 #include "progmap.h"
 

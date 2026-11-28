@@ -1,6 +1,6 @@
 // Nebula - Constellation voice (Phase 6). Deterministic step decisions + a tiny FM bell voice.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Constellation plays sparse, slow notes inside Nebula (the MPC host discards plugin MIDI out,
 // so the "stars" are an internal voice mixed into the drone before the FX chain).

@@ -1,6 +1,6 @@
 // Nebula 1.35 - amp envelope with Decay / Sustain and adjustable curves.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 AND MIT
 //
 // The framework's mpc::dsp::ADSR (framework/dsp/adsr.h, MIT) with two curve controls added.
 // At Atk Curve 0 and Rel Curve 0 every coefficient is computed from the same expressions and

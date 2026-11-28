@@ -61,7 +61,7 @@ def tables():
     out.append("// Measured from \"two drops\" by freesound_community (Pixabay ID 87977, royalty free, Pixabay")
     out.append("// Content License); no sample data is included, only these measurements.")
     out.append("//")
-    out.append("// SPDX-License-Identifier: MIT")
+    out.append("// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0")
     out.append("#pragma once")
     out.append("")
     out.append("namespace nebula { namespace water_tables {")

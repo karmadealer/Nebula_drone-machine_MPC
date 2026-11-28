@@ -1,6 +1,6 @@
 // Nebula - ambient drone machine for the MPC, by KD.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // PHASE 1: core drone engine, Hold system, filter/envelope, FX chain, 4 starter programs.
 // Parameter ids and order are PERMANENT; new parameters are appended at the end of the enum.
@@ -862,7 +862,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 6001;   // 1.50.1 (1*1000 + 50*100 + 1, monotonic)
+        i.version = 6002;   // 1.50.2 (1*1000 + 50*100 + 2, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;

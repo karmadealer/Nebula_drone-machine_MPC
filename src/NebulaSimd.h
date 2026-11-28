@@ -1,7 +1,7 @@
 // NebulaSimd.h - 4-lane helpers for the voice render (1.22.2, CPU; same output bit for bit).
 // Original code by KD for Nebula.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Uses the compiler's generic vector types (GCC / Clang vector extensions): on arm64 they become
 // NEON instructions (one 128-bit register = 4 floats), on the x86-64 desktop test build SSE.

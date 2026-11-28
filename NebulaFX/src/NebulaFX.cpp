@@ -1,6 +1,6 @@
 // Nebula FX - the Nebula space as an insert effect for any MPC track. By KD.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Nebula FX reuses Nebula's own DSP blocks by including its headers from plugins/Nebula/src
 // (NebulaFx.h: ensemble, delay, shimmer reverb Classic/Lush + Freeze, 2x tape, limiter;

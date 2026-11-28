@@ -1,6 +1,6 @@
 // Nebula - 1.15 Grain stage: a granular cloud fed from the drone itself (Phase 21).
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Sits on the synth bus after Low Cut / Air / Colour and before the tape, like the Colour stage.
 // Nebula skips it entirely while Grain Mix is 0 (the default) and its dry / wet ramp has ended, so

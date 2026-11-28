@@ -1,7 +1,7 @@
 // NebulaTexture.h - 1.20 Texture source (Phase 28): WAV textures played per voice as a slowly
 // scanned, looped, pitch-tracked layer mixed with the oscillators.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // TextureBank (UI thread only: constructor / prepare()):
 //   scan()  lists Content/Textures/*.wav (names sorted, case-insensitive; files starting with '.'

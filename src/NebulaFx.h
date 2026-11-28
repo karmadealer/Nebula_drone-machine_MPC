@@ -1,7 +1,7 @@
 // NebulaFx.h - Nebula's own DSP building blocks (oscillator morph, ensemble, delay,
 // shimmer reverb with freeze, output limiter). Original code by KD for Nebula.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Everything here sits on top of the SDK's framework/dsp blocks (DelayLine, OnePole,
 // math helpers). Allocation happens only in prepare(); process functions are realtime safe.

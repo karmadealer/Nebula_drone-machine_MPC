@@ -16,7 +16,7 @@ the plugin would print it in that state (e.g. "Macro 1=Bright 0 %" with a progra
 --tag NAME names the files page_NN_NAME_<tag> instead of listing every override.
 
 Desktop approximation only (fonts: Titillium Web if installed; px = font height x 0.82 like the 1.30
-previews). It never changes the skin. Original code by KD for Nebula, MIT.
+previews). It never changes the skin. Original code by KD for Nebula.
 """
 import glob
 import html

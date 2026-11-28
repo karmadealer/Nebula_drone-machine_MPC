@@ -1,6 +1,6 @@
 // Nebula - binaural headphone space (shared by Nebula 1.41+ and Nebula FX 1.10+).
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Original code by KD for Nebula.
 //
 // A pan position becomes an azimuth for headphones. Woodworth's spherical head (radius 8.75 cm):

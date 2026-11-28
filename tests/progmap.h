@@ -4,7 +4,7 @@
 // them in the order they were added. Harnesses written against the old numbers call
 // nebProg(effect, oldNumber): the number in this DLL of the program that was oldNumber in 1.47
 // (found by name; the renamed ones through kRenamed148). With a 1.47 DLL it returns oldNumber.
-// Original code by KD for Nebula. SPDX-License-Identifier: MIT
+// Original code by KD for Nebula. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #pragma once
 #include <cstring>
 #include "mpc_vst2_abi.h"

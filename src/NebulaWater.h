@@ -1,6 +1,6 @@
 // Nebula - Water stage (1.22): water sounds in the drone's key, mixed into the synth bus.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Original code by KD. Prototyped in design/water/ (ocean_demo.py, ocean_demo_v3.py,
 // water_demo_v4.py, drop_replica.py), where every sound was tuned by ear before this port.
@@ -110,7 +110,9 @@ public:
         rumbHp_[0].set(18.0f, sr); rumbHp_[1] = rumbHp_[0];
         presLp_[0].set(320.0f, 0.7071f, sr); presLp_[1] = presLp_[0];
         presHp_[0].set(60.0f, sr); presHp_[1] = presHp_[0];
-        foamHpC_.set(1600.0f, sr); foamLpC_.set(6000.0f, sr);
+        foamHpC_.set(1600.0f, 0.7071f, sr);
+        bodyHpC_.set(40.0f, sr);
+        surfHp_[0].set(50.0f, sr); surfHp_[1] = surfHp_[0];
         washHp_[0].set(150.0f, sr); washHp_[1] = washHp_[0];
         echoLpC_ = 1.0f - std::exp(-6.2832f * 2500.0f / sr);
         crackDec_ = std::exp(-1.0f / (0.00125f * sr));
@@ -125,7 +127,7 @@ public:
         {
             hissLp_[c].clear(); hissHp_[c].clear(); surfLp_[c].clear(); rumbLp_[c].clear();
             rumbLp2_[c].clear(); rumbHp_[c].clear(); presLp_[c].clear(); presHp_[c].clear();
-            sceneLp_[c].clear(); subLp_[c].clear(); washLp_[c].clear();
+            sceneLp_[c].clear(); subLp_[c].clear(); washLp_[c].clear(); surfHp_[c].clear();
         }
         for (auto& w : wave_) w = Wave();
         washHp_[0].clear(); washHp_[1].clear();
@@ -140,7 +142,7 @@ public:
         bedPos_[0] = 0.0; bedPos_[1] = bed_.empty() ? 0.0 : 0.5 * (double)bed_.size();
         waveSlot_ = 0; waveSide_ = 1.0f; subPh_[0] = subPh_[1] = 0.0f;
         lfo_ = 0.0f;
-        active_ = onT;
+        active_ = onT; sceneRun_ = false;
         sceneLpHz_ = -1.0f; subHz_ = -1.0f;
         washHz_ = 900.0f + 2300.0f * amt_;
         washLp_[0].set(washHz_, 0.7071f, sr_); washLp_[1].setCoeffs(washLp_[0]);
@@ -215,10 +217,14 @@ public:
         echoWet_ += tick_ * (echoWetT_ - echoWet_);
         if (echoWetT_ > 0.0f) echoOn_ = true;
 
-        bool any = on_ > 0.0f || sub_ > 0.0f || echoOn_;
-        for (const auto& v : ev_) any = any || v.type != kNone;
-        for (const auto& v : pat_) any = any || v.type != kNone;
-        active_ = any;
+        bool anyEv = false;
+        for (const auto& v : ev_) anyEv = anyEv || v.type != kNone;
+        for (const auto& v : pat_) anyEv = anyEv || v.type != kNone;
+        // 1.50.2: the scene low-pass runs or rests for a whole chunk, decided here (it was decided
+        // at every render call, so a host block ending inside a chunk could stop it a few samples
+        // earlier: a -94 dB difference with the fizz's short bubbles).
+        sceneRun_ = anyEv || sceneLp_[0].busy();
+        active_ = anyEv || on_ > 0.0f || sub_ > 0.0f || echoOn_;
     }
 
     // Surface layers into the bus, Submerge on the whole bus, then the deep layers.
@@ -227,10 +233,9 @@ public:
     {
         float sL[kChunk], sR[kChunk], dL[kChunk], dR[kChunk], eL[kChunk], eR[kChunk];
         for (int i = 0; i < n; ++i) { sL[i] = sR[i] = dL[i] = dR[i] = eL[i] = eR[i] = 0.0f; }
-        bool anyEv = false;
-        for (auto& v : ev_) if (v.type != kNone) { renderEv(v, v.deep ? dL : eL, v.deep ? dR : eR, n, phase); anyEv = true; }
-        for (auto& v : pat_) if (v.type != kNone) { renderEv(v, eL, eR, n, phase); anyEv = true; }
-        if (anyEv || sceneLp_[0].busy())
+        for (auto& v : ev_) if (v.type != kNone) renderEv(v, v.deep ? dL : eL, v.deep ? dR : eR, n, phase);
+        for (auto& v : pat_) if (v.type != kNone) renderEv(v, eL, eR, n, phase);
+        if (sceneRun_)
             for (int i = 0; i < n; ++i) { eL[i] = sceneLp_[0].lp(eL[i]); eR[i] = sceneLp_[1].lp(eR[i]); }
         if (echoOn_) renderEcho(eL, eR, n);
         for (int i = 0; i < n; ++i) { sL[i] = eL[i]; sR[i] = eR[i]; }
@@ -273,16 +278,17 @@ private:
         float unit() { return bip() * 1.7320508f; }                                  // variance 1
         float uni() { return (float)(next() >> 8) * (1.0f / 16777216.0f); }        // [0, 1)
     };
-    // TPT state-variable filter (Simper), low-pass / band-pass outputs.
+    // TPT state-variable filter (Simper), low-pass / band-pass / high-pass outputs.
     struct Svf
     {
-        float a1 = 1.0f, a2 = 0.0f, a3 = 0.0f, ic1 = 0.0f, ic2 = 0.0f, v1 = 0.0f;
+        float a1 = 1.0f, a2 = 0.0f, a3 = 0.0f, k = 1.4142136f, ic1 = 0.0f, ic2 = 0.0f, v1 = 0.0f;
         void set(float hz, float q, float sr)
         {
-            const float g = std::tan(3.14159265f * std::min(hz, 0.45f * sr) / sr), k = 1.0f / q;
+            const float g = std::tan(3.14159265f * std::min(hz, 0.45f * sr) / sr);
+            k = 1.0f / q;
             a1 = 1.0f / (1.0f + g * (g + k)); a2 = g * a1; a3 = g * a2;
         }
-        void setCoeffs(const Svf& o) { a1 = o.a1; a2 = o.a2; a3 = o.a3; }
+        void setCoeffs(const Svf& o) { a1 = o.a1; a2 = o.a2; a3 = o.a3; k = o.k; }
         void clear() { ic1 = ic2 = v1 = 0.0f; }
         bool busy() const { return std::fabs(ic1) + std::fabs(ic2) > 1.0e-9f; }
         float lp(float x)
@@ -294,6 +300,7 @@ private:
             return v2;
         }
         float bp(float x) { lp(x); return v1; }
+        float hp(float x) { const float l = lp(x); return x - k * v1 - l; }
     };
     struct OnePole
     {
@@ -329,11 +336,13 @@ private:
         bool on = false;
         float age = 0.0f, P = 9.0f, side = 1.0f;   // seconds
         float env = 0.0f, fenv = 0.0f, e0 = 0.0f, f0 = 0.0f, pan = 0.0f, cut = -1.0f;
-        float crack = 0.0f;
-        Rng r1, r2, rf;              // own generators: the layers never share a sequence
+        float crack = 0.0f, fcut = -1.0f;
+        Rng r1, r2, rf, rf2;         // own generators: the layers never share a sequence
         Svf bodyL, bodyR;
-        OnePole foamHp, foamLp;
+        OnePole bodyHp[2];           // 1.50.2: the prototype's 40 Hz high-pass (no sub mud)
+        Svf foamHp[2], foamLp[2];    // 1.50.2: 2-pole band, one noise per side (as the prototype)
     };
+    static constexpr int kWaves = 3;   // 1.50.2: a wave lives 2.3 periods, so three can overlap
 
     static float smooth01(float x) { x = x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x); return x * x * (3.0f - 2.0f * x); }
     // Uniform [0, 1) random number of this tick, lane l.
@@ -667,14 +676,19 @@ private:
         v.t += (float)kChunk * inv_;
     }
 
-    // ---- waves (two overlapping wave slots) -----------------------------------------------
+    // ---- waves (three overlapping wave slots) ---------------------------------------------
+    // 1.50.2: back to the prototype's sound. The foam was a 1-pole band (6 dB/oct, hiss up to
+    // Nyquist: 28x the prototype's energy above 10 kHz) with a mono, saturated crackle; now it is a
+    // 2-pole band, one noise per side, a crackle that breathes, a top that closes as the wash
+    // retreats, and the prototype's fizz (tiny rising bubbles in the foam). Three slots, so a wave
+    // never cuts the tail of the one two periods before it.
     void waveTick(bool playing)
     {
         const float dt = (float)kChunk * inv_;
         Wave& cur = wave_[waveSlot_];
         if (playing && waves_ > 0.001f && (!cur.on || cur.age >= cur.P))
         {
-            waveSlot_ ^= 1;
+            waveSlot_ = waveSlot_ + 1 < kWaves ? waveSlot_ + 1 : 0;
             Wave& nw = wave_[waveSlot_];
             const float u = rnd(30);
             nw.on = true; nw.age = 0.0f; nw.P = waveSec * (0.85f + 0.35f * u);
@@ -684,15 +698,20 @@ private:
                 nw.P = (bars < 1.0f ? 1.0f : bars) * barSec;
             }
             waveSide_ = -waveSide_; nw.side = waveSide_;
-            nw.cut = -1.0f; nw.crack = 0.0f;
+            nw.cut = -1.0f; nw.fcut = -1.0f; nw.crack = 0.0f;
             nw.r1.s = 0x2C1B3C6Du ^ (uint32_t)(k_ * 2654435761u); nw.r2.s = 0x297A2D39u ^ (uint32_t)(k_ * 40503u);
-            nw.rf.s = 0x5851F42Du ^ (uint32_t)(k_ * 69069u);
-            if (!nw.r1.s) nw.r1.s = 1; if (!nw.r2.s) nw.r2.s = 1; if (!nw.rf.s) nw.rf.s = 1;
-            nw.foamHp = foamHpC_; nw.foamLp = foamLpC_; nw.foamHp.clear(); nw.foamLp.clear();
+            nw.rf.s = 0x5851F42Du ^ (uint32_t)(k_ * 69069u); nw.rf2.s = 0x6C8E9CF5u ^ (uint32_t)(k_ * 1103515245u);
+            if (!nw.r1.s) nw.r1.s = 1; if (!nw.r2.s) nw.r2.s = 1; if (!nw.rf.s) nw.rf.s = 1; if (!nw.rf2.s) nw.rf2.s = 1;
+            for (int c = 0; c < 2; ++c)
+            {
+                nw.foamHp[c] = foamHpC_; nw.foamHp[c].clear(); nw.foamLp[c].clear();
+                nw.bodyHp[c] = bodyHpC_; nw.bodyHp[c].clear();
+            }
             nw.e0 = nw.env = 0.0f; nw.f0 = nw.fenv = 0.0f;
         }
-        for (auto& wv : wave_)
+        for (int s = 0; s < kWaves; ++s)
         {
+            Wave& wv = wave_[s];
             if (!wv.on) continue;
             wv.age += dt;
             const float tc = 0.6f * wv.P, a = wv.age;
@@ -714,6 +733,28 @@ private:
             wv.pan = wv.side * x;
             const float cut = 160.0f + 2000.0f * std::pow(env, 1.7f);
             if (std::fabs(cut - wv.cut) > 2.0f) { wv.cut = cut; wv.bodyL.set(cut, 0.7071f, sr_); wv.bodyR.setCoeffs(wv.bodyL); }
+            // foam top: 6 kHz at the crash (the prototype's), closing to 3.5 kHz as the wash retreats
+            const float fcut = 3500.0f + 2500.0f * fenv;
+            if (fenv > 1.0e-4f && std::fabs(fcut - wv.fcut) > 20.0f)
+            {
+                wv.fcut = fcut; wv.foamLp[0].set(fcut, 0.7071f, sr_); wv.foamLp[1].setCoeffs(wv.foamLp[0]);
+            }
+            // fizz: tiny bubbles bursting in the foam (the prototype's stream: 160 / s at the crest,
+            // fading over a quarter period, 1.5-5 kHz, rising, 3-25 ms), as pooled sine events
+            const float fzA = waves_ * surf_;
+            if (playing && a >= tc && a < tc + 1.3f * wv.P && fzA > 0.001f)
+            {
+                const int ln = 50 + 6 * s;
+                if (fire(ln, 160.0f * std::exp(-(a - tc) / (0.25f * wv.P))))
+                {
+                    const float f0 = 1500.0f * std::exp2(1.737f * rnd(ln + 1));          // log-uniform 1.5-5 kHz
+                    const float u = rnd(ln + 3);
+                    float dec = 14.0f / f0; dec = dec < 0.003f ? 0.003f : (dec > 0.025f ? 0.025f : dec);
+                    dec *= 0.7f + 0.7f * rnd(ln + 2);
+                    syn(pat_, kPat, (int)(rnd(9) * (float)kChunk), f0, dec, 0.25f + 0.45f * rnd(ln + 4), 0.0006f,
+                        0.018f * fzA * (0.2f + 0.8f * u) * (0.2f + 0.8f * u), 0.7f * (2.0f * rnd(ln + 5) - 1.0f));
+                }
+            }
             if (a > 2.3f * wv.P) { wv.on = false; wv.bodyL.clear(); wv.bodyR.clear(); }
         }
     }
@@ -772,6 +813,7 @@ private:
         const float wa = 0.16f * waves_ * surf;
         if (wa > 1.0e-6f)
         {
+            const uint32_t crackThr = (uint32_t)(900.0f * inv_ * 16777216.0f);
             for (auto& wv : wave_)
             {
                 if (!wv.on) continue;
@@ -781,14 +823,18 @@ private:
                 for (int i = 0; i < n; ++i)
                 {
                     const float e = wv.e0 + de * (float)(phase + 1 + i), fe = wv.f0 + df * (float)(phase + 1 + i);
-                    const float n1 = wv.bodyL.lp(wv.r1.unit()), n2 = wv.bodyR.lp(wv.r2.unit());
+                    const float n1 = wv.bodyHp[0].hp(wv.bodyL.lp(wv.r1.unit())), n2 = wv.bodyHp[1].hp(wv.bodyR.lp(wv.r2.unit()));
                     float l = e * (gl * n1 + 0.35f * n2), r = e * (gr * n1 - 0.35f * n2);
                     if (fe > 1.0e-4f)
                     {
-                        if ((wv.rf.next() >> 8) < (uint32_t)(900.0f * inv_ * 16777216.0f)) { const float c = wv.rf.uni(); wv.crack += c * wv.rf.uni(); }
-                        const float fz = wv.foamLp.lp(wv.foamHp.hp(wv.rf.unit()));
-                        const float fa = 0.38f * fe * (0.35f + 1.6f * std::min(1.0f, wv.crack * 4.0f));
-                        l += fa * fz * (0.6f + 0.4f * gl); r += fa * fz * (0.6f + 0.4f * gr);
+                        // crackle: 900 grains / s (amplitude u^2, 1.25 ms), scaled like the
+                        // prototype's (its sum / its peak: ~0.15 on average, 1 at the loudest)
+                        if ((wv.rf.next() >> 8) < crackThr) { const float c = wv.rf.uni(); wv.crack += c * c; }
+                        const float f1 = wv.foamLp[0].lp(wv.foamHp[0].hp(wv.rf.unit()));
+                        const float f2 = wv.foamLp[1].lp(wv.foamHp[1].hp(wv.rf2.unit()));
+                        const float fa = 0.38f * fe * (0.35f + 1.6f * std::min(1.0f, wv.crack * 0.4f));
+                        l += fa * (0.8f * f1 + 0.2f * f2) * (0.6f + 0.4f * gl);
+                        r += fa * (0.8f * f2 + 0.2f * f1) * (0.6f + 0.4f * gr);
                     }
                     wv.crack *= crackDec_;
                     sL[i] += l * wa; sR[i] += r * wa;
@@ -798,8 +844,8 @@ private:
             const float aL = am * (0.7f + 0.3f * Stars::sine(frac(0.05f * lfo_))), aR = am * (0.7f + 0.3f * Stars::sine(frac(0.05f * lfo_ + 0.32f)));
             for (int i = 0; i < n; ++i)
             {
-                sL[i] += surfLp_[0].lp(rng_[4].unit()) * aL;   // 4-5: far surf
-                sR[i] += surfLp_[1].lp(rng_[5].unit()) * aR;
+                sL[i] += surfHp_[0].hp(surfLp_[0].lp(rng_[4].unit())) * aL;   // 4-5: far surf
+                sR[i] += surfHp_[1].hp(surfLp_[1].lp(rng_[5].unit())) * aR;
             }
         }
         // Deep: rumble, pressure, sub (Abyss)
@@ -1000,15 +1046,16 @@ private:
     Ev ev_[kPool], pat_[kPat];
     Rng rng_[10];
     Svf hissLp_[2], surfLp_[2], rumbLp_[2], presLp_[2], sceneLp_[2], subLp_[2], washLp_[2];
-    OnePole hissHp_[2], rumbLp2_[2], rumbHp_[2], presHp_[2], washHp_[2], foamHpC_, foamLpC_;
-    Wave wave_[2];
+    OnePole hissHp_[2], rumbLp2_[2], rumbHp_[2], presHp_[2], washHp_[2], surfHp_[2], bodyHpC_;
+    Svf foamHpC_;
+    Wave wave_[kWaves];
     int waveSlot_ = 0; float waveSide_ = 1.0f;
     std::vector<float> bed_;
     double bedRate_ = 48000.0, bedPos_[2] = {0.0, 0.0};
     std::vector<float> echoL_, echoR_;
     int echoW_ = 0, echoD_ = 1;
     float echoLpL_ = 0.0f, echoLpR_ = 0.0f, echoLpC_ = 0.3f, echoWet_ = 0.0f, echoWetT_ = 0.0f, echoFb_ = 0.4f;
-    bool echoOn_ = false, active_ = false;
+    bool echoOn_ = false, active_ = false, sceneRun_ = false;
     float hissNorm_ = 1.0f, surfNorm_ = 1.0f, rumbNorm_ = 1.0f, presNorm_ = 1.0f, crackDec_ = 0.98f;
     float tick_ = 0.05f, slow_ = 0.01f, gateUp_ = 0.01f, gateDn_ = 0.002f;
     float on_ = 0.0f, level_ = 0.7f, depth_ = 0.0f, sub_ = 0.0f, bedLvl_ = 0.4f, waves_ = 0.0f, abyss_ = 0.0f;

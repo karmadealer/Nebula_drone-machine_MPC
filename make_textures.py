@@ -1,7 +1,7 @@
 """make_textures.py - render Nebula's factory textures into Content/Textures/ (1.20, Phase 28).
 
 Every texture is synthesised here from sine partials and noise (numpy, fixed seeds), so the
-files carry no third-party material: they are part of Nebula (MIT) like the code. Re-running the
+files carry no third-party material: they are part of Nebula (same licence as the code, see LICENSE). Re-running the
 script writes the same bytes.
 
     python plugins/Nebula/make_textures.py

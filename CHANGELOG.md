@@ -4,6 +4,16 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.50.2 — sea waves that sound like the sea
+- **Waves no longer crackle.** The foam of the WATER waves was a harsh, crackling hiss reaching up to the
+  top of the spectrum. It is now soft and wide: it breaks bright, darkens as the water pulls back, fizzes with
+  tiny bubbles, and each wave's tail fades out instead of being cut by the next-but-one wave.
+- Only programs and projects with **Waves** above 0 sound different (WTR Shoreline among the factory programs);
+  everything else is exactly as in 1.50.1.
+- **New licence.** Nebula and Nebula FX are now under the PolyForm Noncommercial License 1.0.0 (see
+  [LICENSE](LICENSE)): free to use, change and share for any noncommercial purpose, but not to be sold or used
+  commercially. The sound does not change.
+
 ## 1.50.1 — nothing hides on the screen
 - **What the Q-Links move is always on the screen.** Star Rate / Star Div, Delay Time / Div, the LFO Rate / Div
   knobs, Orbit Div, Orbit Len, Mono Freq and Planet no longer disappear when their switch picks the other one:

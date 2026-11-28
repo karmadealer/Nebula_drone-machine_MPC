@@ -1,6 +1,6 @@
 // NebulaMorph.h - Program Morph (Nebula 1.14, Nebula FX 1.3; shared, header only).
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // A = the instance's current parameter values (what the MPC shows; Morph never writes them).
 // B = the factory program chosen by Morph Target. The audio engine reads every continuous

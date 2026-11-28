@@ -4,6 +4,32 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.50.2 — waves back to the prototype
+
+NebulaWater.h only; WATER off, Waves 0 and every other layer unchanged in sound.
+
+- **Foam**: the port had a 1-pole 1.6 kHz high-pass + 1-pole 6 kHz low-pass on one mono noise, against the
+  prototype's 2-pole band on two decorrelated noises (design/water/ocean_demo.py `waves()`). Measured on the waves
+  alone (40 s, Waves 100 %): energy above 8 kHz 9.1 % (prototype 0.5 %), above 10 kHz 7.2 % (0.26 %), centroid
+  2.3 kHz (1.0 kHz). Now: Svf 2-pole high-pass 1.6 kHz + low-pass 6 kHz at the crest closing to 3.5 kHz with the
+  foam envelope, noise per side mixed 0.8 / 0.2 (L/R correlation 0.57, as the prototype): above 8 kHz 0.2 %,
+  centroid 0.8 kHz. `Svf` gains `k` and `hp()`.
+- **Crackle**: grains u² (was u·u) and scaled by 0.4 (was ×4 then clamped at 1: saturated almost all the time);
+  0.4 puts the mean where the prototype's normalised crackle sits (~0.15).
+- **Fizz** (the prototype's stream of tiny bubbles, missing in the port): 160 / s at the crest fading over a
+  quarter period, 1.5–5 kHz log-uniform, rise 0.25–0.7, 3–25 ms, as `kSyn` events in the patter pool (lanes
+  50–67), through the scene low-pass.
+- **40 Hz / 50 Hz high-passes** on the wave body and the far surf (as the prototype: no sub mud; 0–40 Hz share
+  5.6 % → 1.0 %).
+- **Three wave slots** (was two): a wave lives 2.3 periods and a new one starts every period, so the third start
+  cut the first wave's tail (at ~2.5 % of its level).
+- **Scene low-pass run / rest decided per chunk in tick()** (`sceneRun_`, was per render call): a host block
+  ending inside a chunk could stop it a few samples earlier. Latent since 1.22; the fizz's short events exposed it
+  (watertest D "waves", 37-frame blocks: max diff 2.0e-5 → 0).
+- Tests: build 0 warnings; host_sim PASS (the usual state round-trip WARN); watertest PASS (0 failures). CPU WTR
+  Shoreline 1.02 → 1.08 % of real time (desktop). Listening files: build/water/onde_1_prima.wav (1.50.1),
+  onde_2_dopo.wav (1.50.2), onde_3_prototipo.wav (the prototype), the waves alone at the same peak.
+
 ## 1.50.1 — unused twins
 
 Skin and value texts only: `process()` untouched (Tests below).

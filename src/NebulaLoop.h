@@ -1,7 +1,7 @@
 // Nebula 1.40 - Looper / resampler: records N bars of the synth bus and plays them back with
 // varispeed and reverse, into the bus before the Grain cloud (Loop Grain opens the cloud).
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Original code by KD for Nebula.
 //
 // Signal flow (Nebula::process, after Colour, before Grain):

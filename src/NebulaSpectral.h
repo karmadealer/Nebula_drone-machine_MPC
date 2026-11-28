@@ -1,6 +1,6 @@
 // Nebula - 1.16 Spectral Freeze (Phase 23; Nebula 1.16.0, Nebula FX 1.5.0).
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Freeze Mode Spectral: when Freeze engages, the magnitude spectrum of the reverb's wet output is
 // captured and then resynthesised endlessly with randomised, drifting phases (STFT overlap-add).

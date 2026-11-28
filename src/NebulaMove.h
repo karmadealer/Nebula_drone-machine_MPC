@@ -1,5 +1,5 @@
 // NebulaMove.h - Phase 5 "Movement": pure functions for the mod matrix LFOs, Gravity and Flyby.
-// Original code by KD for Nebula. SPDX-License-Identifier: MIT
+// Original code by KD for Nebula. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Everything here is a pure function of a phase counter (cycles, double) so that the state to
 // save / capture / recall is just a handful of numbers, and the output never depends on the
