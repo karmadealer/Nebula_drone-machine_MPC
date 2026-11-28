@@ -161,14 +161,18 @@ int main(int argc, char** argv)
 
     // ---- (B) the WTR programs ------------------------------------------------------------
     printf("== B: WTR programs ==\n");
-    int first = -1, nprog = 0;
+    // 1.46: the six 1.22 WTR programs are the first run of "WTR" names (53-58); later families follow them
+    // (programs 59+), so "every program from the first WTR one to the last" no longer holds.
+    int first = -1, last = -1, nprog = 0;
     {
         Inst a(m);
         nprog = a.e->numPrograms;
         for (int p = 0; p < nprog; ++p) if (a.progName(p).rfind("WTR", 0) == 0) { first = p; break; }
+        last = first;
+        while (first >= 0 && last + 1 < nprog && a.progName(last + 1).rfind("WTR", 0) == 0) ++last;
     }
-    CHECK(first >= 0 && nprog - first == 6, "six WTR programs (%d .. %d)", first, nprog - 1);
-    for (int p = first; p >= 0 && p < nprog; ++p)
+    CHECK(first >= 0 && last - first + 1 == 6, "six WTR programs (%d .. %d)", first, last);
+    for (int p = first; p >= 0 && p <= last; ++p)
     {
         Inst a(m), b(m);
         a.prog(p); b.prog(p); b.setS("WATER", "0");

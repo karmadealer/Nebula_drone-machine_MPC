@@ -453,8 +453,9 @@ int main(int argc, char** argv)
         printf("B1 identity\n");
         {
             CHECK(iStrDetune == 180 && iMix == 181 && iSlot == 182 && iPitch == 183 && iScan == 184 && iPos == 185 && iGrain == 186
-                  && iTone == 187 && iWidth == 188 && probe.e->numParams == 189, "Tex params appended at 181-188 (189 params)");
-            CHECK(probe.get(iMix) == 0.0f && probe.text(iMix).rfind("0", 0) == 0, "Tex Mix default 0 ('%s')", probe.text(iMix).c_str());
+                  && iTone == 187 && iWidth == 188 && probe.e->numParams >= 189, "Tex params appended at 181-188 (%d params)", probe.e->numParams);
+            // 1.46: Tex Mix's talking value is "Off" at 0 (1.30); later versions append parameters after 188.
+            CHECK(probe.get(iMix) == 0.0f && (probe.text(iMix).rfind("0", 0) == 0 || probe.text(iMix) == "Off"), "Tex Mix default 0 ('%s')", probe.text(iMix).c_str());
             std::string labels;
             for (int k = 0; k < 8; ++k) { probe.set(iSlot, ch(k, 8)); labels += probe.text(iSlot) + (k < 7 ? "," : ""); }
             probe.set(iSlot, 0.0f);
@@ -609,7 +610,9 @@ int main(int argc, char** argv)
             Inst b(mX); b.load(c);
             CHECK(b.text(iSlot) == "Noise" && std::fabs(b.get(iMix) - 0.5f) < 1e-6f && std::fabs(b.get(iScan) - 0.33f) < 1e-6f
                   && b.text(iPitch) == "Key +12", "round trip: Texture %s, Tex Mix / Scan / Pitch restored", b.text(iSlot).c_str());
-            CHECK(c.size() > 20 && std::string(c.end() - 11, c.end()) == "2 Noise.wav", "the chunk ends with the file name");
+            // 1.46: since 1.23 more extra state follows the file name (MUTATE history, Water clock, sources).
+            const std::string chunkStr(c.begin(), c.end());
+            CHECK(c.size() > 20 && chunkStr.find(std::string(1, (char)11) + "2 Noise.wav") != std::string::npos, "the chunk holds the file name (length-prefixed)");
             // Same chunk into the folder without the noise file: "Missing", built-in texture plays.
             Inst m(mX2); m.load(c);
             CHECK(m.text(iSlot) == "Missing", "file removed: Texture shows '%s'", m.text(iSlot).c_str());
@@ -655,8 +658,8 @@ int main(int argc, char** argv)
         }
         printf("B9 programs / Quality / Morph\n");
         {
-            CHECK(nProgs == 53 && probe.progName(50) == "TEX Choir Veil" && probe.progName(51) == "TEX Organ Memory"
-                  && probe.progName(52) == "TEX Bell Garden", "53 programs, 50-52 = TEX (%s / %s / %s)",
+            CHECK(nProgs >= 53 && probe.progName(50) == "TEX Choir Veil" && probe.progName(51) == "TEX Organ Memory"
+                  && probe.progName(52) == "TEX Bell Garden", ">= 53 programs, 50-52 = TEX (%s / %s / %s)",
                   probe.progName(50).c_str(), probe.progName(51).c_str(), probe.progName(52).c_str());
             Inst in(mF); in.set(iQ, 1.0f);
             in.prog(50);

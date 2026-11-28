@@ -418,8 +418,10 @@ int main(int argc, char** argv)
         CHECK(iMix == 175 && iDecay == 176 && iBright == 177 && iSpread == 178 && iRange == 179 && iDetune == 180
               && iFrzMode == 174 && in.e->numParams >= 181,
               "Strings params appended at 175-180 after Freeze Mode (174), %d params", in.e->numParams);
-        CHECK(in.get(iMix) == 0.0f && in.text(iMix) == "0" && in.text(iDecay).rfind("8.0", 0) == 0 /* 1.21: "8.0 s" */ && in.text(iBright) == "50"
-              && in.text(iSpread) == "70" && in.text(iRange) == "2 Oct" && in.text(iDetune) == "15",
+        // 1.46: talking values (1.21 units, 1.30 Mix "Off"): the number before the unit is what is checked.
+        auto num = [](const std::string& t, const char* n) { const size_t k = std::strlen(n); return t.compare(0, k, n) == 0 && (t.size() == k || t[k] == ' '); };
+        CHECK(in.get(iMix) == 0.0f && (in.text(iMix) == "0" || in.text(iMix) == "Off") && in.text(iDecay).rfind("8.0", 0) == 0 /* 1.21: "8.0 s" */
+              && num(in.text(iBright), "50") && num(in.text(iSpread), "70") && in.text(iRange) == "2 Oct" && num(in.text(iDetune), "15"),
               "defaults Mix %s, Decay %s, Bright %s, Spread %s, Range %s, Detune %s", in.text(iMix).c_str(),
               in.text(iDecay).c_str(), in.text(iBright).c_str(), in.text(iSpread).c_str(), in.text(iRange).c_str(), in.text(iDetune).c_str());
         bool names = np >= 47;

@@ -186,9 +186,12 @@ int main(int argc, char** argv)
         CHECK(iMix == 166 && iSize == 167 && iDens == 168 && iPitch == 169 && iSpray == 170 && iSprd == 171
               && iRev == 172 && iFrz == 173 && iMorph == 165 && in.e->numParams >= 174,
               "Grain params appended at 166-173 after Morph (165), >= 174 params (1.16: Freeze Mode follows)");
-        CHECK(in.get(iMix) == 0.0f && in.text(iMix) == "0" && in.text(iSize).rfind("120", 0) == 0 && in.text(iDens).rfind("12.0", 0) == 0   // 1.21: "120 ms", "12.0/s"
-             
-              && in.text(iPitch) == "0 st" && in.text(iSpray) == "20" && in.text(iSprd) == "60" && in.text(iRev) == "0"
+        // 1.46: talking values (1.21 units, 1.30 "Off" where 0 switches a stage off): Mix / Reverse "Off",
+        // Spray / Spread "20 %" / "60 %" -- the number before the unit is what is checked (as Size / Dens).
+        auto zero = [](const std::string& t) { return t == "0" || t == "Off"; };
+        auto num = [](const std::string& t, const char* n) { const size_t k = std::strlen(n); return t.compare(0, k, n) == 0 && (t.size() == k || t[k] == ' '); };
+        CHECK(in.get(iMix) == 0.0f && zero(in.text(iMix)) && in.text(iSize).rfind("120", 0) == 0 && in.text(iDens).rfind("12.0", 0) == 0   // 1.21: "120 ms", "12.0/s"
+              && in.text(iPitch) == "0 st" && num(in.text(iSpray), "20") && num(in.text(iSprd), "60") && zero(in.text(iRev))
               && in.get(iFrz) == 0.0f,
               "defaults Mix 0, Size %s, Dens %s, Pitch %s, Spray %s, Spread %s, Reverse %s, Freeze off",
               in.text(iSize).c_str(), in.text(iDens).c_str(), in.text(iPitch).c_str(), in.text(iSpray).c_str(),

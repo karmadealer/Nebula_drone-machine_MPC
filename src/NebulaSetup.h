@@ -1172,7 +1172,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kAttack, 2000}, {kRelease, 9000}, {kDroneVox, 10}, {kChordLvl, 45}, {kRevMode, 1},
                           {kRevSize, 85}, {kRevMix, 45}, {kBloom, 60}, {kEvoDepth, 10},
                           {kProgPat, 3}, {kProgBars, 1}, {kProgGlide, 1800}, {kProgMode, 1}});
-    prog("PRG Diatonic Minor", {{kMaster, -7.6f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Fine, 6},
+    prog("PRG Diatonic Minor", {{kMaster, -9.8f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Fine, 6},
                           {kOsc2Level, 40}, {kUnison, 3}, {kDetune, 9}, {kSpread, 75}, {kCutoff, 1900},
                           {kAttack, 3000}, {kRelease, 11000}, {kScale, 1}, {kRoot, 9}, {kDroneVox, 8},
                           {kChordLvl, 40}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70}, {kShimmer, 20},

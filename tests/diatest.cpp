@@ -218,7 +218,8 @@ int main(int argc, char** argv)
 
     // (5) Programs level-matched to Init; CPU Diatonic vs Parallel.
     {
-        auto lvl = [&](int p) { Inst a; a.prog(p); a.chord(); std::vector<float> L, R; a.render(44100 * 8, L, R); return std::make_pair(eDb(L, R, 44100 * 3, L.size()), finite(L) && peak(L) < 1.0f); };
+        // 1.46: 10-30 s, like graintest / stringtest's level table (a progression moves the level from bar to bar).
+        auto lvl = [&](int p) { Inst a; a.prog(p); a.chord(); std::vector<float> L, R; a.render(44100 * 30, L, R); return std::make_pair(eDb(L, R, 44100 * 10, L.size()), finite(L) && peak(L) < 1.0f); };
         const double i0 = lvl(0).first;
         bool ok = true;
         for (const char* pn : {"PRG Diatonic Keys", "PRG Diatonic Minor", "PRG Diatonic Circle"})

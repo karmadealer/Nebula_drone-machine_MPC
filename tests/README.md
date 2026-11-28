@@ -450,6 +450,29 @@ Keep harnesses here; never put build outputs in this folder.
   143-144 within +-2 dB of Init over 20 s; CPU (rendering only: an instance of the built DLL loads the WAV
   textures when it opens, a copied reference does not, so creation is outside the timing) < 1.05x.
 - 1.45 regressq: programs 143-144 differ from 1.44 on purpose (the only differences).
+- **1.46 housekeeping: the whole suite passes again.** Four harnesses had failed since before 1.35 on
+  checks written for older versions, not on the sound; each check now tests what it meant to:
+  - **graintest** / **stringtest** "defaults": they compared plain value texts ("0", "20", "50"). Since
+    1.21 the texts carry their unit ("20 %") and since 1.30 a 0 that switches a stage off reads "Off".
+    They now accept "0" / "Off" for Grain Mix, Reverse and Str Mix and compare the number before the unit
+    for Spray, Spread, Bright and Detune (as they already did for Size, Dens and Decay).
+  - **graintest** / **stringtest** level table (programs 40+, 10-30 s): PRG Diatonic Minor (146) measured
+    +2.4 dB over 10-30 s (diatest had measured 3-8 s); it is re-trimmed by -2.2 dB (Master -9.8 dB, now
+    +0.2 dB) and **diatest** measures 10-30 s too, like these tables.
+  - **texturetest**: it required exactly 189 parameters and 53 programs (1.20's counts; now >=), Tex Mix
+    "0" (now also "Off") and a chunk that *ends* with the texture's file name: since 1.23 the MUTATE
+    history, the Water clock (1.36) and the sources (1.44) follow it, so it now looks for the
+    length-prefixed name inside the chunk.
+  - **watertest**: it took every program from the first "WTR" one to the last as the six 1.22 Water
+    programs (true in 1.22, 53-58; since 1.25 other families follow): it now takes the run of six "WTR"
+    programs (53-58) and checks them; part A (1.21 reference) is unchanged.
+  Full run 2026-11-28, Nebula 1.46.0 / Nebula FX 1.10.0: exprtest, lushtest, qualtest, coltest, muttest,
+  graintest, stringtest, spectest, morphtest, modnewtest, texturetest, watertest, undotest, locktest,
+  monotest, pulsetest, strumtest, flttest, shimtest, subtest, xfmtest, envtest, gaptest, srctest,
+  macrotest, progtest, looptest, bintest, diatest, srccaptest, reartest, freezetest, synctest, soaktest
+  (quick), offtest, and for Nebula FX spectest, morphtest, fxtest, fxsynctest, fxevotest, fxgraintest,
+  fxstringtest, fxmodtest, soaktest (quick): all PASS (reference-DLL parts run with the previous
+  version where noted above; regressq 1.45 -> 1.46: only program 146 differs, by its trim).
 - Nebula FX 1.10: **fxmodtest.exe `<nebula-fx.dll>` [`<FX 1.9 reference dll>`|`-`]** (build like fxtest with
   `-Iframework`; ~5 s): 48 parameters appended after Str Detune, defaults off, the Knob FX parameters
   (1 / 4 / 5 / 8 / 12 / 11) unchanged, 23 destinations; with the 1.9 DLL: rates, depth-0 slots and Macro-0
