@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.50.0** — the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Not yet tested on MPC hardware.
+**Status: version 1.50.1** — what the Q-Links move is always on the screen (a switch's alternative not in use is dimmed, no longer hidden), and the page texts (subtitle, signal-flow names, column captions) show on the MPC again (empty boxes on the Live III before); same sound; 1.50.0: the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Being tested on an MPC Live III (1.50, from 2026-11-28).
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -288,7 +288,7 @@ At their defaults the macros change nothing: Phase 1–3 programs sound exactly 
   While the transport plays the LFO phase follows the song position (the same bar gives the
   same LFO value, also for S&H and Smooth); starting, locating or looping glides (~1.5 s, like a
   RECALL); tempo changes stay smooth. Stopped, the LFO keeps running at the tempo from where it
-  is. The Rate knob is hidden while Sync is on, Div while it is off. With every Phase 5 parameter at its default the
+  is. The knob not in use (Rate while Sync is on, Div while it is off) is drawn dimmed (1.50.1; hidden before), and Rate then reads "Free: 0.25 Hz". With every Phase 5 parameter at its default the
   sound is bit-identical to 1.4.0; projects saved before 1.5.0 load with movement off.
 
 ## Constellation (STARS page, function key 3, second page)
@@ -1058,7 +1058,7 @@ projects and automation are not affected.
 |---|---|---|---|
 | 1 | PLAY | QUICK / LOOPER / MACROS / MAC B-C | QUICK: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. LOOPER: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD · MOMENT (as on QUICK). MACROS, one row per macro: MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A. MAC B-C: TARGET B · DEPTH B · TARGET C · DEPTH C |
 | 2 | SOUND | ENGINE / TEXTURE / FILTER / OSC MOD | ENGINE: OSC 1 Wave, Morph, Level, Pan · OSC 1 PITCH Oct, Semi, Fine, Sub Level · OSC 2 · OSC 2 PITCH. TEXTURE: VOICES Voices, Unison, Detune, Quality · ANALOG Drift, Wow, Noise Level, Noise Tone · AIR & WIDTH Air, Low Cut, Spread · CPU CPU Guard (1.49). FILTER: FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · ENVELOPE Amp Attack, Decay, Sustain, Release · CURVES & FADE Atk Curve, Rel Curve, Hold Fade. OSC MOD: SUB 1 Sub1 Level, Sub1 Div · SUB 2 · CROSS FM Cross FM, XFM Mode, XFM Tone · FILTER LFO LFO Depth, LFO Rate |
-| 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | HARMONY: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability · CHORD Drone Voices, Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode. STARS: STARS CONSTELL, Star Level, Star Tone, Star Width · RHYTHM Star Sync, Star Div (Sync) or Star Rate (Free), Star Density · NOTES Star Notes, Star Range, Star Oct, Star Length. CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width. WATER: WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
+| 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | HARMONY: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability · CHORD Drone Voices, Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode. STARS: STARS CONSTELL, Star Level, Star Tone, Star Width · RHYTHM Star Sync, Star Div (Sync), Star Rate (Free), Star Density · NOTES Star Notes, Star Range, Star Oct, Star Length. CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width. WATER: WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | FX | FX / REVERB / RESONATE | FX: TAPE & ENSEMBLE Tape Drive, Ensemble, Ens Depth · DELAY Dly Mix, Dly Feedbk, Dly Tone · DELAY TIME Dly Sync, Dly Div (On) or Dly Time (Off). REVERB: ROOM Rev Size, Damping, Pre-Delay, Rev Mode · SHIMMER Shimmer, Shim Intvl, Shim Blend, Shim Mode · BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Mono Bass, Mono Freq (On). RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
 | 5 | MOTION | EVOLVE / ORBIT / MUTATE / MOVE | EVOLVE: EVOLUTION Evo Speed, Evo Depth, Movement, Randomness · STEADY Evo Freeze, Stability · MOMENT (as on QUICK). ORBIT: ORBIT Orbit, Orbit Len (On), Orbit Sync, Orbit Div (Sync On) · PULSE Pulse, Pulse Div, Pulse Shape, Pulse Width · STRUM Strum, Strum Mode, Strum Div, Strum Ring · POLY & WATER Pulse Poly, Strum Poly, Water Sync. MUTATE: MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod · Mutate Harm · Morph, Morph Target. MOVE: Gravity, Grav Period, Binaural, 3D Depth · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note |
 | 6 | MOD | LFO / MOD 1-4 / MOD 5-8 / EXPRESS | one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth); EXPRESS: PRESSURE Press Dest 1, Press Amt 1, Press Dest 2, Press Amt 2 · WHEEL (the same for the wheel) · FREE SOURCES Chaos Rate, Walk Rate, VLFO Rate, VLFO Shape · RESPONSE Press Glide, Press Curve, Follow Time, Follow Gain |
@@ -1200,9 +1200,19 @@ re-read values written there), so "Held n" can lag behind notes you play until t
   Q-Link, data wheel): you can set a module up before you turn it on. How: a second, dimmed copy of
   the control (same parameter, same actions) lies over it with an opaque background cut from the
   page, shown only while the switch is at its first step (`IndexedEnabling`, the mechanism that
-  already shows / hides Dly Div, Star Rate, Mono Freq; a 0..100 % amount counts as off at exactly
+  showed / hid Dly Div, Star Rate, Mono Freq until 1.50.0; a 0..100 % amount counts as off at exactly
   0). If a firmware ignored it, the copy would stay hidden and the control would simply look as in
   1.29, never vanish. As with every value, the MPC applies it when it redraws the page.
+- **1.50.1: nothing disappears any more.** The alternatives a switch picks between (Star Rate / Star Div,
+  Dly Time / Dly Div, LFO 1–4 Rate / Div, Orbit Div, Orbit Len, Mono Freq, Planet) used to vanish from the
+  screen while not in use, although their Q-Link still turned them. Now the one not in use stays in its cell,
+  dimmed like a module that is off, so the screen always shows what the 16 Q-Links move. A free time or rate
+  not in use says when it applies: Star Rate, Dly Time and LFO n Rate read "Free: 2.0 s" while their Sync is
+  On. Texts and skin only: the same sound.
+- **1.50.1: page texts on the MPC.** The subtitle, the signal-flow names and the column captions are fixed-text
+  Labels of the page. On the MPC Live III (MPC 3.10.1) a Label whose handle maps to nothing is not drawn
+  (1.21–1.50.0 showed empty boxes there; the texts inside a control were fine): they are now bound to parameter 0
+  (Master), which a Text label ignores. Nebula FX 1.11.1 the same.
 - **A colour per group**: the nebula of each page leans to its function-key group's colour: PLAY
   rose, SOUND orange, LAYERS gold, FX (SPACE until 1.46) sky blue, MOTION mint; MOD keeps Nebula's violet. The
   subtitle names the group ("SOUND · ENGINE").

@@ -4,6 +4,26 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.50.1 — unused twins
+
+Skin and value texts only: `process()` untouched (Tests below).
+
+- **skin_build.py, unused twins**: every ui.json `visibleWhen` control (16: Star Div / Rate, Dly Div / Time, LFO1–4
+  Rate / Div, Orbit Len, Orbit Div, Mono Freq, Planet) gets a dimmed copy in its cell for each other step of its
+  switch (`IndexedEnabling/k/n/<switch>`, k != the visible step; Planet: two, Tuning has 3 steps), with the dim
+  twin's design and opaque crop. Found on the Live III: Star Rate's Q-Link moved a knob that was not on the screen.
+  A check of 1.50.0 showed every user parameter (289; Out L / R are meters) on a page and a Q-Link, and the 16
+  conditional ones as the only screen / Q-Link mismatch. skin_check accepts the twins (same bounds and parameter).
+- **formatValue**: Star Rate, Dly Time and LFO1–4 Rate read "Free: <value>" (instead of the 1.50 word) while their
+  Sync switch is On (within kTellMax / kTellWidth, else the plain value). Choice parameters keep their texts: they
+  are their lists in params.json and the skin. params.json kinds unchanged (Star Rate / Dly Time stay float).
+- **Page-level Text labels bound to parameter 0** (`TEXT_REMAP` in skin_build.py, Nebula and Nebula FX 1.11.1):
+  on the Live III the subtitle, flow pills and column captions were empty while every label inside a cell
+  (Name, Value and the segment choice names, Text too) showed. The cell labels map Data through the cell to a
+  parameter; the page ones mapped nothing (1.21: "Invalid", hidden; 1.21.1–1.50.0: unmapped "Data", also not
+  drawn, despite showWhenDataModelInvalid "Show"). Not yet confirmed on the device when written.
+- Previews: design/preview-1.50.1/ (STARS Sync / Free, LFO mixed, FX, ORBIT, REVERB, HARMONY).
+
 ## 1.50.0 — telling values (Nebula FX 1.11.0)
 
 Value texts and skin captions only: `process()` is untouched, every program in every Quality mode renders

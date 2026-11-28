@@ -4,6 +4,15 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.50.1 — nothing hides on the screen
+- **What the Q-Links move is always on the screen.** Star Rate / Star Div, Delay Time / Div, the LFO Rate / Div
+  knobs, Orbit Div, Orbit Len, Mono Freq and Planet no longer disappear when their switch picks the other one:
+  they stay in place, dimmed, and still work (touch, Q-Link). A free rate not in use reads "Free: 2.0 s".
+- **The page texts are back on the MPC.** The names in the boxes at the top right (the signal flow), the
+  captions above the columns and the subtitle beside the logo were empty boxes on the MPC Live III: they show again.
+  Nebula FX 1.11.1 the same.
+- The sound, the presets and your projects are exactly as in 1.50.
+
 ## 1.50.0 — knobs that say what they do
 - **Values in words.** Turn a knob and its value tells you what you hear, with the number beside it:
   Cutoff "Dark 600 Hz" → "Warm 2.2 kHz" → "Airy 12 kHz", Rev Size "Room" → "Hall" → "Church" → "Cosmos",

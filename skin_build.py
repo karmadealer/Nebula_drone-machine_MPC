@@ -82,6 +82,14 @@ STATUS = set()
 # artwork and muted texts. It is shown through IndexedEnabling on the switch, the mechanism of
 # ui.json "visibleWhen"; if a firmware ever ignored it, the twin would stay hidden and the
 # control simply look as before 1.30 (never the other way round).
+# 1.50.1: a page-level fixed text (subtitle, flow pills, column captions) is bound to parameter 0. On the
+# MPC Live III (MPC 3.10.1) a Label whose handle maps to nothing is not drawn, whatever its
+# showWhenDataModelInvalid ("Invalid" hid them in 1.21, an unmapped "Data" from 1.21.1 to 1.50.0: empty
+# boxes); the texts inside a control cell were always drawn because the cell maps Data to its parameter.
+# A Text label shows its fixed text and only needs a valid handle (Master is always there); it takes no
+# touch and no focus.
+TEXT_REMAP = [("Data", "Parameter 0")]
+
 DIM_INK = "ff8d84a6"
 DIM_STEPS = 101           # quantisation of a continuous 0..100 % switch: step 0 = exactly 0
 DIM_OF = {}               # control name -> switch parameter name
@@ -91,6 +99,12 @@ SEGT_Y = 52               # 1.30 segment buttons (with the choice name inside) f
 # it, like a dim twin (same parameter and actions, IndexedEnabling on itself at step 0), drawn with a
 # golden halo cut into its background (call_halo) and its value ("Off") in CALL_INK.
 CALL_INK = "ffffd58a"
+
+# 1.50.1 unused twins: a ui.json "visibleWhen" control (Star Rate / Star Div, Dly Time / Dly Div, LFO n
+# Rate / Div, Orbit Len, Orbit Div, Mono Freq, Planet) is no longer hidden while its switch picks the
+# other choice: a dimmed copy (the dim twin's design) is shown in its cell instead, one per other step
+# of the switch. Its Q-Link turns it on every page anyway, so the screen now shows what the Q-Links
+# move; the bright control is shown while it is the one in use, as before.
 CALL_RGB = "ffc861"
 CALLS = set()
 
@@ -499,14 +513,14 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
     children = [entry("background", "Image", image_data(bg_file), bounds(0, 0, art.W, art.H), "No", "Show", "Always")]
     lw = art.logo_width()
     children.append(entry("subtitle", "Label", label("Text", MUTED, 17.0, "left bottom", subtitle, case="Upper Case"),
-                          bounds(26 + lw + 16, LOGO_Y - 4, SUBTITLE_W_FLOW if flow else 520, 30), "No", "Show", "Always"))
+                          bounds(26 + lw + 16, LOGO_Y - 4, SUBTITLE_W_FLOW if flow else 520, 30), "No", "Show", "Always", remap=TEXT_REMAP))
     if flow:
         for name, x, w in flow_pills(flow):
             on = name in lit
             children.append(entry("flow %s" % name, "Label",
                                   label("Text", FLOW_LIT if on else FLOW_DIM, 13.0, "horizontallyCentred verticallyCentred", name,
                                         style="SemiBold" if on else "Regular", case="Upper Case"),
-                                  bounds(x, FLOW_Y, w, FLOW_H), "No", "Show", "Always"))
+                                  bounds(x, FLOW_Y, w, FLOW_H), "No", "Show", "Always", remap=TEXT_REMAP))
     rows = page_columns(page)
     panels = []
     dims = []
@@ -514,7 +528,7 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
         if cap and rows[c]:
             children.append(entry("caption %d" % c, "Label", label("Text", VIOLET_HI, 15.0, "horizontallyCentred verticallyCentred", cap,
                                                                    style="SemiBold", case="Upper Case"),
-                                  bounds(art.COL_X[c] + 18, COLCAP_Y, art.cap_width(cap), 22), "No", "Show", "Always"))
+                                  bounds(art.COL_X[c] + 18, COLCAP_Y, art.cap_width(cap), 22), "No", "Show", "Always", remap=TEXT_REMAP))
     for i, ctl in enumerate(page.controls):
         r, c = divmod(i, 4)
         x, y = art.COL_X[c], art.PANEL_Y + r * art.CELL_H
@@ -526,7 +540,7 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
             continue
         if ctl.widget == "text":
             children.append(entry("text %d" % i, "Label", label("Text", INK, 26.0, "horizontallyCentred verticallyCentred", ctl.text),
-                                  bounds(x, y, art.COL_W, art.CELL_H), "No", "Show", "Always", invalidating=invalidating))
+                                  bounds(x, y, art.COL_W, art.CELL_H), "No", "Show", "Always", remap=TEXT_REMAP, invalidating=invalidating))
             continue
         name, spec = def_spec(ctl, c, shared)
         if name not in defs_used:
@@ -553,6 +567,19 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
             children.append(entry(ctl.param.name + " (off)", dname, obj(("version", 1), ("handleName", "Data")),
                                   bounds(x, y, art.COL_W, art.CELL_H), "Yes", "Hide", "Always", remap=remap,
                                   invalidating=(invalidating or []) + [dim_condition(sw)]))
+        if ctl.visible:   # 1.50.1 unused twins: an alternative not in use stays on screen, dimmed
+            vp, idx = ctl.visible
+            crop = "dim_%s_%d%d.jpg" % (bg_file[3:-4], c, r)
+            dname = "%s dim %s %d%d" % (name, page.name, c, r)
+            defs_used[dname] = dict(spec, dim=True, bg=crop)
+            if (c, r, crop, False) not in dims:
+                dims.append((c, r, crop, False))
+            for k in range(len(vp.choices)):   # one twin per other step of the switch (IndexedEnabling is "step == k")
+                if k == idx:
+                    continue
+                children.append(entry("%s (unused %d)" % (ctl.param.name, k), dname, obj(("version", 1), ("handleName", "Data")),
+                                      bounds(x, y, art.COL_W, art.CELL_H), "Yes", "Hide", "Always", remap=remap,
+                                      invalidating=["IndexedEnabling/%d/%d/%s" % (k, len(vp.choices), vp.handle)]))
         if ctl.param.name in CALLS:   # 1.47 call twin: this module switch, with a golden halo, while it is off
             crop = "call_%s_%d%d.jpg" % (bg_file[3:-4], c, r)
             cname = "%s call %s %d%d" % (name, page.name, c, r)

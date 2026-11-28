@@ -389,6 +389,21 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
 {
     if (!formatPlain(index, plain, out)) return false;
     using namespace nebtext;
+    // 1.50.1: a free-running time / rate whose Sync switch is On is not in use (the skin shows it
+    // dimmed): it says when it applies, "Free: 2.0 s", instead of a word. Continuous parameters only
+    // (the texts of a choice are its list, read once at build time).
+    {
+        int sync = -1;
+        if (index == kStarRate) sync = kStarSync;
+        else if (index == kDlyTime) sync = kDlySync;
+        else if (index >= kLfo1Rate && index <= kLfo4Rate) sync = kLfo1Sync + 2 * (index - kLfo1Rate);
+        if (sync >= 0 && getInt(sync) == 1)
+        {
+            if (std::strlen("Free: ") + out.size() <= kTellMax && tellWidth("Free:") + 0.5f + tellWidth(out.c_str()) <= kTellWidth)
+                out.insert(0, "Free: ");
+            return true;
+        }
+    }
     // Nebula-only words (the shared tables are in NebulaText.h).
     static constexpr Word kWDream[3]  = {{35.0f, "Hazy"}, {70.0f, "Dreamy"}, {0.0f, "Afloat"}};
     static constexpr Word kWMemory[3] = {{35.0f, "Faded"}, {70.0f, "Worn"}, {0.0f, "Ancient"}};
