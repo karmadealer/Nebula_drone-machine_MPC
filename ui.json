@@ -411,7 +411,12 @@
         {"param": "Grav Period", "widget": "knob"},
         {"param": "Fly Source", "widget": "switch"},
         {"param": "Fly Dist", "widget": "knob"},
-        {"param": "Fly Note", "widget": "knob"}
+        {"param": "Fly Note", "widget": "knob"},
+        {"param": "Binaural", "widget": "switch"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "3D Depth", "widget": "knob"}
       ]
     },
     {

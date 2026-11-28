@@ -870,6 +870,13 @@
         "Loop Grain": {
           "cosa": "Con Loop acceso il loop entra nella nuvola Grain e la apre di tanto.",
           "consiglio": "La ripresa diventa una nuvola granulare di sé stessa."
+        },
+        "Binaural": {
+          "cosa": "Per le cuffie: Gravity, Flyby e i Pan della matrice diventano movimento 3D attorno alla testa.",
+          "consiglio": "Off = il panorama stereo di prima."
+        },
+        "3D Depth": {
+          "cosa": "Forza degli indizi 3D (ritardo tra le orecchie e ombra della testa)."
         }
       },
       "programs_intro": [
@@ -971,7 +978,9 @@
         "PRG Circle Bells": "Campane in Re lidio sul circolo delle quinte, una battuta per accordo.",
         "LOOP Init": "Riprese di 2 battute (premi LOOP REC o accendi Loop).",
         "LOOP Half Cloud": "Riprese a metà velocità dentro la nuvola Grain, pad Lush.",
-        "LOOP Reverse Tide": "Riprese di 8 battute al contrario sotto un drone saw."
+        "LOOP Reverse Tide": "Riprese di 8 battute al contrario sotto un drone saw.",
+        "MOV Binaural Orbit": "Gravity forte e lenta che gira attorno alla testa (cuffie).",
+        "MOV Headphone Flyby": "Passaggi Flyby da un lato all'altro, col tasto e con le note (cuffie)."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

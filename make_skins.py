@@ -65,7 +65,7 @@ CAPTIONS = {
     "EVOLVE": ["EVOLUTION", "ORBIT", "MOMENT", "MUTATE"],
     "ORBIT": ["ORBIT & POLY", "TEMPO & WATER", "PULSE", "STRUM"],
     "MUTATE": ["MUTATE", "LOCKS", "KEY", "MORPH"],
-    "MOVE": ["GRAVITY", "FLYBY", "PATH", "TARGET"],
+    "MOVE": ["GRAVITY & 3D", "FLYBY", "PATH", "TARGET"],
     "LFO": ["LFO 1", "LFO 2", "LFO 3", "LFO 4"],
     "MOD 1-4": ["SLOT 1", "SLOT 2", "SLOT 3", "SLOT 4"],
     "MOD 5-8": ["SLOT 5", "SLOT 6", "SLOT 7", "SLOT 8"],
@@ -145,6 +145,7 @@ DIMS = {
     "Morph": ["Morph Target"],
     "Chord Prog": ["Prog Bars", "Prog Glide"],
     "Loop": ["Loop Speed", "Loop Rev", "Loop Level", "Loop Grain"],
+    "Binaural": ["3D Depth"],
     "Press Dest 1": ["Press Amt 1"], "Press Dest 2": ["Press Amt 2"],
     "Wheel Dest 1": ["Wheel Amt 1"], "Wheel Dest 2": ["Wheel Amt 2"],
 }

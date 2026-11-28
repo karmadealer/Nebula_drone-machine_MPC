@@ -208,6 +208,13 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         slotDst_[s] = clamp(getInt(kM1Src + 3 * s + 1), 0, Move::kNumDest - 1);
         slotAmt_[s] = clamp(pv(kM1Src + 3 * s + 2) * 0.01f, -1.0f, 1.0f);
     }
+    // 1.41 binaural space.
+    {
+        const bool on = getBool(kBinOn);
+        if (on && !binOn_) { std::memset(binRing_, 0, sizeof binRing_); binLp_[0] = binLp_[1] = 0.0f; binD0_[0] = binD0_[1] = binD1_[0] = binD1_[1] = 0.0f; }
+        binOn_ = on;
+        binDepth_ = clamp(pv(kBinDepth) * 0.01f, 0.0f, 1.0f);
+    }
     // 1.39 chord progression settings (the clock runs in progTick()).
     {
         const int pat = clamp(getInt(kProgPat), 0, 8);

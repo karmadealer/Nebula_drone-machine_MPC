@@ -612,9 +612,32 @@ inline void Nebula::progTick()
     }
 }
 
+// 1.41 binaural space, once per 32-sample chunk (after modTick() set busPan1_): the bus pan becomes an
+// azimuth (pan x 1.6, clamped: Gravity's +-0.35 swing = +-50 degrees, a Pan route at +-0.63 = the
+// side). Woodworth's spherical head (radius 8.75 cm): the far ear hears the mid signal
+// (a / c)(theta + sin theta) later (up to 0.66 ms) and through a head-shadow low-pass (20 kHz in front
+// down to ~1.8 kHz at the side) a little quieter; the near ear a little louder. 3D Depth scales both.
+// The render ramps the delays across the chunk (no zipper) and keeps the side signal as it is.
+inline void Nebula::binTick()
+{
+    binD0_[0] = binD1_[0]; binD0_[1] = binD1_[1];
+    if (!binOn_) return;
+    const float th = clamp(busPan1_ * 1.6f, -1.0f, 1.0f) * 1.5707963f;
+    const float a = std::fabs(th), s = std::sin(a);
+    const float itd = (0.0875f / 343.0f) * (a + s) * binDepth_ * sr_;   // samples
+    const int fe = th > 0.0f ? 0 : 1;   // a source on the right: the left ear is far
+    binD1_[fe] = clamp(itd, 0.0f, 120.0f); binD1_[1 - fe] = 0.0f;
+    const float fc = std::exp(std::log(20000.0f) + binDepth_ * s * (std::log(1800.0f) - std::log(20000.0f)));
+    // No shadow while the cutoff is above the top of the band (in front): the far ear passes as is.
+    binA_[fe] = fc >= 0.45f * sr_ ? 1.0f : 1.0f - std::exp(-6.2831853f * fc / sr_);
+    binA_[1 - fe] = 1.0f;
+    binG_[fe] = 1.0f - 0.25f * binDepth_ * s; binG_[1 - fe] = 1.0f + 0.1f * binDepth_ * s;
+}
+
 inline void Nebula::controlTick()
 {
     modTick(true);
+    binTick();    // 1.41
     progTick();   // 1.39
     if (extMod_) applyExtMod();   // 1.36: routes to Texture / Water / Strum / Pulse
     starTick();
@@ -1060,9 +1083,42 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
             else for (int i = 0; i < n; ++i) followAcc_ += 2.0f * outL[from + i] * outL[from + i];
         }
 
+        // 1.41 Binaural: the movement stage in 3D (width and the Flyby swell as below; the pan as
+        // an azimuth through binTick()'s ear delays and head shadow). Runs whenever Binaural is On.
+        if (binOn_ && outR != outL)
+        {
+            const float dw = (busWid1_ - busWid0_) / (float)kChunk, dg = (busGain1_ - busGain0_) / (float)kChunk;
+            const float dd0 = (binD1_[0] - binD0_[0]) / (float)kChunk, dd1 = (binD1_[1] - binD0_[1]) / (float)kChunk;
+            for (int i = 0; i < n; ++i)
+            {
+                const float t = (float)(phase + 1 + i);
+                const float w = busWid0_ + dw * t, g = busGain0_ + dg * t;
+                const float l = outL[from + i], r = outR[from + i];
+                const float m = 0.5f * (l + r), sd = 0.5f * (l - r) * w;
+                binW_ = (binW_ + 1) & 127;
+                binRing_[0][binW_] = m;
+                float ear[2];
+                for (int e = 0; e < 2; ++e)
+                {
+                    const float d = (e == 0 ? binD0_[0] + dd0 * t : binD0_[1] + dd1 * t);
+                    float x;
+                    if (d <= 0.0f) x = m;
+                    else
+                    {
+                        const int di = (int)d; const float f = d - (float)di;
+                        const float a0 = binRing_[0][(binW_ - di) & 127], a1 = binRing_[0][(binW_ - di - 1) & 127];
+                        x = a0 + f * (a1 - a0);
+                    }
+                    binLp_[e] += binA_[e] * (x - binLp_[e]);
+                    ear[e] = binLp_[e] * binG_[e];
+                }
+                outL[from + i] = (ear[0] + sd) * g;
+                outR[from + i] = (ear[1] - sd) * g;
+            }
+        }
         // Movement bus stage: pan, width (M/S) and the Flyby level swell, ramped per sample
         // by absolute position in the chunk. Skipped entirely when neutral.
-        if (busPan0_ != 0.0f || busPan1_ != 0.0f || busWid0_ != 1.0f || busWid1_ != 1.0f
+        else if (busPan0_ != 0.0f || busPan1_ != 0.0f || busWid0_ != 1.0f || busWid1_ != 1.0f
             || busGain0_ != 1.0f || busGain1_ != 1.0f)
         {
             const float dp = (busPan1_ - busPan0_) / (float)kChunk, dw = (busWid1_ - busWid0_) / (float)kChunk;

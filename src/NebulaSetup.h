@@ -1077,7 +1077,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kEvoDepth, 10}, {kChaosRate, 0.15f},
                           {kM1Src, Move::kSrcChaos}, {kM1Dst, Move::kCutoff}, {kM1Amt, 55},
                           {kM2Src, Move::kSrcChaos}, {kM2Dst, Move::kPan}, {kM2Amt, 40}});
-    prog("MOV Wandering Choir", {{kMaster, -6.5f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("MOV Wandering Choir", {{kMaster, -8.0f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 12}, {kSpread, 85}, {kCutoff, 2400},
                           {kAttack, 3500}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 35}, {kRevMode, 1},
                           {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70}, {kEvoDepth, 10}, {kWalkRate, 0.08f},
@@ -1105,7 +1105,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kMac1DstA + 12, Move::kDetune}, {kMac1DstA + 13, 50}, {kMac1DstA + 14, Move::kWidth}, {kMac1DstA + 15, 60},
                           {kMac1DstA + 18, Move::kFmtMix}, {kMac1DstA + 19, 70}, {kMac1DstA + 20, Move::kVowel}, {kMac1DstA + 21, 50},
                           {kMac1DstA + 22, Move::kGrainMix}, {kMac1DstA + 23, 50}});
-    prog("MAC Dawn Ritual", {{kMaster, -6.0f}, {kOsc1Wave, 1}, {kOsc1Morph, 35}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("MAC Dawn Ritual", {{kMaster, -6.4f}, {kOsc1Wave, 1}, {kOsc1Morph, 35}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 9}, {kSpread, 80}, {kCutoff, 1400},
                           {kAttack, 3000}, {kRelease, 11000}, {kDroneVox, 1}, {kChordLvl, 35}, {kRevMode, 1},
                           {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65}, {kEvoDepth, 15},
@@ -1114,7 +1114,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kMac1DstA + 6, Move::kStrMix}, {kMac1DstA + 7, 60}, {kMac1DstA + 8, Move::kStrBright}, {kMac1DstA + 9, 40},
                           {kMac1DstA + 12, Move::kTexScan}, {kMac1DstA + 13, 40}, {kMac1DstA + 14, Move::kTexMix}, {kMac1DstA + 15, 60},
                           {kMac1DstA + 18, Move::kPulse}, {kMac1DstA + 19, 80}, {kMac1DstA + 20, Move::kDlyFb}, {kMac1DstA + 21, 40}});
-    prog("MAC Storm Front", {{kMaster, -6.0f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 3}, {kOsc2Fine, 9},
+    prog("MAC Storm Front", {{kMaster, -7.9f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 3}, {kOsc2Fine, 9},
                           {kOsc2Level, 40}, {kUnison, 5}, {kDetune, 11}, {kSpread, 85}, {kCutoff, 1200}, {kReso, 30},
                           {kAttack, 2000}, {kRelease, 9000}, {kDrive, 35}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70},
                           {kEvoDepth, 20},
@@ -1131,7 +1131,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kAttack, 2500}, {kRelease, 9000}, {kDroneVox, 3}, {kChordLvl, 45}, {kRevMode, 1},
                           {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65}, {kEvoDepth, 10},
                           {kProgPat, 3}, {kProgBars, 1}, {kProgGlide, 2500}});
-    prog("PRG Minor Saga", {{kMaster, -7.6f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Fine, 7},
+    prog("PRG Minor Saga", {{kMaster, -8.8f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Fine, 7},
                           {kOsc2Level, 40}, {kUnison, 3}, {kDetune, 9}, {kSpread, 75}, {kCutoff, 1800},
                           {kAttack, 3000}, {kRelease, 11000}, {kScale, 1}, {kRoot, 9}, {kDroneVox, 7},
                           {kChordLvl, 40}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70}, {kShimmer, 20},
@@ -1153,6 +1153,17 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kOsc2Level, 45}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 1900},
                           {kAttack, 3000}, {kRelease, 10000}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70},
                           {kEvoDepth, 15}, {kLoopBars, 3}, {kLoopRev, 1}, {kLoopLvl, 65}});
+
+    // ---- 1.41: binaural space (for headphones). Level-matched to Init Nebula (tests/bintest.cpp).
+    prog("MOV Binaural Orbit", {{kMaster, -4.1f}, {kOsc1Wave, 1}, {kOsc1Morph, 35}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 9}, {kSpread, 60}, {kCutoff, 2400},
+                          {kAttack, 3000}, {kRelease, 11000}, {kRevMode, 1}, {kRevSize, 85}, {kRevMix, 40},
+                          {kBloom, 65}, {kEvoDepth, 15}, {kGravity, 80}, {kGravRate, 25}, {kBinOn, 1}, {kBinDepth, 80}});
+    prog("MOV Headphone Flyby", {{kMaster, -8.5f}, {kOsc1Wave, 2}, {kOsc1Morph, 25}, {kOsc2Wave, 1}, {kOsc2Fine, 6},
+                          {kOsc2Level, 40}, {kUnison, 4}, {kDetune, 10}, {kSpread, 70}, {kCutoff, 2000},
+                          {kAttack, 2500}, {kRelease, 10000}, {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65},
+                          {kEvoDepth, 10}, {kGravity, 40}, {kFlySpeed, 35}, {kFlyDist, 30}, {kFlyDir, 2},
+                          {kFlySrc, 2}, {kBinOn, 1}, {kBinDepth, 90}});
 
     // 1.14 Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
@@ -1292,6 +1303,9 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(boolParam  ("looprev",   "Loop Rev",     false));
     addParam(floatParam ("looplvl",   "Loop Level",   0.0f, 100.0f, 70.0f, "%", 0));
     addParam(floatParam ("loopgrain", "Loop Grain",   0.0f, 100.0f, 0.0f, "%", 0));
+    // 1.41 binaural space (appended; Off = the plain stereo pan of before).
+    addParam(boolParam  ("binaural",  "Binaural",     false));
+    addParam(floatParam ("bindepth",  "3D Depth",     0.0f, 100.0f, 70.0f, "%", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the

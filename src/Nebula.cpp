@@ -302,6 +302,10 @@
 //   varispeed / reverse; Loop Grain opens the cloud while Loop is On. Loop / LOOP REC are kept on a
 //   program change; the take is not saved. Off with no take = 1.39 bit for bit.
 //
+// 1.41 BINAURAL (Binaural / 3D Depth): the movement stage pans as azimuths for headphones (ITD from
+//   Woodworth's spherical head, a head-shadow low-pass and level difference on the far ear; binTick()
+//   per chunk, ramped in the render). Off = the 1.40 movement stage unchanged.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -755,6 +759,8 @@ public:
         kLoopRev,     // 1.40 Loop Rev: plays the take backwards
         kLoopLvl,     // 1.40 Loop Level
         kLoopGrain,   // 1.40 Loop Grain: opens the Grain cloud while the loop plays (the loop feeds it)
+        kBinOn,       // 1.41 Binaural: the movement pans (Gravity, Flyby, Pan routes) become 3D azimuths for headphones
+        kBinDepth,    // 1.41 3D Depth: strength of the interaural time / level differences
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -799,7 +805,8 @@ public:
     // v32: same layout; marks the 1.38 macros (older: Macro 0, routes Off).
     // v33: same layout; marks the 1.39 chord progression (older: Off).
     // v34: same layout; marks the 1.40 looper (older: Loop Off; the take itself is never saved).
-    static constexpr uint32_t kSchemaVersion = 34;
+    // v35: same layout; marks the 1.41 binaural space (older: Off).
+    static constexpr uint32_t kSchemaVersion = 35;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -807,7 +814,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 5000;   // 1.40.0 (1*1000 + 40*100 + 0, monotonic)
+        i.version = 5100;   // 1.41.0 (1*1000 + 41*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1643,7 +1650,8 @@ private:
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,       // 1.38 macro routes Off / 0 %
                                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                                          0.0f, 1.0f, 1500.0f,    // 1.39 Chord Prog Off, 2 bars, 1.5 s
-                                         0.0f, 0.0f, 2.0f, 100.0f, 0.0f, 70.0f, 0.0f};   // 1.40 looper
+                                         0.0f, 0.0f, 2.0f, 100.0f, 0.0f, 70.0f, 0.0f,    // 1.40 looper
+                                         0.0f, 70.0f};   // 1.41 Binaural Off, 3D Depth 70 %
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1779,6 +1787,14 @@ private:
     Looper looper_;
     bool stagedPreLoop_ = false, lastLoopBtn_ = false, loopNoAuto_ = false;
     std::atomic<int> loopStateSnap_{0};
+    // 1.41 binaural space (binTick() per chunk after modTick; the render ramps across the chunk).
+    bool stagedPreBin_ = false, binOn_ = false;
+    float binDepth_ = 0.7f;
+    float binRing_[2][128] = {};       // mid signal history (one per ear: the same input, kept apart for clarity)
+    int binW_ = 0;
+    float binD0_[2] = {}, binD1_[2] = {};   // ear delays (samples) at the chunk start / end
+    float binA_[2] = {1.0f, 1.0f}, binG_[2] = {1.0f, 1.0f}, binLp_[2] = {};
+    void binTick();
     // 1.37 sources (modTick, 32-sample grid). Not part of CAPTURE / RECALL: they run on.
     bool chaosOn_ = false, walkOn_ = false, followOn_ = false, vlfoOn_ = false;
     double lzX_ = -6.0, lzY_ = -8.0, lzZ_ = 22.0, chaosDt_ = 0.0;

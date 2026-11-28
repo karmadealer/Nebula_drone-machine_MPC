@@ -430,3 +430,10 @@ Keep harnesses here; never put build outputs in this folder.
   project keeps Loop On without a take and never records by itself; Loop Grain opens the cloud; blocks
   128 / 37 / 512 / random bit-identical; 60 s of takes of takes with full FX finite and unclipped;
   CPU while recording + playing < 1.15x; programs 140-142 within +-2 dB of Init.
+- **bintest.exe `<new.dll>` [`<1.40 reference dll>`|`-`] [`levels`]** (1.41, build like flttest; ~15 s):
+  Binaural / 3D Depth appended after Loop Grain, defaults; Off = 1.40 bit for bit (10 renders with
+  Gravity / Flyby, Depth moved); centred, On = Off within 1e-4 (float rounding through the tape); a
+  source at 90 degrees (wheel -> Pan): the left ear 20-34 samples later, its highs 8+ dB down and its
+  lows within 4 dB; Depth 30 % gives a smaller delay; a Flyby pass in 3D without clicks; blocks 128 /
+  37 / 512 / random bit-identical; 60 s at Depth 100 % with a 5 Hz pan, Gravity and Flybys finite and
+  unclipped; CPU < 1.10x; programs 143-144 within +-2 dB of Init.
