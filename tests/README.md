@@ -596,3 +596,38 @@ Keep harnesses here; never put build outputs in this folder.
   (`build/native/` beside `Content/`): a copy elsewhere does not load the WAV textures and regress reports
   DIFFs on the texture programs. Full run 2026-11-28, Nebula 1.50.0 / FX 1.11.0 vs 1.49.0 / 1.10.0: all PASS
   (regress, regressq, fxregress bit for bit; list in HISTORY.md).
+
+- **stresstest.exe `<nebula.dll | nebula-fx.dll>` `<mode>` `[sr=<Hz>] [q=<0..2>] [prog=<a>-<b>] [mins=<n>] [verbose]`**
+  (1.50.3 / FX 1.11.2, night phase A; both plugins, the kind comes from the DLL; build like regress with
+  `-Iframework`). Modes (details in the file header):
+  `matrix`: every program x Eco / Normal / High x blocks 32 / 64 / 128 / 333 / 512 / variable x 44.1 / 48 kHz
+  (Nebula 5328 cases, FX 1260), 10 s with HOLD, a program change mid-note and back, MUTATE, 8 random parameter
+  jumps, then a 6 s tail: finite, peak <= +6 dBFS (<= 0 dBFS outside the jump phase), |DC| per 2 s <= 0.01, no
+  gross step outside the 50 ms after an event, block-boundary click outliers (soaktest's detector, outside the
+  jump phase and event windows) per case, and per run over blocks 333 / variable only (blocks 32 / 64 / 128 sit on
+  the plugins' control grids, where WTR Shoreline starts its fizz events: more outliers there, block-size
+  independent bit for bit, so not block clicks), no denormal output. Split one process per rate x Quality
+  (`sr=` `q=`): ~8 min each on 11 parallel jobs. `tail`: every program x 3 modes, chord, release, up to 90 s:
+  finite, no denormals, CPU of the silent seconds <= 3x the playing ones, no DC left (~3 min for Nebula in two
+  halves). `jumps`: every float parameter jumped to 0 / 1 and glided over 0.25 s with a value per block (a Q-Link
+  turn), blocks 128 / 333, 48 kHz: no run of block-boundary clicks (`q=1` ~2 min per Nebula program; the whole
+  bank takes hours on a loaded machine: the 1.50.3 run used every 8th program). `long`: HOLD on a 6-note chord (FX: the drum loop throughout, so a level change is the plugin's) for
+  `mins` (3) per program: finite, peak <= 0 dBFS, no growth after 60 s (> +6 dB over the 20-60 s median), DC, CPU
+  flat. `hold30`: the heaviest program (timed: Nebula 58) for 30 min. `chunks [<old dll> ...]`: round trip of
+  every program (byte for byte, two fresh loads render bit-identically), info only: a project saved before any
+  audio vs the program selected (not equal by design: a project restores the evolution and the free-running
+  generators and snaps the knobs, a select restarts them and glides; 20 Nebula programs (MOV, WTR, ARP Rain ...)
+  and FX 27 differ by more than -40 dB, the same in 1.50.2 / FX 1.11.1), the projects of
+  older versions' DLLs load and play bit for bit as in that version, 284 damaged chunks (truncations, bit flips,
+  garbage) load into a fresh and a playing instance without crash, finite, <= +6 dBFS.
+  Old versions are built in worktrees of this repository (`git worktree add -f <tmp>/oldNNN <commit>`, then
+  `python tools/build.py <tmp>/oldNNN --target native --no-ui --no-validate`, same for `<tmp>/oldNNN/NebulaFX`):
+  1.12.3 24ff7ac, 1.16.0 ca0c7be, 1.22.2 57599f0, 1.30.0 bbb2830, 1.40 8c5be87, 1.46.0 1e3a072, 1.50.1 e60f57f
+  (FX 1.8.3, 1.9.0, 1.9.0, 1.10.0, 1.11.1 from the same commits; 1.12.3 / 1.16.0 have no FX folder).
+  2026-11-29 results: Nebula matrix / tail / long (148 x 3 min) / hold30 PASS, chunks: every old project
+  bit-identical except WTR Shoreline from 1.50.1 (the intended 1.50.2 waves), damaged chunks 0 bad, `jumps` on
+  every 8th program (19) PASS; FX matrix / tail / long / jumps (all 35) PASS but for Ens Depth, every old project
+  bit-identical except VOX Ducked Bloom (its ducking now ramps, FX 1.11.2). Found: the Rev Mix / Space zipper
+  (Nebula) and the Rev Mix / Width per-tick steps (FX), fixed in 1.50.3 / FX 1.11.2, `jumps` is their
+  regression check. Not fixed (minor): FX Ens Depth jumps step the ensemble depth per tick (FX program 14 at
+  block 128: up to 15 boundary outliers in 0.4 s; the ensemble delay times move, a fix changes evolving programs).

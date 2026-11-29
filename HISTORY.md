@@ -4,6 +4,54 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.50.3 — robustness pass (Nebula FX 1.11.2)
+
+Night phase A: a stress test of both plugins, two zipper fixes, no other sound change.
+
+- **tests/stresstest.cpp** (new, both plugins; tests/README.md): `matrix` (every program x Eco / Normal / High
+  x blocks 32 / 64 / 128 / 333 / 512 / variable x 44.1 / 48 kHz with HOLD, program change mid-note, MUTATE,
+  random parameter jumps: NaN / Inf, peaks, DC, gross steps, block-boundary clicks, denormals), `tail` (90 s
+  release tails: silent CPU, denormals, DC), `jumps` (every float parameter jumped and glided per block),
+  `long` (3 min HOLD per program: level growth), `hold30` (30 min of the heaviest program, Nebula 58),
+  `chunks` (round trip, projects of 1.12.3 / 1.16 / 1.22.2 / 1.30 / 1.40 / 1.46 / 1.50.1 and FX 1.8.3 ... 1.11.1
+  built in worktrees, 284 damaged chunks).
+- **Nebula: FX mix gains ramp on every change** (Nebula.cpp, mix ramps before the FX loop). Since 1.13.2 a
+  Dly Mix / Ens Mix / Rev dry / wet change > 0.05 per block ramped over 128 samples, a smaller one applied at
+  the block boundary. A slow Rev Mix turn (a value per block) or the Space / Dream macro glide (~60 ms, per
+  block) therefore stepped the dry / wet gains every block: ABY Dark Matter, Space 40 -> 100 %, 16 boundary
+  clicks in 0.4 s (stresstest `jumps`; the matrix run total was 3x the expected share). Also a 128-sample ramp
+  nearing its end with blocks < 128 snapped its last <= 0.05. Now any change starts a 128-sample ramp from the
+  current value. While the Mood macros settle after a `reset()` (program change, project load: their glide from
+  the previous program's values) the 1.13.2 rule stays (`mixLegacy_`, cleared one block after the macros reach
+  their targets in `applyMacros()`), so the factory programs render bit for bit as 1.50.2: regress (296
+  renders) and regressq (899 runs) against f2f33ac bit-identical. After: 0 boundary clicks on every Nebula
+  float parameter, jumped and glided (`jumps q=1`, blocks 128 / 333, 48 kHz, every 8th program: 19).
+  Projects of every older version still load bit for bit as in that version.
+- **Nebula FX 1.11.2: Rev Mix and Width ramp across the control tick** (NebulaFX.cpp `fxTick()` / `stage3()`).
+  The knob glide (one-pole, ~50 ms) runs per 128-sample tick, so a Rev Mix or Width jump stepped the dry / wet
+  gains and the M/S width every tick (up to 15 boundary clicks in 0.4 s at block 128). A per-tick move > 0.002
+  (gains) / > 0.005 (width) now ramps linearly across the tick; smaller moves (evolution moves the width by
+  < 0.002 per tick, the end of a glide) still step. Until the glide after a reset / program change is done (both
+  within 1e-3 of their targets, one tick later) the 1.11.1 steps stay. fxregress against 1.11.1: 850 of 875 runs
+  bit-identical; the 25 others are VOX Ducked Bloom (program 32), whose Follow route ducks Rev Mix by up to 40 %:
+  its ducking stepped every tick and now ramps (difference -84 dB, from ~1.5 s). That is the affected case.
+- **Checked, nothing to fix**: no NaN / Inf, peak > 0 dBFS, DC, gross step, denormal output, tail CPU rise or
+  level growth anywhere in the matrix, tails, long renders and the 30 min HOLD (Nebula 58: -13.4 dB median
+  20-60 s, loudest window after 60 s -12.8 dB, peak -1.3 dB, CPU flat). Projects: every older version's project
+  of every program loads and plays bit for bit as in that version, except WTR Shoreline saved by 1.50.1 (the
+  intended 1.50.2 waves) and FX VOX Ducked Bloom (the ramped ducking); every chunk round-trips byte for byte and
+  two fresh loads render bit-identically. A project is not the same as selecting its program (by design, the same
+  in 1.50.2: a project restores the evolution and the free-running generators and snaps the knobs, a select
+  restarts them and glides the knobs): saved before any audio, 128 programs match within -40 dB, 20 (MOV, WTR,
+  ARP Rain, PLS Ice Stutter, TEX Scan Drift, STR Night Bells, ABY Sonar Pulse) differ up to +4 dB because the
+  generators' state is published only by the first process() (never the case on the MPC, where audio runs
+  first). Damaged chunks: 0 problems in 284.
+- Left (minor, for later): FX Ens Depth jumps step the ensemble depth per tick (FX program 14 at block 128; a
+  fix would change evolving programs). WTR Shoreline shows more 2nd-difference outliers at blocks 32 / 64 / 128
+  than elsewhere: its fizz events start on the 32-sample control grid (block-size independent, bit for bit), so
+  the matrix's run total counts blocks 333 / variable only.
+- Versions: Nebula 1.50.3 (6003), Nebula FX 1.11.2 (2102). No parameter, program or state change.
+
 ## 1.50.2 — waves back to the prototype
 
 NebulaWater.h only; WATER off, Waves 0 and every other layer unchanged in sound.

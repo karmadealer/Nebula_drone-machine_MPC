@@ -4,6 +4,20 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.50.3 — tested to the limit (Nebula FX 1.11.2)
+- **No more faint zipper when you turn Rev Mix or Space slowly.** Turning the knob a little at a time stepped
+  the dry / wet balance, a soft crackle you could hear on dark drones (ABY Dark Matter). It now glides.
+  Nebula FX 1.11.2: the same for **Rev Mix** and **Width**, and the input ducking of **VOX Ducked Bloom** is
+  smoother.
+- **Every factory program has been put through a stress test**: all 148 programs in Eco, Normal and High, at
+  every block size the MPC uses and at 44.1 and 48 kHz, with HOLD, program changes while notes sound, MUTATE
+  and random knob jumps; 3 minutes of HOLD per program and 30 minutes of the heaviest one; long release tails.
+  Nothing else needed fixing: no silences, no runaway levels, no overs, no clicks, no CPU spikes in the tails.
+- **Your projects are safe.** Projects saved with Nebula 1.12 up to 1.50.1 (and Nebula FX 1.8 up to 1.11.1)
+  load and sound as they did, and a damaged project file can no longer upset the plugin.
+- The sound of the factory programs and of your projects is exactly as in 1.50.2 (Nebula FX: as in 1.11.1,
+  except the smoother ducking of VOX Ducked Bloom).
+
 ## 1.50.2 — sea waves that sound like the sea
 - **Waves no longer crackle.** The foam of the WATER waves was a harsh, crackling hiss reaching up to the
   top of the spectrum. It is now soft and wide: it breaks bright, darkens as the water pulls back, fizzes with

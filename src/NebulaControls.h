@@ -380,11 +380,20 @@ inline void Nebula::applyMacros(int frames)
 {
     const float t[4] = {pv(kDrone) * 0.01f, pv(kSpace) * 0.01f, pv(kDream) * 0.01f, pv(kMemory) * 0.01f};
     const float k = frames > 0 ? 1.0f - std::exp(-(float)frames / (0.06f * sr_)) : 1.0f;
+    bool settled = true;
     for (int i = 0; i < 4; ++i)
     {
         const float tt = clamp(t[i], 0.0f, 1.0f);
         macro_[i] += k * (tt - macro_[i]);
         if (std::fabs(tt - macro_[i]) < 1.0e-4f) macro_[i] = tt;
+        settled = settled && macro_[i] == tt;
+    }
+    // 1.50.3: the FX mix gains keep the 1.13.2 rule (small moves at once) until the macros have
+    // settled after a reset / program change, one block after they reach their targets.
+    if (frames > 0)
+    {
+        if (macroSettledPrev_) mixLegacy_ = false;
+        macroSettledPrev_ = settled;
     }
     const float dn = (macro_[0] - 0.5f) * 2.0f, sp = (macro_[1] - 0.5f) * 2.0f;
     const float dr = macro_[2], me = macro_[3];

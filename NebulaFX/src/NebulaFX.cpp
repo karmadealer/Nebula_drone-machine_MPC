@@ -243,7 +243,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 2101;                             // 1.11.1 (1*1000 + 11*100 + 1)
+        i.version = 2102;                             // 1.11.2 (1*1000 + 11*100 + 2)
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -573,6 +573,9 @@ public:
             evolveTick(false);
             sizeHeld_ = ctl_.size;
             fxTick();
+            // 1.11.2: no ramp after a reset; the 1.11.1 steps until the post-load glide is done.
+            revDry0_ = revDry_; revWet0_ = revWet_; width0_ = widthTick_ = ctl_.width;
+            mixRamp_ = wRamp_ = false; mixLegacy_ = true; mixSettledPrev_ = false;
             delay_.snapTime(dlyTarget_);
             output_.snap(dbToGain(pv(kOutput)));
             dryWet_.snap(clamp(pv(kDryWet) * 0.01f, 0.0f, 1.0f));
@@ -769,11 +772,20 @@ public:
             float wl, wr;
             reverb_.process(l, rr, wl, wr);
             if (spec_.needsRun()) spec_.process(wl, wr);   // 1.5: Spectral Freeze (idle: skipped)
-            l = l * revDry_ + wl * revWet_;
-            rr = rr * revDry_ + wr * revWet_;
+            // 1.11.2: a Rev Mix / Width knob glide ramps the dry / wet gains and the width across the
+            // tick instead of stepping every 128 samples (zipper; see fxTick()).
+            float gd = revDry_, gw = revWet_, wd = ctl_.width;
+            if (mixRamp_ || wRamp_)
+            {
+                const float t = (tick0 + (float)(k + 1)) * (1.0f / (float)kTick);
+                if (mixRamp_) { gd = revDry0_ + (revDry_ - revDry0_) * t; gw = revWet0_ + (revWet_ - revWet0_) * t; }
+                if (wRamp_) wd = width0_ + (ctl_.width - width0_) * t;
+            }
+            l = l * gd + wl * gw;
+            rr = rr * gd + wr * gw;
 
             // Width (M/S) and DC blocker on the wet path.
-            const float mid = 0.5f * (l + rr), side = 0.5f * (l - rr) * ctl_.width;
+            const float mid = 0.5f * (l + rr), side = 0.5f * (l - rr) * wd;
             l = sanitize(dcL_.process(mid + side));
             rr = sanitize(dcR_.process(mid - side));
             // 1.10 wet pan (the Pan destination), ramped across the tick: Binaural = an azimuth through
@@ -1410,6 +1422,8 @@ private:
     // FX settings from the smoothed controls (every tick).
     void fxTick()
     {
+        // 1.11.2: the previous tick's gains / width (stage3 ramps between them and this tick's).
+        revDry0_ = revDry_; revWet0_ = revWet_; width0_ = widthTick_; widthTick_ = ctl_.width;
         freeze_ += (freezeT_ - freeze_) * freezeCoef_;
         if (std::fabs(freezeT_ - freeze_) < 1.0e-4f) freeze_ = freezeT_;
         delay_.set(dlyTarget_, ctl_.dlyFb, dlyTone_, true);
@@ -1437,6 +1451,17 @@ private:
         if (!coefValid_ || !nebula::sameBits(ctl_.airDb, cAirDb_))
         { cAirDb_ = ctl_.airDb; air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, ctl_.airDb)); }
         coefValid_ = true;
+        // 1.11.2: Rev Mix and Width glided (~50 ms, one-pole per tick) in steps of 128 samples: a knob
+        // jump or turn made a zipper on the dry / wet gains and the M/S width (stresstest jumps: up to
+        // 16 block-boundary clicks in 0.4 s). Now a per-tick move larger than 0.002 (gains) / 0.005
+        // (width) ramps across the tick. Smaller moves (evolution, which moves the width by < 0.002 per
+        // tick, the end of a glide) still step, and until the glide that follows a reset / program
+        // change is done (both within 1e-3 of their targets, one tick later) the 1.11.1 steps stay
+        // (mixLegacy_): every factory program and project renders bit for bit as 1.11.1.
+        if (mixSettledPrev_) mixLegacy_ = false;
+        mixSettledPrev_ = std::fabs(tgt_.revMix - ctl_.revMix) < 1.0e-3f && std::fabs(tgt_.width - ctl_.width) < 1.0e-3f;
+        mixRamp_ = !mixLegacy_ && (std::fabs(revDry_ - revDry0_) > 0.002f || std::fabs(revWet_ - revWet0_) > 0.002f);
+        wRamp_ = !mixLegacy_ && std::fabs(widthTick_ - width0_) > 0.005f;
     }
 
     void setTapeFilters()
@@ -1564,6 +1589,9 @@ private:
     int shimInt_ = 0;
     float dlyTone_ = 3500.0f, dlyTarget_ = 10000.0f;
     float revDry_ = 1.0f, revWet_ = 0.0f, sizeHeld_ = 0.65f;
+    float revDry0_ = 1.0f, revWet0_ = 0.0f;   // 1.11.2: gains of the previous tick
+    float width0_ = 1.0f, widthTick_ = 1.0f;
+    bool mixRamp_ = false, wRamp_ = false, mixLegacy_ = true, mixSettledPrev_ = false;
     // 1.2.1 caches: f(x) recomputed only when x changed (bitwise compare).
     struct Cache1 { float x = 0.0f, y = 0.0f; bool valid = false; };
     template <class F> static float cached(Cache1& c, float x, F f)

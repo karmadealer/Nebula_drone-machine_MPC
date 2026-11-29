@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.50.1** — what the Q-Links move is always on the screen (a switch's alternative not in use is dimmed, no longer hidden), and the page texts (subtitle, signal-flow names, column captions) show on the MPC again (empty boxes on the Live III before); same sound; 1.50.0: the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Being tested on an MPC Live III (1.50, from 2026-11-28).
+**Status: version 1.50.3** — robustness: turning Rev Mix or Space slowly no longer makes a faint zipper, and a stress test plays every factory program in every Quality mode, block size and sample rate (same sound bit for bit); 1.50.2: sea waves without crackle; 1.50.1: what the Q-Links move is always on the screen (a switch's alternative not in use is dimmed, no longer hidden), and the page texts (subtitle, signal-flow names, column captions) show on the MPC again (empty boxes on the Live III before); same sound; 1.50.0: the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Being tested on an MPC Live III (1.50, from 2026-11-28).
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -2006,6 +2006,16 @@ python tools/build.py plugins/Nebula/NebulaFX
 ```
 Nebula FX (the effect) lives in `NebulaFX/` in this repository and includes Nebula's DSP headers
 from `src/`, so the two always build from the same code.
+
+**Tests.** `tests/` holds the desktop harnesses (described in [tests/README.md](tests/README.md)):
+`regress` / `regressq` compare every factory program in every Quality mode bit for bit with a reference
+build, one harness per feature checks that feature, `soaktest` is an endurance run, and (1.50.3)
+`stresstest` plays every factory program x Eco / Normal / High x blocks 32 / 64 / 128 / 333 / 512 /
+variable x 44.1 / 48 kHz with HOLD, program changes mid-note, MUTATE and random parameter jumps
+(NaN / Inf, peaks, DC, clicks, denormals, CPU in the tails), scans every knob jumped and turned for
+block-boundary clicks, renders long HOLDs (3 min per program, 30 min of the heaviest) for level growth,
+and loads projects saved by Nebula 1.12 to 1.50.1 and damaged projects. Nebula FX shares the harnesses
+that take either DLL (`soaktest`, `stresstest`, `morphtest`, `spectest`) and has its own in `NebulaFX/tests/`.
 Source files (`plugins/Nebula/src/`; the build compiles `Nebula.cpp`, which includes the rest):
 - `Nebula.cpp`: signal-flow comment, the `Nebula` class (parameter enum, member data, function
   declarations), `prepare()`, `reset()`, `process()`; includes the member-function headers below.

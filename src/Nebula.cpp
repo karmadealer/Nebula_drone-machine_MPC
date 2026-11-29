@@ -862,7 +862,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 6002;   // 1.50.2 (1*1000 + 50*100 + 2, monotonic)
+        i.version = 6003;   // 1.50.3 (1*1000 + 50*100 + 3, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -937,6 +937,7 @@ public:
         // A state load in progress (UI thread) re-arms the reset when it ends: wait for it, so a
         // program selected inside loadExtraState() is never mistaken for a program change.
         if (loadingState_.load(std::memory_order_acquire) && !hardResetPending_) return;
+        mixLegacy_ = true; macroSettledPrev_ = false;   // 1.50.3: see the mix ramps in process()
         const uint32_t seq = stagedSeq_.load(std::memory_order_acquire);
         const bool newState = seq != adoptedSeq_;
         if (newState) adoptEvoState();   // before targets are computed
@@ -1243,13 +1244,24 @@ public:
         // jump, program change, automation) ramps over 128 samples instead of stepping at the
         // block boundary. Smaller per-block moves (evolution, macros) apply at once, as before
         // (every factory program and Quality mode stays bit-identical to 1.13.1).
+        // 1.50.3: every change ramps over 128 samples, small ones too. A slow Rev Mix turn (a new
+        // value each block) or the Space / Dream macro glides stepped the dry / wet gains at each
+        // block boundary (zipper: stresstest jumps, ABY Dark Matter, 16 boundary clicks in 0.4 s),
+        // and a ramp nearing its end with blocks < 128 snapped its last <= 0.05. Values that do not
+        // change are untouched. While the Mood macros settle after a reset / program change (their
+        // ~60 ms glide from the previous program's values) the 1.13.2 rule stays (mixLegacy_), so
+        // every factory program and every project renders bit for bit as 1.50.2.
         const float mixT[4] = {dlyMix_, ensMix_, revDry_, revWet_};
         bool mixRamp = false;
         for (int k = 0; k < 4; ++k)
         {
-            if (mixSnap_ || std::fabs(mixT[k] - mixCur_[k]) <= 0.05f) { mixCur_[k] = mixT[k]; mixLeft_[k] = 0; }
+            const bool snap = mixSnap_ || (mixLegacy_ ? std::fabs(mixT[k] - mixCur_[k]) <= 0.05f
+                                                      : mixLeft_[k] == 0 && mixT[k] == mixCur_[k]);
+            if (snap) { mixCur_[k] = mixT[k]; mixLeft_[k] = 0; }
             else if (mixLeft_[k] == 0 || mixT[k] != mixTgt_[k])
-            { mixStep_[k] = (mixT[k] - mixCur_[k]) * (1.0f / kFxTick); mixLeft_[k] = kFxTick; }
+            {
+                mixStep_[k] = (mixT[k] - mixCur_[k]) * (1.0f / kFxTick); mixLeft_[k] = kFxTick;
+            }
             mixTgt_[k] = mixT[k];
             mixRamp = mixRamp || mixLeft_[k] > 0;
         }
@@ -1861,6 +1873,7 @@ private:
     float mixCur_[4] = {0.0f, 0.0f, 1.0f, 0.0f}, mixTgt_[4] = {0.0f, 0.0f, 1.0f, 0.0f}, mixStep_[4] = {};
     int mixLeft_[4] = {};
     bool mixSnap_ = true;
+    bool mixLegacy_ = true, macroSettledPrev_ = false;   // 1.50.3: 1.13.2 mix rule until the macros settle
     // 1.13.3 (Phase 19): jump ramps of Low Cut (log2 Hz), Air (dB), Tape Drive and Ens Depth (0..1).
     // update(): a move > thr starts (or retargets) a 128-sample linear ramp; a smaller one (or a
     // snap after reset) jumps there at once, exactly as before. advance(k): k samples on.
