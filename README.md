@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.50.3** — robustness: turning Rev Mix or Space slowly no longer makes a faint zipper, and a stress test plays every factory program in every Quality mode, block size and sample rate (same sound bit for bit); 1.50.2: sea waves without crackle; 1.50.1: what the Q-Links move is always on the screen (a switch's alternative not in use is dimmed, no longer hidden), and the page texts (subtitle, signal-flow names, column captions) show on the MPC again (empty boxes on the Live III before); same sound; 1.50.0: the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Being tested on an MPC Live III (1.50, from 2026-11-28).
+**Status: version 1.51.0** — every factory program plays at the same loudness (−19.8 LUFS ±1 LU): 45 programs, mostly the oldest ones and the WTR waters, changed only their Master level; your projects are unchanged; 1.50.3: robustness: turning Rev Mix or Space slowly no longer makes a faint zipper, and a stress test plays every factory program in every Quality mode, block size and sample rate (same sound bit for bit); 1.50.2: sea waves without crackle; 1.50.1: what the Q-Links move is always on the screen (a switch's alternative not in use is dimmed, no longer hidden), and the page texts (subtitle, signal-flow names, column captions) show on the MPC again (empty boxes on the Live III before); same sound; 1.50.0: the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Being tested on an MPC Live III (1.50, from 2026-11-28).
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -1437,11 +1437,13 @@ The MAC programs keep their own designed macros.
 | 138–144 | PRG Init, Pop Drone, Minor Saga, Circle Bells, Diatonic Keys, Diatonic Minor, Diatonic Circle | Chord progressions (1.39, 1.42): play one chord, Nebula walks the progression |
 | 145–147 | LOOP Init, Half Cloud, Reverse Tide | Looper (1.40): press LOOP REC or turn Loop on |
 
-All factory programs are level-matched to Init Nebula (1.11 bank, 1.15 GRN, 1.18 SYM, 1.19 and 1.20 TEX
-programs: within 0.2 dB RMS, 3-note chord; EXP Cloud Breath without pressure / wheel; the 1.28 programs
-within 0.1 dB, Pulse and Strum free-running at 120 BPM), except TEX Organ Memory (+1.8 dB) and the WTR
-programs 53–58 (−1.6 … +4.6 dB): their trims are kept as in 1.20 / 1.22 so they stay bit-identical
-(a level fix would change their sound; see Not implemented yet). Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
+**Loudness (1.51).** Every factory program plays at −19.8 LUFS ±1 LU (integrated, ITU-R BS.1770, a 3-note chord
+held 30 s with the transport running; measured by `tests/loudtest.cpp`, table in
+[tests/loudness-1.51.md](tests/loudness-1.51.md)), so switching programs no longer jumps in level.
+1.51 moved only the Master of the 45 programs that were outside ±1 LU (most of the 1.0–1.10 programs, which
+played at the default −6 dB and were 3–7 LU louder, the WTR programs and a few quiet ones); the rest of their
+sound is bit for bit as before. No program clips into the output limiter (highest true peak before the limiter
+−2.1 dBFS). Your projects keep the Master they were saved with. Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
 reverb (see Quality).
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
@@ -1952,8 +1954,7 @@ space (shared headers `src/NebulaSources.h` / `src/NebulaBinaural.h`); not the L
 chord progressions, looper or the voice features (no voices in an effect).
 Water (1.22) is not in Nebula FX; Water Level is not in MUTATE (a level), Water Sync quantises only
 the tuned events (rain patter, pews, creaks, thunder and whales stay free), and RECALL rewinds the
-water's events, not what is ringing. The WTR program levels are first estimates (kept for
-bit-identity; matching them is a level change of programs 51, 53–58).
+water's events, not what is ringing. The WTR program levels are matched since 1.51 (see Programs).
 Mono Bass / Mono Freq is not a mod destination (a moving crossover only makes the low end pump;
 MUTATE moves Mono Freq). Fmt Shift, Reso Decay / Bright, Tex Pos / Grain / Tone / Width, Pulse Div /
 Shape / Width and the Strum Div / Mode / Ring are not destinations (the 8 that move the sound most

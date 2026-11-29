@@ -1,4 +1,4 @@
-// Renders every program of two Nebula builds (1.48: by their 1.47 numbers, found by name) (no aftertouch / wheel) and compares bit-exactly.
+// regress <ref.dll> <new.dll> [level]. Renders every program of two Nebula builds (1.48: by their 1.47 numbers, found by name) (no aftertouch / wheel) and compares bit-exactly.
 #include <windows.h>
 #include <cstdio>
 #include <cstring>
@@ -9,7 +9,7 @@
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float) { return op == audioMasterVersion ? 2400 : 0; }
 typedef AEffect* (*MainFn)(audioMasterCallback);
 
-static std::vector<float> render(MainFn m, int prog, int block)
+static std::vector<float> render(MainFn m, int prog, int block, float master = -1.0f, float* got = nullptr)
 {
     AEffect* e = m(host);
     e->dispatcher(e, effOpen, 0, 0, nullptr, 0);
@@ -17,6 +17,8 @@ static std::vector<float> render(MainFn m, int prog, int block)
     e->dispatcher(e, effSetBlockSize, 0, 512, nullptr, 0);
     e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
     e->dispatcher(e, effSetProgram, 0, nebProg(e, prog), nullptr, 0);
+    if (got) *got = e->getParameter(e, 0);
+    if (master >= 0.0f) e->setParameter(e, 0, master);   // 1.51 level mode: Master forced before any audio
     std::vector<float> out;
     float l[512], r[512]; float* o[2] = {l, r}; float* in[2] = {nullptr, nullptr};
     const int notes[3] = {48, 55, 62};
@@ -42,15 +44,21 @@ static std::vector<float> render(MainFn m, int prog, int block)
     return out;
 }
 
-int main(int, char** argv)
+int main(int argc, char** argv)
 {
+    const bool level = argc > 3 && !std::strcmp(argv[3], "level");
     MainFn a = (MainFn)GetProcAddress(LoadLibraryA(argv[1]), "VSTPluginMain");
     MainFn b = (MainFn)GetProcAddress(LoadLibraryA(argv[2]), "VSTPluginMain");
     int bad = 0;
     for (int blk : {128, 37})
         for (int p = 0; p < 148; ++p)   // 1.48: every 1.47 program, by name (was the first 25)
         {
-            const auto x = render(a, p, blk), y = render(b, p, blk);
+            // 1.51 `level`: both builds play the program at the reference's Master (program levels may differ;
+            // everything else must be bit-identical). The level changes are listed.
+            float ma = -1.0f, mb = -1.0f;
+            const auto x = render(a, p, blk, -1.0f, &ma);
+            const auto y = level ? render(b, p, blk, ma, &mb) : render(b, p, blk);
+            if (level && blk == 128 && ma != mb) printf("LEVEL program %d: Master %.1f -> %.1f dB\n", p, -40.0 + 46.0 * ma, -40.0 + 46.0 * mb);
             const bool same = x.size() == y.size() && std::memcmp(x.data(), y.data(), x.size() * 4) == 0;
             if (!same) { printf("DIFF program %d block %d\n", p, blk); ++bad; }
         }

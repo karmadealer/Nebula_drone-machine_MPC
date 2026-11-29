@@ -4,6 +4,39 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.51.0 — program loudness matching
+
+Night phase B: factory program levels only (`kMaster` in the 45 `prog()` entries of src/NebulaSetup.h); no DSP,
+parameter default, id or order changed; Nebula FX unchanged.
+
+- **Method** (tests/loudtest.cpp, new): every program, C3 / G3 / E4 velocity 100 held 30 s, transport at 120 BPM,
+  44.1 kHz, block 128; integrated loudness ITU-R BS.1770-4 (K-weighting from the analog prototypes, 400 ms /
+  75 % blocks, gates -70 LUFS / -10 LU) over 8-30 s, short-term max, sample and 4x true peak over the whole
+  render. Rendered at Master -20 dB and given back at the program's Master (limiter / soft clip out of the
+  measurement).
+- **Before**: median -19.76 LUFS (Start Here -19.74; the 1.11-1.50 programs had been RMS-matched to Init Nebula),
+  range -21.55 (WTR Rain Garden) ... -13.10 (FRZ Ice Cathedral). The 1.0-1.10 programs at the default Master
+  -6 dB were 2-7 LU too loud, the WTR levels (1.22 "first estimates") -1.8 ... +4.1 LU off.
+- **Target -19.8 LUFS, tolerance +-1 LU**; programs outside got Master += (target - LUFS), rounded to 0.1 dB:
+  39 quieter (-1.0 ... -6.7 dB), 6 louder (+1.0 ... +1.8: ABY Sonar Pulse, ABY Deep Strum, TEX Choir Steps, WTR Rain
+  Garden, SUB Deep Floor, SUB Club Drone). No program kept an own target (the Inits are all within tolerance;
+  the pluck-like programs sustain or repeat under HOLD). **After**: median -19.82, range -20.72 ... -18.80 LUFS;
+  each changed program moved by exactly its Master step (+-0.05 LU); highest true peak before the limiter
+  -2.13 dBFS (ENV Pluck Harp, unchanged), the raised programs <= -8.3 dBFS: no new limiting. Table:
+  [tests/loudness-1.51.md](tests/loudness-1.51.md).
+- **Only the level changed**: regress / regressq got a `level` mode (the new build plays each program at the
+  reference's Master): vs 1.50.3 (f6d76fe) regress 296 renders and regressq 899 runs bit-identical, 45 programs
+  listed at another Master; plain regress differs on exactly those 45 x 2 block sizes.
+- **Nebula FX** measured with fxtest `levels` (RMS vs input on noise / drums / sine): every program within its
+  existing rule, none clearly off; unchanged (Tape Memory -2.4 / -2.4 / -2.7 dB is the candidate for an Output
+  trim by ear, see tests/loudness-1.51.md).
+- **Tests**: the whole suite passes (37 harnesses, soaktest quick; regress / regressq in `level` mode; host_sim
+  PASS). Two RMS level checks were widened from +-2 to +-3 dB, because they measure a short early window
+  unweighted while the bank is now matched by loudness over 8-30 s: macrotest (MAC Storm Front, bright,
+  -2.5 dB RMS at 3-6 s) and srctest (MOV Wandering Choir, still evolving in, -2.9 dB RMS at 3-8 s).
+- Version 6100 (1.51.0); README Programs: the level-matching paragraph rewritten (the TEX Organ Memory / WTR
+  exceptions are gone).
+
 ## 1.50.3 — robustness pass (Nebula FX 1.11.2)
 
 Night phase A: a stress test of both plugins, two zipper fixes, no other sound change.

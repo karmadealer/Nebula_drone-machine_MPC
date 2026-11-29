@@ -211,7 +211,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                        {kDrift, 20}, {kWow, 5}, {kDlyMix, 12}, {kRevSize, 80}, {kRevMix, 55},
                        {kShimmer, 30}, {kBloom, 70}, {kEvoSpeed, 30}, {kEvoDepth, 25},
                        {kRandomness, 35}, {kStability, 90}, {kMovement, 50}});
-    prog("Faded Memory", {{kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Morph, 0}, {kOsc2Oct, -1},
+    prog("Faded Memory", {{kMaster, -7.7f}, {kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Morph, 0}, {kOsc2Oct, -1},
                           {kOsc2Semi, 0}, {kOsc2Fine, -6}, {kOsc2Level, 45}, {kUnison, 4},
                           {kDetune, 18}, {kSubLevel, 35}, {kNoiseLevel, 14}, {kNoiseTone, 900},
                           {kAir, 0}, {kDrift, 55}, {kWow, 45}, {kCutoff, 900}, {kReso, 25},
@@ -220,7 +220,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kRevSize, 60}, {kRevDamp, 75}, {kBloom, 40}, {kShimmer, 0},
                           {kRevMix, 40}, {kLowCut, 30}, {kEvoSpeed, 35},
                           {kEvoDepth, 45}, {kRandomness, 65}, {kStability, 55}, {kMovement, 35}});
-    prog("Shimmer Halo", {{kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 1}, {kOsc2Morph, 0},
+    prog("Shimmer Halo", {{kMaster, -9.9f}, {kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 1}, {kOsc2Morph, 0},
                           {kOsc2Oct, 1}, {kOsc2Semi, 7}, {kOsc2Level, 35}, {kUnison, 7},
                           {kDetune, 10}, {kSpread, 100}, {kSubLevel, 10}, {kNoiseLevel, 10},
                           {kNoiseTone, 6000}, {kAir, 70}, {kDrift, 25}, {kWow, 8},
@@ -237,14 +237,14 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // Choice indices: Drone Voices 0 Off 1 5th 2 Oct 3 5th+Oct 4 Sus2 5 Sus4 6 Oct down 7 Minor
     // 8 m7 9 min9 10 maj7 11 add9 12 Quartal; Scale 0 Free 1 Minor 2 Dorian 3 Phrygian 4 Lydian
     // 5 Min Pent; Tuning 0 Equal 1 Just 2 Cosmic; Root 0 = C .. 9 = A.
-    prog("COS Deep Space Drone", {{kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, -1},
+    prog("COS Deep Space Drone", {{kMaster, -12.7f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, -1},
                           {kOsc2Semi, 0}, {kOsc2Level, 45}, {kSubLevel, 45}, {kUnison, 4}, {kDetune, 9},
                           {kCutoff, 1100}, {kReso, 20}, {kAttack, 6000}, {kRelease, 15000},
                           {kDroneVox, 3}, {kVoicing, 1}, {kChordLvl, 45}, {kTuning, 2}, {kPlanet, 0},
                           {kHarmDrift, 20}, {kStability, 90}, {kRevSize, 95}, {kRevDamp, 45},
                           {kRevMix, 55}, {kBloom, 75}, {kShimmer, 20}, {kEvoSpeed, 15}, {kEvoDepth, 40},
                           {kDrone, 70}, {kSpace, 65}, {kDream, 25}, {kMemory, 10}, {kVoices, 6}});
-    prog("COS Event Horizon", {{kOsc1Wave, 2}, {kOsc1Morph, 70}, {kOsc2Wave, 3}, {kOsc2Morph, 30},
+    prog("COS Event Horizon", {{kMaster, -12.4f}, {kOsc1Wave, 2}, {kOsc1Morph, 70}, {kOsc2Wave, 3}, {kOsc2Morph, 30},
                           {kOsc2Oct, -1}, {kOsc2Semi, 0}, {kOsc2Fine, -9}, {kOsc2Level, 55},
                           {kSubLevel, 55}, {kUnison, 4}, {kDetune, 16}, {kCutoff, 700}, {kReso, 45},
                           {kLfoRate, 0.03f}, {kLfoDepth, 50}, {kDrive, 35}, {kNoiseLevel, 10},
@@ -253,7 +253,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kRevMix, 50}, {kShimmer, 0}, {kDlyMix, 10}, {kEvoSpeed, 25}, {kEvoDepth, 60},
                           {kRandomness, 60}, {kMovement, 55}, {kDrone, 85}, {kSpace, 60}, {kMemory, 35},
                           {kVoices, 6}});
-    prog("COS Cosmic Choir", {{kOsc1Wave, 1}, {kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Morph, 0},
+    prog("COS Cosmic Choir", {{kMaster, -12.2f}, {kOsc1Wave, 1}, {kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Morph, 0},
                           {kOsc2Oct, 0}, {kOsc2Semi, 0}, {kOsc2Fine, 7}, {kOsc2Level, 40}, {kUnison, 4},
                           {kDetune, 14}, {kSpread, 90}, {kCutoff, 2600}, {kReso, 30}, {kLfoRate, 0.11f},
                           {kLfoDepth, 30}, {kEnsMix, 60}, {kEnsDepth, 65}, {kAttack, 5000},
@@ -261,14 +261,14 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kScale, 2}, {kHarmDrift, 40}, {kStability, 70}, {kTuning, 1}, {kRevSize, 90},
                           {kRevMix, 55}, {kBloom, 80}, {kShimmer, 45}, {kEvoSpeed, 30}, {kEvoDepth, 45},
                           {kMovement, 60}, {kSpace, 60}, {kDream, 45}, {kVoices, 6}});
-    prog("DRM Orbit Pad", {{kOsc1Wave, 2}, {kOsc1Morph, 35}, {kOsc2Wave, 1}, {kOsc2Morph, 50},
+    prog("DRM Orbit Pad", {{kMaster, -9.9f}, {kOsc1Wave, 2}, {kOsc1Morph, 35}, {kOsc2Wave, 1}, {kOsc2Morph, 50},
                           {kOsc2Oct, 1}, {kOsc2Semi, 0}, {kOsc2Level, 40}, {kUnison, 5}, {kDetune, 12},
                           {kCutoff, 2400}, {kReso, 15}, {kAttack, 3500}, {kRelease, 9000},
                           {kDroneVox, 1}, {kChordLvl, 50}, {kOrbit, 1}, {kOrbitLen, 1}, {kEvoSpeed, 45},
                           {kEvoDepth, 55}, {kRandomness, 30}, {kMovement, 60}, {kRevSize, 80},
                           {kRevMix, 50}, {kBloom, 65}, {kShimmer, 25}, {kDlyDiv, 9}, {kDlyMix, 20},
                           {kDream, 60}, {kVoices, 6}});
-    prog("DRM Glass Nebula", {{kOsc1Wave, 0}, {kOsc1Morph, 80}, {kOsc2Wave, 0}, {kOsc2Morph, 30},
+    prog("DRM Glass Nebula", {{kMaster, -12.5f}, {kOsc1Wave, 0}, {kOsc1Morph, 80}, {kOsc2Wave, 0}, {kOsc2Morph, 30},
                           {kOsc2Oct, 2}, {kOsc2Semi, 0}, {kOsc2Fine, 3}, {kOsc2Level, 30}, {kUnison, 3},
                           {kDetune, 6}, {kSubLevel, 5}, {kCutoff, 7000}, {kReso, 25}, {kAir, 70},
                           {kLowCut, 90}, {kNoiseLevel, 4}, {kNoiseTone, 7000}, {kDroneVox, 10},
@@ -276,14 +276,14 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kTuning, 1}, {kHarmDrift, 25}, {kStability, 80}, {kRevSize, 95}, {kRevPre, 90},
                           {kRevDamp, 15}, {kRevMix, 60}, {kBloom, 85}, {kShimmer, 60}, {kEvoSpeed, 35},
                           {kEvoDepth, 35}, {kSpace, 70}, {kDream, 70}, {kVoices, 6}});
-    prog("DRM Stardust Pluck", {{kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("DRM Stardust Pluck", {{kMaster, -8.5f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Semi, 7}, {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 8}, {kAttack, 5},
                           {kRelease, 4500}, {kCutoff, 4500}, {kReso, 20}, {kAir, 55}, {kLfoDepth, 10},
                           {kDroneVox, 2}, {kChordOct, 1}, {kChordLvl, 40}, {kScale, 5}, {kDlyDiv, 7},
                           {kDlyFb, 60}, {kDlyTone, 6000}, {kDlyMix, 35}, {kRevSize, 85}, {kRevMix, 50},
                           {kBloom, 40}, {kShimmer, 45}, {kEvoSpeed, 50}, {kEvoDepth, 25}, {kHoldFade, 4000},
                           {kSpace, 60}, {kDream, 50}, {kDrone, 35}});
-    prog("MEL Lost Signal", {{kOsc1Wave, 3}, {kOsc1Morph, 0}, {kOsc2Wave, 2}, {kOsc2Oct, 0},
+    prog("MEL Lost Signal", {{kMaster, -10.5f}, {kOsc1Wave, 3}, {kOsc1Morph, 0}, {kOsc2Wave, 2}, {kOsc2Oct, 0},
                           {kOsc2Semi, 0}, {kOsc2Fine, -12}, {kOsc2Level, 45}, {kUnison, 3}, {kDetune, 20},
                           {kCutoff, 1400}, {kReso, 40}, {kLfoRate, 0.05f}, {kLfoDepth, 45},
                           {kNoiseLevel, 12}, {kNoiseTone, 1500}, {kDroneVox, 7}, {kVoicing, 1},
@@ -291,14 +291,14 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kDlyDiv, 12}, {kDlyFb, 65}, {kDlyTone, 1500}, {kDlyMix, 30}, {kRevSize, 70},
                           {kRevMix, 45}, {kShimmer, 0}, {kEvoSpeed, 35}, {kEvoDepth, 50},
                           {kRandomness, 70}, {kMemory, 70}, {kVoices, 6}});
-    prog("MEL Faded Postcard", {{kOsc1Wave, 2}, {kOsc1Morph, 50}, {kOsc2Wave, 1}, {kOsc2Morph, 20},
+    prog("MEL Faded Postcard", {{kMaster, -10.3f}, {kOsc1Wave, 2}, {kOsc1Morph, 50}, {kOsc2Wave, 1}, {kOsc2Morph, 20},
                           {kOsc2Oct, 0}, {kOsc2Semi, 0}, {kOsc2Fine, 8}, {kOsc2Level, 50}, {kUnison, 4},
                           {kDetune, 15}, {kSubLevel, 25}, {kCutoff, 1800}, {kReso, 20}, {kEnsMix, 55},
                           {kAttack, 3000}, {kRelease, 10000}, {kDroneVox, 8}, {kChordLvl, 50},
                           {kRoot, 4}, {kScale, 2}, {kTuning, 1}, {kHarmDrift, 20}, {kStability, 75},
                           {kRevSize, 75}, {kRevMix, 50}, {kBloom, 55}, {kShimmer, 10}, {kEvoSpeed, 30},
                           {kEvoDepth, 40}, {kDream, 45}, {kMemory, 60}, {kVoices, 6}});
-    prog("MEL Old Observatory", {{kOsc1Wave, 0}, {kOsc1Morph, 90}, {kOsc2Wave, 2}, {kOsc2Morph, 0},
+    prog("MEL Old Observatory", {{kMaster, -9.6f}, {kOsc1Wave, 0}, {kOsc1Morph, 90}, {kOsc2Wave, 2}, {kOsc2Morph, 0},
                           {kOsc2Oct, -1}, {kOsc2Semi, 0}, {kOsc2Fine, -4}, {kOsc2Level, 35},
                           {kSubLevel, 30}, {kUnison, 3}, {kDetune, 10}, {kCutoff, 1200}, {kReso, 30},
                           {kDrive, 30}, {kNoiseLevel, 8}, {kNoiseTone, 1200}, {kDroneVox, 9},
@@ -307,7 +307,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kRevSize, 85}, {kRevDamp, 70}, {kRevMix, 55}, {kBloom, 60}, {kShimmer, 0},
                           {kEvoSpeed, 20}, {kEvoDepth, 45}, {kDrone, 65}, {kSpace, 60}, {kDream, 30},
                           {kMemory, 50}, {kVoices, 6}});
-    prog("ABY Solar Wind", {{kOsc1Wave, 2}, {kOsc1Morph, 80}, {kOsc2Wave, 3}, {kOsc2Morph, 50},
+    prog("ABY Solar Wind", {{kMaster, -9.6f}, {kOsc1Wave, 2}, {kOsc1Morph, 80}, {kOsc2Wave, 3}, {kOsc2Morph, 50},
                           {kOsc2Oct, 0}, {kOsc2Semi, 6}, {kOsc2Fine, 23}, {kOsc2Level, 50},
                           {kSubLevel, 70}, {kUnison, 4}, {kDetune, 30}, {kNoiseLevel, 45},
                           {kNoiseTone, 700}, {kCutoff, 600}, {kReso, 55}, {kLfoRate, 0.02f},
@@ -316,7 +316,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kTuning, 2}, {kPlanet, 6}, {kRevSize, 80}, {kRevDamp, 80}, {kRevMix, 45},
                           {kShimmer, 0}, {kEvoSpeed, 40}, {kEvoDepth, 70}, {kRandomness, 80},
                           {kMovement, 70}, {kDrone, 90}, {kMemory, 40}, {kVoices, 6}});
-    prog("ABY Dark Matter", {{kOsc1Wave, 0}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Morph, 0},
+    prog("ABY Dark Matter", {{kMaster, -7.5f}, {kOsc1Wave, 0}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Morph, 0},
                           {kOsc2Oct, -2}, {kOsc2Semi, 0}, {kOsc2Fine, 5}, {kOsc2Level, 40},
                           {kSubLevel, 80}, {kUnison, 3}, {kDetune, 18}, {kCutoff, 450}, {kReso, 35},
                           {kDrive, 40}, {kNoiseLevel, 15}, {kNoiseTone, 300}, {kAir, 0},
@@ -324,7 +324,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kDlyMix, 8}, {kRevSize, 70}, {kRevDamp, 85}, {kRevMix, 40}, {kShimmer, 0},
                           {kBloom, 30}, {kEvoSpeed, 20}, {kEvoDepth, 50}, {kDrone, 80}, {kSpace, 40},
                           {kMemory, 55}, {kVoices, 6}});
-    prog("ABY Abyssal Tide", {{kOsc1Wave, 2}, {kOsc1Morph, 0}, {kOsc2Wave, 2}, {kOsc2Oct, 0},
+    prog("ABY Abyssal Tide", {{kMaster, -10.2f}, {kOsc1Wave, 2}, {kOsc1Morph, 0}, {kOsc2Wave, 2}, {kOsc2Oct, 0},
                           {kOsc2Semi, 1}, {kOsc2Fine, -30}, {kOsc2Level, 55}, {kSubLevel, 50},
                           {kUnison, 5}, {kDetune, 25}, {kCutoff, 800}, {kReso, 60}, {kLfoRate, 0.06f},
                           {kLfoDepth, 70}, {kNoiseLevel, 25}, {kNoiseTone, 400}, {kDrive, 30},
@@ -333,7 +333,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kDlyMix, 25}, {kRevSize, 85}, {kRevDamp, 75}, {kRevMix, 50}, {kShimmer, 0},
                           {kEvoSpeed, 45}, {kEvoDepth, 65}, {kRandomness, 70}, {kMovement, 65},
                           {kDrone, 75}, {kSpace, 55}, {kMemory, 30}, {kVoices, 6}});
-    prog("FRZ Frozen Moon", {{kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Morph, 0},
+    prog("FRZ Frozen Moon", {{kMaster, -11.5f}, {kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Morph, 0},
                           {kOsc2Oct, 1}, {kOsc2Semi, 7}, {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 5},
                           {kSpread, 100}, {kCutoff, 6000}, {kReso, 10}, {kAir, 75}, {kLowCut, 150},
                           {kNoiseLevel, 6}, {kNoiseTone, 7500}, {kAttack, 8000}, {kRelease, 20000},
@@ -342,7 +342,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kRevDamp, 10}, {kRevMix, 65}, {kBloom, 95}, {kShimmer, 50}, {kEvoSpeed, 8},
                           {kEvoDepth, 20}, {kRandomness, 20}, {kMovement, 40}, {kSpace, 75},
                           {kDream, 35}, {kVoices, 6}});
-    prog("FRZ Ice Cathedral", {{kOsc1Wave, 1}, {kOsc1Morph, 70}, {kOsc2Wave, 0}, {kOsc2Morph, 40},
+    prog("FRZ Ice Cathedral", {{kMaster, -12.7f}, {kOsc1Wave, 1}, {kOsc1Morph, 70}, {kOsc2Wave, 0}, {kOsc2Morph, 40},
                           {kOsc2Oct, 1}, {kOsc2Semi, 0}, {kOsc2Fine, 2}, {kOsc2Level, 40}, {kUnison, 3},
                           {kDetune, 7}, {kSpread, 95}, {kCutoff, 4500}, {kAir, 60}, {kLowCut, 110},
                           {kAttack, 7000}, {kRelease, 18000}, {kDroneVox, 11}, {kVoicing, 1},
@@ -350,7 +350,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kStability, 95}, {kRevSize, 100}, {kRevPre, 60}, {kRevDamp, 20},
                           {kRevMix, 65}, {kBloom, 90}, {kShimmer, 65}, {kEvoSpeed, 12}, {kEvoDepth, 25},
                           {kSpace, 70}, {kDream, 40}, {kVoices, 6}});
-    prog("FRZ Still Aurora", {{kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Morph, 0},
+    prog("FRZ Still Aurora", {{kMaster, -12.3f}, {kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Morph, 0},
                           {kOsc2Oct, 0}, {kOsc2Semi, 7}, {kOsc2Fine, 3}, {kOsc2Level, 45}, {kUnison, 3},
                           {kDetune, 6}, {kSpread, 85}, {kCutoff, 3000}, {kReso, 15}, {kAir, 50},
                           {kWow, 3}, {kDrift, 15}, {kAttack, 9000}, {kRelease, 20000}, {kDroneVox, 4},
@@ -361,7 +361,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // Phase 5 programs (MOV = movement). Sources: 1-4 LFO 1-4, 5-7 Grav 1-3. Dest: 1 Pitch
     // 2 Detune 3 Cutoff 4 Reso 5 Layer 6 Pan 7 Width 8 Rev Send 9 Dly Fdbk 10 Shimmer.
     // LFO shapes: 0 Sine 1 Triangle 2 Saw 3 Square 4 S&H 5 Smooth.
-    prog("MOV Gravity Well", {{kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+    prog("MOV Gravity Well", {{kMaster, -9.9f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
                           {kOsc2Semi, 0}, {kOsc2Level, 45}, {kSubLevel, 35}, {kUnison, 4}, {kDetune, 10},
                           {kCutoff, 1300}, {kReso, 25}, {kAttack, 5000}, {kRelease, 14000},
                           {kDroneVox, 3}, {kVoicing, 1}, {kChordLvl, 45}, {kStability, 90},
@@ -369,7 +369,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kEvoDepth, 25}, {kGravity, 75}, {kGravRate, 25}, {kLfo3Rate, 0.02f},
                           {kM1Src, 3}, {kM1Dst, 3}, {kM1Amt, 30}, {kM2Src, 6}, {kM2Dst, 4}, {kM2Amt, 30},
                           {kDrone, 65}, {kVoices, 6}});
-    prog("MOV Comet Trail", {{kOsc1Wave, 0}, {kOsc1Morph, 60}, {kOsc2Wave, 1}, {kOsc2Morph, 20},
+    prog("MOV Comet Trail", {{kMaster, -12.6f}, {kOsc1Wave, 0}, {kOsc1Morph, 60}, {kOsc2Wave, 1}, {kOsc2Morph, 20},
                           {kOsc2Oct, 1}, {kOsc2Semi, 7}, {kOsc2Level, 40}, {kUnison, 5}, {kDetune, 8},
                           {kSpread, 90}, {kCutoff, 3500}, {kAir, 60}, {kAttack, 4000}, {kRelease, 15000},
                           {kDroneVox, 1}, {kChordLvl, 50}, {kDlyMix, 22}, {kDlyFb, 50}, {kRevSize, 95},
@@ -387,7 +387,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kLfo2Shape, 5}, {kM3Src, 2}, {kM3Dst, 1}, {kM3Amt, 4},
                           {kM4Src, 1}, {kM4Dst, 9}, {kM4Amt, 25}, {kMemory, 35}, {kVoices, 6}});
     // Phase 6 programs (STR = Constellation). Star Div: 13 = 1/2, 15 = 1/1, 16 = 2/1.
-    prog("STR Constellation", {{kOsc1Wave, 1}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("STR Constellation", {{kMaster, -11.8f}, {kOsc1Wave, 1}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Semi, 7}, {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 8}, {kSpread, 85},
                           {kCutoff, 2600}, {kAir, 55}, {kAttack, 5000}, {kRelease, 14000},
                           {kDroneVox, 3}, {kVoicing, 1}, {kChordLvl, 40}, {kRoot, 2}, {kScale, 4},
@@ -397,7 +397,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kStarOn, 1}, {kStarLvl, 55}, {kStarDens, 40}, {kStarLen, 4.5f},
                           {kStarSync, 1}, {kStarDiv, 13}, {kStarRange, 2}, {kStarOct, 1},
                           {kStarTone, 55}, {kStarWidth, 75}});
-    prog("STR Distant Lights", {{kOsc1Wave, 0}, {kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Oct, -1},
+    prog("STR Distant Lights", {{kMaster, -10.5f}, {kOsc1Wave, 0}, {kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Oct, -1},
                           {kOsc2Semi, 0}, {kOsc2Fine, -6}, {kOsc2Level, 40}, {kSubLevel, 35}, {kUnison, 3},
                           {kDetune, 14}, {kCutoff, 1100}, {kReso, 25}, {kDrive, 25}, {kAttack, 4000},
                           {kRelease, 12000}, {kDroneVox, 7}, {kChordOct, -1}, {kChordLvl, 45},
@@ -407,7 +407,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kStarOn, 1}, {kStarLvl, 50}, {kStarDens, 45}, {kStarLen, 7.0f},
                           {kStarSync, 0}, {kStarRate, 3.5f}, {kStarMode, 1}, {kStarRange, 2},
                           {kStarOct, 0}, {kStarTone, 15}, {kStarWidth, 50}});
-    prog("STR Night Bells", {{kOsc1Wave, 1}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 0},
+    prog("STR Night Bells", {{kMaster, -10.4f}, {kOsc1Wave, 1}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 0},
                           {kOsc2Semi, 0}, {kOsc2Fine, 4}, {kOsc2Level, 45}, {kUnison, 3}, {kDetune, 6},
                           {kSpread, 90}, {kCutoff, 1800}, {kAttack, 7000}, {kRelease, 18000},
                           {kDroneVox, 1}, {kChordLvl, 45}, {kRoot, 7}, {kScale, 5}, {kTuning, 2},
@@ -419,7 +419,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kStarSync, 1}, {kStarDiv, 15}, {kStarRange, 3}, {kStarOct, 0},
                           {kStarTone, 75}, {kStarWidth, 90}});
     // 1.10 Colour programs (appended; COL = formant filter / tuned resonator).
-    prog("COL Cosmic Choir", {{kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 2}, {kOsc2Oct, 0},
+    prog("COL Cosmic Choir", {{kMaster, -11.9f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 2}, {kOsc2Oct, 0},
                           {kOsc2Semi, 0}, {kOsc2Fine, 7}, {kOsc2Level, 60}, {kUnison, 5}, {kDetune, 16},
                           {kSpread, 85}, {kCutoff, 5000}, {kReso, 10}, {kAttack, 5000}, {kRelease, 12000},
                           {kNoiseLevel, 10}, {kNoiseTone, 3000}, {kDroneVox, 3}, {kVoicing, 1},
@@ -428,14 +428,14 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kDream, 35}, {kVoices, 6},
                           {kVowel, 0}, {kVowelMove, 70}, {kFmtShift, 0}, {kFmtMix, 85},
                           {kResoMix, 20}, {kResoDecay, 2.5f}, {kResoBright, 40}});
-    prog("COL Glass Resonance", {{kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("COL Glass Resonance", {{kMaster, -12.3f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Semi, 0}, {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 6}, {kSpread, 80},
                           {kCutoff, 3500}, {kAttack, 3000}, {kRelease, 15000}, {kNoiseLevel, 18},
                           {kNoiseTone, 5000}, {kDroneVox, 1}, {kChordLvl, 40}, {kTuning, 1},
                           {kStability, 95}, {kRevSize, 85}, {kRevDamp, 30}, {kRevMix, 50}, {kBloom, 70},
                           {kShimmer, 20}, {kEvoSpeed, 15}, {kEvoDepth, 20}, {kSpace, 65}, {kVoices, 6},
                           {kResoMix, 70}, {kResoDecay, 8.0f}, {kResoBright, 85}});
-    prog("COL Vowel Dusk", {{kOsc1Wave, 2}, {kOsc1Morph, 50}, {kOsc2Wave, 3}, {kOsc2Morph, 30},
+    prog("COL Vowel Dusk", {{kMaster, -9.8f}, {kOsc1Wave, 2}, {kOsc1Morph, 50}, {kOsc2Wave, 3}, {kOsc2Morph, 30},
                           {kOsc2Oct, -1}, {kOsc2Semi, 0}, {kOsc2Fine, -5}, {kOsc2Level, 50}, {kUnison, 4},
                           {kDetune, 14}, {kSubLevel, 30}, {kCutoff, 2600}, {kReso, 20}, {kAttack, 4500},
                           {kRelease, 14000}, {kDroneVox, 7}, {kChordLvl, 40}, {kRoot, 2}, {kScale, 1},
@@ -673,14 +673,14 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.22 Water programs (appended, 53-58; WTR = a Water scene on a soft drone). The drop is
     // the Real replica unless the program says Synth. Master trims are first estimates (by ear,
     // to be level-matched like the TEX programs).
-    prog("WTR Raindrops", {{kMaster, -6.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+    prog("WTR Raindrops", {{kMaster, -9.1f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
                           {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70}, {kCutoff, 1800},
                           {kAttack, 3000}, {kRelease, 10000}, {kDroneVox, 1}, {kChordLvl, 30}, {kStability, 95},
                           {kRevSize, 80}, {kRevMix, 40}, {kBloom, 60}, {kShimmer, 8}, {kEvoDepth, 15}, {kDream, 30},
                           {kVoices, 6},
                           {kWaterOn, 1}, {kWaterLvl, 75}, {kWaterScene, 0}, {kDropSrc, 1}, {kDropDens, 45},
                           {kDropNotes, 1}, {kSceneAmt, 45}, {kWaterBed, 1}, {kBedLvl, 40}, {kWaterWidth, 75}});
-    prog("WTR Shoreline", {{kMaster, -6.0f}, {kOsc1Wave, 1}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("WTR Shoreline", {{kMaster, -8.3f}, {kOsc1Wave, 1}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 2200},
                           {kAttack, 4000}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 30}, {kStability, 90},
                           {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65}, {kShimmer, 12}, {kEvoDepth, 20}, {kDream, 40},
@@ -688,21 +688,21 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kWaterOn, 1}, {kWaterLvl, 80}, {kWaterScene, 0}, {kDropSrc, 0}, {kDropDens, 15},
                           {kDropNotes, 1}, {kSceneAmt, 60}, {kWaterBed, 2}, {kBedLvl, 45}, {kWaves, 70},
                           {kWavePer, 10.0f}, {kWaterWidth, 85}});
-    prog("WTR Rain Garden", {{kMaster, -6.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("WTR Rain Garden", {{kMaster, -4.2f}, {kOsc1Wave, 0}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Level, 30}, {kUnison, 2}, {kDetune, 6}, {kSpread, 75}, {kCutoff, 2500},
                           {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 3}, {kChordLvl, 30}, {kScale, 4},
                           {kStability, 100}, {kRevSize, 80}, {kRevMix, 40}, {kBloom, 60}, {kShimmer, 10},
                           {kEvoDepth, 15}, {kMemory, 20}, {kVoices, 6},
                           {kWaterOn, 1}, {kWaterLvl, 75}, {kWaterScene, 1}, {kDropSrc, 1}, {kDropDens, 30},
                           {kDropNotes, 1}, {kSceneAmt, 55}, {kWaterBed, 0}, {kWaterWidth, 80}});
-    prog("WTR Cave Drips", {{kMaster, -5.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+    prog("WTR Cave Drips", {{kMaster, -8.7f}, {kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
                           {kOsc2Level, 40}, {kSubLevel, 25}, {kUnison, 2}, {kDetune, 6}, {kSpread, 60},
                           {kCutoff, 1200}, {kAttack, 4000}, {kRelease, 14000}, {kDroneVox, 1}, {kChordLvl, 25},
                           {kStability, 100}, {kRevSize, 95}, {kRevDamp, 60}, {kRevMix, 50}, {kBloom, 70},
                           {kEvoDepth, 10}, {kMemory, 25}, {kVoices, 6},
                           {kWaterOn, 1}, {kWaterLvl, 80}, {kWaterScene, 2}, {kDropSrc, 1}, {kDropDens, 35},
                           {kDropNotes, 1}, {kSceneAmt, 65}, {kWaterBed, 0}, {kAbyss, 20}, {kWaterWidth, 60}});
-    prog("WTR Abyssal", {{kMaster, -5.0f}, {kOsc1Wave, 1}, {kOsc1Morph, 10}, {kOsc2Wave, 0}, {kOsc2Oct, -1},
+    prog("WTR Abyssal", {{kMaster, -9.1f}, {kOsc1Wave, 1}, {kOsc1Morph, 10}, {kOsc2Wave, 0}, {kOsc2Oct, -1},
                           {kOsc2Level, 45}, {kSubLevel, 35}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70},
                           {kCutoff, 900}, {kAttack, 5000}, {kRelease, 15000}, {kDroneVox, 1}, {kChordLvl, 25},
                           {kStability, 100}, {kRevSize, 95}, {kRevDamp, 65}, {kRevMix, 55}, {kBloom, 75},
@@ -710,7 +710,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kWaterOn, 1}, {kWaterLvl, 80}, {kWaterScene, 3}, {kWaterDepth, 85}, {kDropDens, 40},
                           {kDropNotes, 1}, {kSceneAmt, 50}, {kWaterBed, 0}, {kAbyss, 70}, {kSonar, 60},
                           {kSubmerge, 70}, {kWaterWidth, 70}});
-    prog("WTR Ice Lake", {{kMaster, -7.0f}, {kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("WTR Ice Lake", {{kMaster, -9.4f}, {kOsc1Wave, 0}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 6}, {kSpread, 85}, {kCutoff, 3500},
                           {kAir, 30}, {kAttack, 3500}, {kRelease, 14000}, {kDroneVox, 3}, {kChordLvl, 30},
                           {kStability, 100}, {kRevMode, 1}, {kShimInt, 0}, {kRevSize, 90}, {kRevMix, 50},
@@ -821,11 +821,11 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kStrMix, 55}, {kStrDecay, 10.0f}, {kStrBright, 65}, {kStrSpread, 80},
                           {kStrumAmt, 80}, {kStrumMode, 0}, {kStrumDiv, 10}, {kStrumRing, 400}});
     // SUB: Mono Bass (deep drones that stay mono below Mono Freq).
-    prog("SUB Deep Floor", {{kMaster, -3.5f}, {kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc1Oct, -1}, {kOsc2Wave, 1},
+    prog("SUB Deep Floor", {{kMaster, -2.5f}, {kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc1Oct, -1}, {kOsc2Wave, 1},
                           {kOsc2Level, 30}, {kSubLevel, 45}, {kUnison, 4}, {kDetune, 12}, {kSpread, 90},
                           {kCutoff, 900}, {kAttack, 3000}, {kRelease, 12000}, {kRevSize, 80}, {kRevMix, 35},
                           {kBloom, 50}, {kShimmer, 5}, {kEvoDepth, 20}, {kMonoBass, 1}, {kMonoFreq, 100}});
-    prog("SUB Club Drone", {{kMaster, -7.2f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc1Oct, -1}, {kOsc2Wave, 2},
+    prog("SUB Club Drone", {{kMaster, -6.0f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc1Oct, -1}, {kOsc2Wave, 2},
                           {kOsc2Fine, 9}, {kOsc2Level, 45}, {kSubLevel, 35}, {kUnison, 6}, {kDetune, 18},
                           {kSpread, 95}, {kCutoff, 1500}, {kReso, 15}, {kAttack, 1500}, {kRelease, 8000},
                           {kDrive, 35}, {kRevSize, 70}, {kRevMix, 30}, {kEvoDepth, 25}, {kMonoBass, 1},
@@ -881,14 +881,14 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kMemory, 40}, {kDroneVox, 8}, {kChordLvl, 60}, {kScale, 1}, {kRevSize, 80},
                           {kRevMix, 45}, {kBloom, 55}, {kEvoDepth, 20},
                           {kStrumAmt, 70}, {kStrumMode, 1}, {kStrumDiv, 13}, {kStrumRing, 500}});
-    prog("ABY Sonar Pulse", {{kMaster, -5.3f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc1Oct, -1}, {kOsc2Wave, 1},
+    prog("ABY Sonar Pulse", {{kMaster, -4.1f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc1Oct, -1}, {kOsc2Wave, 1},
                           {kOsc2Level, 30}, {kSubLevel, 35}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80},
                           {kCutoff, 900}, {kAttack, 4000}, {kRelease, 14000}, {kRevSize, 90}, {kRevDamp, 70},
                           {kRevMix, 50}, {kBloom, 60}, {kEvoDepth, 20},
                           {kWaterOn, 1}, {kWaterLvl, 60}, {kWaterScene, 2}, {kWaterDepth, 70}, {kAbyss, 40},
                           {kSonar, 40}, {kWaterBed, 1}, {kBedLvl, 25}, {kMonoBass, 1}, {kMonoFreq, 110},
                           {kPulseAmt, 55}, {kPulseDiv, 15}, {kPulseShape, 3}, {kPulseWidth, 80}});
-    prog("ABY Deep Strum", {{kMaster, -8.7f}, {kOsc1Wave, 2}, {kOsc1Morph, 40}, {kOsc1Oct, -1}, {kOsc2Wave, 1},
+    prog("ABY Deep Strum", {{kMaster, -7.7f}, {kOsc1Wave, 2}, {kOsc1Morph, 40}, {kOsc1Oct, -1}, {kOsc2Wave, 1},
                           {kOsc2Level, 35}, {kSubLevel, 30}, {kUnison, 4}, {kDetune, 12}, {kSpread, 80},
                           {kCutoff, 1200}, {kAttack, 3500}, {kRelease, 12000}, {kDroneVox, 7}, {kChordLvl, 65},
                           {kScale, 3}, {kRevSize, 90}, {kRevDamp, 65}, {kRevMix, 50}, {kBloom, 65}, {kEvoDepth, 20},
@@ -911,7 +911,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kGrainMix, 55}, {kGrainSize, 90}, {kGrainDens, 18}, {kGrainPitch, 1}, {kGrainSpray, 50},
                           {kGrainSprd, 85},
                           {kPulseAmt, 70}, {kPulseDiv, 4}, {kPulseShape, 2}, {kPulseWidth, 50}});
-    prog("TEX Choir Steps", {{kMaster, -8.9f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("TEX Choir Steps", {{kMaster, -7.9f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70}, {kCutoff, 3000},
                           {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 10}, {kChordLvl, 55}, {kRevSize, 85},
                           {kRevMix, 45}, {kBloom, 70}, {kShimmer, 10}, {kEvoDepth, 15},
@@ -1038,7 +1038,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
 
     // ---- 1.36: the gaps closed. Water Sync, and LFOs on the Colour / Texture / Water / Pulse
     // destinations. Level-matched to Init Nebula with a held chord (tests/gaptest.cpp levels).
-    prog("WTR Sync Drops", {{kMaster, -7.5f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+    prog("WTR Sync Drops", {{kMaster, -8.7f}, {kOsc1Wave, 0}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
                           {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70}, {kCutoff, 1800},
                           {kAttack, 3000}, {kRelease, 10000}, {kDroneVox, 1}, {kChordLvl, 30}, {kStability, 95},
                           {kRevSize, 80}, {kRevMix, 40}, {kBloom, 60}, {kShimmer, 8}, {kEvoDepth, 15}, {kDream, 30},
@@ -1053,7 +1053,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kLfo2Shape, 0}, {kLfo2Rate, 0.05f}, {kLfo3Shape, 5}, {kLfo3Rate, 0.02f},
                           {kM1Src, 2}, {kM1Dst, Move::kVowel}, {kM1Amt, 60},
                           {kM2Src, 3}, {kM2Dst, Move::kFmtMix}, {kM2Amt, 35}});
-    prog("TEX Scan Drift", {{kMaster, -5.7f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("TEX Scan Drift", {{kMaster, -7.7f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 8}, {kSpread, 70}, {kCutoff, 3200},
                           {kAir, 40}, {kAttack, 3500}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 30},
                           {kStability, 95}, {kRevSize, 85}, {kRevMix, 45}, {kBloom, 70}, {kShimmer, 10},
@@ -1063,7 +1063,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kLfo2Shape, 5}, {kLfo2Rate, 0.03f}, {kLfo3Shape, 0}, {kLfo3Rate, 0.011f},
                           {kM1Src, 2}, {kM1Dst, Move::kTexScan}, {kM1Amt, 50},
                           {kM2Src, 3}, {kM2Dst, Move::kTexMix}, {kM2Amt, 40}});
-    prog("PLS Breathing Gate", {{kMaster, -1.9f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("PLS Breathing Gate", {{kMaster, -3.0f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 9}, {kSpread, 75}, {kCutoff, 2000},
                           {kAttack, 2000}, {kRelease, 9000}, {kRevSize, 80}, {kRevMix, 45}, {kBloom, 60},
                           {kEvoDepth, 15}, {kPulseAmt, 35}, {kPulseDiv, 10}, {kPulseShape, 1}, {kPulseWidth, 55},
@@ -1071,13 +1071,13 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kM1Src, 2}, {kM1Dst, Move::kPulse}, {kM1Amt, 50}});
 
     // ---- 1.37: the new mod sources. Level-matched to Init Nebula (tests/srctest.cpp levels).
-    prog("MOV Strange Attractor", {{kMaster, -9.5f}, {kOsc1Wave, 2}, {kOsc1Morph, 25}, {kOsc2Wave, 1}, {kOsc2Fine, 6},
+    prog("MOV Strange Attractor", {{kMaster, -10.5f}, {kOsc1Wave, 2}, {kOsc1Morph, 25}, {kOsc2Wave, 1}, {kOsc2Fine, 6},
                           {kOsc2Level, 45}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 1500}, {kReso, 35},
                           {kAttack, 3000}, {kRelease, 10000}, {kRevSize, 85}, {kRevMix, 48}, {kBloom, 65},
                           {kEvoDepth, 10}, {kChaosRate, 0.15f},
                           {kM1Src, Move::kSrcChaos}, {kM1Dst, Move::kCutoff}, {kM1Amt, 55},
                           {kM2Src, Move::kSrcChaos}, {kM2Dst, Move::kPan}, {kM2Amt, 40}});
-    prog("MOV Wandering Choir", {{kMaster, -8.0f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("MOV Wandering Choir", {{kMaster, -9.4f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 12}, {kSpread, 85}, {kCutoff, 2400},
                           {kAttack, 3500}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 35}, {kRevMode, 1},
                           {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70}, {kEvoDepth, 10}, {kWalkRate, 0.08f},
@@ -1105,7 +1105,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kMac1DstA + 12, Move::kDetune}, {kMac1DstA + 13, 50}, {kMac1DstA + 14, Move::kWidth}, {kMac1DstA + 15, 60},
                           {kMac1DstA + 18, Move::kFmtMix}, {kMac1DstA + 19, 70}, {kMac1DstA + 20, Move::kVowel}, {kMac1DstA + 21, 50},
                           {kMac1DstA + 22, Move::kGrainMix}, {kMac1DstA + 23, 50}});
-    prog("MAC Dawn Ritual", {{kMaster, -6.4f}, {kOsc1Wave, 1}, {kOsc1Morph, 35}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("MAC Dawn Ritual", {{kMaster, -7.7f}, {kOsc1Wave, 1}, {kOsc1Morph, 35}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 9}, {kSpread, 80}, {kCutoff, 1400},
                           {kAttack, 3000}, {kRelease, 11000}, {kDroneVox, 1}, {kChordLvl, 35}, {kRevMode, 1},
                           {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65}, {kEvoDepth, 15},
@@ -1114,7 +1114,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kMac1DstA + 6, Move::kStrMix}, {kMac1DstA + 7, 60}, {kMac1DstA + 8, Move::kStrBright}, {kMac1DstA + 9, 40},
                           {kMac1DstA + 12, Move::kTexScan}, {kMac1DstA + 13, 40}, {kMac1DstA + 14, Move::kTexMix}, {kMac1DstA + 15, 60},
                           {kMac1DstA + 18, Move::kPulse}, {kMac1DstA + 19, 80}, {kMac1DstA + 20, Move::kDlyFb}, {kMac1DstA + 21, 40}});
-    prog("MAC Storm Front", {{kMaster, -7.9f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 3}, {kOsc2Fine, 9},
+    prog("MAC Storm Front", {{kMaster, -9.3f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 3}, {kOsc2Fine, 9},
                           {kOsc2Level, 40}, {kUnison, 5}, {kDetune, 11}, {kSpread, 85}, {kCutoff, 1200}, {kReso, 30},
                           {kAttack, 2000}, {kRelease, 9000}, {kDrive, 35}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70},
                           {kEvoDepth, 20},
@@ -1126,7 +1126,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
 
     // ---- 1.39: chord progressions (the first chord is the one you play: level-matched like Init).
     prog("PRG Init", {{kMaster, -6.9f}, {kProgPat, 2}, {kProgBars, 1}, {kProgGlide, 1500}});
-    prog("PRG Pop Drone", {{kMaster, -7.9f}, {kOsc1Wave, 2}, {kOsc1Morph, 25}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+    prog("PRG Pop Drone", {{kMaster, -9.0f}, {kOsc1Wave, 2}, {kOsc1Morph, 25}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
                           {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 2400},
                           {kAttack, 2500}, {kRelease, 9000}, {kDroneVox, 3}, {kChordLvl, 45}, {kRevMode, 1},
                           {kRevSize, 85}, {kRevMix, 45}, {kBloom, 65}, {kEvoDepth, 10},
@@ -1136,7 +1136,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kAttack, 3000}, {kRelease, 11000}, {kScale, 1}, {kRoot, 9}, {kDroneVox, 7},
                           {kChordLvl, 40}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70}, {kShimmer, 20},
                           {kEvoDepth, 15}, {kProgPat, 5}, {kProgBars, 2}, {kProgGlide, 4000}});
-    prog("PRG Circle Bells", {{kMaster, -8.3f}, {kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+    prog("PRG Circle Bells", {{kMaster, -9.4f}, {kOsc1Wave, 0}, {kOsc1Morph, 20}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
                           {kOsc2Semi, 7}, {kOsc2Level, 30}, {kUnison, 2}, {kDetune, 5}, {kSpread, 70}, {kCutoff, 4000},
                           {kAttack, 1200}, {kRelease, 8000}, {kScale, 4}, {kRoot, 2}, {kDroneVox, 1},
                           {kChordLvl, 35}, {kRevMode, 1}, {kRevSize, 85}, {kRevMix, 50}, {kShimmer, 25},

@@ -7,7 +7,9 @@
 //     Flyby, CONSTELL max density, every FX on) in each Quality x block 128 / 37 / 512, 6 s.
 //   + Quality switched while playing (Normal -> High -> Eco -> Normal) on program 21.
 // Build: zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/regressq.cpp -o <tmp>/regressq.exe
-// Run:   regressq.exe <reference.dll> <new.dll>
+// Run:   regressq.exe <reference.dll> <new.dll> [level]
+//   1.51 `level`: the new build plays each program at the reference's Master (program levels may
+//   differ, everything else must be bit-identical); the programs whose level differs are counted.
 #include <windows.h>
 #include <cstdio>
 #include <cstdlib>
@@ -94,10 +96,12 @@ struct Inst
 static const float kQ[3] = {0.0f, 0.5f, 1.0f};
 static const char* kQName[3] = {"Eco", "Normal", "High"};
 
-static std::vector<float> progRun(MainFn m, int prog, int q, int blk)
+static std::vector<float> progRun(MainFn m, int prog, int q, int blk, float master = -1.0f, float* got = nullptr)
 {
     Inst in(m, blk);
     in.e->dispatcher(in.e, effSetProgram, 0, nebProg(in.e, prog), nullptr, 0);
+    if (got) *got = in.e->getParameter(in.e, 0);
+    if (master >= 0.0f) in.e->setParameter(in.e, 0, master);   // 1.51 level mode
     in.set("Quality", kQ[q]);
     std::vector<float> out;
     const unsigned char n[3] = {48, 55, 62};
@@ -163,13 +167,18 @@ int main(int argc, char** argv)
     MainFn b = (MainFn)GetProcAddress(LoadLibraryA(argv[2]), "VSTPluginMain");
     if (!a || !b) { printf("cannot load the DLLs\n"); return 2; }
     int np = 0; { Inst t(a, 128); np = t.e->numPrograms; }
-    int bad = 0, runs = 0;
+    const bool level = argc > 3 && !std::strcmp(argv[3], "level");
+    int bad = 0, runs = 0, lv = 0;
     for (int q = 0; q < 3; ++q)
         for (int blk : {128, 37})
             for (int p = 0; p < np; ++p)
             {
                 ++runs;
-                if (!same(progRun(a, p, q, blk), progRun(b, p, q, blk))) { printf("DIFF %s program %d block %d\n", kQName[q], p, blk); ++bad; }
+                float ma = -1.0f, mb = -1.0f;
+                const auto x = progRun(a, p, q, blk, -1.0f, &ma);
+                const auto y = level ? progRun(b, p, q, blk, ma, &mb) : progRun(b, p, q, blk);
+                if (level && q == 0 && blk == 128 && ma != mb) ++lv;
+                if (!same(x, y)) { printf("DIFF %s program %d block %d\n", kQName[q], p, blk); ++bad; }
             }
     for (int q = 0; q < 3; ++q)
         for (int blk : {128, 37, 512})
@@ -178,6 +187,7 @@ int main(int argc, char** argv)
             if (!same(worstRun(a, q, blk), worstRun(b, q, blk))) { printf("DIFF %s worst case block %d\n", kQName[q], blk); ++bad; }
         }
     for (int blk : {128, 37}) { ++runs; if (!same(switchRun(a, blk), switchRun(b, blk))) { printf("DIFF Quality switch block %d\n", blk); ++bad; } }
+    if (level) printf("level mode: %d programs play at another Master (forced to the reference's)\n", lv);
     if (bad) printf("RESULT FAIL (%d of %d runs differ)\n", bad, runs);
     else printf("RESULT PASS: %d runs bit-identical (%d programs x Eco/Normal/High x blocks 128/37, worst case x 3 x 3 blocks, Quality switch)\n", runs, np);
     return bad;

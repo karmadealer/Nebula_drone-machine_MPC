@@ -631,3 +631,21 @@ Keep harnesses here; never put build outputs in this folder.
   (Nebula) and the Rev Mix / Width per-tick steps (FX), fixed in 1.50.3 / FX 1.11.2, `jumps` is their
   regression check. Not fixed (minor): FX Ens Depth jumps step the ensemble depth per tick (FX program 14 at
   block 128: up to 15 boundary outliers in 0.4 s; the ensemble delay times move, a fix changes evolving programs).
+
+- **loudtest.exe `<nebula.dll>` `[prog=a-b] [secs=30] [from=8] [off=20] [sr=44100]`** (1.51.0, night phase B; build
+  like regress with `-Iframework`, ~80 s for the bank): loudness of every factory program as it is played: a
+  C3 / G3 / E4 chord (velocity 100) held `secs` with the transport running at 120 BPM. Prints per program (tab
+  separated) the Master, integrated loudness (ITU-R BS.1770-4: K-weighting re-derived for the rate, 400 ms
+  blocks / 75 % overlap, gates -70 LUFS and -10 LU) over [`from`, `secs`), the short-term (3 s) maximum, sample
+  peak and 4x oversampled true peak over the whole render. The program plays with its Master `off` dB lower and
+  the figures are given back at its own Master, so they are free of the output limiter (-1.5 dBFS) and the soft
+  clip. Info only (no PASS / FAIL); the 1.51 bank sits at -19.8 LUFS +-1 LU, table in
+  tests/loudness-1.51.md.
+- 1.51 **regress / regressq `level`** (third argument): the new build plays each program at the reference
+  build's Master (set before any audio), so a change of program levels alone stays bit-identical; regress lists
+  the programs whose Master differs (`LEVEL program N: Master a -> b dB`), regressq counts them. 1.51.0 vs
+  1.50.3 (f6d76fe): 45 programs at another Master, regress 296 renders and regressq 899 runs bit-identical;
+  without `level` regress differs on exactly those 45 programs x 2 block sizes.
+- 1.51 **macrotest** / **srctest**: their program level checks (unweighted RMS of an early 3 s / 5 s window vs
+  Start Here) allow +-3 dB (was +-2): MAC Storm Front reads -2.5 dB, MOV Wandering Choir -2.9 dB at the bank's
+  BS.1770 loudness. Full run 2026-11-29, Nebula 1.51.0: every Nebula harness PASS (as in the 1.49 note).

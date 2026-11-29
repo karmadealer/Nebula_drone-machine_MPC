@@ -4,6 +4,25 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.51.0 — every program at the same loudness
+- **Switching programs no longer jumps in level.** Every factory program now plays at the same loudness
+  (measured the way you hear it, −19.8 LUFS ±1 LU with a held chord). Only the program's **Master** changed;
+  the sound itself is exactly as before, and nothing comes closer to the output limiter.
+- **Quieter** (the older programs played at full Master and were up to 7 dB louder than the rest):
+  NEB Faded Memory −1.7 dB, NEB Shimmer Halo −3.9; DRM Orbit Pad −3.9, Glass Nebula −6.5, Stardust Pluck −2.5;
+  COS Deep Space Drone −6.7, Event Horizon −6.4, Cosmic Choir −6.2; MEL Lost Signal −4.5, Faded Postcard −4.3,
+  Old Observatory −3.6; FRZ Frozen Moon −5.5, Ice Cathedral −6.7, Still Aurora −6.3; ABY Solar Wind −3.6,
+  Dark Matter −1.5, Abyssal Tide −4.2; MOV Gravity Well −3.9, Comet Trail −6.6, Strange Attractor −1.0,
+  Wandering Choir −1.4; COL Cosmic Choir −5.9, Glass Resonance −6.3, Vowel Dusk −3.8; TEX Scan Drift −2.0;
+  WTR Raindrops −3.1, Shoreline −2.3, Cave Drips −3.7, Abyssal −4.1, Ice Lake −2.4, Sync Drops −1.2;
+  STR Constellation −5.8, Distant Lights −4.5, Night Bells −4.4; PLS Breathing Gate −1.1; MAC Dawn Ritual −1.3,
+  Storm Front −1.4; PRG Pop Drone −1.1, Circle Bells −1.1.
+- **Louder**: ABY Sonar Pulse +1.2 dB, ABY Deep Strum +1.0, TEX Choir Steps +1.0, WTR Rain Garden +1.8,
+  SUB Deep Floor +1.0, SUB Club Drone +1.2.
+- The other 103 programs are unchanged. **Your projects and saved presets are unchanged**: they keep the
+  Master they were saved with (load the factory program again to get its new level).
+- Nebula FX: measured too, its programs were already matched to the level of the dry signal; unchanged.
+
 ## 1.50.3 — tested to the limit (Nebula FX 1.11.2)
 - **No more faint zipper when you turn Rev Mix or Space slowly.** Turning the knob a little at a time stepped
   the dry / wet balance, a soft crackle you could hear on dark drones (ABY Dark Matter). It now glides.
