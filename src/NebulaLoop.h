@@ -5,7 +5,7 @@
 // Original code by KD for Nebula.
 //
 // Signal flow (Nebula::process, after Colour, before Grain):
-//   bus --(record: the take, Loop Bars long)--> buffer (stereo, kMaxSec, allocated in prepare())
+//   bus --(record: the take, Loop Bars long)--> buffer (stereo, kMaxSec, allocated on first use: 1.51.1)
 //   bus += buffer read at pos (linear interpolation) x Loop Level x gain glide (20 ms)
 //
 // 1.43: the take is stored as 16-bit integers (int16, stereo interleaved) instead of 32-bit floats:
@@ -17,11 +17,21 @@
 // to every take (and to takes of takes, generation after generation) and would turn recorded digital
 // silence into hiss; plain rounding keeps silence silent and its error is correlated with the signal
 // only on tails below about -70 dBFS, where the reverb already masks it.
-// Allocation stays in prepare() (not "when the looper is first switched on"): screen and Q-Link
-// parameter writes arrive on the audio thread (docs/host-contract.md, Threads), so an allocation
-// there would run in real time, and the MPC locks its memory and checks it when the plugin loads
-// (host-contract.md, pitfalls: no large allocations at run time). A late allocation could fail or
-// page in the middle of a performance; one in prepare() is accounted for when the plugin loads.
+// 1.51.1: the take buffer costs memory only in instances that use the looper. 1.40-1.51.0 allocated
+// it in prepare() for every instance (about 11 MB each, Loop on or not). Screen and Q-Link parameter
+// writes arrive on the audio thread (docs/host-contract.md, Threads), so it is still never allocated
+// there: a press of LOOP REC / Loop On (parameterChanged()) or Loop On in process() only raises a
+// request flag (an atomic store, no lock); the looper's own worker thread (one per instance, created
+// with the instance, 128 KB stack, asleep on a condition variable it re-checks every 10 ms) allocates
+// the buffer, writes zeros into all of it (so every page is touched on the worker: the first take
+// never page-faults on the audio thread) and publishes it through an atomic pointer. Until it is
+// there the looper stays silent and the Loop status reads "Load" (about 10-40 ms on an MPC: up to one
+// 10 ms poll + the 11 MB fill); a press or a first take waiting for it starts as soon as it is there.
+// A project or a prepare() with Loop On allocates at once (prepare(): as before; a state load:
+// requested while the parameters are written), so a loaded project is ready as before. The buffer is
+// freed only in prepare() when the rate changes and at destruction, both with processing stopped.
+// If the memory is not there the status reads "No RAM" and the looper stays off; the next press
+// retries. If the worker thread cannot be created, prepare() allocates as in 1.51.0.
 // States: Empty -> (LOOP REC, or Loop On with nothing recorded) Wait (until the next bar while the
 // MPC plays, else at once) -> Rec (length + 10 ms) -> the last 10 ms are crossfaded into the start
 // (a seamless seam) -> Play (Loop On) or Stop (Loop Off, the take kept). While a take records the
@@ -32,9 +42,20 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdint>
-#include <vector>
+#include <cstring>
+#include <mutex>
+#include <new>
+#if defined(_WIN32)
+#include <thread>
+#else
+#include <limits.h>
+#include <pthread.h>
+#endif
 
 namespace nebula {
 
@@ -47,16 +68,51 @@ public:
     static constexpr float kToF = 4.0f / 32767.0f;
     static constexpr float kXfadeSec = 0.010f;
 
-    // UI / prepare thread.
-    void prepare(float sr)
+    Looper() { startWorker(); }
+    ~Looper()
     {
+        { std::lock_guard<std::mutex> lk(m_); quit_ = true; }
+        cv_.notify_all();
+#if defined(_WIN32)
+        if (th_.joinable()) th_.join();
+#else
+        if (thOk_) pthread_join(th_, nullptr);
+#endif
+        delete[] buf_.load(std::memory_order_relaxed);
+    }
+    Looper(const Looper&) = delete;
+    Looper& operator=(const Looper&) = delete;
+
+    // UI / prepare thread, processing stopped. now = the looper is in use (Loop On): allocate here.
+    void prepare(float sr, bool now)
+    {
+        std::lock_guard<std::mutex> lk(m_);   // the worker allocates under the same lock
+        const int frames = (int)(kMaxSec * sr) + 1;
+        if (frames != frames_)
+        {
+            delete[] buf_.exchange(nullptr, std::memory_order_acq_rel);   // another rate: another size
+            want_.store(false, std::memory_order_relaxed);                 // asked for again when used
+            frames_ = frames;
+        }
         sr_ = sr;
-        frames_ = (int)(kMaxSec * sr) + 1;
-        buf_.assign((size_t)frames_ * 2, (int16_t)0);
         xf_ = std::max(16, (int)(kXfadeSec * sr));
         gainStep_ = 1.0f / (0.020f * sr);
+        failed_.store(false, std::memory_order_relaxed);
+        if (now || !thOk_) { want_.store(true, std::memory_order_relaxed); allocLocked(); }
         reset();
     }
+    // Any thread, lock-free: ask the worker for the buffer (nothing when it is there or asked for).
+    void request()
+    {
+        if (!want_.load(std::memory_order_relaxed)) want_.store(true, std::memory_order_release);
+    }
+    // A new press after "No RAM": try again.
+    void retry() { if (failed_.load(std::memory_order_relaxed)) failed_.store(false, std::memory_order_release); }
+    bool ready() const { return buf_.load(std::memory_order_acquire) != nullptr; }
+    bool failed() const { return failed_.load(std::memory_order_relaxed); }
+    bool loading() const { return want_.load(std::memory_order_relaxed) && !ready() && !failed(); }
+    size_t bytes() const { return ready() ? (size_t)frames_ * 2 * sizeof(int16_t) : 0; }
+
     void reset() { state_ = kEmpty; len_ = pend_ = old_ = 0; pos_ = 0.0; recPos_ = 0; gain_ = 0.0f; spd_ = 1.0; }
 
     // Per block: settings. on = Loop switch, level 0..1, speed 0.25..2, rev.
@@ -69,6 +125,7 @@ public:
     // A new take: wait for the bar (barIn = samples to the next bar start, < 0 = start now).
     void arm(int lenFrames, int barIn)
     {
+        if (!ready()) return;   // 1.51.1: the caller waits for the buffer (Nebula::process)
         pend_ = std::max(64, std::min(lenFrames, frames_ - xf_ - 1));   // applied when Rec starts
         wait_ = barIn < 0 ? 0 : barIn;
         recPos_ = 0;
@@ -82,6 +139,8 @@ public:
     // L/R in place (the bus).
     void process(float* L, float* R, int n)
     {
+        int16_t* const buf = buf_.load(std::memory_order_acquire);
+        if (buf == nullptr) return;   // never armed without it; idle
         for (int i = 0; i < n; ++i)
         {
             if (state_ == kWait)
@@ -91,9 +150,9 @@ public:
             }
             if (state_ == kRec)
             {
-                buf_[(size_t)recPos_ * 2] = q(L[i]);
-                buf_[(size_t)recPos_ * 2 + 1] = q(R[i]);
-                if (++recPos_ >= len_ + xf_) finishTake();
+                buf[(size_t)recPos_ * 2] = q(L[i]);
+                buf[(size_t)recPos_ * 2 + 1] = q(R[i]);
+                if (++recPos_ >= len_ + xf_) finishTake(buf);
             }
             // Playback gain: up while playing, down otherwise (a take that records fades out first).
             const float gT = state_ == kPlay ? level_ : 0.0f;
@@ -107,8 +166,8 @@ public:
                 const int i0 = (int)pos_;
                 const float f = (float)(pos_ - (double)i0);
                 const int i1 = i0 + 1 >= ln ? 0 : i0 + 1;
-                const int16_t* a = &buf_[(size_t)i0 * 2];
-                const int16_t* b = &buf_[(size_t)i1 * 2];
+                const int16_t* a = &buf[(size_t)i0 * 2];
+                const int16_t* b = &buf[(size_t)i1 * 2];
                 const float g = gain_ * kToF;
                 const float aL = (float)a[0], aR = (float)a[1];
                 L[i] += g * (aL + f * ((float)b[0] - aL));
@@ -124,15 +183,15 @@ public:
 private:
     // The recording ran xf_ samples past the loop: fold them into its start (equal-gain linear
     // crossfade), so the end flows into the start without a click.
-    void finishTake()
+    void finishTake(int16_t* buf)
     {
         for (int k = 0; k < xf_; ++k)
         {
             const float w = (float)(k + 1) / (float)(xf_ + 1);   // 0 .. 1 over the fade
             for (int c = 0; c < 2; ++c)
             {
-                int16_t& head = buf_[(size_t)k * 2 + c];
-                const float tail = (float)buf_[(size_t)(len_ + k) * 2 + c];
+                int16_t& head = buf[(size_t)k * 2 + c];
+                const float tail = (float)buf[(size_t)(len_ + k) * 2 + c];
                 head = qi(tail * (1.0f - w) + (float)head * w);
             }
         }
@@ -148,7 +207,50 @@ private:
     }
     static int16_t q(float x) { return qi(x * kToI); }
 
-    std::vector<int16_t> buf_;
+    // 1.51.1 worker: allocates the buffer on request (m_ held; prepare() takes it too).
+    void allocLocked()
+    {
+        if (buf_.load(std::memory_order_relaxed) != nullptr || frames_ <= 0) return;
+        const size_t n = (size_t)frames_ * 2;
+        int16_t* p = new (std::nothrow) int16_t[n];
+        if (p == nullptr) { failed_.store(true, std::memory_order_release); return; }
+        std::memset(p, 0, n * sizeof(int16_t));   // touches every page here, not on the audio thread
+        buf_.store(p, std::memory_order_release);
+    }
+    void run()
+    {
+        std::unique_lock<std::mutex> lk(m_);
+        while (!quit_)
+        {
+            if (want_.load(std::memory_order_acquire) && !failed_.load(std::memory_order_acquire)) allocLocked();
+            cv_.wait_for(lk, std::chrono::milliseconds(10));
+        }
+    }
+    void startWorker()
+    {
+#if defined(_WIN32)
+        try { th_ = std::thread([this] { run(); }); thOk_ = true; } catch (...) { thOk_ = false; }
+#else
+        pthread_attr_t at;
+        if (pthread_attr_init(&at) != 0) return;
+        size_t ss = 128 * 1024;   // small: the MPC locks process memory, a default 8 MB stack would cost RAM
+        if (ss < (size_t)PTHREAD_STACK_MIN) ss = (size_t)PTHREAD_STACK_MIN;
+        pthread_attr_setstacksize(&at, ss);
+        thOk_ = pthread_create(&th_, &at, [](void* self) -> void* { static_cast<Looper*>(self)->run(); return nullptr; }, this) == 0;
+        pthread_attr_destroy(&at);
+#endif
+    }
+
+    std::atomic<int16_t*> buf_{nullptr};
+    std::atomic<bool> want_{false}, failed_{false};
+    std::mutex m_;
+    std::condition_variable cv_;
+    bool quit_ = false, thOk_ = false;
+#if defined(_WIN32)
+    std::thread th_;
+#else
+    pthread_t th_{};
+#endif
     float sr_ = 44100.0f, level_ = 0.7f, gain_ = 0.0f, gainStep_ = 0.001f;
     int frames_ = 0, len_ = 0, pend_ = 0, old_ = 0, recPos_ = 0, wait_ = 0, xf_ = 441;
     double pos_ = 0.0, spd_ = 1.0, spdT_ = 1.0;

@@ -861,7 +861,7 @@
           "consiglio": "Diatonic con una Scale impostata e Drone Voices a 3–4 note; anche Harm Drift resta nella scala."
         },
         "Loop": {
-          "cosa": "Suona la ripresa del looper; acceso senza ripresa, prima registra. Stato: Wait, Rec, Play.",
+          "cosa": "Suona la ripresa del looper; acceso senza ripresa, prima registra. Stato: Wait, Rec, Play (Load al primo uso).",
           "consiglio": "Il cambio preset non lo spegne."
         },
         "LOOP REC": {

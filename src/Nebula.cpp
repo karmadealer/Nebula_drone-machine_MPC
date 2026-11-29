@@ -862,7 +862,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 6100;   // 1.51.0 (1*1000 + 51*100 + 0, monotonic)
+        i.version = 6101;   // 1.51.1 (1*1000 + 51*100 + 1, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -894,7 +894,7 @@ public:
         hiStep_ = 1.0f / (0.03f * sr_);                                  // ~30 ms Normal <-> High crossfade
         colour_.prepare(sr_);
         grain_.prepare(sr_);
-        looper_.prepare(sr_);   // 1.40: the take buffer allocated here, never in process() (1.43: 64 s of int16 stereo, see NebulaLoop.h)
+        looper_.prepare(sr_, getBool(kLoopOn));   // 1.51.1: the take buffer only with Loop On, else on first use (worker; NebulaLoop.h)
         grain_.modRing = grainRing_; grain_.modMask = kRing - 1;      // 1.19 modulation
         strings_.modRing = strRing_; strings_.modMask = kRing - 1;
         spec_.prepare(sr_);   // 1.16: FFT / overlap-add buffers allocated here (never in process())
@@ -1015,7 +1015,7 @@ public:
         lastReEvoBtn_ = getBool(kReEvolve);
         lastFlyBtn_ = getBool(kFlyBtn);
         lastLoopBtn_ = getBool(kLoopRec);   // 1.40
-        if (newState) loopNoAuto_ = getBool(kLoopOn);   // a project's Loop On never records by itself
+        if (newState) { loopNoAuto_ = getBool(kLoopOn); loopPressPending_ = false; }   // a project's Loop On never records by itself
         captureReq_ = recallReq_ = reEvolveReq_ = flyReq_ = false;
 
         if (newState)
@@ -1195,8 +1195,14 @@ public:
             // take is not in the project; turn Loop off and on, or press LOOP REC).
             const bool first = on && !loopNoAuto_ && looper_.state() == Looper::kEmpty;
             lastLoopBtn_ = btn;
-            if (press || first)
+            // 1.51.1: the take buffer is made by the looper's worker on first use; here only a request
+            // flag (atomic). A press waits for it ("Load"), then records as before.
+            if (press) { loopPressPending_ = true; looper_.retry(); }
+            if (on || loopPressPending_) looper_.request();
+            if (looper_.failed()) loopPressPending_ = false;
+            if ((loopPressPending_ || first) && looper_.ready())
             {
+                loopPressPending_ = false;
                 static const int kBars[5] = {1, 2, 4, 8, 16};
                 const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
                 const double bpm = ppqPerSample_ > 0.0 ? ppqPerSample_ * 60.0 * (double)sr_ : 120.0;
@@ -1210,7 +1216,7 @@ public:
                 looper_.arm((int)std::lround(lenS), barIn);
             }
             if (looper_.needsRun() && R != L) looper_.process(L, R, n);
-            loopStateSnap_.store((int)looper_.state(), std::memory_order_relaxed);
+            loopStateSnap_.store(looper_.loading() && (loopPressPending_ || first) ? 5 : looper_.failed() && on ? 6 : (int)looper_.state(), std::memory_order_relaxed);
         }
 
         // 1.15 Grain cloud, after Colour and before the tape. Skipped entirely while Grain Mix is
@@ -1947,7 +1953,7 @@ private:
     void diaTargets(Voice& v, bool snapNow);
     // 1.40 looper (NebulaLoop.h): state for the Loop status text, edge detection of the buttons.
     Looper looper_;
-    bool stagedPreLoop_ = false, lastLoopBtn_ = false, loopNoAuto_ = false;
+    bool stagedPreLoop_ = false, lastLoopBtn_ = false, loopNoAuto_ = false, loopPressPending_ = false;   // 1.51.1: press waiting for the buffer
     std::atomic<int> loopStateSnap_{0};
     // 1.41 binaural space (binTick() per chunk after modTick; the render ramps across the chunk).
     bool stagedPreBin_ = false, binOn_ = false;

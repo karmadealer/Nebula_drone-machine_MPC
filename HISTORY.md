@@ -4,6 +4,46 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.51.1 — looper take buffer on first use
+
+Night phase C: memory only; no DSP, parameter, id, order or program changed; Nebula FX unchanged (1.11.2).
+
+- **Before**: `Looper::prepare()` allocated the take buffer (64 s int16 stereo: 2,822,401 frames x 4 bytes =
+  10.8 MiB at 44.1 kHz, 11.7 MiB at 48 kHz) for every instance. Measured (lazylooptest, Windows commit
+  charge): a 1.51.0 instance +23.0 MiB, a 1.51.1 instance with Loop Off +12.9 MiB.
+- **Now** (src/NebulaLoop.h): the buffer is an `std::atomic<int16_t*>`, null until used. Audio thread and
+  `parameterChanged()` (Loop On written, by hand or by a state load; LOOP REC pressed outside an in-order
+  run) only call `Looper::request()` (one atomic store). A worker thread per instance (Linux: pthread with a
+  128 KB stack, since the MPC locks process memory and the default 8 MB stack would be locked too; Windows:
+  std::thread), asleep on a condition variable with a 10 ms timeout, allocates with `new (std::nothrow)`,
+  memsets it (every page touched off the audio thread) and publishes with a release store. process() loads
+  the pointer once per block (acquire); `arm()` refuses without it. Nebula::process keeps a pending LOOP REC
+  press (`loopPressPending_`) and the Loop-On-first-take condition until `ready()`, then arms exactly as
+  before (bar sync computed at that block). Status text: **Load** while requested and not ready (read live
+  from the looper), **No RAM** after a failed allocation while Loop is On; a new press retries.
+- **Freeing**: only in `prepare()` when the frame count changes (new rate; the request is cleared, so an
+  unused looper stays without buffer) and in the destructor (worker joined first). `prepare()` with Loop On
+  allocates synchronously as 1.51.0 did (also the fallback when the thread cannot be created); the worker
+  and prepare() share one mutex, never taken by process() (except the framework's lazy prepare inside
+  process(), which already allocated there before).
+- **Wait**: desktop 25-36 ms from the request to ready (up to one 10 ms poll + the fill); expected tens of
+  ms on the MPC, i.e. within the first bar of a take that waits for the bar; an "at once" take (MPC
+  stopped) starts that much later on first use only.
+- **Tests**: new tests/lazylooptest.cpp (memory with Loop Off vs 1.51.0, first use: Load, blocks during the
+  wait <= 2 ms (worst 0.06 ms), ready <= 250 ms, ~10.8 MiB committed, Rec -> Play; takes of takes allocate
+  nothing; LOOP REC first waits then records; a project with Loop On gets the buffer at load with no block
+  rendered; prepare() at 48 kHz with Loop On allocates at once, with Loop Off not; 16 instances Off / On,
+  destruction returns the memory and joins the threads in ~25 ms; with the 1.51.0 DLL a whole looper
+  session, incl. a project reload, renders bit for bit, blocks 128 / 37). tests/nebharness.h: `Inst::set()`
+  of Loop / LOOP REC and `Inst::load()` wait (wall clock, no audio) while the status reads Load, so every
+  harness sees the take start at the same sample as before (looptest PASS, incl. blocks 128/37/512/random
+  bit-identical). looptest's CPU check now times only the 8 s render (it timed the instance's construction
+  too, and so the harness's ~20 ms wait for the worker: x1.17 instead of x1.02). regress / regressq /
+  fxregress vs 54940ba bit-identical, stresstest chunks (148 projects of 1.51.0 bit for bit, 284 damaged
+  chunks) PASS; full suite PASS (the CPU-timing checks re-run alone, as usual); host_sim PASS (Nebula, FX).
+- Not done: the Italian cheat sheet PDF (manual/Nebula-scheda.pdf) was not regenerated (reportlab not
+  installed in the night session); manual/texts_it.json has the new "Load" line.
+
 ## 1.51.0 — program loudness matching
 
 Night phase B: factory program levels only (`kMaster` in the 45 `prog()` entries of src/NebulaSetup.h); no DSP,

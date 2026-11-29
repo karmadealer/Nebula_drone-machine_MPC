@@ -10,6 +10,8 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <chrono>
+#include <thread>
 #include "mpc_vst2_abi.h"
 
 static VstTimeInfo g_ti;
@@ -75,7 +77,37 @@ struct Inst
     }
     void run(int frames) { std::vector<float> L, R; render(frames, L, R); }
     void prog(int p) { e->dispatcher(e, effSetProgram, 0, p, nullptr, 0); }
-    void set(int i, float v) { e->setParameter(e, i, v); }
+    // 1.51.1: the looper's take buffer is made by a worker thread on first use (Loop / LOOP REC).
+    // A real host keeps calling process() in real time while it is made ("Load", ~10-40 ms); this
+    // harness renders much faster than real time, so set() waits (wall clock, no audio rendered)
+    // until the buffer is there: the take then starts at the same sample as with 1.51.0.
+    void set(int i, float v)
+    {
+        e->setParameter(e, i, v);
+        if (iLoop_ == -2) { iLoop_ = findParam("Loop"); iLoopRec_ = findParam("LOOP REC"); }
+        if (iLoop_ >= 0 && (i == iLoop_ || i == iLoopRec_)) waitLoop();
+    }
+    // Wall-clock ms spent waiting for the buffer (-1 = it never came within 5 s).
+    double waitLoop()
+    {
+        const auto t0 = std::chrono::steady_clock::now();
+        while (textNow(iLoop_) == "Load")
+        {
+            if (std::chrono::steady_clock::now() - t0 > std::chrono::seconds(5)) return -1.0;
+            std::this_thread::sleep_for(std::chrono::microseconds(200));
+        }
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    }
+    int findParam(const char* name)
+    {
+        for (int k = 0; k < e->numParams; ++k)
+        {
+            char b[256] = {}; e->dispatcher(e, effGetParamName, k, 0, b, 0);
+            if (!std::strcmp(b, name)) return k;
+        }
+        return -1;
+    }
+    int iLoop_ = -2, iLoopRec_ = -1;
     float get(int i) { return e->getParameter(e, i); }
     std::string text(int i) { run(B); char b[256] = {}; e->dispatcher(e, effGetParamDisplay, i, 0, b, 0); return b; }
     std::string textNow(int i) { char b[256] = {}; e->dispatcher(e, effGetParamDisplay, i, 0, b, 0); return b; }
@@ -87,7 +119,13 @@ struct Inst
         const VstIntPtr n = e->dispatcher(e, effGetChunk, 0, 0, &p, 0);
         return std::vector<unsigned char>((unsigned char*)p, (unsigned char*)p + n);
     }
-    void load(std::vector<unsigned char>& c) { e->dispatcher(e, effSetChunk, 0, (VstIntPtr)c.size(), c.data(), 0); }
+    // 1.51.1: a project with Loop On asks for the take buffer while it loads: wait for it as set() does.
+    void load(std::vector<unsigned char>& c)
+    {
+        e->dispatcher(e, effSetChunk, 0, (VstIntPtr)c.size(), c.data(), 0);
+        if (iLoop_ == -2) { iLoop_ = findParam("Loop"); iLoopRec_ = findParam("LOOP REC"); }
+        if (iLoop_ >= 0) waitLoop();
+    }
 };
 
 static Inst* g_probe = nullptr;

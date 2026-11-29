@@ -649,3 +649,10 @@ Keep harnesses here; never put build outputs in this folder.
 - 1.51 **macrotest** / **srctest**: their program level checks (unweighted RMS of an early 3 s / 5 s window vs
   Start Here) allow +-3 dB (was +-2): MAC Storm Front reads -2.5 dB, MOV Wandering Choir -2.9 dB at the bank's
   BS.1770 loudness. Full run 2026-11-29, Nebula 1.51.0: every Nebula harness PASS (as in the 1.49 note).
+
+- **lazylooptest.exe `<new.dll>` [`<1.51.0 reference dll>`|`-`]** (1.51.1, build like flttest; ~15 s): the
+  looper's take buffer only in instances that use it (worker thread, never in process()): commit charge of
+  an instance with Loop Off vs 1.51.0 (about one 10.8 MiB buffer less), first use as the MPC screen writes
+  it (Load, slow blocks, ready time, Rec -> Play), no new buffer while recording, LOOP REC first, project
+  reload with Loop On, prepare() at another rate, 16 instances. Since 1.51.1 `Inst::set()` in nebharness.h
+  waits (wall clock) while Loop reads "Load", so takes start at the same sample as in 1.51.0.

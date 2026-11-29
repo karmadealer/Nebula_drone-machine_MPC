@@ -4,6 +4,17 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.51.1 — the looper's memory only where you use it
+- **Several Nebulas use less RAM.** The looper keeps its take (up to 64 s of audio, about 11 MB) in memory;
+  until now every Nebula instance reserved that memory when it loaded, looper used or not. Now only an
+  instance whose looper you switch on (Loop or LOOP REC) takes it. Eight Nebulas with the looper off leave
+  about 90 MB more to the MPC.
+- The first time an instance's looper is used, its status reads **Load** for a moment (a few hundredths of a
+  second) while that memory is made; a LOOP REC press made then waits and records as soon as it is ready.
+  A project saved with Loop On gets it while it loads, so its looper is ready as before. If the MPC has no
+  memory left, the status reads **No RAM** and the looper stays off (press again to retry).
+- Same sound, same projects, same programs.
+
 ## 1.51.0 — every program at the same loudness
 - **Switching programs no longer jumps in level.** Every factory program now plays at the same loudness
   (measured the way you hear it, −19.8 LUFS ±1 LU with a held chord). Only the program's **Master** changed;

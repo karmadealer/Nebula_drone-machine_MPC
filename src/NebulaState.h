@@ -327,6 +327,9 @@ inline void Nebula::parameterChanged(int index, float plain)
     // 1.20: choosing a Texture (by hand, a program, a state load) ends a "missing file" fallback;
     // a state load whose file is missing sets it again at the end of loadExtraState().
     if (index == kTexSlot) texMissing_.store(-1, std::memory_order_relaxed);
+    // 1.51.1: Loop On (by hand or in a loaded project) or a press of LOOP REC asks the looper's worker
+    // for the take buffer now (an atomic flag; the buffer is allocated off this thread).
+    if ((index == kLoopOn && plain >= 0.5f) || (index == kLoopRec && !inRun)) looper_.request();
     if (index == kMutate)
     {
         const bool on = plain >= 0.5f;
@@ -701,10 +704,13 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         // 1.40 Loop: what the looper is doing (the MPC re-reads it on a redraw).
         case kLoopOn:
         {
-            // Idle: Off / On (the segment names); busy: Wait (for the bar), Rec, Play.
-            static const char* kSt[5] = {"", "Wait", "Rec", "Play", ""};
+            // Idle: Off / On (the segment names); busy: Wait (for the bar), Rec, Play; 1.51.1: Load (the
+            // take buffer is being made on first use, a few tens of ms), No RAM (it could not be).
+            static const char* kSt[7] = {"", "Wait", "Rec", "Play", "", "Load", "No RAM"};
             const int st = loopStateSnap_.load(std::memory_order_relaxed);
+            if (looper_.loading()) { out = "Load"; return true; }
             if (st >= 1 && st <= 3) { out = kSt[st]; return true; }
+            if (st == 6) { out = kSt[st]; return true; }   // (5 = Load: read live from the looper above)
             out = plain < 0.5f ? "Off" : "On";
             return true;
         }
