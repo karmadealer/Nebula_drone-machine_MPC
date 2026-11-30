@@ -4,6 +4,24 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.51.2 — UI audit and the text gaps it found (Nebula FX 1.11.3)
+- New `tests/ui_audit.py`: loads the built DLL (ctypes, VST2 ABI) and checks the generated skin against it:
+  every binding / enabling handle names an existing parameter, every image exists, every Label is bound
+  (Live III), no mojibake, Q-Link maps match the controls of each page, every parameter is on a page,
+  no value text is only a bare number (except `BARE_OK`: Osc Semi, Unison, Voices). Both plugins PASS.
+- Fixes it found: Chaos Rate (unit "x", which the MPC does not append) showed "0.20": `withUnit()` now
+  writes " x" and `kWChaos` adds Still / Slow / Wave / Fast (Nebula and FX). Nebula FX: Shim Intvl choice
+  names "+12 st" ... (were "+12"; fxmodtest updated), Dry/Wet `tell(kWMix)`, column captions
+  "NAME · WHAT IT DOES" with the CAP_MAX 22 check of Nebula's make_skins.py.
+- skin_build.py: since 1.51.1 host_sim's dump sees Loop as "float" (it reads "Load" while the take buffer is
+  made), so make_skins.py stopped with a gen_ui error; Loop is forced back to an Off / On switch. The
+  regenerated Nebula skin is identical to 1.51.1's.
+- Tests: regressq 899 runs bit-identical vs 1.51.1 (one earlier run showed 42 differing runs on programs
+  50-54 / 61 / 99 / 127; three reruns of the same two DLLs were identical: timing-dependent, likely the CPU
+  Guard on a busy machine), fxregress 875 runs identical vs 1.11.2, fxmodtest / fxtest PASS, host_sim PASS
+  (the usual chunk warning), skin_check PASS.
+- Versions: Nebula 1.51.2 (6102), Nebula FX 1.11.3 (2103). No parameter, id, order, program or state change.
+
 ## 1.51.1 — looper take buffer on first use
 
 Night phase C: memory only; no DSP, parameter, id, order or program changed; Nebula FX unchanged (1.11.2).

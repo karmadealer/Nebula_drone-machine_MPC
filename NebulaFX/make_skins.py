@@ -23,21 +23,28 @@ sys.path.insert(0, os.path.dirname(HERE))  # plugins/Nebula: skin_build.py, skin
 import skin_build  # noqa: E402
 
 GROUPS = [["MAIN", "MORPH", "MACROS", "MACRO AMT"], ["SPACE"], ["ECHO"], ["TAPE"], ["EVOLVE", "MOD", "SOURCES"], ["GRAIN", "STRINGS"]]
+# 1.11.3: every column caption says what its block does, "NAME · WHAT IT DOES", as Nebula 1.50
+# (at most CAP_MAX characters: the caption tab above the column).
+CAP_MAX = 22
 CAPTIONS = {
-    "MAIN": ["SPACE", "COLOUR", "ECHO", "CONTROL"],
-    "MORPH": ["MORPH", "", "", ""],
-    "SPACE": ["REVERB", "SHIMMER", "HOLD", "SHIM VOICES"],   # 1.10: Shim Blend / Shim Mode
-    "ECHO": ["DELAY", "TIME", "ENSEMBLE", ""],
-    "TAPE": ["TAPE", "TONE", "QUALITY", ""],
-    "EVOLVE": ["EVOLUTION", "MOMENT", "ORBIT", "TEMPO"],
-    "GRAIN": ["CLOUD", "PLAY", "EVOLVE", ""],   # 1.6: Evo Grain (column 3)
-    "STRINGS": ["STRINGS", "SPACE", "KEY", ""],  # 1.7: function key 6 pressed again
+    "MAIN": ["SPACE · ROOM & FREEZE", "COLOUR · TONE & HEAT", "ECHO · DELAY & CHORUS", "CONTROL · MOVE & MIX"],
+    "MORPH": ["MORPH · BLEND PROGRAM", "", "", ""],
+    "SPACE": ["REVERB · ROOM & COLOUR", "SHIMMER · OCTAVE HALO", "FREEZE · HOLD & WIDTH", "SHIM VOICES · BLEND"],   # 1.10: Shim Blend / Shim Mode
+    "ECHO": ["DELAY · ECHOES", "ECHO TIME · SYNC/FREE", "ENSEMBLE · CHORUS", ""],
+    "TAPE": ["TAPE · WARMTH & LEVEL", "TONE, WIDTH & MIX", "QUALITY · CPU & DETAIL", ""],
+    "EVOLVE": ["EVOLVE · SLOW CHANGE", "MOMENT · SAVE & RETURN", "ORBIT · REPEAT IN BARS", "TEMPO · SYNC TO MPC"],
+    "GRAIN": ["CLOUD · SIZE & RAIN", "PLAY · PITCH & FREEZE", "EVOLVE · GRAINS MOVE", ""],   # 1.6: Evo Grain (column 3)
+    "STRINGS": ["STRINGS · SYMPATHETIC", "SPACE · WIDTH & TUNE", "KEY · ROOT & SCALE", ""],  # 1.7: function key 6 pressed again
     # 1.10: macros on function key 1 (after MORPH), mod slots and sources + binaural on key 5 (after EVOLVE)
-    "MACROS": ["MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4"],
-    "MACRO AMT": ["MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4"],
-    "MOD": ["SLOT 1", "SLOT 2", "SLOT 3", "SLOT 4"],
-    "SOURCES": ["CHAOS", "RANDOM WALK", "FOLLOWER", "3D SPACE"],
+    "MACROS": ["MACRO 1 · TARGETS", "MACRO 2 · TARGETS", "MACRO 3 · TARGETS", "MACRO 4 · TARGETS"],
+    "MACRO AMT": ["MACRO 1 · HOW FAR", "MACRO 2 · HOW FAR", "MACRO 3 · HOW FAR", "MACRO 4 · HOW FAR"],
+    "MOD": ["SLOT 1 · SOURCE > DEST", "SLOT 2 · SOURCE > DEST", "SLOT 3 · SOURCE > DEST", "SLOT 4 · SOURCE > DEST"],
+    "SOURCES": ["CHAOS · STRANGE DRIFT", "RANDOM WALK · WANDER", "FOLLOWER · INPUT LEVEL", "3D · HEADPHONE SPACE"],
 }
+for _pg, _caps in CAPTIONS.items():
+    for _c in _caps:
+        if len(_c) > CAP_MAX:
+            raise SystemExit("make_skins: caption %r of %s is longer than %d characters" % (_c, _pg, CAP_MAX))
 SUBTITLES = {"MAIN": "FX Space Effect", "MORPH": "FX Program Morph", "SPACE": "Shimmer Reverb", "ECHO": "Delay & Ensemble",
              "TAPE": "Tape & Tone", "EVOLVE": "Evolution", "GRAIN": "Grain Cloud", "STRINGS": "Strings",
              "MACROS": "Macros & Targets", "MACRO AMT": "Macro Depths", "MOD": "Modulation", "SOURCES": "Mod Sources & 3D"}

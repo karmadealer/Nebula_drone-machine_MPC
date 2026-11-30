@@ -243,7 +243,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 2102;                             // 1.11.2 (1*1000 + 11*100 + 2)
+        i.version = 2103;                             // 1.11.3 (1*1000 + 11*100 + 3)
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -273,7 +273,7 @@ public:
         addParam(floatParam ("revpre",   "Rev Pre",     0.0f, 250.0f, 25.0f, "ms", 0));
         addParam(floatParam ("revdamp",  "Rev Damp",    0.0f, 100.0f, 35.0f, "%", 0));
         addParam(choiceParam("revmode",  "Rev Mode",    {"Classic", "Lush"}, 1));
-        addParam(choiceParam("shimint",  "Shim Intvl",  {"+12", "+7", "+19", "-12"}, 0));
+        addParam(choiceParam("shimint",  "Shim Intvl",  {"+12 st", "+7 st", "+19 st", "-12 st"}, 0));   // 1.11.3: "st" as in Nebula
         addParam(boolParam  ("dlysync",  "Dly Sync",    true));
         addParam(choiceParam("dlydiv",   "Dly Div",     divisionNames(), 9));   // 1/8D
         addParam(logParam   ("dlytime",  "Dly Time",    10.0f, 2000.0f, 450.0f, "ms", 0));
@@ -890,6 +890,8 @@ public:
             case kStrBright:  tell(kWBright, plain, out); break;
             case kStrDetune:  tell(kWStrDetune, plain, out); break;
             case kWalkRate:   tell(kWRateHz, plain, out); break;
+            case kChaosRate:  tell(kWChaos, plain, out); break;    // 1.11.3
+            case kDryWet:     tell(kWMix, plain, out); break;      // 1.11.3 ("Dry" / "Wet" at the ends stay)
             case kFollowTime: tell(kWFollow, plain, out); break;
             default: break;
         }

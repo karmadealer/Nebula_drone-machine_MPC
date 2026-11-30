@@ -4,6 +4,15 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.51.2 — clearer words on the screen (Nebula FX 1.11.3)
+- **Chaos Rate says how fast it moves**: "Still", "Slow", "Wave", "Fast" with its value ("Slow 0.20 x"); it
+  showed a bare number.
+- **Nebula FX: every column caption says what its block does**, as in Nebula: "SPACE · ROOM & FREEZE",
+  "ECHO · DELAY & CHORUS", "FOLLOWER · INPUT LEVEL", "3D · HEADPHONE SPACE" (they read "SPACE", "ECHO", ...).
+  **Shim Intvl** reads "+12 st" / "+7 st" / "+19 st" / "-12 st" as in Nebula, **Dry/Wet** gets a word too
+  ("Blend 50 %"; "Dry" and "Wet" at the ends as before), and Chaos Rate the same words as in Nebula.
+- Only texts changed: same sound, programs, projects, Q-Links and Knob FX mapping.
+
 ## 1.51.1 — the looper's memory only where you use it
 - **Several Nebulas use less RAM.** The looper keeps its take (up to 64 s of audio, about 11 MB) in memory;
   until now every Nebula instance reserved that memory when it loaded, looper used or not. Now only an

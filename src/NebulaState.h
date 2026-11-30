@@ -475,6 +475,7 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kFlyDist:     tell(kWDist, plain, out); break;
         case kLfoRate: case kLfo1Rate: case kLfo2Rate: case kLfo3Rate: case kLfo4Rate: case kWalkRate: case kVlfoRate:
             tell(kWRateHz, plain, out); break;
+        case kChaosRate:   tell(kWChaos, plain, out); break;   // 1.51.2
         case kFollowTime: case kPrsGlide: tell(kWFollow, plain, out); break;
         case kProgGlide:   tell(kWGlide, plain, out); break;
         case kAttack:      tell(kWAttack, plain, out); break;

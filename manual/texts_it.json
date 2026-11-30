@@ -806,7 +806,7 @@
           "consiglio": "Off = acqua libera come prima; con il play, la stessa battuta suona la stessa acqua."
         },
         "Chaos Rate": {
-          "cosa": "Velocità della sorgente Chaos (attrattore di Lorenz): si muove sempre, senza mai ripetersi."
+          "cosa": "Velocità della sorgente Chaos (attrattore di Lorenz): si muove sempre, senza mai ripetersi. Il valore lo dice a parole (1.51.2): *Still* → *Slow* → *Wave* → *Fast*, per esempio *Slow 0.20 x*."
         },
         "Walk Rate": {
           "cosa": "Velocità della sorgente Walk (passeggiata casuale): vaga senza mai saltare."

@@ -222,7 +222,7 @@ int main(int argc, char** argv)
         // tail. Required: the same Shim Intvl text and the difference under -80 dBFS (measured -84).
         float md = 0; for (int i = 0; i < 4 * SR; ++i) md = std::max(md, std::max(std::fabs(L0[i] - L1[i]), std::fabs(R0[i] - R1[i])));
         printf("      1.9 project: Shim Intvl '%s', max difference from 1.9 %.1f dBFS (the opening Lush crossfade)\n", a.text("Shim Intvl").c_str(), db(md));
-        check(a.text("Shim Intvl") == "+12" && db(md) < -80.0, "a 1.9 project with Classic + Shim Intvl +7 loads +12 and sounds as in 1.9 (< -80 dBFS)");
+        check(a.text("Shim Intvl") == "+12 st" && db(md) < -80.0, "a 1.9 project with Classic + Shim Intvl +7 loads +12 and sounds as in 1.9 (< -80 dBFS)");
     }
 
     // (3) Shimmer voices on a 440 Hz sine (wet only, Shimmer 100 %).

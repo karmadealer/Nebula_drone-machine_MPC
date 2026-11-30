@@ -78,6 +78,7 @@ inline bool withUnit(const mpc::Param& p, float plain, std::string& out)
     }
     if (u == "s" || u == "dB") { out = p.display(plain) + " " + u; return true; }
     if (u == "/s") { out = p.display(plain) + "/s"; return true; }
+    if (u == "x") { out = p.display(plain) + " x"; return true; }   // 1.51.2: Chaos Rate (speed multiplier)
     // 1.30: %, cents and (fractional) semitones. Bipolar ranges get a sign ("+35 %", "-35 %").
     const bool bip = p.min < 0.0f;
     if (u == "%")
@@ -215,6 +216,7 @@ inline constexpr Word kWDlyTone[3] = {{1500.0f, "Dark"}, {5000.0f, "Tape"}, {0.0
 inline constexpr Word kWDlyTime[4] = {{60.0f, "Double"}, {150.0f, "Slap"}, {600.0f, "Echo"}, {0.0f, "Long"}};                     // ms
 // Time and motion
 inline constexpr Word kWRateHz[5]  = {{1.0f / 60.0f, "Still"}, {0.1f, "Slow"}, {1.0f, "Wave"}, {5.0f, "Pulse"}, {0.0f, "Flutter"}};   // Hz
+inline constexpr Word kWChaos[4]   = {{0.05f, "Still"}, {0.3f, "Slow"}, {1.5f, "Wave"}, {0.0f, "Fast"}};                          // x (1.51.2)
 inline constexpr Word kWFollow[3]  = {{80.0f, "Fast"}, {600.0f, "Soft"}, {0.0f, "Slow"}};                                       // ms
 inline constexpr Word kWGlide[3]   = {{100.0f, "Snap"}, {1000.0f, "Glide"}, {0.0f, "Melt"}};                                      // ms
 inline constexpr Word kWAttack[4]  = {{30.0f, "Snap"}, {400.0f, "Soft"}, {3000.0f, "Slow"}, {0.0f, "Glacial"}};                   // ms

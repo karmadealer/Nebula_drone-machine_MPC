@@ -656,3 +656,10 @@ Keep harnesses here; never put build outputs in this folder.
   it (Load, slow blocks, ready time, Rec -> Play), no new buffer while recording, LOOP REC first, project
   reload with Loop On, prepare() at another rate, 16 instances. Since 1.51.1 `Inst::set()` in nebharness.h
   waits (wall clock) while Loop reads "Load", so takes start at the same sample as in 1.51.0.
+- **ui_audit.py `<project>` `<dll>`** (1.51.2, Python, no compile): checks a generated skin against the built
+  plugin, for Nebula and Nebula FX alike: bindings and enabling handles to existing parameters, images
+  present, every Label bound (the Live III hides unbound ones), no broken characters, Q-Link maps that match
+  each page's controls, every parameter on a page, no value text that is only a bare number (the MPC shows
+  no unit label). Prints INFO lists (number + unit with no word, texts over 14 characters). Exit 1 on a FAIL.
+  `python plugins/Nebula/tests/ui_audit.py plugins/Nebula plugins/Nebula/build/native/nebula.dll`
+  `python plugins/Nebula/tests/ui_audit.py plugins/Nebula/NebulaFX plugins/Nebula/NebulaFX/build/native/nebula-fx.dll`
