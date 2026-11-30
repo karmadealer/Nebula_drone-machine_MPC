@@ -898,13 +898,10 @@
           "cosa": "Volume dell'acqua."
         },
         "Water Scene": {
-          "cosa": "Cosa cade: Drops (gocce), Rain (pioggia), Cave (grotta con eco), Bubbles (bolle), Ice (ghiaccio)."
+          "cosa": "Cosa cade: Drops (gocce), Rain (pioggia vera registrata), Cave (gocce da quattro punti in una grotta), Bubbles (bolle), Ice (ghiaccio)."
         },
         "Water Depth": {
           "cosa": "Dalla superficie (0) all'abisso (100): sotto il 50 % le gocce scendono di un'ottava e cresce l'Abyss."
-        },
-        "Drop Source": {
-          "cosa": "Synth = goccia di sinusoide morbida; Real = replica sintetica di due gocce registrate."
         },
         "Drop Density": {
           "cosa": "Quanto spesso arrivano gocce, treni di bolle o tintinnii."
@@ -913,10 +910,10 @@
           "cosa": "Free = altezze naturali; Scale = Root + Scale; Chord = le note del drone."
         },
         "Scene Amt": {
-          "cosa": "Il controllo della scena: Drops quanto suona ogni goccia, Rain intensità (tuoni sopra il 60 %), Cave quantità di eco, Bubbles lunghezza dei treni, Ice schiocchi e scricchiolii."
+          "cosa": "Il controllo della scena: Drops quanto suona ogni goccia, Rain intensità (più fitta; tuoni sopra il 60 %), Cave grandezza della grotta (riverbero 0,8–2,4 s), Bubbles lunghezza dei treni, Ice schiocchi e scricchiolii."
         },
         "Bed": {
-          "cosa": "Il letto sotto le gocce: Off, Hiss (fruscio morbido) o Water (acqua che scorre registrata)."
+          "cosa": "Il letto sotto le gocce: Off, Hiss (fruscio morbido) o Water (acqua che scorre registrata, a pezzi casuali: non si ripete)."
         },
         "Bed Level": {
           "cosa": "Volume del letto (Bed)."
@@ -1068,7 +1065,7 @@
         "WTR Raindrops": "Gocce vere sulla pentatonica minore di Do sopra il fruscio Hiss e un pad di sinusoide morbido.",
         "WTR Shoreline": "Gocce sintetiche, il letto d'acqua registrato e onde del mare di 10 s sotto un pad di triangolo largo.",
         "WTR Rain Garden": "Pioggia su un pad di sinusoide in Do pentatonico.",
-        "WTR Cave Drips": "Gocce lente e basse che rimbombano in una grotta sopra un drone scuro con un po' di Abyss.",
+        "WTR Cave Drips": "Gocce lente e basse da quattro punti di una grotta, con il suo riverbero, sopra un drone scuro con un po' di Abyss.",
         "WTR Abyssal": "Bolle che salgono nel profondo (Depth 85, Submerge, Abyss, sonar e balene).",
         "WTR Ice Lake": "Tintinnii, schiocchi e scricchiolii di ghiaccio sopra un pad Lush brillante.",
         "GRN Init": "Start Here con solo Grain acceso (50 %): parti da qui per costruire una nuvola di granelli.",

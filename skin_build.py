@@ -138,7 +138,7 @@ FAMILIES = {
              "Osc1 Morph", "Osc2 Morph", "Unison", "Detune", "Vowel", "Fmt Shift", "Reso Decay", "Reso Bright",
              "Grain Size", "Grain Dens", "Grain Spray", "Reverse", "Grain Freeze", "Str Decay", "Str Bright",
              "Str Detune", "Texture", "Tex Scan", "Tex Pos", "Tex Grain", "Tex Tone", "Star Tone", "Star Length",
-             "Memory", "Drone", "Quality", "CPU Guard", "Voices", "Water Scene", "Drop Source", "Scene Amt", "Bed",
+             "Memory", "Drone", "Quality", "CPU Guard", "Voices", "Water Scene", "Scene Amt", "Bed",
              "Flt Mode", "Flt2 Mode", "Flt2 Offset", "Flt2 Reso", "Flt Route", "Flt FM",
              "Cross FM", "XFM Mode", "XFM Tone"],
 }

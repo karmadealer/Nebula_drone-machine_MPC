@@ -226,19 +226,19 @@
       "name": "WATER",
       "controls": [
         {"param": "WATER", "widget": "switch"},
-        {"param": "Drop Source", "widget": "switch"},
+        {"param": "Drop Density", "widget": "knob"},
         {"param": "Bed", "widget": "switch"},
         {"param": "Abyss", "widget": "knob"},
         {"param": "Water Level", "widget": "knob"},
-        {"param": "Drop Density", "widget": "knob"},
+        {"param": "Drop Notes", "widget": "switch"},
         {"param": "Bed Level", "widget": "knob"},
         {"param": "Sonar", "widget": "knob"},
         {"param": "Water Scene", "widget": "slider", "overlay": "menu"},
-        {"param": "Drop Notes", "widget": "switch"},
+        {"param": "Scene Amt", "widget": "knob"},
         {"param": "Waves", "widget": "knob"},
         {"param": "Submerge", "widget": "knob"},
         {"param": "Water Depth", "widget": "knob"},
-        {"param": "Scene Amt", "widget": "knob"},
+        "empty",
         {"param": "Wave Period", "widget": "knob"},
         {"param": "Water Width", "widget": "knob"}
       ]

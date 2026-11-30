@@ -3,7 +3,7 @@
 //     and a 1.21 project (chunk) loads with Water off and sounds the same.
 // (B) The six WTR programs: finite, no clipping, water audible against the same program with
 //     WATER off; a WAV of each for listening (build/water/).
-// (C) Every scene x Drop Source x Drop Notes: finite and audible.
+// (C) Every scene x Drop Notes: finite and audible; 1.52: Drop Source Synth == Real bit for bit (ignored).
 // (D) Determinism: block 128 == random blocks == 37 frames, bit for bit.
 // (E) WATER off again: the output returns to that of an instance that never had water.
 // (F) CPU per program (desktop, orientation only).
@@ -198,12 +198,14 @@ int main(int argc, char** argv)
         }
     }
 
-    // ---- (C) every scene x source x notes ----------------------------------------------------
+    // ---- (C) every scene x notes; 1.52: Drop Source is ignored --------------------------------
     printf("== C: scenes ==\n");
     const char* scenes[5] = {"Drops", "Rain", "Cave", "Bubbles", "Ice"};
     for (int s = 0; s < 5; ++s)
-        for (int src = 0; src < 2; ++src)
-            for (int nt = 0; nt < 3; ++nt)
+        for (int nt = 0; nt < 3; ++nt)
+        {
+            Buf l[2], r[2];
+            for (int src = 0; src < 2; ++src)
             {
                 Inst a(m);
                 a.prog(0);
@@ -213,13 +215,15 @@ int main(int argc, char** argv)
                 a.setS("Sonar", "60"); a.setS("Water Depth", s == 3 ? "80" : "20"); a.setS("Submerge", s == 3 ? "60" : "0");
                 a.setS("Bed", s == 1 ? "Off" : (s == 2 ? "Water" : "Hiss"));
                 a.chord();
-                Buf l, r;
-                a.render(SR * 12, l, r);
-                bool fin = true;
-                const float pk = std::max(peakOf(l, fin), peakOf(r, fin));
-                CHECK(fin && pk < 0.89f && rms(l, SR * 2, l.size()) > 1e-4, "%-7s %-5s %-5s finite, peak %.1f dBFS",
-                      scenes[s], src ? "Real" : "Synth", nt == 0 ? "Free" : (nt == 1 ? "Scale" : "Chord"), db(pk));
+                a.render(SR * 12, l[src], r[src]);
             }
+            bool fin = true;
+            const float pk = std::max(peakOf(l[1], fin), peakOf(r[1], fin));
+            CHECK(fin && pk < 0.89f && rms(l[1], SR * 2, l[1].size()) > 1e-4, "%-7s %-5s finite, peak %.1f dBFS",
+                  scenes[s], nt == 0 ? "Free" : (nt == 1 ? "Scale" : "Chord"), db(pk));
+            CHECK(maxDiff(l[0], l[1]) == 0.0 && maxDiff(r[0], r[1]) == 0.0, "%-7s %-5s Drop Source Synth == Real (ignored)",
+                  scenes[s], nt == 0 ? "Free" : (nt == 1 ? "Scale" : "Chord"));
+        }
 
     // ---- (D) determinism across block sizes ------------------------------------------------
     printf("== D: block sizes ==\n");
@@ -245,14 +249,15 @@ int main(int argc, char** argv)
         const L layers[] = {
             {"bed hiss", {"Drop Density", "Bed", nullptr}, {"0", "Hiss"}},
             {"bed water", {"Drop Density", "Bed", nullptr}, {"0", "Water"}},
-            {"synth drops", {"Bed", "Drop Source", "Drop Density", nullptr}, {"Off", "Synth", "90"}},
-            {"real drops", {"Bed", "Drop Source", "Drop Density", nullptr}, {"Off", "Real", "90"}},
+            {"drops", {"Bed", "Drop Density", nullptr}, {"Off", "90"}},
             {"waves", {"Bed", "Drop Density", "Waves", "Wave Period", nullptr}, {"Off", "0", "80", "4"}},
             {"abyss", {"Bed", "Drop Density", "Abyss", "Water Depth", nullptr}, {"Off", "0", "80", "90"}},
             {"sonar", {"Bed", "Drop Density", "Sonar", nullptr}, {"Off", "0", "100"}},
             {"submerge", {"Bed", "Drop Density", "Submerge", "Water Depth", nullptr}, {"Off", "0", "80", "60"}},
-            {"cave echo", {"Bed", "Water Scene", "Drop Density", "Scene Amt", nullptr}, {"Off", "Cave", "90", "90"}},
+            {"cave space", {"Bed", "Water Scene", "Drop Density", "Scene Amt", nullptr}, {"Off", "Cave", "90", "90"}},
+            {"cave sync", {"Bed", "Water Scene", "Drop Density", "Water Sync", nullptr}, {"Off", "Cave", "90", "1/8"}},
             {"rain", {"Bed", "Water Scene", "Scene Amt", nullptr}, {"Off", "Rain", "90"}},
+            {"light rain", {"Bed", "Water Scene", "Scene Amt", nullptr}, {"Off", "Rain", "10"}},
             {"bubbles", {"Bed", "Water Scene", "Drop Density", nullptr}, {"Off", "Bubbles", "90"}},
             {"ice", {"Bed", "Water Scene", "Drop Density", "Scene Amt", nullptr}, {"Off", "Ice", "90", "90"}},
         };

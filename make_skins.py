@@ -135,7 +135,7 @@ TINTS = ["ff8fc4", "ffa45c", "ffd36b", "6fd3ff", "72eda9", None]
 # every page they are on. They still work (touch, Q-Link): you can set a module up before you turn
 # it on.
 DIMS = {
-    "WATER": ["Drop Source", "Bed", "Abyss", "Water Level", "Drop Density", "Bed Level", "Sonar", "Water Scene",
+    "WATER": ["Bed", "Abyss", "Water Level", "Drop Density", "Bed Level", "Sonar", "Water Scene",
               "Drop Notes", "Waves", "Submerge", "Water Depth", "Scene Amt", "Wave Period", "Water Width", "Water Sync"],
     "CONSTELL": ["Star Sync", "Star Range", "Star Level", "Star Div", "Star Oct", "Star Density", "Star Rate",
                  "Star Tone", "Star Length", "Star Notes", "Star Width"],

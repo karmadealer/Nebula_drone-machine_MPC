@@ -14,6 +14,8 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     texBank_.scan(mpc::contentPath("Textures"));
     // 1.22: the Water bed recording (Content/Water/water_bed.wav; missing -> the Hiss bed plays).
     water_.loadBed(mpc::contentPath("Water/water_bed.wav"));
+    // 1.52: the Rain scene's recorded rain (Content/Water/rain_bed.wav, CC0; missing -> the 1.51 patter).
+    water_.loadRain(mpc::contentPath("Water/rain_bed.wav"));
     const std::vector<std::string> waves = {"Sine", "Triangle", "Saw", "Square"};
     addParam(floatParam ("vol",       "Master",      -40.0f, 6.0f, -6.0f, "dB", 1));
     addParam(choiceParam("osc1wave",  "Osc1 Wave",   waves, 2));

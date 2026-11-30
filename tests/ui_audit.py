@@ -1,4 +1,4 @@
-"""ui_audit.py - checks a generated Nebula / Nebula FX skin against the built plugin (1.51.2 / FX 1.11.3).
+"""ui_audit.py - checks a generated Nebula / Nebula FX skin against the built plugin (1.52.0 / FX 1.11.3).
 
     python plugins/Nebula/tests/ui_audit.py plugins/Nebula plugins/Nebula/build/native/nebula.dll
     python plugins/Nebula/tests/ui_audit.py plugins/Nebula/NebulaFX plugins/Nebula/NebulaFX/build/native/nebula-fx.dll
@@ -11,7 +11,7 @@ reads <project>/skins/TUI.json and Q-Links.json. FAIL (exit status 1):
   * broken characters in a text (mojibake such as "Â·", or U+FFFD);
   * Q-Links: a map for a page that does not exist, a page without a map, a Q-Link to a parameter
     that is not on its page, or a control on a page that no Q-Link reaches;
-  * a parameter on no page (except the reserved Out L / Out R);
+  * a parameter on no page (except the reserved Out L / Out R and the retired Drop Source);
   * a value text that is only a bare number at 0 / 25 / 50 / 75 / 100 % (the MPC does not show
     the unit label), except the counts and semitones kept bare on purpose (BARE_OK).
 INFO (no failure): value texts with a number and unit but no word, texts over 14 characters.
@@ -27,7 +27,8 @@ from collections import defaultdict
 # Bare on purpose: a word would turn these few-step integers into a menu in the skin generator
 # (NebulaText.h), and the column caption says what they count ("VOICES · HOW MANY").
 BARE_OK = {"Osc1 Semi", "Osc2 Semi", "Unison", "Voices"}
-RESERVED = {"Out L", "Out R"}      # 1.12: former output meter, kept for the parameter order
+RESERVED = {"Out L", "Out R",     # 1.12: former output meter, kept for the parameter order
+            "Drop Source"}     # Nebula 1.52: one drop model; kept (ignored) for old projects
 SYSTEM_TYPES = {"KnobOverlay", "MenuOverlay"}
 PARAM = re.compile(r"Parameter (\d+)$")
 BAD_CHARS = re.compile("[ÂÃ�]")

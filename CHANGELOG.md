@@ -4,6 +4,23 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.52.0 — more real water
+- **Rain is real rain now.** The Rain scene plays a recording of rain on a puddle (CC0, from
+  BigSoundBank) in random pieces with slow gusts, so it never repeats; Scene Amt still sets how hard it
+  rains (heavier = denser). The big tuned drops and the thunder are as before. The old sine patter was
+  heard as "drops on a plate".
+- **Cave is a real cave.** Four drip points, each with its own pace, note, distance and side, in a small
+  stone space (its reverb time and first echoes measured on real cave recordings). Far drips are softer,
+  darker and further into the reverb. Scene Amt now sets the cave's size (0.8-2.4 s of reverb) instead of
+  the echo amount; the 0.43 s ping-pong echo is gone.
+- **One drop.** After listening tests the recorded-drop replica (Drop Source "Real") stayed as the most
+  natural drop, so it is now the drop of every scene and **Drop Source is gone from the WATER page** (its
+  knob slot is free). Projects and programs that used "Synth" drops now play the Real one (WTR Shoreline
+  among the factory programs).
+- **The Water bed no longer repeats** every 14 s: each side plays random pieces of it, crossfaded.
+- WTR programs: same level as before (Rain Garden and Cave Drips matched to their 1.51 water level).
+  Everything else sounds exactly as before, and with WATER off nothing changed.
+
 ## 1.51.2 — clearer words on the screen (Nebula FX 1.11.3)
 - **Chaos Rate says how fast it moves**: "Still", "Slow", "Wave", "Fast" with its value ("Slow 0.20 x"); it
   showed a bare number.

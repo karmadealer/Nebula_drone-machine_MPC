@@ -10,8 +10,13 @@ Writes:
                                ID 333590, royalty free, Pixabay Content License) processed:
                                low-passed 2.5 kHz, high-passed 120 Hz, levelled, declicked and
                                turned into a seamless loop (mono, 48 kHz, 16 bit). Not the original.
+  Content/Water/rain_bed.wav   1.52: the Rain scene's rain: 22 s of "rain on puddle" (BigSoundBank /
+                               LaSonotheque, sound 1290, CC0), high-passed 80 Hz, levelled to
+                               -24 dBFS rms (mono, 48 kHz, 16 bit). The plugin plays it as random
+                               crossfaded segments, so it needs no loop point.
 
-Needs numpy and design/water/ (drop_replica.py, ocean_demo*.py, samples_src/).
+Needs numpy and design/water/ (drop_replica.py, ocean_demo*.py, samples_src/; rain_bed() also needs
+soundfile and design/water/refs/bsb_1290.flac). Run one part: python make_water.py rain
 """
 import os
 import sys
@@ -116,6 +121,40 @@ def water_bed():
     print("make_water: wrote %s (%.1f s, peak %.2f)" % (path, body.size / SR, np.abs(body).max()))
 
 
+def rain_bed():
+    import soundfile as sf
+    path_in = os.path.join(DESIGN, "refs", "bsb_1290.flac")
+    parts = []
+    try:   # one frame near the end of this FLAC does not decode: keep what does
+        for b in sf.blocks(path_in, blocksize=65536, always_2d=True, dtype="float64"):
+            parts.append(b.mean(axis=1))
+    except sf.LibsndfileError:
+        pass
+    x = np.concatenate(parts)
+    assert sf.info(path_in).samplerate == SR
+    x = x[int(8.0 * SR):int(30.0 * SR)]
+    X = np.fft.rfft(x)
+    f = np.fft.rfftfreq(x.size, 1.0 / SR)
+    X *= 1.0 / np.sqrt(1.0 + (80.0 / np.maximum(f, 1e-3)) ** 4)      # 2-pole high-pass 80 Hz
+    x = np.fft.irfft(X, x.size)
+    x = x / np.sqrt(np.mean(x ** 2)) * 10 ** (-24 / 20)
+    x = 0.5 * np.tanh(x / 0.5)
+    n = int(0.01 * SR)                                                 # 10 ms fades at the ends
+    x[:n] *= np.linspace(0, 1, n)
+    x[-n:] *= np.linspace(1, 0, n)
+    path = os.path.join(HERE, "Content", "Water", "rain_bed.wav")
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+    print("make_water: wrote %s (%.1f s, peak %.2f)" % (path, x.size / SR, np.abs(x).max()))
+
+
 if __name__ == "__main__":
-    tables()
-    water_bed()
+    if len(sys.argv) > 1 and sys.argv[1] == "rain":
+        rain_bed()
+    else:
+        tables()
+        water_bed()
+        rain_bed()

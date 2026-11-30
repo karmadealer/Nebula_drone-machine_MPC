@@ -8,25 +8,31 @@
 // Signal flow (one 32-sample chunk at a time, inside Nebula::render, after the drone voices,
 // stars, noise and dust, before the movement stage and the FX chain):
 //
-//   events (drops, bubbles, tinkles, pews, creaks, thunder) -> scene low-pass -> cave echo --+
-//   bed (Hiss: filtered noise / Water: the looped recording) ------------------------------+
-//   rain wash, waves (swell + foam), far surf --------------------------------------------+--> surface
+//   events (drops, bubbles, tinkles, pews, creaks, thunder) --(+ cave space)--> scene low-pass --+
+//   bed (Hiss: filtered noise / Water: the recording as random segments) --------------------+
+//   rain (the recorded rain as random segments), waves (swell + foam), far surf --------------+--> surface
 //   surface x Water Level -> added to the synth bus
 //   synth bus (drone + surface) -> Submerge low-pass (cutoff from Depth)
 //   deep: abyss rumble, pressure, sub, sonar pings, whale glides x Water Level -> added after it
 //
-// Scenes (Water Scene): Drops (tuned drops), Rain (patter + wash + big drops, thunder when
-// heavy), Cave (sparse low drops with dark ping-pong echoes), Bubbles (trains that climb the
-// scale, under water), Ice (glassy tinkles, lake-ice "pew", creaks). Scene Amt is the scene's
-// own control: Drops = length, Rain = intensity, Cave = echo, Bubbles = train length, Ice =
-// pews and creaks. Drop Source: Synth = soft sine drop (bubble model after K. van den Doel,
-// "Physically based models for liquid sounds", 2005) / Real = a modal replica of two recorded
-// drops (NebulaWaterTables.h: amplitude + pitch tables per resonance, no sample played).
+// Scenes (Water Scene): Drops (tuned drops), Rain (recorded rain on a puddle + big tuned drops,
+// thunder when heavy), Cave (four drip points, each with its own pace, note, distance and side,
+// in a small cave: 8-line feedback delay network), Bubbles (trains that climb the scale, under
+// water), Ice (glassy tinkles, lake-ice "pew", creaks). Scene Amt is the scene's own control:
+// Drops = length, Rain = intensity, Cave = cave size (reverb time), Bubbles = train length, Ice =
+// pews and creaks. The drop (drops, rain's big drops, cave drips) is a modal replica of two
+// recorded drops (NebulaWaterTables.h: amplitude + pitch tables per resonance, no sample played).
+// 1.52: that drop is the only one; the Drop Source parameter (Synth / Real) stays in the list for
+// old projects and is ignored (design/water/: analyse_refs.py measured real drops, caves and rain;
+// water_demo_v5-7.py were the listening tests). Cave numbers from the recordings: RT60 1.0-1.6 s,
+// first echoes 25-95 ms. The rain recording (Content/Water/rain_bed.wav) is BigSoundBank sound
+// 1290 "rain on puddle", CC0.
 //
 // Water plays while the drone has a note on (pad held or Hold), like Constellation, and fades
 // out over ~1.5 s when it stops. Every decision (when, which note, how loud, where) is a hash
 // of (seed, lane, 32-sample tick index), the noise generators are seeded on reset: the same
-// clock gives the same water whatever the host's block size. With WATER off and nothing left
+// clock gives the same water whatever the host's block size; the two recordings (bed, rain) play
+// random segments whose place is also a function of that clock. With WATER off and nothing left
 // ringing the stage is skipped entirely (the output is bit-identical to 1.21).
 #pragma once
 
@@ -54,7 +60,7 @@ public:
     bool onT = false;
     float levelT = 0.7f, depthT = 0.0f, densT = 0.35f, amtT = 0.5f, bedLvlT = 0.4f;
     float wavesT = 0.0f, waveSec = 9.0f, abyssT = 0.0f, sonarT = 0.0f, submergeT = 0.0f, widthT = 0.7f;
-    int scene = kDrops, src = 1, notes = 1, bed = kBedHiss;
+    int scene = kDrops, notes = 1, bed = kBedHiss;
     // 1.36 Water Sync: 0 = free (1.35); else the tuned events (drops, Rain's big drops, Cave drops,
     // bubble trains, ice tinkles, sonar pings) start only on a grid step, with the probability that
     // keeps their rate (rate x step, capped at 1), and the waves last whole bars. gridPos = position
@@ -82,15 +88,53 @@ public:
             bedRate_ = w.sampleRate;
         }
     }
+    // 1.52 (UI thread, constructor): the Rain scene's recording, kept as 16-bit (half the memory).
+    // Missing -> the 1.51 synthetic patter and wash play.
+    void loadRain(const std::string& path)
+    {
+        dsp::WavData w;
+        if (dsp::loadWav(path, w) && w.numFrames() > 4096)
+        {
+            const std::vector<float>& c = w.channels[0];
+            rain_.resize(c.size());
+            for (size_t i = 0; i < c.size(); ++i)
+            {
+                const float v = c[i] * 32767.0f;
+                rain_[i] = (int16_t)(v > 32767.0f ? 32767.0f : (v < -32767.0f ? -32767.0f : v));
+            }
+            rainRate_ = w.sampleRate;
+        }
+    }
 
     void prepare(float sr)
     {
         sr_ = sr;
         inv_ = 1.0f / sr;
-        const size_t echoLen = (size_t)(0.5f * sr) + 4;
-        echoL_.assign(echoLen, 0.0f);
-        echoR_.assign(echoLen, 0.0f);
-        echoD_ = (int)(0.43f * sr);
+        // 1.52 cave space: 8 lines (power-of-two ring each), pre-delays and input all-passes
+        int need = 4;
+        for (int i = 0; i < 8; ++i)
+        {
+            spD_[i] = std::max(2, (int)(kSpaceMs[i] * kSpaceSize * 0.001f * sr));
+            need = std::max(need, spD_[i] + 2);
+        }
+        spLen_ = 1;
+        while (spLen_ < need) spLen_ <<= 1;
+        spBuf_.assign((size_t)spLen_ * 8, 0.0f);
+        preN_ = std::max(1, (int)(0.016f * sr)); preF_ = std::max(1, (int)(0.003f * sr));
+        preLen_ = preN_ + 2;
+        preBuf_.assign((size_t)preLen_ * 4, 0.0f);
+        static const float apMs[4] = {4.7f, 7.3f, 5.3f, 6.7f};
+        apLen_ = 2;
+        for (int i = 0; i < 4; ++i) { apD_[i] = std::max(1, (int)(apMs[i] * 0.001f * sr)); apLen_ = std::max(apLen_, apD_[i] + 1); }
+        apBuf_.assign((size_t)apLen_ * 4, 0.0f);
+        spLpA_ = 1.0f - std::exp(-6.2831853f * 6000.0f / sr);
+        spHpA_ = 1.0f - std::exp(-6.2831853f * 200.0f / sr);
+        spRt_ = -1.0f;
+        // 1.52 the recordings as random segments (lengths in whole chunks: a chunk never straddles two)
+        bedSeg_[0].setup(bed_.size(), bedRate_, sr, 4.0, 0.8, 0.0, 700);
+        bedSeg_[1].setup(bed_.size(), bedRate_, sr, 4.0, 0.8, 2.0, 701);
+        for (int i = 0; i < 4; ++i)
+            rainSeg_[i].setup(rain_.size(), rainRate_, sr, 3.0 + 0.4 * i, 0.5, 0.7 * i, 710 + i);
         // Unit-variance noise through a filter: rms ~ sqrt(2 * ENBW / sr) (2-pole ENBW 1.11 fc,
         // 1-pole pi/2 fc). Used to set each noise layer to the level measured in the prototype.
         hissNorm_ = 1.0f / std::sqrt(2.0f * 1.11f * 2200.0f / sr);
@@ -114,7 +158,6 @@ public:
         bodyHpC_.set(40.0f, sr);
         surfHp_[0].set(50.0f, sr); surfHp_[1] = surfHp_[0];
         washHp_[0].set(150.0f, sr); washHp_[1] = washHp_[0];
-        echoLpC_ = 1.0f - std::exp(-6.2832f * 2500.0f / sr);
         crackDec_ = std::exp(-1.0f / (0.00125f * sr));
         reset();
     }
@@ -131,15 +174,14 @@ public:
         }
         for (auto& w : wave_) w = Wave();
         washHp_[0].clear(); washHp_[1].clear();
-        std::fill(echoL_.begin(), echoL_.end(), 0.0f);
-        std::fill(echoR_.begin(), echoR_.end(), 0.0f);
-        echoW_ = 0; echoLpL_ = echoLpR_ = 0.0f; echoWet_ = 0.0f; echoOn_ = false;
+        clearSpace();
+        spWet_ = 0.0f; spOn_ = false;
         for (int i = 0; i < 10; ++i) rng_[i].s = EvoLanes::mix32(0x57A7E201u + 0x9E3779B9u * (uint32_t)(i + 1)) | 1u;
         on_ = onT ? 1.0f : 0.0f;
         level_ = levelT; depth_ = depthT; sub_ = onT ? submergeT : 0.0f;
         bedLvl_ = bedLvlT; waves_ = wavesT; abyss_ = abyssT; sonar_ = sonarT; amt_ = amtT; width_ = widthT;
         gate_ = 0.0f; a0_ = a1_ = 0.0f;
-        bedPos_[0] = 0.0; bedPos_[1] = bed_.empty() ? 0.0 : 0.5 * (double)bed_.size();
+        rainA0_ = rainA1_ = rainB0_ = rainB1_ = 0.0f;
         waveSlot_ = 0; waveSide_ = 1.0f; subPh_[0] = subPh_[1] = 0.0f;
         lfo_ = 0.0f;
         active_ = onT; sceneRun_ = false;
@@ -154,7 +196,7 @@ public:
     // Control tick on the absolute 32-sample grid (k = clock / 32). Spawns events, glides levels.
     void tick(uint32_t seed, int64_t k, const Key& key)
     {
-        seed_ = seed; k_ = k; key_ = key;
+        seed_ = seed; k_ = k; kAbs_ = k; key_ = key;
         // 1.36 Water Sync: a tick that holds a grid step draws its random numbers from the step's
         // index, so a step plays the same events wherever the 32-sample ticks fall around it (the
         // same bar = the same water, whatever the block sizes or the song's start).
@@ -211,11 +253,41 @@ public:
             const float hz = std::exp(std::log(18000.0f) + sub_ * (std::log(dHz) - std::log(18000.0f)));
             if (std::fabs(hz - subHz_) > 0.5f) { subHz_ = hz; subLp_[0].set(std::min(hz, 0.45f * sr_), 0.7071f, sr_); subLp_[1].setCoeffs(subLp_[0]); }
         }
-        // Cave echo: send and feedback follow Scene Amt; the tail rings out after leaving Cave.
-        echoWetT_ = scene == kCave ? 0.3f + 0.5f * amt_ : 0.0f;
-        echoFb_ = 0.3f + 0.35f * amt_;
-        echoWet_ += tick_ * (echoWetT_ - echoWet_);
-        if (echoWetT_ > 0.0f) echoOn_ = true;
+        // 1.52 cave space: reverb time from Scene Amt (0.8 .. 2.4 s, the measured caves 1.0-1.6 s);
+        // the tail rings out after leaving Cave.
+        spWetT_ = scene == kCave ? 0.9f : 0.0f;
+        spWet_ += tick_ * (spWetT_ - spWet_);
+        if (spWetT_ > 0.0f) spOn_ = true;
+        if (spOn_)
+        {
+            const float rt = 0.8f + 1.6f * amt_;
+            if (std::fabs(rt - spRt_) > 0.005f)
+            {
+                spRt_ = rt;
+                for (int i = 0; i < 8; ++i) spG_[i] = std::pow(10.0f, -3.0f * (float)spD_[i] / (rt * sr_));
+            }
+        }
+        // 1.52 the recordings: segment places for this chunk; rain level with its slow gusts
+        const int64_t clk = kAbs_ * kChunk;
+        if (bed == kBedWater && !bed_.empty()) { bedSeg_[0].tick(seed_, clk); bedSeg_[1].tick(seed_, clk); }
+        rainA0_ = rainA1_; rainB0_ = rainB1_;
+        if (scene == kRain && !rain_.empty())
+        {
+            for (auto& r : rainSeg_) r.tick(seed_, clk);
+            // gusts: a knot every 2.5 s in [-1, 1], smooth between them: +-1.5 dB (the recordings
+            // drift 1-2.3 dB with a 1-3 s correlation time)
+            const double gs = (double)clk * (double)inv_ / 2.5;
+            const int64_t kn = (int64_t)std::floor(gs);
+            const float f = smooth01((float)(gs - (double)kn));
+            const float g0 = EvoLanes::hashRnd(seed_, 720, kn), g1 = EvoLanes::hashRnd(seed_, 720, kn + 1);
+            const float gust = std::pow(10.0f, 0.075f * (g0 + f * (g1 - g0)));
+            const float I = amt_;
+            // the recording is -24 dBFS rms; kRainCal sets it against the 1.51 patter + wash
+            const float base = kRainCal * 0.02f / 0.063f * std::pow(0.12f + 0.88f * I, 0.8f) * gust * surf * gate_;
+            rainA1_ = base;
+            rainB1_ = base * 0.8f * smooth01((I - 0.3f) / 0.6f);    // heavier rain: a second pair of streams
+        }
+        else rainA1_ = rainB1_ = 0.0f;
 
         bool anyEv = false;
         for (const auto& v : ev_) anyEv = anyEv || v.type != kNone;
@@ -223,8 +295,8 @@ public:
         // 1.50.2: the scene low-pass runs or rests for a whole chunk, decided here (it was decided
         // at every render call, so a host block ending inside a chunk could stop it a few samples
         // earlier: a -94 dB difference with the fizz's short bubbles).
-        sceneRun_ = anyEv || sceneLp_[0].busy();
-        active_ = anyEv || on_ > 0.0f || sub_ > 0.0f || echoOn_;
+        sceneRun_ = anyEv || sceneLp_[0].busy() || spOn_;
+        active_ = anyEv || on_ > 0.0f || sub_ > 0.0f || spOn_;
     }
 
     // Surface layers into the bus, Submerge on the whole bus, then the deep layers.
@@ -233,11 +305,12 @@ public:
     {
         float sL[kChunk], sR[kChunk], dL[kChunk], dR[kChunk], eL[kChunk], eR[kChunk];
         for (int i = 0; i < n; ++i) { sL[i] = sR[i] = dL[i] = dR[i] = eL[i] = eR[i] = 0.0f; }
+        if (spOn_) for (int c = 0; c < 4; ++c) for (int i = 0; i < n; ++i) send_[c][i] = 0.0f;
         for (auto& v : ev_) if (v.type != kNone) renderEv(v, v.deep ? dL : eL, v.deep ? dR : eR, n, phase);
         for (auto& v : pat_) if (v.type != kNone) renderEv(v, eL, eR, n, phase);
+        if (spOn_) renderSpace(eL, eR, n);            // 1.52: the cave, before the scene low-pass (as v7)
         if (sceneRun_)
             for (int i = 0; i < n; ++i) { eL[i] = sceneLp_[0].lp(eL[i]); eR[i] = sceneLp_[1].lp(eR[i]); }
-        if (echoOn_) renderEcho(eL, eR, n);
         for (int i = 0; i < n; ++i) { sL[i] = eL[i]; sR[i] = eR[i]; }
         if (on_ > 0.0f && gate_ > 0.0f) renderNoise(sL, sR, dL, dR, n, phase);
 
@@ -322,6 +395,7 @@ private:
         float incT = 0.0f, riseK = 0.0f;         // kSyn: increment glides to incT (bubble rise)
         float atkStep = 0.0f, peak = 0.0f; int atkLeft = 0;
         float pos = 0.0f, posInc = 0.0f, rate = 0.0f; uint8_t tbl = 0;   // kReal
+        float dA = 1.0f, dZ = 0.0f, sN = 0.0f, sF = 0.0f;               // 1.52 kReal distance: low-pass, near / far send
         float x = 0.0f, xDec = 1.0f, incLo = 0.0f, incSpan = 0.0f;    // kPew chirp
         float t = 0.0f, len = 1.0f;                                     // kWhale / kCreak / kThunder
         float knot[5] = {0, 0, 0, 0, 0}; int nk = 0;                    // kWhale: notes (Hz) to glide through
@@ -421,7 +495,10 @@ private:
         v->amp[0] = 0.0f;
         pan(*v, p, amp);
     }
-    void real(int wait, float hz, float stretch, float amp, float p, int tbl)
+    // d = distance 0..1 (1.52, Cave): level 1 / (1 + 2d), one-pole low-pass 12 kHz * 2^(-3.3 d)
+    // (~1.2 kHz far), cave send (0.3 + 0.7 d) x 'send', split between the near input (16 ms
+    // before the room answers) and the far one (3 ms).
+    void real(int wait, float hz, float stretch, float amp, float p, int tbl, float d = 0.0f, float send = 0.0f)
     {
         Ev* v = alloc(ev_, kPool);
         if (!v) return;
@@ -429,6 +506,13 @@ private:
         const float ref = tbl == 0 ? water_tables::kRefA : water_tables::kRefB;
         v->rate = hz / ref;                                        // pitch ratio (and speed, like a sampler)
         v->posInc = v->rate * stretch / (water_tables::kStepS * sr_);
+        if (d > 0.0f)
+        {
+            v->dA = 1.0f - std::exp(-6.2831853f * std::min(12000.0f * std::exp2(-3.3f * d), 0.45f * sr_) * inv_);
+            amp /= 1.0f + 2.0f * d;
+        }
+        const float sd = send * (0.3f + 0.7f * d);
+        v->sN = sd * (1.0f - d); v->sF = sd * d;
         pan(*v, p, amp * (tbl == 0 ? water_tables::kGainA : water_tables::kGainB));
     }
     void tinkle(int wait, float hz, float amp, float p)
@@ -495,23 +579,30 @@ private:
         pan(*v, p, amp);
     }
 
-    // A drop of the current Drop Source at note (or a free pitch), velocity vel.
-    void drop(int wait, int note, float freeU, float vel, float p, float len, bool low)
+    // A drop at note (or a free pitch), velocity vel. 1.52: always the modal replica (the 1.51
+    // "Real" drop; the Synth one is gone). tblU picks the recording (A 80 %, B 20 %).
+    void drop(int wait, int note, float freeU, float vel, float p, float len, bool low, float tblU,
+              float d = 0.0f, float send = 0.0f)
     {
-        const bool isReal = src == 1;
-        if (note < 0)   // Drop Notes Free: untuned, "natural" (4..10 semitones under the recording)
+        if (note < 0)   // Drop Notes Free: untuned, "natural": 4..10 semitones under the recording (~690..985 Hz)
         {
             const float oct = low ? 0.5f : 1.0f;
-            if (isReal)   // 4..10 semitones under the recorded drop (~690..985 Hz)
-                real(wait, water_tables::kRefA * std::exp2(-(4.0f + 6.0f * freeU) / 12.0f) * oct, 1.0f / len, 0.16f * vel, p,
-                     rnd(20) < 0.25f ? 1 : 0);
-            else          // anywhere in C4..C5, untuned
-                syn(ev_, kPool, wait, 261.6f * std::exp2(freeU) * oct, (0.3f + 0.4f * rnd(21)) * len, 0.023f, 0.008f, 0.16f * vel, p);
+            real(wait, water_tables::kRefA * std::exp2(-(4.0f + 6.0f * freeU) / 12.0f) * oct, 1.0f / len, 0.16f * vel, p,
+                 tblU < 0.25f ? 1 : 0, d, send);
             return;
         }
-        const float hz = noteHz(note);
-        if (isReal) real(wait, hz, 1.0f / len, 0.16f * vel, p, rnd(20) < 0.2f ? 1 : 0);
-        else syn(ev_, kPool, wait, hz, (0.3f + 0.4f * rnd(21)) * len * (low ? 1.4f : 1.0f), 0.023f, 0.008f, 0.16f * vel, p);
+        real(wait, noteHz(note), 1.0f / len, 0.16f * vel, p, tblU < 0.2f ? 1 : 0, d, send);
+    }
+
+    // 1.52 Cave: drip n of drip point i (its note stays for eight drips), wait samples from now.
+    void dripAt(int i, int wait, int64_t n, float d, float p, int base0)
+    {
+        const float uN = 0.5f * (EvoLanes::hashRnd(seed_, 520 + i, n >> 3) + 1.0f);
+        const float uV = 0.5f * (EvoLanes::hashRnd(seed_, 540 + i, n) + 1.0f);
+        const float uT = 0.5f * (EvoLanes::hashRnd(seed_, 550 + i, n) + 1.0f);
+        const int note = notes == 0 ? -1 : pickNote(base0, 1, uN);
+        if (notes != 0 && note < 0) return;
+        drop(wait, note, uN, kCaveCal * 1.8f * (0.6f + 0.4f * uV), p, 1.0f, true, uT, d, 1.0f);
     }
 
     void spawnScene(float surf)
@@ -525,17 +616,18 @@ private:
             case kDrops:
             {
                 if (!fireT(0, (0.3f + 4.0f * dens) * (0.3f + 0.7f * surf), wait0)) break;
-                const int base = base0 + (src == 1 ? 12 : 0);           // the Real drop sits higher
+                const int base = base0 + 12;                            // the replica drop sits an octave up
                 const int note = notes == 0 ? -1 : pickNote(base, 1, rnd(1));
                 if (notes != 0 && note < 0) break;
-                drop(wait0, note, rnd(1), 0.35f + 0.65f * rnd(2), w * (2.0f * rnd(3) - 1.0f), 0.6f + 1.2f * amt, false);
+                drop(wait0, note, rnd(1), 0.35f + 0.65f * rnd(2), w * (2.0f * rnd(3) - 1.0f), 0.6f + 1.2f * amt, false, rnd(20));
                 break;
             }
             case kRain:
             {
                 const float I = amt;
-                // patter: many small soft drops (30 .. 520 per second)
-                if (fire(4, (30.0f + 490.0f * I) * (0.3f + 0.7f * surf)))
+                // patter: many small soft drops (30 .. 520 per second); 1.52: only without the
+                // rain recording (it carries the patter)
+                if (rain_.empty() && fire(4, (30.0f + 490.0f * I) * (0.3f + 0.7f * surf)))
                 {
                     const float ratio = 0.35f + 0.45f * rnd(5);
                     const float a = rnd(6);
@@ -548,7 +640,7 @@ private:
                 {
                     const int note = notes == 0 ? -1 : pickNote(base0, 1, rnd(1));
                     if (notes == 0 || note >= 0)
-                        drop(waitB, note, rnd(1), 0.5f * (0.35f + 0.65f * rnd(2)), w * (2.0f * rnd(3) - 1.0f), 1.0f, true);
+                        drop(waitB, note, rnd(1), 0.5f * (0.35f + 0.65f * rnd(2)), w * (2.0f * rnd(3) - 1.0f), 1.0f, true, rnd(20));
                 }
                 // far thunder when it pours: three low rolls
                 if (I > 0.6f && fire(8, (I - 0.6f) * 0.12f))
@@ -561,10 +653,42 @@ private:
             }
             case kCave:
             {
-                if (!fireT(0, 0.1f + 1.2f * dens, wait0)) break;
-                const int note = notes == 0 ? -1 : pickNote(base0, 1, rnd(1));
-                if (notes != 0 && note < 0) break;
-                drop(wait0, note, rnd(1), 1.8f * (0.35f + 0.65f * rnd(2)), 0.4f * (2.0f * rnd(3) - 1.0f), 1.0f, true);
+                // 1.52: four drip points. Each has its own period (ratios 1 : 1.6 : 2.6 : 4.2, the
+                // four together drip at the 1.51 rate), a 0-12 % late jitter, a fixed distance and
+                // side, and keeps its note for eight drips. Free: the drip index is a function of the
+                // clock (seekable). Water Sync: drops on the grid as before, from a random drip point.
+                const float rate = 0.1f + 1.2f * dens;
+                static const float rel[4] = {1.0f, 1.6f, 2.6f, 4.2f};
+                // sides alternate and the busiest point sits nearest the middle, so the two
+                // channels get about the same water (sum of rate x side ~ 0); a seed bit mirrors them
+                static const float dist[4] = {0.1f, 0.3f, 0.5f, 0.7f}, side[4] = {0.2f, -0.35f, 0.35f, -0.35f};
+                const int rotD = (int)(seed_ & 3u);
+                const float mir = (seed_ & 4u) ? -1.0f : 1.0f;
+                const float sumInv = 1.0f + 1.0f / 1.6f + 1.0f / 2.6f + 1.0f / 4.2f;
+                for (int i = 0; i < 4; ++i)
+                {
+                    const double P = (double)(rel[i] * sumInv / rate * sr_);           // samples
+                    int64_t nDrip = 0; int at = 0;
+                    if (syncDiv != 0)
+                    {
+                        if (i != 0) break;                                             // one draw per tick
+                        if (!fireT(0, rate, wait0)) break;
+                        at = wait0;
+                        const int pick = std::min(3, (int)(4.0f * rnd(2)));
+                        nDrip = (int64_t)std::floor(((double)(kAbs_ * kChunk) + 0.37 * P) / P);
+                        dripAt(pick, at, nDrip, dist[(pick + rotD) & 3], mir * side[pick], base0);
+                        break;
+                    }
+                    const double ph = (0.5 * (EvoLanes::hashRnd(seed_, 510 + i, 0) + 1.0)) * P;
+                    const double c0 = (double)(kAbs_ * kChunk) + ph;
+                    const int64_t n0 = (int64_t)std::floor(c0 / P), n1 = (int64_t)std::floor((c0 + (double)kChunk) / P);
+                    if (n1 <= n0) continue;
+                    nDrip = n1;
+                    const double b = (double)n1 * P - c0;                                // 0..31 samples into the chunk
+                    const float jit = 0.5f * (EvoLanes::hashRnd(seed_, 530 + i, nDrip) + 1.0f);
+                    at = (int)std::min(b + 0.12 * (double)jit * P, 2.0e9);
+                    dripAt(i, at, nDrip, dist[(i + rotD) & 3], mir * side[i], base0);
+                }
                 break;
             }
             case kBubbles:
@@ -770,22 +894,14 @@ private:
         {
             if (bed == kBedWater && !bed_.empty())
             {
-                // the recording (-24 dBFS rms) sits 1.67x above the hiss, as in the prototype
+                // the recording (-24 dBFS rms) sits 1.67x above the hiss, as in the prototype;
+                // 1.52: random 4 s segments per side, 0.8 s equal-power crossfades (no 14 s loop)
                 const float g = bedG * 1.67f / 0.063f;
-                const double inc = bedRate_ * (double)inv_, len = (double)bed_.size();
+                const float* b = bed_.data();
                 for (int i = 0; i < n; ++i)
                 {
-                    float y[2];
-                    for (int c = 0; c < 2; ++c)
-                    {
-                        const int j = (int)bedPos_[c];
-                        const float f = (float)(bedPos_[c] - (double)j);
-                        const int j1 = j + 1 < (int)bed_.size() ? j + 1 : 0;
-                        y[c] = bed_[(size_t)j] + f * (bed_[(size_t)j1] - bed_[(size_t)j]);
-                        bedPos_[c] += inc;
-                        if (bedPos_[c] >= len) bedPos_[c] -= len;
-                    }
-                    sL[i] += y[0] * g; sR[i] += y[1] * g;
+                    sL[i] += bedSeg_[0].get(b, 1.0f, phase + i) * g;
+                    sR[i] += bedSeg_[1].get(b, 1.0f, phase + i) * g;
                 }
             }
             else
@@ -798,8 +914,29 @@ private:
                 }
             }
         }
-        // Rain wash: the sum of countless far drops
-        if (scene == kRain && gate > 0.0f && washHz_ > 0.0f)
+        // 1.52 Rain: the recorded rain (a pair of streams, a second pair as it gets heavier)
+        if (scene == kRain && !rain_.empty() && (rainA1_ > 0.0f || rainA0_ > 0.0f))
+        {
+            const int16_t* r = rain_.data();
+            const float sc = 1.0f / 32768.0f;
+            const float da = (rainA1_ - rainA0_) / (float)kChunk, db = (rainB1_ - rainB0_) / (float)kChunk;
+            const bool heavy = rainB1_ > 0.0f || rainB0_ > 0.0f;
+            for (int i = 0; i < n; ++i)
+            {
+                const float t = (float)(phase + 1 + i);
+                const float a = rainA0_ + da * t;
+                float l = rainSeg_[0].get(r, sc, phase + i) * a, rr = rainSeg_[1].get(r, sc, phase + i) * a;
+                if (heavy)
+                {
+                    const float bb = rainB0_ + db * t;
+                    l += rainSeg_[2].get(r, sc, phase + i) * bb;
+                    rr += rainSeg_[3].get(r, sc, phase + i) * bb;
+                }
+                sL[i] += l; sR[i] += rr;
+            }
+        }
+        // Rain wash: the sum of countless far drops (1.51; 1.52: only without the rain recording)
+        if (scene == kRain && rain_.empty() && gate > 0.0f && washHz_ > 0.0f)
         {
             const float I = amt_;
             const float g = 0.02f * std::pow(0.12f + 0.88f * I, 0.8f) * surf * gate / std::sqrt(2.0f * 1.11f * washHz_ * inv_);
@@ -875,31 +1012,72 @@ private:
 
     static float frac(float x) { return x - std::floor(x); }
 
-    // ---- cave echo: dark ping-pong ------------------------------------------------------------
-    void renderEcho(float* eL, float* eR, int n)
+    // ---- 1.52 cave space: 8-line feedback delay network ----------------------------------------
+    // Input: the events' near / far sends (16 / 3 ms pre-delay), two Schroeder all-passes per side
+    // (g 0.6). Loop: each line low-passed (6 kHz) and high-passed (200 Hz), scaled for the reverb
+    // time, mixed by an 8 x 8 Hadamard matrix. Odd / even lines feed and form the two sides.
+    void clearSpace()
     {
-        const int len = (int)echoL_.size();
-        const float wet = echoWet_, fb = echoFb_, c = echoLpC_;
+        std::fill(spBuf_.begin(), spBuf_.end(), 0.0f);
+        std::fill(preBuf_.begin(), preBuf_.end(), 0.0f);
+        std::fill(apBuf_.begin(), apBuf_.end(), 0.0f);
+        for (int i = 0; i < 8; ++i) { spZl_[i] = spZh_[i] = 0.0f; }
+        spW_ = 0; preW_ = 0; apW_ = 0;
+    }
+    void renderSpace(float* eL, float* eR, int n)
+    {
+        const int msk = spLen_ - 1;
+        const float wet = spWet_;
         float peak = 0.0f;
         for (int i = 0; i < n; ++i)
         {
-            int r = echoW_ - echoD_; if (r < 0) r += len;
-            const float dl = echoL_[(size_t)r], dr = echoR_[(size_t)r];
-            echoLpL_ += c * (dr - echoLpL_);       // cross: the left echo comes from the right line
-            echoLpR_ += c * (dl - echoLpR_);
-            echoL_[(size_t)echoW_] = eL[i] * wet + fb * echoLpL_;
-            echoR_[(size_t)echoW_] = eR[i] * wet + fb * echoLpR_;
-            eL[i] += echoLpL_; eR[i] += echoLpR_;
-            peak = std::max(peak, std::fabs(echoLpL_) + std::fabs(echoLpR_));
-            if (++echoW_ >= len) echoW_ = 0;
+            // pre-delays: near (preN_) and far (preF_), per side
+            float* pb = preBuf_.data();
+            pb[0 * preLen_ + preW_] = send_[0][i]; pb[1 * preLen_ + preW_] = send_[1][i];
+            pb[2 * preLen_ + preW_] = send_[2][i]; pb[3 * preLen_ + preW_] = send_[3][i];
+            int rn = preW_ - preN_; if (rn < 0) rn += preLen_;
+            int rf = preW_ - preF_; if (rf < 0) rf += preLen_;
+            float x[2] = {pb[rn] + pb[2 * preLen_ + rf], pb[preLen_ + rn] + pb[3 * preLen_ + rf]};
+            if (++preW_ >= preLen_) preW_ = 0;
+            // input all-passes (L: 0, 1; R: 2, 3)
+            for (int a = 0; a < 4; ++a)
+            {
+                float* ab = apBuf_.data() + (size_t)a * apLen_;
+                int r = apW_ - apD_[a]; if (r < 0) r += apLen_;
+                const float dl = ab[r], v = x[a >> 1] + 0.6f * dl;
+                ab[apW_] = v;
+                x[a >> 1] = dl - 0.6f * v;
+            }
+            if (++apW_ >= apLen_) apW_ = 0;
+            // lines
+            float y[8];
+            for (int l = 0; l < 8; ++l)
+            {
+                const float v = spBuf_[(size_t)l * spLen_ + ((spW_ - spD_[l]) & msk)];
+                spZl_[l] += spLpA_ * (v - spZl_[l]);
+                spZh_[l] += spHpA_ * (spZl_[l] - spZh_[l]);
+                y[l] = (spZl_[l] - spZh_[l]) * spG_[l];
+            }
+            // fast Hadamard (8), normalised 1/sqrt(8)
+            float m[8];
+            for (int l = 0; l < 8; ++l) m[l] = y[l];
+            for (int h = 1; h < 8; h <<= 1)
+                for (int a = 0; a < 8; a += 2 * h)
+                    for (int b = a; b < a + h; ++b) { const float u = m[b], w = m[b + h]; m[b] = u + w; m[b + h] = u - w; }
+            const float iL = 0.5f * x[0], iR = 0.5f * x[1];
+            static const float sg[4] = {1.0f, -1.0f, 1.0f, -1.0f};
+            for (int l = 0; l < 8; ++l)
+                spBuf_[(size_t)l * spLen_ + spW_] = sg[l >> 1] * ((l & 1) ? iR : iL) + 0.35355339f * m[l];
+            spW_ = (spW_ + 1) & msk;
+            const float oL = 0.5f * (y[0] - y[2] + y[4] - y[6]) * wet, oR = 0.5f * (y[1] - y[3] + y[5] - y[7]) * wet;
+            eL[i] += oL; eR[i] += oR;
+            peak = std::max(peak, std::fabs(oL) + std::fabs(oR) + std::fabs(x[0]) + std::fabs(x[1]));
         }
-        // ends (and clears its lines) once nothing is sent and the tail is below -100 dB
-        if (echoWetT_ == 0.0f && echoWet_ < 1.0e-4f && peak < 1.0e-5f)
+        // ends (and clears its lines) once out of Cave and the tail is below -100 dB
+        if (spWetT_ == 0.0f && spWet_ < 1.0e-4f && peak < 1.0e-5f)
         {
-            echoOn_ = false; echoWet_ = 0.0f;
-            std::fill(echoL_.begin(), echoL_.end(), 0.0f);
-            std::fill(echoR_.begin(), echoR_.end(), 0.0f);
-            echoLpL_ = echoLpR_ = 0.0f;
+            spOn_ = false; spWet_ = 0.0f;
+            clearSpace();
         }
     }
 
@@ -953,7 +1131,13 @@ private:
                         if (v.ph[m] >= 1.0f) v.ph[m] -= 1.0f;
                     }
                     v.pos += v.posInc;
+                    if (v.dA < 1.0f) { v.dZ += v.dA * (y - v.dZ); y = v.dZ; }   // 1.52 distance
                     L[i] += y * gl; R[i] += y * gr;
+                    if (spOn_ && v.sN + v.sF > 0.0f)
+                    {
+                        send_[0][i] += y * gl * v.sN; send_[1][i] += y * gr * v.sN;
+                        send_[2][i] += y * gl * v.sF; send_[3][i] += y * gr * v.sF;
+                    }
                 }
                 break;
             }
@@ -1050,12 +1234,82 @@ private:
     Svf foamHpC_;
     Wave wave_[kWaves];
     int waveSlot_ = 0; float waveSide_ = 1.0f;
+    // 1.52: a recording played as random segments. Segment j (S samples, a whole number of chunks)
+    // starts at a hashed place of the recording and plays S + X samples; the last X overlap the next
+    // segment (equal-power crossfade). The place of every sample is a function of the clock.
+    struct SegPlay
+    {
+        int64_t S = 32, X = 32, off = 0, local = 0;
+        int lane = 0;
+        double inc = 1.0, span = 0.0, pNew = 0.0, pOld = 0.0;
+        float invX = 1.0f;
+        bool ok = false;
+        void setup(size_t len, double rate, float sr, double segS, double xfS, double offS, int ln)
+        {
+            const int64_t c = Water::kChunk;
+            S = std::max<int64_t>(c, (int64_t)std::llround(segS * sr / c) * c);
+            X = std::max<int64_t>(c, std::min<int64_t>(S, (int64_t)std::llround(xfS * sr / c) * c));
+            off = (int64_t)std::llround(offS * sr / c) * c;
+            lane = ln;
+            inc = rate / (double)sr;
+            invX = 1.0f / (float)X;
+            span = (double)len - (double)(S + X + 1) * inc - 2.0;
+            ok = len > 4 && span > 0.0;
+        }
+        static int64_t floorDiv(int64_t a, int64_t b) { const int64_t q = a / b; return (a % b != 0 && ((a < 0) != (b < 0))) ? q - 1 : q; }
+        double start(uint32_t seed, int64_t j) const
+        {
+            const double u = 0.5 * ((double)EvoLanes::hashRnd(seed, lane, j) + 1.0);
+            return span * (u < 0.0 ? 0.0 : (u > 1.0 ? 1.0 : u));
+        }
+        void tick(uint32_t seed, int64_t clock)
+        {
+            if (!ok) return;
+            const int64_t u = clock + off, j = floorDiv(u, S);
+            local = u - j * S;
+            pNew = start(seed, j); pOld = start(seed, j - 1);
+        }
+        template <class T> static float rd(const T* d, double p, float sc)
+        {
+            const int64_t j = (int64_t)p;
+            const float f = (float)(p - (double)j);
+            const float a = (float)d[j] * sc, b = (float)d[j + 1] * sc;
+            return a + f * (b - a);
+        }
+        // sample at 'idx' samples into the current chunk
+        template <class T> float get(const T* d, float sc, int idx) const
+        {
+            if (!ok) return 0.0f;
+            const int64_t L = local + idx;
+            float y = rd(d, pNew + (double)L * inc, sc);
+            if (L < X)
+            {
+                const float x = (float)L * invX;
+                y = y * Stars::sine(0.25f * x) + rd(d, pOld + (double)(L + S) * inc, sc) * Stars::sine(0.25f * x + 0.25f);
+            }
+            return y;
+        }
+    };
+
     std::vector<float> bed_;
-    double bedRate_ = 48000.0, bedPos_[2] = {0.0, 0.0};
-    std::vector<float> echoL_, echoR_;
-    int echoW_ = 0, echoD_ = 1;
-    float echoLpL_ = 0.0f, echoLpR_ = 0.0f, echoLpC_ = 0.3f, echoWet_ = 0.0f, echoWetT_ = 0.0f, echoFb_ = 0.4f;
-    bool echoOn_ = false, active_ = false, sceneRun_ = false;
+    double bedRate_ = 48000.0;
+    SegPlay bedSeg_[2], rainSeg_[4];
+    std::vector<int16_t> rain_;
+    double rainRate_ = 48000.0;
+    float rainA0_ = 0.0f, rainA1_ = 0.0f, rainB0_ = 0.0f, rainB1_ = 0.0f;
+    static constexpr float kRainCal = 2.25f;   // the rain recording against the 1.51 patter + wash
+    static constexpr float kCaveCal = 1.32f;   // the cave drips against the 1.51 Cave
+    int64_t kAbs_ = 0;                        // the tick's clock (Water Sync does not move it)
+    // cave space
+    static constexpr float kSpaceMs[8] = {29.3f, 35.9f, 41.1f, 47.7f, 53.3f, 61.1f, 67.9f, 79.3f};
+    static constexpr float kSpaceSize = 1.3f;
+    std::vector<float> spBuf_, preBuf_, apBuf_;
+    int spLen_ = 1, spW_ = 0, spD_[8] = {1, 1, 1, 1, 1, 1, 1, 1};
+    int preLen_ = 2, preW_ = 0, preN_ = 1, preF_ = 1, apLen_ = 2, apW_ = 0, apD_[4] = {1, 1, 1, 1};
+    float spG_[8] = {0, 0, 0, 0, 0, 0, 0, 0}, spZl_[8] = {0, 0, 0, 0, 0, 0, 0, 0}, spZh_[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    float spLpA_ = 0.5f, spHpA_ = 0.01f, spRt_ = -1.0f, spWet_ = 0.0f, spWetT_ = 0.0f;
+    float send_[4][kChunk] = {};              // near L / R, far L / R (filled by the drops, per render)
+    bool spOn_ = false, active_ = false, sceneRun_ = false;
     float hissNorm_ = 1.0f, surfNorm_ = 1.0f, rumbNorm_ = 1.0f, presNorm_ = 1.0f, crackDec_ = 0.98f;
     float tick_ = 0.05f, slow_ = 0.01f, gateUp_ = 0.01f, gateDn_ = 0.002f;
     float on_ = 0.0f, level_ = 0.7f, depth_ = 0.0f, sub_ = 0.0f, bedLvl_ = 0.4f, waves_ = 0.0f, abyss_ = 0.0f;

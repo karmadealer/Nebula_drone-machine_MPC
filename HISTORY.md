@@ -4,6 +4,46 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.52.0 — Water rework: measured drops, a real cave, recorded rain
+
+Phase 1 (design/water/analyse_refs.py, refs in design/water/refs/, analysis only): real drop = 2.5-4 ms
+impact (centroid 4-9 kHz, -12..+4 dB vs the bubble) + bubble with sigma ~ 0.065 f (Q ~ 48; 15 ms at 1 kHz),
+pitch rise 1-3 %, 40-85 % of drops make a bubble; caves RT60 1.0-1.6 s, ~flat, first echoes 25-95 ms; rain on
+a puddle ~60 hits/s, 97 % without a tone, spectrum peaking at 8 kHz, 1-2.3 dB gusts over 1-3 s. Note: van den
+Doel's damping 0.13/r + 0.0072 r^-1.5 is in radius; in f (r = 3/f) it is 0.043 f + 0.0014 f^1.5.
+Phase 2 (water_demo_v5/v6/v7.py, A/B by ear on the user's side): physical synthetic drops (v5) rang
+("rain on an aluminium sheet": identical 1 ms noise ticks, 1.8-7 kHz pings, a short 4-line FDN); v6 granular
+splashes / real CC0 splash grains were still less natural than the 1.51 Real replica, which was kept; v7
+(the Real drop in an 8-line FDN cave, over the recorded rain) was approved for Cave and Rain.
+
+- `NebulaWater.h`: Drop Source ignored (`src` member and its readParams line removed; the parameter keeps its
+  id / order / default); `drop()` always plays the modal replica (Drops scene base an octave up, as Real
+  was). `real()` takes a distance (gain 1 / (1 + 2d), one-pole LP 12 kHz x 2^-3.3d, send (0.3 + 0.7 d)
+  split near / far).
+- Cave: four drip points (period ratios 1 : 1.6 : 2.6 : 4.2, together the 1.51 rate 0.1 + 1.2 Density;
+  drip index = floor((clock + hashed phase) / period), 0-12 % late jitter, note kept for 8 drips, distances
+  0.1-0.7 rotated by seed, sides 0.2 / -0.35 / 0.35 / -0.35 mirrored by seed: the channels stay within ~1 dB).
+  Water Sync: grid draws as before, from a random drip point. kCaveCal 1.32.
+- Cave space replaces the 0.43 s ping-pong: 8-line Hadamard FDN (29.3-79.3 ms x 1.3), loop one-pole LP
+  6 kHz + HP 200 Hz, RT60 0.8 + 1.6 Scene Amt (gains per tick when it moves), pre-delays near 16 ms / far
+  3 ms, two Schroeder all-passes per side (g 0.6), wet 0.9, runs before the scene low-pass (as v7); ends and
+  clears its lines like the old echo. Memory: 8 x 8192 floats at 48 kHz.
+- Rain: `Content/Water/rain_bed.wav` (make_water.py rain_bed(): BigSoundBank 1290, CC0, 22 s, HP 80 Hz,
+  -24 dBFS rms), loaded as int16 (2.1 MB per instance). `SegPlay`: segments S (whole chunks) from a hashed
+  start, S + X samples, equal-power crossfade (Stars::sine), every sample's place a function of the clock
+  (seekable, block-size independent). Rain: 2 streams (3.0 / 3.4 s, 0.5 s xf) + 2 more for heavy rain
+  (smooth((I - 0.3) / 0.6) x 0.8); level 0.02 / 0.063 x (0.12 + 0.88 I)^0.8 x gust (knots every 2.5 s,
+  +-1.5 dB) x kRainCal 2.25. The synthetic patter and wash only play when the file is missing.
+- Water bed: SegPlay too (4 s, 0.8 s xf, sides 2 s apart) instead of two heads half a loop apart.
+- UI: Drop Source off the WATER page (Drop Density / Drop Notes / Scene Amt move up, the slot under them is
+  empty); make_skins / skin_build lists updated; ui_audit.py: Drop Source allowed on no page (RESERVED).
+- Tests: watertest 117 PASS (A: WATER off bit-identical to 1.21 for the 53 old programs; C: Drop Source
+  Synth == Real bit for bit in every scene x notes; D: new layers cave space / cave sync / light rain
+  bit-identical at block 128 / random / 37), host_sim PASS (usual chunk warning), ui_audit PASS. Water level
+  (on - off rms) vs 1.51.2: Raindrops / Sync Drops / Abyssal / Ice Lake identical, Rain Garden 0.0 dB,
+  Cave Drips 0.0 dB, Shoreline -2.8 dB (its Synth drops are now Real).
+- Version 1.52.0 (6200). No parameter added, removed or reordered; no state / schema change.
+
 ## 1.51.2 — UI audit and the text gaps it found (Nebula FX 1.11.3)
 - New `tests/ui_audit.py`: loads the built DLL (ctypes, VST2 ABI) and checks the generated skin against it:
   every binding / enabling handle names an existing parameter, every image exists, every Label is bound

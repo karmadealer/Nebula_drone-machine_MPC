@@ -165,7 +165,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     water_.levelT = clamp(pv(kWaterLvl) * 0.01f, 0.0f, 1.0f);
     water_.scene = clamp(getInt(kWaterScene), 0, 4);
     water_.depthT = clamp(pv(kWaterDepth) * 0.01f, 0.0f, 1.0f);
-    water_.src = clamp(getInt(kDropSrc), 0, 1);
+    // 1.52: Drop Source (kDropSrc) is ignored: one drop model (the modal replica) for every scene.
     water_.densT = clamp(pv(kDropDens) * 0.01f, 0.0f, 1.0f);
     water_.notes = clamp(getInt(kDropNotes), 0, 2);
     water_.amtT = clamp(pv(kSceneAmt) * 0.01f, 0.0f, 1.0f);

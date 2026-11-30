@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.51.2** — clearer words: Chaos Rate says how fast it moves ("Slow 0.20 x"), same sound; 1.51.1: the looper's memory (about 11 MB) is taken only by instances that use the looper, so several Nebulas with the looper off leave that RAM to the MPC; same sound; 1.51.0: every factory program plays at the same loudness (−19.8 LUFS ±1 LU): 45 programs, mostly the oldest ones and the WTR waters, changed only their Master level; your projects are unchanged; 1.50.3: robustness: turning Rev Mix or Space slowly no longer makes a faint zipper, and a stress test plays every factory program in every Quality mode, block size and sample rate (same sound bit for bit); 1.50.2: sea waves without crackle; 1.50.1: what the Q-Links move is always on the screen (a switch's alternative not in use is dimmed, no longer hidden), and the page texts (subtitle, signal-flow names, column captions) show on the MPC again (empty boxes on the Live III before); same sound; 1.50.0: the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Being tested on an MPC Live III (1.50, from 2026-11-28).
+**Status: version 1.52.0** — more real Water: real rain (a CC0 recording) in Rain, a real cave in Cave (four drip points in a small reverberant space instead of the ping-pong echo), the Water bed no longer repeats every 14 s, one drop (the recorded-drop replica; Drop Source is gone); 1.51.2: clearer words: Chaos Rate says how fast it moves ("Slow 0.20 x"), same sound; 1.51.1: the looper's memory (about 11 MB) is taken only by instances that use the looper, so several Nebulas with the looper off leave that RAM to the MPC; same sound; 1.51.0: every factory program plays at the same loudness (−19.8 LUFS ±1 LU): 45 programs, mostly the oldest ones and the WTR waters, changed only their Master level; your projects are unchanged; 1.50.3: robustness: turning Rev Mix or Space slowly no longer makes a faint zipper, and a stress test plays every factory program in every Quality mode, block size and sample rate (same sound bit for bit); 1.50.2: sea waves without crackle; 1.50.1: what the Q-Links move is always on the screen (a switch's alternative not in use is dimmed, no longer hidden), and the page texts (subtitle, signal-flow names, column captions) show on the MPC again (empty boxes on the Live III before); same sound; 1.50.0: the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Being tested on an MPC Live III (1.50, from 2026-11-28).
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -906,26 +906,32 @@ before 1.18.0 (data schema < 17) load the strings off.
 
 ## Water (WATER page, function key 3, fourth page; 1.22)
 Water sounds in the drone's key, mixed into Nebula's synth bus like Constellation (so they go
-through tape, ensemble, delay and the reverb). Everything is synthesised; the one recording used
-(the "Water" bed) ships processed in `Content/Water/`.
+through tape, ensemble, delay and the reverb). Everything is synthesised except two recordings that
+ship in `Content/Water/`: the "Water" bed and, since 1.52, the rain of the Rain scene.
 - **WATER** switches it on (off by default: with it off the sound is bit-identical to 1.21, and
   projects saved before 1.22 load with it off). **Water Level** sets its volume. Water plays while
   the drone has a note on (pad held or Hold) and fades out over ~1.5 s when the drone stops.
-- **Water Scene** chooses what falls: **Drops** (single drops in the key), **Rain** (a patter of
-  small soft drops over a wash, a few big drops, a far thunder when it pours), **Cave** (sparse low
-  drops with dark ping-pong echoes), **Bubbles** (short trains of bubbles that climb the scale,
-  heard from under water), **Ice** (glassy tinkles in the scale, the falling "pew" of lake ice,
-  low creaks). **Scene Amt** is the scene's own control: Drops = how long each drop rings, Rain =
-  intensity (thunder above 60 %), Cave = echo amount, Bubbles = train length, Ice = pews and
-  creaks. **Drop Density** = how often drops / trains / tinkles come.
-- **Drop Source**: **Synth** = a soft sine drop with a tiny upward glide (bubble model after van
-  den Doel 2005); **Real** = a synth replica of two recorded drops: each resonance of the
-  recording was measured once (amplitude and pitch curve, 2 ms steps, `src/NebulaWaterTables.h`)
-  and is replayed by sine oscillators, so the drop is retuned freely and no sample is played.
+- **Water Scene** chooses what falls: **Drops** (single drops in the key), **Rain** (1.52: real rain
+  on a puddle, a CC0 recording played as random crossfaded pieces with slow gusts, a few big tuned
+  drops, a far thunder when it pours), **Cave** (1.52: four drip points, each with its own pace, note,
+  distance and side, in a small cave: a reverb measured on real caves, about 1.0-2.4 s, first echoes
+  after 30-90 ms; far drips are softer, darker and wetter), **Bubbles** (short trains of bubbles that
+  climb the scale, heard from under water), **Ice** (glassy tinkles in the scale, the falling "pew" of
+  lake ice, low creaks). **Scene Amt** is the scene's own control: Drops = how long each drop rings,
+  Rain = intensity (heavier rain is denser; thunder above 60 %), Cave = the cave's size (reverb time
+  0.8-2.4 s), Bubbles = train length, Ice = pews and creaks. **Drop Density** = how often drops /
+  trains / tinkles come (Cave: how often the four points drip, together).
+- **The drop** (Drops, Rain's big drops, Cave's drips) is a synth replica of two recorded drops:
+  each resonance of the recording was measured once (amplitude and pitch curve, 2 ms steps,
+  `src/NebulaWaterTables.h`) and is replayed by sine oscillators, so the drop is retuned freely
+  and no sample is played. 1.52: it is the only drop; the **Drop Source** parameter (Synth / Real,
+  1.22-1.51) stays in the parameter list for old projects and does nothing (it is on no page). An
+  A/B against measured real drops (design/water/) kept this drop as the most natural one.
   **Drop Notes**: Free (untuned, natural pitches), Scale (Root + Scale), Chord (the drone's notes).
   Just and Cosmic tuning apply like for the stars.
 - **Bed**: Off / **Hiss** (a soft filtered-noise stream) / **Water** (a recording of running water,
-  darkened to 2.5 kHz, levelled and looped; left and right read it half a loop apart).
+  darkened to 2.5 kHz and levelled; 1.52: each side plays random 4 s pieces of it joined by 0.8 s
+  crossfades, so the 14 s recording is no longer heard coming round).
   **Bed Level** sets it. **Waves**: sea waves (a slow swell of filtered noise that opens at the
   crest, a short foam that darkens as the wash retreats, tiny bubbles fizzing in it, a far surf
   underneath) every **Wave Period** seconds (± 15 %), passing from side to side.
@@ -937,9 +943,11 @@ through tape, ensemble, delay and the reverb). Everything is synthesised; the on
   far towards it (0 = no filter). Abyss, sonar and whales are added after that filter.
   **Water Width** = stereo width of the water.
 - Soft by design: every event sound has a rounded attack and the scene has its own gentle
-  low-pass (2.2–5 kHz); the factory WTR programs have less than 1 % of their energy above 2 kHz.
+  low-pass (2.2–5 kHz). The one bright layer is the recorded rain (1.52), which is as bright as
+  real rain on water.
 - Deterministic: every decision (when, which note, how loud, where) is a hash of the evolution
   seed (RE-EVOLVE gives new water) and the 32-sample tick; noise generators are seeded on reset.
+  The two recordings play pieces whose places are a hash of the seed and the sample clock too.
   Each layer is bit-identical at any block size (`tests/watertest.cpp`). The water's position is
   the sample clock since the instance started, so CAPTURE / RECALL do not replay it.
 - Programs set Water like Colour / Grain / Strings / Texture (a program without Water switches it
@@ -948,8 +956,9 @@ through tape, ensemble, delay and the reverb). Everything is synthesised; the on
   Not in MUTATE, not a mod-matrix destination.
 - Licences: the drop tables are measurements of "two drops" by freesound_community (Pixabay ID
   87977) and the bed is a processed copy of "water" by mayankchawda (Pixabay ID 333590), both
-  royalty free under the Pixabay Content License (see Credits). `make_water.py` regenerates both
-  from `design/water/`.
+  royalty free under the Pixabay Content License; the rain is 22 s of "rain on puddle" from
+  BigSoundBank (sound 1290), CC0 (see Credits). `make_water.py` regenerates all three from
+  `design/water/`.
 
 ## Texture source (CLOUD page, function key 3, third page, last two columns; 1.20)
 A WAV file played by every voice as a slowly scanned, looped, pitched layer: a choir, glass,
@@ -1063,7 +1072,7 @@ projects and automation are not affected.
 |---|---|---|---|
 | 1 | PLAY | QUICK / LOOPER / MACROS / MAC B-C | QUICK: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. LOOPER: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD · MOMENT (as on QUICK). MACROS, one row per macro: MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A. MAC B-C: TARGET B · DEPTH B · TARGET C · DEPTH C |
 | 2 | SOUND | ENGINE / TEXTURE / FILTER / OSC MOD | ENGINE: OSC 1 Wave, Morph, Level, Pan · OSC 1 PITCH Oct, Semi, Fine, Sub Level · OSC 2 · OSC 2 PITCH. TEXTURE: VOICES Voices, Unison, Detune, Quality · ANALOG Drift, Wow, Noise Level, Noise Tone · AIR & WIDTH Air, Low Cut, Spread · CPU CPU Guard (1.49). FILTER: FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · ENVELOPE Amp Attack, Decay, Sustain, Release · CURVES & FADE Atk Curve, Rel Curve, Hold Fade. OSC MOD: SUB 1 Sub1 Level, Sub1 Div · SUB 2 · CROSS FM Cross FM, XFM Mode, XFM Tone · FILTER LFO LFO Depth, LFO Rate |
-| 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | HARMONY: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability · CHORD Drone Voices, Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode. STARS: STARS CONSTELL, Star Level, Star Tone, Star Width · RHYTHM Star Sync, Star Div (Sync), Star Rate (Free), Star Density · NOTES Star Notes, Star Range, Star Oct, Star Length. CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width. WATER: WATER, Water Level, Water Scene, Water Depth · Drop Source, Drop Density, Drop Notes, Scene Amt · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
+| 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | HARMONY: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability · CHORD Drone Voices, Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode. STARS: STARS CONSTELL, Star Level, Star Tone, Star Width · RHYTHM Star Sync, Star Div (Sync), Star Rate (Free), Star Density · NOTES Star Notes, Star Range, Star Oct, Star Length. CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width. WATER: WATER, Water Level, Water Scene, Water Depth · Drop Density, Drop Notes, Scene Amt (1.52: Drop Source gone, fourth knob free) · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | FX | FX / REVERB / RESONATE | FX: TAPE & ENSEMBLE Tape Drive, Ensemble, Ens Depth · DELAY Dly Mix, Dly Feedbk, Dly Tone · DELAY TIME Dly Sync, Dly Div (On) or Dly Time (Off). REVERB: ROOM Rev Size, Damping, Pre-Delay, Rev Mode · SHIMMER Shimmer, Shim Intvl, Shim Blend, Shim Mode · BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Mono Bass, Mono Freq (On). RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
 | 5 | MOTION | EVOLVE / ORBIT / MUTATE / MOVE | EVOLVE: EVOLUTION Evo Speed, Evo Depth, Movement, Randomness · STEADY Evo Freeze, Stability · MOMENT (as on QUICK). ORBIT: ORBIT Orbit, Orbit Len (On), Orbit Sync, Orbit Div (Sync On) · PULSE Pulse, Pulse Div, Pulse Shape, Pulse Width · STRUM Strum, Strum Mode, Strum Div, Strum Ring · POLY & WATER Pulse Poly, Strum Poly, Water Sync. MUTATE: MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod · Mutate Harm · Morph, Morph Target. MOVE: Gravity, Grav Period, Binaural, 3D Depth · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note |
 | 6 | MOD | LFO / MOD 1-4 / MOD 5-8 / EXPRESS | one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth); EXPRESS: PRESSURE Press Dest 1, Press Amt 1, Press Dest 2, Press Amt 2 · WHEEL (the same for the wheel) · FREE SOURCES Chaos Rate, Walk Rate, VLFO Rate, VLFO Shape · RESPONSE Press Glide, Press Curve, Follow Time, Follow Gain |
@@ -1362,7 +1371,7 @@ parameters stay reserved (ids are permanent).
 | 181–184 | Tex Mix / Texture / Tex Pitch / Tex Scan | 0–100 %, slot 1–8 (file names), Key −12 / Key / Key +12 / Fixed, 0–100 % | 0 % (off), slot 1, Key, 20 % |
 | 185–188 | Tex Pos / Tex Grain / Tex Tone / Tex Width | 0–100 %, 20–2000 ms, 0–100 % (50 = flat), 0–100 % | 0 %, 300 ms, 50 %, 60 % |
 | 189–192 | WATER / Water Level / Water Scene / Water Depth | Off/On, 0–100 %, Drops / Rain / Cave / Bubbles / Ice, 0–100 % | Off, 70 %, Drops, 0 % |
-| 193–196 | Drop Source / Drop Density / Drop Notes / Scene Amt | Synth / Real, 0–100 %, Free / Scale / Chord, 0–100 % | Real, 35 %, Scale, 50 % |
+| 193–196 | Drop Source / Drop Density / Drop Notes / Scene Amt | Synth / Real (1.52: ignored, on no page), 0–100 %, Free / Scale / Chord, 0–100 % | Real, 35 %, Scale, 50 % |
 | 197–200 | Bed / Bed Level / Waves / Wave Period | Off / Hiss / Water, 0–100 %, 0–100 %, 4–16 s | Hiss, 40 %, 0 %, 9.0 s |
 | 201–204 | Abyss / Sonar / Submerge / Water Width | 0–100 % each | 0 %, 0 %, 0 %, 70 % |
 | 205–206 | MUT BACK / MUT FWD | press (every press acts) | - |
@@ -2110,11 +2119,18 @@ work only; the third-party parts below keep their own licences.
   average F1–F3 of adult male speakers (published measurement data). Band-passes are the SDK's
   SVF (Simper); the resonators are feedback comb filters (Karplus & Strong 1983; loop low-pass
   tuned by subtracting its phase delay, Jaffe & Smith 1983).
-- Water (`src/NebulaWater.h`, 1.22): original code by KD. Synth drop after K. van den Doel,
+- Water (`src/NebulaWater.h`, 1.22): original code by KD. Bubble sines after K. van den Doel,
   "Physically based models for liquid sounds" (2005: a sine whose pitch rises as the bubble
   shrinks, exponential decay); TPT state-variable filters (Simper), one-pole filters, xorshift
-  noise (Marsaglia 2003); no code copied. Prototype scripts in `design/water/` (by KD).
-  Sound sources, both from Pixabay, royalty free, Pixabay Content License:
+  noise (Marsaglia 2003); 1.52 cave: an 8-line feedback delay network with a Hadamard matrix
+  (Jot & Chaigne 1991) and Schroeder all-passes, written from the textbook structure; no code
+  copied. Prototype and measurement scripts in `design/water/` (by KD).
+  1.52: "rain on puddle", BigSoundBank / LaSonotheque sound 1290 (bigsoundbank.com), CC0: 22 s
+  shipped as `Content/Water/rain_bed.wav` (high-passed 80 Hz, levelled). Recordings used only to
+  measure real drops, caves and rain (not shipped): BigSoundBank 1046, 1386, 1445 (CC0), Freesound
+  816060 / 816061 (iainmccurdy, CC BY 4.0), 237265, 199515, 243572 (klankbeeld, CC BY 4.0), 828915
+  and 257349 (CC0).
+  Sound sources from Pixabay, royalty free, Pixabay Content License:
   - "two drops", by freesound_community, Pixabay ID 87977: only measured (`make_water.py` writes
     the amplitude / pitch tables of its resonances to `src/NebulaWaterTables.h`); no audio from it
     is shipped.

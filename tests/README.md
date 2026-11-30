@@ -270,7 +270,8 @@ Keep harnesses here; never put build outputs in this folder.
   the others with `-Iplugins/Nebula/src`, run with `MPC_PLUGIN_FOLDER` set to the built plugin
   folder so both DLLs find `Content/`): WATER off bit-identical to 1.21 for every factory program
   and for a 1.21 project (loads with WATER off); the six WTR programs finite, unclipped, water
-  audible, CPU; every scene x Drop Source x Drop Notes; each Water layer bit-identical at block
+  audible, CPU; every scene x Drop Notes, and (1.52) Drop Source Synth == Real bit for bit (the
+  parameter is ignored); each Water layer (1.52: + cave space, cave sync, light rain) bit-identical at block
   128 / random / 37 frames (the WTR programs as a whole differ slightly between block sizes with or
   without Water because the Dream / Memory macro glide runs per block, as since 1.4); WATER off
   returns to the sound of an instance without water. With a wav folder it writes each WTR program.
