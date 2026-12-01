@@ -370,6 +370,22 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     if (orbit != orbitActive_) forceGlide_ = true;
     orbitActive_ = orbit;
 
+    // 1.53 Black Hole: its settings, and the values it acts on as read above (bhApply() works from
+    // these, at every control tick). While it is applied the block starts from them again here.
+    bhKnob_ = clamp(pv(kHorizon) * 0.01f, 0.0f, 1.0f);
+    bhRed_ = clamp(pv(kRedshift), -12.0f, 0.0f);
+    bhFall_ = clamp(pv(kFallTime), 5.0f, 60.0f);
+    {
+        BhBase& b = bhBase_;
+        b.det = det_; b.spr = spr_; b.lfoInc = lfoInc_; b.cutLog = cutLogBase_; b.air = airDb_;
+        b.revDamp = revDamp_; b.revMix = revMix_; b.dly = dlyTarget_;
+        b.grainSpread = grain_.spreadT; b.grainSpray = grain_.sprayT;
+        b.evoStep = evoStep_; b.grav = gravInc_; b.vlfo = vlfoInc_; b.starSec = starSec_;
+        for (int i = 0; i < Move::kLfos; ++i) b.modInc[i] = modInc_[i];
+        b.spec = specOn_;
+    }
+    if (bhOn_) bhApply();
+
     for (auto& v : voices_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
 }
 
@@ -561,4 +577,163 @@ inline void Nebula::applyExtMod()
     water_.levelT = clamp(extBase_[5] + 0.6f * m[Move::kWaterLvl], 0.0f, 1.0f);
     strumAmtT_ = clamp(extBase_[6] + 0.6f * m[Move::kStrum], 0.0f, 1.0f);
     pulseRing_[(clock_ / (uint64_t)kChunk) & (uint64_t)(kRing - 1)] = 0.6f * m[Move::kPulse];
+}
+
+// ---- 1.53 Black Hole ----------------------------------------------------------------------
+// The effective horizon, once per 32-sample chunk (controlTick, after modTick: a route to Horizon
+// is in modCur_): Horizon (knob) + the mod routes, then COLLAPSE pulls it to 100 % (Fall Time,
+// smoothstep) and a second press bounces it back to that value (the "white hole": out fast, settling,
+// in Fall Time / 6, at least 1.5 s; a few sparks fly out). The result glides ~0.1 s, the redshift
+// ~0.3 s. While it is 0 and nothing of it is left (layers silent, pitch back at 0) nothing runs and
+// every value is readParams()'s own: Horizon 0 = the 1.52 sound bit for bit.
+inline void Nebula::bhTick(bool advance)
+{
+    const float dt = (float)kChunk / sr_;
+    int st = bhState_;
+    if (bhPress_)
+    {
+        bhPress_ = false;
+        if (st == kBhIdle || st == kBhBounce) { st = kBhFall; bhC0_ = bhC_; bhP_ = 0.0f; }
+        else
+        {
+            st = kBhBounce; bhC0_ = bhC_; bhP_ = 0.0f;
+            // White hole: what fell in comes out again, a burst of sparks.
+            if (advance && bhH_ > 0.3f)
+            {
+                const int64_t k = (int64_t)(clock_ / (uint64_t)kChunk);
+                for (int j = 0; j < 3; ++j) bhSpark(k * 4 + j, 0.75f - 0.15f * (float)j);
+            }
+        }
+    }
+    if (advance)
+    {
+        if (st == kBhFall)
+        {
+            bhP_ += dt / bhFall_;
+            if (bhP_ >= 1.0f) { bhP_ = 1.0f; st = kBhInside; }
+            const float e = bhP_ * bhP_ * (3.0f - 2.0f * bhP_);
+            bhC_ = bhC0_ + (1.0f - bhC0_) * e;
+        }
+        else if (st == kBhBounce)
+        {
+            bhP_ += dt / std::max(1.5f, bhFall_ / 6.0f);
+            if (bhP_ >= 1.0f) { bhP_ = 1.0f; st = kBhIdle; }
+            const float q = 1.0f - bhP_;
+            bhC_ = bhC0_ * q * q;
+        }
+        else if (st == kBhInside) bhC_ = 1.0f;
+        else bhC_ = 0.0f;
+    }
+    else if (st == kBhIdle) bhC_ = 0.0f;
+    if (st != bhState_)
+    {
+        bhState_ = st;
+        bhStateSnap_.store(st, std::memory_order_relaxed);
+        if (advance) requestDisplayUpdate();   // the COLLAPSE text changed (Falling / Inside / Bounce / Fall in)
+    }
+    const float base = clamp(bhKnob_ + modCur_[Move::kHorizon], 0.0f, 1.0f);
+    const float t = base + (1.0f - base) * bhC_;
+    if (advance)
+    {
+        bhH_ += bhCoef_ * (t - bhH_);
+        if (std::fabs(t - bhH_) < 1.0e-5f) bhH_ = t;
+    }
+    else bhH_ = t;
+    const float h = bhH_;
+    const float rs = h * h * (3.0f - 2.0f * h);
+    const float centsT = h > 0.0f ? bhRed_ * 100.0f * rs : 0.0f;
+    if (bhCents_ != centsT)
+    {
+        bhCents_ = advance ? bhCents_ + bhCentsCoef_ * (centsT - bhCents_) : centsT;
+        if (std::fabs(centsT - bhCents_) < 0.01f) bhCents_ = centsT;
+    }
+    strings_.shiftT = bhCents_;   // the strings glide with it (latched on their 128 grid)
+    if (h == 0.0f && bhCents_ == 0.0f && st == kBhIdle && !bh_.needsRun())
+    {
+        if (bhOn_) { bhApply(); bhOn_ = false; bhSpec_ = false; }   // h = 0: every value back to its base, exactly
+        return;
+    }
+    bhOn_ = true;
+    bhApply();
+    // Hawking radiation: from 35 % on, rare sparks (up to ~2.5 per second at the horizon), each chunk
+    // a pure function of (seed, chunk index).
+    if (advance && h > 0.35f)
+    {
+        const float x = (h - 0.35f) / 0.65f;
+        const float p = 2.5f * x * x * dt;
+        const int64_t k = (int64_t)(clock_ / (uint64_t)kChunk);
+        const uint32_t seed = Stars::seed(evo_.varSeed) ^ 0x4841574Bu;   // "HAWK"
+        if (0.5f * (EvoLanes::hashRnd(seed, 0, k) + 1.0f) < p) bhSpark(k * 4 + 3, 0.5f + 0.5f * (0.5f * (EvoLanes::hashRnd(seed, 1, k) + 1.0f)));
+    }
+    bh_.tick(h, bhEnv_, bhCents_);
+}
+
+// The effect at horizon h on the values readParams() read (bhBase_): multiplications by 1 and
+// additions of 0 at h = 0, so the last call on the way out leaves every value exactly as read.
+//   Time dilation: filter LFO, evolution clock, mod LFOs, Gravity, Vox LFO, Drift, Wow / flutter and the
+//     free star clock run at 1 - 0.96 h^2 of their speed (4 % at the horizon); the echo time grows x (1 + h^2).
+//   Redshift: darker voice filter (-2 oct x h^2), Air -6 dB x h^2, more reverb damping; the pitch
+//     (bhCents_, every voice, chord tone, sub, star, water note, string, resonator) and the bus low-pass
+//     are in bhTick() / NebulaBlackHole.h.
+//   Spaghettification: unison Detune x (1 + 3 h^2), Spread + 0.6 h^2; a running Grain cloud sprays and spreads.
+//   Event horizon: from 90 % (until it falls under 85 %) the reverb is held by the Spectral Freeze and the
+//     mix leans wet (+ up to 30 % of the way, smoothstep 0.86 .. 0.96; the bus gets x (1 + 0.8 e) for the quieter freeze).
+inline void Nebula::bhApply()
+{
+    const BhBase& b = bhBase_;
+    const float h = bhH_, h2 = h * h;
+    const float tf = 1.0f - 0.96f * h2;
+    bhTf_ = tf;
+    lfoInc_ = b.lfoInc * tf;
+    evoStep_ = b.evoStep * (double)tf;
+    for (int i = 0; i < Move::kLfos; ++i) modInc_[i] = b.modInc[i] * (double)tf;
+    gravInc_ = b.grav * (double)tf;
+    vlfoInc_ = b.vlfo * (double)tf;
+    starSec_ = b.starSec / (double)tf;
+    driftCoef_ = driftCoef0_ * tf;
+    dlyTarget_ = std::min(b.dly * (1.0f + h2), 1.98f * sr_);
+    if (h == 0.0f) dlyTarget_ = b.dly;
+    cutLogBase_ = clamp(b.cutLog - 2.0f * h2, 5.3f, 14.2f);
+    if (h == 0.0f) cutLogBase_ = b.cutLog;
+    airDb_ = b.air - 6.0f * h2;
+    revDamp_ = clamp(b.revDamp + 0.4f * h2, 0.0f, 1.0f);
+    if (h == 0.0f) revDamp_ = b.revDamp;
+    det_ = std::min(b.det * (1.0f + 3.0f * h2), std::max(b.det, 90.0f));
+    spr_ = clamp(b.spr + 0.6f * h2, 0.0f, 1.0f);
+    if (h == 0.0f) spr_ = b.spr;
+    grain_.spreadT = h > 0.0f ? clamp(b.grainSpread + 0.5f * h, 0.0f, 1.0f) : b.grainSpread;   // latched only while it runs
+    grain_.sprayT = h > 0.0f ? clamp(b.grainSpray + 0.3f * h, 0.0f, 1.0f) : b.grainSpray;
+    if (h >= 0.9f) bhSpec_ = true;
+    else if (h < 0.85f) bhSpec_ = false;
+    specOn_ = b.spec || bhSpec_;
+    float e = (h - 0.86f) / 0.1f;
+    e = e <= 0.0f ? 0.0f : (e >= 1.0f ? 1.0f : e * e * (3.0f - 2.0f * e));
+    revMix_ = e > 0.0f ? clamp(b.revMix + (1.0f - b.revMix) * 0.3f * e, 0.0f, 1.0f) : b.revMix;
+}
+
+// One Hawking spark (k = its random index): a high note of the key (the scale, or the drone's pitch
+// classes with Scale Free), C6 .. B7, short (0.25 .. 0.9 s) and glassy, anywhere in the stereo field.
+inline void Nebula::bhSpark(int64_t k, float vel)
+{
+    const uint32_t seed = Stars::seed(evo_.varSeed) ^ 0x5350524Bu;   // "SPRK"
+    auto u = [&](int lane) { return clamp(0.5f * (EvoLanes::hashRnd(seed, lane, k) + 1.0f), 0.0f, 0.99999f); };
+    uint16_t mask = 0;
+    if (scaleMask_ != 0)
+    {
+        for (int p = 0; p < 12; ++p)
+            if (Harmony::inScale(scaleMask_, root_, p)) mask |= (uint16_t)(1u << p);
+    }
+    else
+    {
+        for (const auto& v : voices_)
+            if (v.env.isActive() && v.note >= 0) mask |= (uint16_t)(1u << Harmony::pc(progPc(v.note)));
+        if (mask == 0) mask = (uint16_t)(1u << root_);
+    }
+    int cand[24], nc = 0;
+    for (int n = 84; n < 108; ++n) if ((mask >> Harmony::pc(n)) & 1u) cand[nc++] = n;
+    if (nc == 0) return;
+    const int note = cand[std::min(nc - 1, (int)(u(2) * (float)nc))];
+    const float cents = tuning_ != 0 ? centerCents_ + Harmony::justDev(note - centerPc_) : 0.0f;
+    const float hz = 440.0f * std::exp2(((float)(note - 69) * 100.0f + cents) / 1200.0f);
+    bh_.spark(hz, clamp(vel, 0.0f, 1.0f), 2.0f * u(3) - 1.0f, 0.25f + 0.65f * u(4), bhCents_);
 }

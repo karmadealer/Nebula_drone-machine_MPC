@@ -3,10 +3,10 @@
 The MPC has six function keys. 1.47 (UI phase 1, design/ui-phase1-map.md) groups Nebula's 23
 pages on them, at most four per key (pressing the same function key again cycles its sub-tabs,
 docs/ui-reference.md 3.5; Q-Links.json Tab = key, SubTab = sub-tab):
-    1 PLAY    QUICK / LOOPER / MACROS / MAC B-C
+    1 PLAY    QUICK / HORIZON (the Black Hole) / LOOPER / MACROS
     2 SOUND   ENGINE / TEXTURE / FILTER (+ amp envelope) / OSC MOD (+ filter LFO)
     3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER
-    4 FX      FX / REVERB / RESONATE (Colour + Strings)
+    4 FX      FX / REVERB / RESONATE (Colour + Strings) / MAC B-C
     5 MOTION  EVOLVE / ORBIT / MUTATE / MOVE
     6 MOD     LFO / MOD 1-4 / MOD 5-8 / EXPRESS (+ mod sources)
 and sets the "Program Mode Q-Links" to the 16 performance controls instead of the first 16
@@ -34,8 +34,11 @@ import skin_build  # noqa: E402
 # per key; the live pages first (QUICK, LOOPER), the rare ones last (MAC B-C). PERFORM is gone (the
 # Program Mode Q-Links below are unchanged), AMP joined FILTER, CHORDS joined HARMONY, SOURCES joined
 # EXPRESS, LOOPER moved to PLAY and RESONATE to key 4 (renamed FX: FX, REVERB, RESONATE).
-GROUPS = [["QUICK", "LOOPER", "MACROS", "MAC B-C"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"], ["HARMONY", "STARS", "CLOUD", "WATER"],
-          ["FX", "REVERB", "RESONATE"], ["EVOLVE", "ORBIT", "MUTATE", "MOVE"], ["LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
+# 1.53: HORIZON (the Black Hole page; a tab name has at most 8 characters) is PLAY's second tab (one press of PLAY from QUICK: the Black Hole is a performance page,
+# QUICK with the Moods column replaced by Horizon / COLLAPSE / Fall Time / Redshift); MAC B-C, the rarest page,
+# moved to the free fourth slot of the FX key. 24 pages: every key now holds four.
+GROUPS = [["QUICK", "HORIZON", "LOOPER", "MACROS"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"], ["HARMONY", "STARS", "CLOUD", "WATER"],
+          ["FX", "REVERB", "RESONATE", "MAC B-C"], ["EVOLVE", "ORBIT", "MUTATE", "MOVE"], ["LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
 
 # Program Mode Q-Links (knob number: parameter name), the PERFORM page of 1.29-1.46 (1.47 keeps them):
 # columns top to bottom = Q-Links 13, 9, 5, 1 / 14, 10, 6, 2 / ...
@@ -53,6 +56,7 @@ PROGRAM_QLINKS = {
 CAP_MAX = 22
 CAPTIONS = {
     "QUICK": ["MOODS · ANY PROGRAM", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
+    "HORIZON": ["BLACK HOLE · FALL IN", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "LOOPER": ["LOOP · RECORD THE BUS", "PLAY IT BACK", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "MACROS": ["MOODS · ANY PROGRAM", "MACRO · ONE KNOB", "TARGET A · WHAT MOVES", "DEPTH A · HOW FAR"],
     "MAC B-C": ["TARGET B · WHAT MOVES", "DEPTH B · HOW FAR", "TARGET C · WHAT MOVES", "DEPTH C · HOW FAR"],
@@ -81,7 +85,7 @@ for _pg, _caps in CAPTIONS.items():
         if len(_c) > CAP_MAX:
             raise SystemExit("make_skins: caption %r of %s is longer than %d characters" % (_c, _pg, CAP_MAX))
 SUBTITLES = {
-    "QUICK": "Space Drone Machine", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
+    "QUICK": "Space Drone Machine", "HORIZON": "Black Hole", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
     "MAC B-C": "Macro Routes B & C", "ENGINE": "Engine", "TEXTURE": "Texture", "FILTER": "Filter & Amp Envelope",
     "OSC MOD": "Subs, Cross FM & Filter LFO", "HARMONY": "Harmony & Chords", "STARS": "Constellation",
     "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Tape, Ensemble & Delay", "REVERB": "Shimmer Reverb",
@@ -101,6 +105,7 @@ FLOW = {
     "chain": ["VOICES", "FILTER", "COLOUR", "GRAIN", "STRINGS", "LAYERS", "FX", "REVERB", "OUT"],
     "pages": {
         "QUICK": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
+        "HORIZON": ["VOICES", "FILTER", "LAYERS", "FX", "REVERB", "MOTION"],
         "LOOPER": ["LAYERS", "GRAIN", "OUT", "MOTION"], "MACROS": ["VOICES", "FILTER", "FX", "REVERB", "MOTION"], "MAC B-C": ["MOTION"],
         "ENGINE": ["VOICES"], "TEXTURE": ["VOICES", "FILTER"], "FILTER": ["FILTER"], "OSC MOD": ["VOICES", "FILTER"],
         "HARMONY": ["VOICES", "LAYERS"], "STARS": ["LAYERS"], "CLOUD": ["VOICES", "GRAIN"], "WATER": ["LAYERS"],
@@ -111,7 +116,7 @@ FLOW = {
 }
 
 # 1.29 status pads: switches whose value text is a state (NebulaState.h formatValue).
-STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop")
+STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop", "COLLAPSE")
 
 # Background seeds: 7 + 13 x page index, except where pinned. Pages keep the seed (and the nebula)
 # they had before: QUICK = MAIN's, RESONATE = COLOUR's, CLOUD = GRAIN's; 1.47: FILTER keeps
@@ -119,7 +124,7 @@ STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop
 SEEDS = {"QUICK": 7, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "RESONATE": 72, "OSC MOD": 306, "CLOUD": 241,
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
          "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "MACROS": 345,
-         "MAC B-C": 358, "LOOPER": 384}
+         "MAC B-C": 358, "LOOPER": 384, "HORIZON": 410}
 
 
 # 1.30: function-key group names (shown before the page subtitle) and the colour the nebula of their
@@ -173,12 +178,12 @@ for _n in range(1, 9):   # a mod slot whose Src is Off
 # mod-matrix / macro / Express route (those would light 8-12 cells on a page).
 CALLS = ("WATER", "CONSTELL", "Grain Mix", "Tex Mix", "Str Mix", "Formant Mix", "Reso Mix", "Pulse", "Strum",
          "Sub1 Level", "Sub2 Level", "Cross FM", "Gravity", "Flt2 Mode", "Shimmer", "Drone Voices", "Dly Mix",
-         "Ensemble", "Morph", "Chord Prog", "Loop", "Binaural")
+         "Ensemble", "Morph", "Chord Prog", "Loop", "Binaural", "Horizon")
 
 
 def main():
     names = skin_build.build(HERE, os.path.join(HERE, "skins"), GROUPS, CAPTIONS, SUBTITLES,
-                             constellation=("STARS",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
+                             constellation=("STARS",), blackhole=("HORIZON",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
                              flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS, group_names=GROUP_NAMES,
                              calls=CALLS, fixed=True)
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))

@@ -36,6 +36,7 @@ inline uint32_t Nebula::soundHash() const
             || i == kFlyBtn || i == kFlySrc || i == kFlyNote) continue;
         if (i == kLoopOn || i == kLoopRec) continue;   // 1.40: performance (the take is not captured)
         if (i == kCpuGuard) continue;                  // 1.49: a CPU setting, not the sound
+        if (i == kCollapse) continue;                  // 1.53: a performance button (its state is not captured)
         // 1.7 Express routes act only on live pressure / wheel (never captured): performance.
         if (i >= kPrsDst1 && i <= kPrsCurve) continue;
         // 1.11 Mutate controls do not shape the sound (their results are ordinary parameters).
@@ -58,6 +59,10 @@ inline uint32_t Nebula::soundHash() const
         // normalised value; hash the 1.18 normalisation (index / 10) so captures stay Exact.
         if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1)
             v = (float)getInt(i) / (float)(Move::kLegacyDest - 1);
+        // 1.53: the destination lists grew (26 -> 27, Horizon): the macro destinations hash their 1.52
+        // normalisation (index / 25), so captures of projects with macro routes stay Exact.
+        if (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 0)
+            v = (float)getInt(i) / (float)(Move::kDest152 - 1);
         // 1.37: the source lists grew (8 -> 12): hash the 1.36 normalisation (index / 7).
         if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 0)
             v = (float)getInt(i) / (float)(Move::kLegacySources - 1);
@@ -155,8 +160,10 @@ inline void Nebula::evolveTick(bool advance)
             evo_.filtPh = ph < 1.0f ? ph : 0.0f;
         }
         else { evo_.filtPh += lfoInc_; if (evo_.filtPh >= 1.0f) evo_.filtPh -= 1.0f; }
-        evo_.wowPh += 0.55f * (float)kChunk / sr_; if (evo_.wowPh >= 1.0f) evo_.wowPh -= 1.0f;
-        evo_.flPh += 6.3f * (float)kChunk / sr_; if (evo_.flPh >= 1.0f) evo_.flPh -= 1.0f;
+        float wi = 0.55f * (float)kChunk / sr_, fi = 6.3f * (float)kChunk / sr_;
+        if (bhOn_) { wi *= bhTf_; fi *= bhTf_; }   // 1.53 Black Hole time dilation
+        evo_.wowPh += wi; if (evo_.wowPh >= 1.0f) evo_.wowPh -= 1.0f;
+        evo_.flPh += fi; if (evo_.flPh >= 1.0f) evo_.flPh -= 1.0f;
         lfoOff_ *= glideDecay_; if (std::fabs(lfoOff_) < 1.0e-6f) lfoOff_ = 0.0f;
         wowOff_ *= glideDecay_; if (std::fabs(wowOff_) < 1.0e-5f) wowOff_ = 0.0f;
     }
@@ -458,7 +465,12 @@ inline void Nebula::starTick()
     for (auto& v : stars_)
     {
         if (!v.on) continue;
-        if (!any) { mul = std::exp2((wowCents_ + bendCents_ + modCents_) / 1200.0f) / sr_; any = true; }
+        if (!any)
+        {
+            float c = wowCents_ + bendCents_ + modCents_;
+            if (bhCents_ != 0.0f) c += bhCents_;   // 1.53 redshift
+            mul = std::exp2(c / 1200.0f) / sr_; any = true;
+        }
         v.inc = clamp(v.hz * mul, 0.0f, 0.12f);   // modulator runs at 3x: stays below Nyquist
     }
     starsActive_ = any;
@@ -568,6 +580,7 @@ inline void Nebula::waterTick()
     Water::Key key;
     key.root = root_; key.scale = scaleMask_; key.tuning = tuning_;
     key.centerPc = centerPc_; key.centerCents = centerCents_;
+    key.shift = bhCents_;   // 1.53: new tuned water events take the redshift
     for (const auto& v : voices_)
         if (v.env.isActive() && (v.gate || v.held) && v.note >= 0)
         {
@@ -656,7 +669,8 @@ inline void Nebula::colourSnapshot(Colour::Tick& t)
         }
         if (m < 24) { pc[m] = p; w[m] = wt; ++m; }
     };
-    const float common = bendCents_ + modCents_ + progCents_;   // 1.39: + the chord progression
+    float common = bendCents_ + modCents_ + progCents_;   // 1.39: + the chord progression
+    if (bhCents_ != 0.0f) common += bhCents_;            // 1.53: + the Black Hole redshift
     for (const auto& v : voices_)
     {
         if (!v.env.isActive() || v.note < 0) continue;

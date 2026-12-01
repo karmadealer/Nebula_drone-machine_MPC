@@ -304,6 +304,7 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
     }
     float common = wowCents_ + bendCents_ + v.tune + modCents_;
     if (progCents_ != 0.0f) common += progCents_;   // 1.39 chord progression
+    if (bhCents_ != 0.0f) common += bhCents_;       // 1.53 Black Hole redshift
     if (v.dia != 0.0f) common += v.dia;             // 1.42 Diatonic: this note's own move
     // 1.37 Vox LFO -> Pitch: each voice at its own phase (note x golden ratio), +-200 ct per unit.
     if (vlfoPitch_ != 0.0f)
@@ -835,6 +836,8 @@ inline void Nebula::binTick()
 inline void Nebula::controlTick()
 {
     modTick(true);
+    // 1.53 Black Hole: only while it is (or was just) in use; Horizon 0 and no route = not called at all.
+    if (bhOn_ || bhKnob_ > 0.0f || bhPress_ || bhState_ != kBhIdle || modCur_[Move::kHorizon] != 0.0f) bhTick(true);
     binTick();    // 1.41
     progTick();   // 1.39
     if (extMod_) applyExtMod();   // 1.36: routes to Texture / Water / Strum / Pulse
@@ -930,6 +933,7 @@ inline void Nebula::controlTick()
             envSum += v.env.level() * v.vel;
         }
     noiseAmt_ = noise_ * clamp(envSum, 0.0f, 1.5f) * kVoiceGain;
+    bhEnv_ = clamp(envSum, 0.0f, 1.0f);   // 1.53: the accretion disk follows the drone
     dustAmt_ = dust_ * clamp(envSum, 0.0f, 1.0f) * kVoiceGain;   // Memory: hiss + crackle
 
     // 1.20 Texture: mix ramp and voice pitches, only while Tex Mix (or its ramp) is not 0.
@@ -1290,6 +1294,9 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         // 1.22 Water: surface layers into the bus, Submerge on the bus, deep layers. Skipped
         // entirely while WATER is off and nothing rings (default): the legacy path is untouched.
         if (water_.needsRun()) water_.render(outL, outR, from, n, phase);
+        // 1.53 Black Hole layers: darkening low-pass, accretion disk, Hawking sparks (NebulaBlackHole.h).
+        // Skipped entirely while Horizon is 0 and they have faded out: the 1.52 path is untouched.
+        if (bh_.needsRun()) bh_.render(outL, outR, from, n, phase);
         // 1.37 Follow source: the bus level, summed sample by sample (the same whatever the block).
         if (followOn_)
         {

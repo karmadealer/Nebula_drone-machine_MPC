@@ -29,9 +29,12 @@ struct Move
     enum Dest { kOff = 0, kPitch, kDetune, kCutoff, kReso, kLayer, kPan, kWidth, kRevSend, kDlyFb, kShimmer,
                 kGrainMix, kGrainSize, kGrainDens, kGrainSpray, kStrMix, kStrDecay, kStrBright,
                 // 1.36: Colour, Texture, Water, Pulse and Strum (appended, same rule)
-                kVowel, kFmtMix, kResoMix, kTexMix, kTexScan, kWaterLvl, kPulse, kStrum, kNumDest };
+                kVowel, kFmtMix, kResoMix, kTexMix, kTexScan, kWaterLvl, kPulse, kStrum,
+                kHorizon,   // 1.53: appended (Black Hole Horizon, applied in bhTick() on the control grid)
+                kNumDest };
     static constexpr int kFirstExtDest = kVowel;     // destinations read per block in readParams()
     static constexpr int kLegacyDest = kGrainMix;   // destinations up to 1.18 (11 choices)
+    static constexpr int kDest152 = kHorizon;       // destinations up to 1.52 (26 choices; soundHash)
     enum Shape { kSine = 0, kTri, kSaw, kSquare, kSH, kSmooth };
     // Gravity: Earth : Mars : Jupiter orbital periods.
     static constexpr double kRatio2 = 1.88, kRatio3 = 11.86;

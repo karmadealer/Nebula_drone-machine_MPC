@@ -2,7 +2,11 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.52.1** — 1.52.1: the first Loop On no longer leaves "Load" on the screen (it reads
+**Status: version 1.53.0** — 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
+**Horizon** pulls the drone towards a black hole (time slows, the pitch falls, an accretion disk orbits
+your head, Hawking sparks, the reverb freezes at the event horizon), **COLLAPSE** falls in over Fall Time
+and bounces back out as a white hole, **Redshift** sets how far the pitch falls; Horizon is a mod
+destination; MAC B-C moved to the FX key; Horizon 0 = the same sound bit for bit; 1.52.1: the first Loop On no longer leaves "Load" on the screen (it reads
 "Loading" for a moment, then the normal status); Nebula FX 1.11.4: Ens Depth glides without zipper; same
 sound; 1.52.0: more real Water: real rain (a CC0 recording) in Rain, a real cave in Cave (four drip points in a small reverberant space instead of the ping-pong echo), the Water bed no longer repeats every 14 s, one drop (the recorded-drop replica; Drop Source is gone); 1.51.2: clearer words: Chaos Rate says how fast it moves ("Slow 0.20 x"), same sound; 1.51.1: the looper's memory (about 11 MB) is taken only by instances that use the looper, so several Nebulas with the looper off leave that RAM to the MPC; same sound; 1.51.0: every factory program plays at the same loudness (−19.8 LUFS ±1 LU): 45 programs, mostly the oldest ones and the WTR waters, changed only their Master level; your projects are unchanged; 1.50.3: robustness: turning Rev Mix or Space slowly no longer makes a faint zipper, and a stress test plays every factory program in every Quality mode, block size and sample rate (same sound bit for bit); 1.50.2: sea waves without crackle; 1.50.1: what the Q-Links move is always on the screen (a switch's alternative not in use is dimmed, no longer hidden), and the page texts (subtitle, signal-flow names, column captions) show on the MPC again (empty boxes on the Live III before); same sound; 1.50.0: the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Being tested on an MPC Live III (1.50, from 2026-11-28).
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
@@ -388,7 +392,41 @@ For headphones: the movement stage places the drone around your head instead of 
   Flyby (Flyby on the button and on notes, alternating sides, with Gravity). Use headphones.
 - Off = the 1.40 sound bit for bit; On about +1–3 % CPU (desktop). `tests/bintest.cpp`.
 
-## Looper / resampler (LOOPER page, function key 1, second page; 1.40)
+## Black Hole (HORIZON page, function key 1, second page; 1.53)
+Fall into a black hole with the drone. Everything grows with the effective **horizon** h (0–100 %): the
+**Horizon** knob, plus any mod route to it (mod slots, macros, Express: Horizon is the 27th destination,
+±100 % at full depth), pulled to 100 % by COLLAPSE. h glides (~0.1 s); at h = 0 nothing of it runs and the
+sound is the 1.52 sound bit for bit. Built from the stages Nebula already has (cheap), plus three small layers:
+- **Time dilation**: the filter LFO, the evolution clock, the mod LFOs, Gravity, the Vox LFO, Drift, Wow /
+  flutter and the free-running star clock run at 1 − 0.96 h² of their speed (4 % at the horizon); the echo
+  time grows × (1 + h²) (the delay glides: the echoes bend down like tape). Song-locked clocks (Orbit, Sync
+  LFOs / stars while the MPC plays) stay on the song.
+- **Redshift**: every pitch glides down by **Redshift** × smoothstep(h) (−12 st at the horizon by default;
+  0 = only darker), all together: the voices, chord tones, subs and sub sine, the Texture, the Colour
+  resonator, the ringing and new Constellation stars, the new tuned Water notes and the sympathetic
+  strings (they glide like a Just retune). The sound darkens: voice filter −2 oct × h², Air −6 dB × h², more
+  reverb damping, and a 12 dB / oct low-pass on the bus from 18 kHz down to about 1 kHz at the horizon.
+- **Accretion disk**: band-passed noise (200 → 800 Hz, darkened above: a whoosh) orbiting the listener (pan, interaural delay up
+  to 0.6 ms, darker behind), from 8 % on, at 0.04 → 0.6 turns per second near the horizon; it follows the
+  drone's envelope. Headphones show it best. A running Grain cloud sprays and spreads wider.
+- **Spaghettification**: unison Detune × (1 + 3 h²) (up to 90 ct), Spread + 0.6 h².
+- **Hawking radiation**: from 35 % on, rare short glassy sparks (the Constellation's bell voice) on high
+  notes of the key (C6–B7), up to ~2.5 per second at the horizon; deterministic from the evolution seed.
+- **Event horizon**: from 90 % (until it falls under 85 %) the reverb is held by the Spectral Freeze and
+  the mix leans wet: the sound is trapped. Pulling back out lets it fade like a Freeze tail.
+
+**COLLAPSE** (every press acts, icon: a spiral into a ring): the first press falls in, the horizon slides from
+where it is to 100 % in **Fall Time** (5–60 s, smoothstep); the next press is a **white hole**: it bounces
+back to the Horizon knob (+ routes) in Fall Time / 6 (at least 1.5 s), fast first, with a burst of three
+sparks. Its pad reads **Falling**, **Inside**, **Bounce**, then **Ready** (Off / On before the first press,
+like CAPTURE); Nebula asks the MPC to redraw it at each change. A program change keeps a fall going (a
+performance gesture, like Loop); a project does not save it (it reloads at the knob value).
+**Redshift** −12..0 st (−12), **Fall Time** 5–60 s (20 s). Horizon, Redshift and Fall Time are program
+values (every factory program: Horizon 0) and morph; MUTATE never touches them, COLLAPSE or a route to Horizon.
+Value texts: Horizon *Off* / *Pull* / *Slow* / *Stretch* / *Falling* / *Trapped* %, Redshift *Darker* (0) /
+*Dip* / *Fall* / *Deep* st, Fall Time *Fast* / *Slow* / *Glacial* s.
+
+## Looper / resampler (LOOPER page, function key 1, third page; 1.40, 1.53)
 Nebula records itself and plays the take back under what you play next.
 - **Loop** (Off / On; a performance switch like HOLD: a program change keeps it): plays the take.
   Turned On with nothing recorded, it records one first. Its status shows **Wait** (for the bar),
@@ -467,12 +505,12 @@ The drone walks through a progression of scale degrees by itself, in time with t
   `tests/progtest.cpp`; 1.42 Prog Mode: `tests/diatest.cpp` (Parallel = 1.41 bit for bit; Diatonic
   costs the same CPU).
 
-## Macros (QUICK page, second column; MACROS / MAC B-C pages, function key 1, third and fourth page; 1.38)
+## Macros (QUICK page, second column; MACROS page, function key 1, fourth page; MAC B-C, function key 4, fourth page; 1.38, 1.53)
 Four performance knobs, each driving three destinations at once: one turn opens the space, darkens
 the filter, brings in the grains.
 - **Macro 1–4** (0–100 %, default 0 = no effect): the second column of QUICK and of MACROS (1.47; the first
   row of MACROS / MACRO AMT in 1.38–1.46). A macro without a route A is drawn dimmed.
-- **Mac1–4 Dest A / B / C**: any of the 26 mod destinations (Pitch … Strum; Off = unused).
+- **Mac1–4 Dest A / B / C**: any of the 27 mod destinations (Pitch … Strum, Horizon since 1.53; Off = unused).
   **Mac1–4 Amt A / B / C** (±100 %): depth of each route; Macro 100 % × Amt 100 % = one full unit of
   the destination, as a mod slot at 100 % depth.
 - The routes add to the matrix like Express (slewed ~10 ms: no click when a macro jumps); a route to
@@ -1069,16 +1107,16 @@ Six function keys, one group each; press a key again for its next page (sub-tabs
 laid out in columns of four, one Q-Link column each. 1.29 reorganised the 23 pages into 20; 1.33–1.40
 added pages up to 27 (six presses of LAYERS to reach LOOPER). **1.47 (UI phase 1,
 `design/ui-phase1-map.md`)** regroups them into 23, **at most four per key**, with the live
-pages first (QUICK, LOOPER, HARMONY with the chords). Every parameter, its id and its order are
+pages first (QUICK, LOOPER, HARMONY with the chords); 1.53 adds HORIZON (the Black Hole) as PLAY's second page and moves MAC B-C to the FX key (24 pages, four per key). Every parameter, its id and its order are
 unchanged, and so are the programs, the Program Mode Q-Links and the sound (bit for bit), so
 projects and automation are not affected.
 
 | Key | Group | Pages (presses 1 → 4) | Contents (columns left to right · Q-Links top to bottom) |
 |---|---|---|---|
-| 1 | PLAY | QUICK / LOOPER / MACROS / MAC B-C | QUICK: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. LOOPER: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD · MOMENT (as on QUICK). MACROS, one row per macro: MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A. MAC B-C: TARGET B · DEPTH B · TARGET C · DEPTH C |
+| 1 | PLAY | QUICK / HORIZON / LOOPER / MACROS | HORIZON (1.53, the Black Hole): BLACK HOLE Horizon, COLLAPSE, Fall Time, Redshift · MACROS · HOLD · MOMENT (as on QUICK). QUICK: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. LOOPER: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD · MOMENT (as on QUICK). MACROS, one row per macro: MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A |
 | 2 | SOUND | ENGINE / TEXTURE / FILTER / OSC MOD | ENGINE: OSC 1 Wave, Morph, Level, Pan · OSC 1 PITCH Oct, Semi, Fine, Sub Level · OSC 2 · OSC 2 PITCH. TEXTURE: VOICES Voices, Unison, Detune, Quality · ANALOG Drift, Wow, Noise Level, Noise Tone · AIR & WIDTH Air, Low Cut, Spread · CPU CPU Guard (1.49). FILTER: FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · ENVELOPE Amp Attack, Decay, Sustain, Release · CURVES & FADE Atk Curve, Rel Curve, Hold Fade. OSC MOD: SUB 1 Sub1 Level, Sub1 Div · SUB 2 · CROSS FM Cross FM, XFM Mode, XFM Tone · FILTER LFO LFO Depth, LFO Rate |
 | 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | HARMONY: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability · CHORD Drone Voices, Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode. STARS: STARS CONSTELL, Star Level, Star Tone, Star Width · RHYTHM Star Sync, Star Div (Sync), Star Rate (Free), Star Density · NOTES Star Notes, Star Range, Star Oct, Star Length. CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width. WATER: WATER, Water Level, Water Scene, Water Depth · Drop Density, Drop Notes, Scene Amt (1.52: Drop Source gone, fourth knob free) · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
-| 4 | FX | FX / REVERB / RESONATE | FX: TAPE & ENSEMBLE Tape Drive, Ensemble, Ens Depth · DELAY Dly Mix, Dly Feedbk, Dly Tone · DELAY TIME Dly Sync, Dly Div (On) or Dly Time (Off). REVERB: ROOM Rev Size, Damping, Pre-Delay, Rev Mode · SHIMMER Shimmer, Shim Intvl, Shim Blend, Shim Mode · BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Mono Bass, Mono Freq (On). RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
+| 4 | FX | FX / REVERB / RESONATE / MAC B-C | MAC B-C (1.53: moved here from PLAY): TARGET B · DEPTH B · TARGET C · DEPTH C. FX: TAPE & ENSEMBLE Tape Drive, Ensemble, Ens Depth · DELAY Dly Mix, Dly Feedbk, Dly Tone · DELAY TIME Dly Sync, Dly Div (On) or Dly Time (Off). REVERB: ROOM Rev Size, Damping, Pre-Delay, Rev Mode · SHIMMER Shimmer, Shim Intvl, Shim Blend, Shim Mode · BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Mono Bass, Mono Freq (On). RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
 | 5 | MOTION | EVOLVE / ORBIT / MUTATE / MOVE | EVOLVE: EVOLUTION Evo Speed, Evo Depth, Movement, Randomness · STEADY Evo Freeze, Stability · MOMENT (as on QUICK). ORBIT: ORBIT Orbit, Orbit Len (On), Orbit Sync, Orbit Div (Sync On) · PULSE Pulse, Pulse Div, Pulse Shape, Pulse Width · STRUM Strum, Strum Mode, Strum Div, Strum Ring · POLY & WATER Pulse Poly, Strum Poly, Water Sync. MUTATE: MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod · Mutate Harm · Morph, Morph Target. MOVE: Gravity, Grav Period, Binaural, 3D Depth · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note |
 | 6 | MOD | LFO / MOD 1-4 / MOD 5-8 / EXPRESS | one column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth); EXPRESS: PRESSURE Press Dest 1, Press Amt 1, Press Dest 2, Press Amt 2 · WHEEL (the same for the wheel) · FREE SOURCES Chaos Rate, Walk Rate, VLFO Rate, VLFO Shape · RESPONSE Press Glide, Press Curve, Follow Time, Follow Gain |
 
@@ -1394,12 +1432,13 @@ parameters stay reserved (ids are permanent).
 | 242 | Water Sync | Off / 1/4 / 1/8 / 1/16 / 1/8T | Off |
 | 243–248 | Chaos Rate / Walk Rate / Follow Time / Follow Gain / VLFO Rate / VLFO Shape | 0.01–5, 0.01–5 Hz, 10 ms–3 s, 0–100 %, 0.02–10 Hz, Sine / Triangle | 0.2, 0.2 Hz, 300 ms, 50 %, 0.8 Hz, Sine |
 | 249–252 | Macro 1–4 | 0–100 % | 0 % |
-| 253–276 | Mac1–4 Dest A / Amt A / Dest B / Amt B / Dest C / Amt C | the 26 mod destinations, ±100 % | Off, 0 % |
+| 253–276 | Mac1–4 Dest A / Amt A / Dest B / Amt B / Dest C / Amt C | the 27 mod destinations (1.53: + Horizon), ±100 % | Off, 0 % |
 | 277–279 | Chord Prog / Prog Bars / Prog Glide | Off, I-IV, I-V, I-vi-IV-V, I-IV-vi-V, i-VI-III-VII, ii-V-I, Circle, Drift · 1 / 2 / 4 / 8 bars · 10 ms–8 s | Off, 2 bars, 1.5 s |
 | 280–286 | Loop / LOOP REC / Loop Bars / Loop Speed / Loop Rev / Loop Level / Loop Grain | Off/On, press, 1–16 bars, 25–200 %, Off/On, 0–100 %, 0–100 % | Off, -, 4 bars, 100 %, Off, 70 %, 0 % |
 | 287–288 | Binaural / 3D Depth | Off/On, 0–100 % | Off, 70 % |
 | 289 | Prog Mode | Parallel / Diatonic | Parallel |
 | 290 | CPU Guard | Off / 60 % / 40 % / 25 % | Off |
+| 291–294 | Horizon / COLLAPSE / Redshift / Fall Time | 0–100 %, press, −12..0 st, 5–60 s | 0 %, -, −12 st, 20 s |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -1477,6 +1516,14 @@ a DC blocker, a peak limiter (-1.5 dBFS) and a soft clip. With every parameter a
 notes held the output stays below 0 dBFS and does not grow.
 
 ## CPU
+**1.53 Black Hole** (`tests/bhtest.cpp cpu`: Start Here, 3-note chord, 10 s at block 128 after 1 s, best of 5,
+desktop i7-1355U, % of real time on one core): Horizon 0 **0.85 %** (nothing of it runs: the 1.52 path), Horizon 50 %
+**0.94 %** (×1.10: the bus low-pass, the accretion disk, retuning), Horizon 100 % **1.08 %** (×1.27: + the Spectral
+Freeze of the event horizon, its FFT resynthesis, and the Hawking sparks); inside a COLLAPSE the same ×1.27.
+The control part (time dilation, redshift, spaghettification) runs once per 32 samples and costs nothing
+measurable; the strings, when on, retune every 128 samples while the redshift moves. Expect the same ratios
+on the MPC (+10 % at mid Horizon, about +25-30 % of a program at the horizon).
+
 **1.49 performance (roadmap phase 3): less CPU, every program and Quality mode bit for bit as 1.48.**
 `tests/bench.cpp`, `BENCH_PROGS=all` (all 148 programs + the worst case, 3-note chord, 8 s at block 128 after
 1 s, best of 3, 1.48 and 1.49 timed interleaved), pinned to a performance core (CPU 2) and an efficiency core
@@ -1959,6 +2006,13 @@ performance core, Normal: Init 0.95 → 0.83 %, program 25 1.57 → 1.45 %, prog
 worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 
 ## Not implemented yet
+1.53 Black Hole: not in Nebula FX; no factory programs use it yet (the BHL family is planned for 1.54); the
+looper's take, Grain's buffer and the noise / dust layers are not pitch-shifted (they follow by recording
+the redshifted drone, or have no pitch); ringing Water notes keep their pitch (new ones take the redshift);
+the delay-time stretch, darker Air and the wet event horizon act on the FX side per block like the Mood
+macros (not bit for bit across host block sizes at Horizon > 0; at Horizon 0 nothing changes); song-locked
+clocks (Orbit, synced LFOs and stars while the MPC plays) do not slow down; a collapse is not saved with
+the project; the accretion disk is a stereo / ITD orbit, not a measured HRTF (Binaural is separate).
 1.37–1.44: Follow is not part of CAPTURE / RECALL (it follows the bus; Chaos, Walk and Vox LFO are since
 1.44) and Vox LFO is per voice only for Pitch; MUTATE picks LFO / Gravity sources only and leaves the macros,
 the chord progression, the looper and Binaural alone; Chord Prog Parallel transposes the drone as a

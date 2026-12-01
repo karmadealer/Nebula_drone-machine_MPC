@@ -66,6 +66,7 @@ struct SympStrings
     float brightT = 0.5f;       // 0..1
     float spreadT = 0.7f;       // 0..1
     float detuneT = 0.15f;      // 0..1
+    float shiftT = 0.0f;        // 1.53: Black Hole redshift in cents (glides like a Just retune)
     int rangeT = 1;             // 0..2 = 1..3 octaves
     int countT = kNormal;       // strings available (Quality)
     int rootT = 0;              // Harmony Root (pitch class)
@@ -175,6 +176,7 @@ private:
         tuning_ = std::min(2, std::max(0, tuningT));
         centerPc_ = ((centerPcT % 12) + 12) % 12;
         centerCents_ = centerCentsT;
+        shift_ = shiftT;
         if (mix_ != mixSet_)
         {
             mixSet_ = mix_;
@@ -237,7 +239,8 @@ private:
                                          0.97f, -0.12f, -0.79f, 0.33f, -0.55f, 0.71f, -0.38f, 0.24f};
         const int note = notes_[k];
         const float just = tuning_ != 0 ? centerCents_ + Harmony::justDev(note - centerPc_) : 0.0f;
-        return 100.0f * (float)note + just + detune_ * kDetuneCt * kDet[k];
+        const float t = 100.0f * (float)note + just + detune_ * kDetuneCt * kDet[k];
+        return shift_ != 0.0f ? t + shift_ : t;   // 1.53 (0: the 1.52 arithmetic)
     }
 
     // 128-sample grid: follow the key, glide / restart strings, refresh coefficients.
@@ -471,6 +474,7 @@ private:
     int range_ = 1, count_ = kNormal, root_ = 0, tuning_ = 0, centerPc_ = 0;
     uint16_t mask_s_ = 0;
     float centerCents_ = 0.0f;
+    float shift_ = 0.0f;   // 1.53
     float coefDecay_ = -1.0f, coefBright_ = -1.0f, panSpread_ = -1.0f;
     float dG_ = 1.0f, wG_ = 0.0f, dT_ = 1.0f, wT_ = 0.0f, dStep_ = 0.0f, wStep_ = 0.0f;
     int left_ = 0;

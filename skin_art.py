@@ -288,8 +288,9 @@ def draw_logo(cv, x0, y0, spacing=13):
 GROUP_TINT_W = (0.8, 0.65, 0.75, 0.6, 0.7)
 
 
-def paint_space(cv, seed, constellation=False, tint=None):
-    """tint (1.30): hex colour the nebula clouds lean to (GROUP_TINT_W), None = the violet nebula."""
+def paint_space(cv, seed, constellation=False, tint=None, blackhole=False):
+    """tint (1.30): hex colour the nebula clouds lean to (GROUP_TINT_W), None = the violet nebula.
+    blackhole (1.53): a black hole with its accretion disk in the middle of the page (BLACK HOLE)."""
     r = Rng(seed)
     cv.over(hexrgb("05030b"), np.ones((cv.h, cv.w), np.float32))
     blobs = [(cv.w * 0.18, cv.h * 0.30, 420, "7837dc", 0.55), (cv.w * 0.62, cv.h * 0.62, 520, "a046e6", 0.45),
@@ -355,9 +356,46 @@ def paint_space(cv, seed, constellation=False, tint=None):
             cv.add(g_rgb, g_a)
             cross = np.maximum(cov(sd_segment(cv, x - 9, y, x + 9, y) - 0.6), cov(sd_segment(cv, x, y - 9, x, y + 9) - 0.6))
             cv.over(hexrgb("ffffff"), cross * 0.5)
+    if blackhole:
+        paint_black_hole(cv)
     # vignette
     t = np.clip((np.hypot(cv.x - cv.w / 2, cv.y - cv.h / 2) - cv.h * 0.3) / (cv.w * 0.75 - cv.h * 0.3), 0, 1)
     cv.over(hexrgb("000000"), t * 0.65)
+
+
+def paint_black_hole(cv):
+    """1.53: the BLACK HOLE page's art: a dark shadow ringed by a thin photon ring, a tilted accretion disk
+    (hot white-gold inside, rose / violet outside) whose far side is lensed over the top of the shadow, and
+    a faint lensing halo. Centred between the Q-Link columns, kept soft so the glass panels stay readable."""
+    cx, cy, R = cv.w * 0.5, cv.h * 0.58, 70.0
+    dx, dy = cv.x - cx, cv.y - cy
+    d = np.hypot(dx, dy)
+    # stars bent around the hole: darken a little inside the lensing radius
+    cv.over(hexrgb("000000"), np.clip(1 - (d - R) / (R * 2.2), 0, 1) * 0.35)
+    # accretion disk: an ellipse (tilt 0.2), brightness falling with radius, Doppler-brighter on the left
+    de = np.hypot(dx, dy / 0.2)
+    band = np.clip((de - R * 1.25) / (R * 0.25), 0, 1) * np.clip(1 - (de - R * 1.5) / (R * 3.6), 0, 1) ** 0.7
+    heat = np.clip(1 - (de - R * 1.25) / (R * 3.0), 0, 1)
+    dopp = 0.75 + 0.25 * np.clip(-dx / (R * 3.5), -1, 1)
+    inner = hexrgb("fff0d8") * heat[..., None] + hexrgb("ff8fc4") * (1 - heat[..., None])
+    disk = band * dopp * 0.85
+    back = dy < 0
+    cv.add(hexrgb("ff8fc4"), blur(disk * back, 2.0) * 0.25)
+    cv.over(inner, disk * back * 0.7)
+    # the far side of the disk lensed over the top of the shadow: an arc just outside the photon ring
+    arc = np.exp(-((d - R * 1.32) / 7.0) ** 2) * np.clip(-dy / R, 0, 1) ** 0.6
+    cv.add(hexrgb("ffd9a8"), arc * 0.55)
+    # glow and the photon ring
+    cv.add(hexrgb("ffb46b"), np.exp(-((d - R * 1.05) / 22.0) ** 2) * 0.35)
+    cv.add(hexrgb("fff4e0"), np.exp(-((d - R * 1.03) / 2.6) ** 2) * 0.9)
+    # the shadow
+    cv.over(hexrgb("000000"), cov(d - R, 1.5))
+    # near side of the disk in front of the shadow
+    front = dy >= 0
+    cv.add(hexrgb("ff8fc4"), blur(disk * front, 3.0) * 0.45)
+    cv.over(inner, disk * front * 0.95)
+    # a faint violet lensing halo
+    cv.add(hexrgb("a46bff"), np.exp(-((d - R * 2.6) / 40.0) ** 2) * 0.12)
 
 
 def draw_panels(cv, captions):
@@ -625,7 +663,8 @@ def dim_rows(rows):
 #   back ◀ / fwd ▶ through the MUTATE history, mutate ✦ a new variation, flyby ➝ a passing sound.
 ICONS = {"CAPTURE": "capture", "RECALL": "recall", "RE-EVOLVE": "reevolve", "RELEASE": "release",
          "MUT BACK": "back", "MUT FWD": "fwd", "MUTATE": "mutate", "FLYBY": "flyby",
-         "LOOP REC": "looprec"}   # 1.40: a record dot inside a loop arrow
+         "LOOP REC": "looprec",   # 1.40: a record dot inside a loop arrow
+         "COLLAPSE": "collapse"}  # 1.53: a spiral falling into a dark core
 
 
 def _arrow_head(cv, x, y, ang, size):
@@ -687,6 +726,19 @@ def draw_icon(cv, name, cx, cy, rgb, alpha=1.0, glow=False):
         e = math.radians(560)
         m = np.maximum(m, _arrow_head(cv, cx + r * math.cos(e) + 4.0 * math.cos(e + math.pi / 2),
                                       cy + r * math.sin(e) + 4.0 * math.sin(e + math.pi / 2), e + math.pi / 2, 8.5))
+    elif name == "collapse":   # 1.53: a spiral falling into the hole (one and a half turns), the hole a ring
+        m = cov(np.abs(sd_circle(cv, cx, cy, s * 0.30)) - 1.8)
+        pts = []
+        for i in range(49):
+            t = i / 48.0
+            a = math.radians(-90 + 540 * t)
+            r = s * (0.98 - 0.58 * t)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+        for (x1, y1), (x2, y2) in zip(pts[:-1], pts[1:]):
+            m = np.maximum(m, cov(sd_segment(cv, x1, y1, x2, y2) - 1.5))
+        e = math.radians(-90 + 540)
+        m = np.maximum(m, _arrow_head(cv, pts[-1][0] + 3.0 * math.cos(e + math.pi / 2), pts[-1][1] + 3.0 * math.sin(e + math.pi / 2),
+                                      e + math.pi / 2, 7.5))
     elif name == "flyby":   # a comet: head and a fading tail
         hx = cx + s * 0.75
         m = cov(sd_circle(cv, hx, cy, s * 0.32))

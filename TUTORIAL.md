@@ -35,10 +35,10 @@ tasto per la pagina successiva (dopo l'ultima si torna alla prima):
 
 | Tasto | Gruppo | Pagine (pressioni 1 → 4) |
 |---|---|---|
-| 1 | PLAY | **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **LOOPER** / **MACROS** (Moods, Macro e la loro destinazione A, una riga per macro) / **MAC B-C** (destinazioni B e C) |
+| 1 | PLAY | **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **HORIZON** (1.53: il buco nero) / **LOOPER** / **MACROS** (Moods, Macro e la loro destinazione A, una riga per macro) |
 | 2 | SOUND | ENGINE / TEXTURE / **FILTER** (filtri + inviluppo del volume) / **OSC MOD** (subarmoniche, Cross FM, LFO del filtro) |
 | 3 | LAYERS | **HARMONY** (tonalità, accordi e progressioni) / STARS / **CLOUD** (Grain + Texture) / WATER |
-| 4 | FX | FX / REVERB / **RESONATE** (Colour + corde simpatiche) |
+| 4 | FX | FX / REVERB / **RESONATE** (Colour + corde simpatiche) / **MAC B-C** (destinazioni B e C delle macro; dalla 1.53 qui) |
 | 5 | MOTION | EVOLVE / ORBIT / MUTATE (con Morph) / MOVE (con lo spazio 3D) |
 | 6 | MOD | LFO / MOD 1-4 / MOD 5-8 / **EXPRESS** (pressione, mod wheel e le sorgenti Chaos, Walk, Follow, Vox LFO) |
 
@@ -528,7 +528,7 @@ In **Mod Src** compaiono **Chaos** (un attrattore di Lorenz: si muove sempre sen
 Dalla 1.44 Chaos, Walk e Vox LFO entrano in **CAPTURE / RECALL** e nel progetto: un momento richiamato
 rifà esattamente lo stesso caos.
 
-## 6q. Macro (pagina QUICK, seconda colonna; pagine MACROS e MAC B-C, tasto 1 premuto tre e quattro volte; 1.38, 1.47, 1.48)
+## 6q. Macro (pagina QUICK, seconda colonna; pagina MACROS, tasto 1 premuto quattro volte; MAC B-C, tasto 4 premuto quattro volte; 1.38, 1.47, 1.48, 1.53)
 Quattro manopole **Macro 1–4** (seconda colonna di QUICK e di MACROS), ognuna con tre destinazioni (**Mac Dest
 A / B / C**, una delle 26 della matrice) e tre profondità (**Mac Amt**, ±100 %). Su MACROS ogni riga è una
 macro: la Macro, la sua destinazione A e quanto la muove, una accanto all'altra; le route B e C sono su MAC
@@ -563,6 +563,28 @@ testa: l'orecchio lontano sente il suono un po' dopo e più scuro. **3D Depth** 
 1.45 l'orbita di **Gravity** gira davvero intorno alla testa e un **Flyby** che si allontana passa
 **dietro** di te: gli acuti si scuriscono come dietro l'orecchio. Usa le cuffie e prova *MOV Binaural
 Orbit* e *MOV Headphone Flyby*.
+
+## 6u. Il buco nero (pagina HORIZON, tasto 1 premuto due volte; 1.53)
+Da QUICK premi ancora **PLAY**: sei sulla pagina **HORIZON** (sottotitolo *Black Hole*). La prima colonna è nuova, le altre tre sono
+quelle di QUICK (le tue quattro Macro, HOLD, il momento).
+- **Horizon** (0–100 %): quanto sei vicino al buco nero. A 0 Nebula suona esattamente come prima. Salendo
+  il **tempo rallenta** (il respiro del filtro, l'evoluzione, gli LFO, Gravity, drift, wow e le stelle libere
+  quasi si fermano, gli echi si allungano), l'**intonazione scende** (tutto insieme: drone, accordo, stelle,
+  acqua, corde) e il suono si **scurisce**; un **disco di accrescimento** di rumore comincia a girarti
+  intorno alla testa, sempre più veloce (meglio in cuffia); l'unisono si **stira** ("spaghettificazione");
+  ogni tanto escono delle **scintille di Hawking**, note acute e brillanti. Oltre il **90 %** il riverbero si
+  congela (Spectral Freeze): il suono è intrappolato. Il valore dice a che punto sei: *Pull*, *Slow*,
+  *Stretch*, *Falling*, *Trapped*.
+- **COLLAPSE** (ogni pressione conta): la prima volta **ci cadi dentro**, Horizon scivola fino al 100 % in
+  **Fall Time** (5–60 s, 20 s di base); la seconda è il **buco bianco**: rimbalzi fuori fino al valore della
+  manopola Horizon, con una raffica di scintille. Il pad mostra *Falling*, *Inside*, *Bounce*, *Ready*.
+  Cambiare preset durante la caduta non la ferma.
+- **Redshift** (da 0 a −12 semitoni, −12 di base): di quanto scende l'intonazione all'orizzonte; *Darker* (0)
+  = solo più scuro, l'intonazione resta.
+- **Horizon è anche una destinazione** della matrice, delle Macro e di Express (l'ultima della lista): un LFO
+  lento o una Macro possono tirarti dentro. MUTATE non tocca mai il buco nero.
+Prova: un accordo con HOLD, Horizon al 30 %, poi **COLLAPSE** e ascolta i 20 secondi di caduta; quando il pad
+dice *Inside*, ripremi per il rimbalzo.
 
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.

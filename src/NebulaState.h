@@ -274,6 +274,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreDia_ = v < 36;
     stagedPreOrder_ = v < 38;
     stagedPreGuard_ = v < 39;
+    stagedPreBh_ = v < 40;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -374,7 +375,8 @@ inline void Nebula::parameterChanged(int index, float plain)
         for (int k = 0; k < kNumWater; ++k) set(kWaterOn + k, waterProg_[(size_t)pr][(size_t)k]);
         // 1.25+: late values of the program (default = every late feature off), likewise.
         for (int k = 0; k < kNumLate; ++k)
-            if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec && kLateFirst + k != kCpuGuard)   // 1.40: performance, kept; 1.49: a setting
+            if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec && kLateFirst + k != kCpuGuard   // 1.40: performance, kept; 1.49: a setting
+                && kLateFirst + k != kCollapse)   // 1.53: a performance button (a program is never a press)
                 set(kLateFirst + k, lateProg_[(size_t)pr][(size_t)k]);
     }
     // 1.13: every program is free-running (its LFO Rates and Evo Speed are the sound): Sync Off.
@@ -423,6 +425,10 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
     static constexpr Word kWDist[3]   = {{30.0f, "Close"}, {70.0f, "Mid"}, {0.0f, "Far"}};
     static constexpr Word kWDrone[2]  = {{50.0f, "Thin"}, {0.0f, "Full"}};
     static constexpr Word kWSpace[2]  = {{50.0f, "Dry"}, {0.0f, "Big"}};
+    // 1.53 Black Hole: how close (time slows, pitch falls, then the sound is trapped), how far down, how long.
+    static constexpr Word kWHorizon[5] = {{25.0f, "Pull"}, {50.0f, "Slow"}, {75.0f, "Stretch"}, {90.0f, "Falling"}, {0.0f, "Trapped"}};
+    static constexpr Word kWRedsh[3]   = {{-9.5f, "Deep"}, {-4.5f, "Fall"}, {0.0f, "Dip"}};
+    static constexpr Word kWFall[3]    = {{12.0f, "Fast"}, {30.0f, "Slow"}, {0.0f, "Glacial"}};
     switch (index)
     {
         case kDrone: case kSpace:   // 50 % = the program as it is
@@ -491,6 +497,9 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kGrainDens:   tell(kWGrainDens, plain, out); break;
         case kGrainSpray:  tell(kWSpray, plain, out); break;
         case kDropDens: case kStarDens: tell(kWDensity, plain, out); break;
+        case kHorizon:     tell(kWHorizon, plain, out); break;   // 1.53
+        case kRedshift:    tell(kWRedsh, plain, out); break;
+        case kFallTime:    tell(kWFall, plain, out); break;
         default: break;
     }
     return true;
@@ -577,7 +586,8 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         if (d <= 0 || d >= Move::kNumDest || a == 0.0f) { out = std::to_string(pct) + " %"; return true; }
         static const char* const w[Move::kNumDest] = {"", "Pitch", "Detune", "Bright", "Reso", "Layer", "Pan", "Wide",
             "Reverb", "Echo", "Shine", "Grain", "Size", "Grain", "Spray", "Strings", "Ring", "Strings",
-            "Vowel", "Formant", "Ring", "Texture", "Texture", "Water", "Pulse", "Strum"};
+            "Vowel", "Formant", "Ring", "Texture", "Texture", "Water", "Pulse", "Strum",
+            "Horizon"};   // 1.53
         out = (d == Move::kCutoff && a < 0.0f) ? "Dark" : w[d];
         out += " "; out += std::to_string(pct); out += " %";
         return true;
@@ -719,6 +729,22 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
             out = plain < 0.5f ? "Off" : "On";
             return true;
         }
+        // 1.53 Black Hole: COLLAPSE says what the next press does or what is happening; Redshift 0 keeps
+        // the pitch (only darker).
+        // Before the first press the plain Off / On (tools see a switch, like CAPTURE); then "Ready"
+        // (a press falls in), "Falling", "Inside" (a press bounces back), "Bounce".
+        case kCollapse:
+        {
+            static const char* kSt[4] = {"Ready", "Falling", "Inside", "Bounce"};
+            const int st = bhStateSnap_.load(std::memory_order_relaxed);
+            if (st < 0) return false;
+            out = kSt[clamp(st, 0, 3)];
+            return true;
+        }
+        case kRedshift:
+            if (plain > -0.05f) { out = "Darker"; return true; }
+            return withUnit(param(index), plain, out);
+        case kHorizon: return offAtZero(param(index), plain, out);
         case kAmpSus:
             if (std::lround(plain) == 0) { out = "One-shot"; return true; }
             return withUnit(param(index), plain, out);
@@ -1007,6 +1033,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.49 (schema < 39): CPU Guard Off (and every later one).
     else if (stagedPreGuard_)
         for (int i = kCpuGuard; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.53 (schema < 40): Black Hole off (and every later one).
+    else if (stagedPreBh_)
+        for (int i = kHorizon; i < kNumParams; ++i) set(i, param(i).def);
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
     if (stagedPreOrder_)
     {

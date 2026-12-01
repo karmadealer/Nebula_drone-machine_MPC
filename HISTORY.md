@@ -4,6 +4,76 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.53.0 — the Black Hole
+
+Night 2026-12-01 phase 2. Four parameters appended (291 Horizon, 292 COLLAPSE, 293 Redshift, 294 Fall Time;
+late parameters, schema 40: older projects load Horizon 0 / Redshift -12 / Fall Time 20 s), one mod destination
+appended (Move::kHorizon, 27th choice of the slot / Express / macro destination lists), no program changed.
+
+- **Effective horizon** (`bhTick()`, NebulaControls.h, called from `controlTick()` right after `modTick()` only
+  while `bhOn_`, Horizon > 0, a press is pending, a collapse runs or `modCur_[kHorizon] != 0`): base = Horizon +
+  modCur_[kHorizon] (clamped 0..1); COLLAPSE state machine Idle -> Fall (c = c0 + (1 - c0) smoothstep(p), p linear
+  over Fall Time) -> Inside (c = 1) -> Bounce (c = c0 (1 - q)^2 over max(1.5 s, Fall Time / 6), 3 sparks) -> Idle;
+  target = base + (1 - base) c, one-pole ~0.1 s on the 32 grid (`bhH_`). Redshift `bhCents_` = Redshift x 100 x
+  smoothstep(h), one-pole ~0.3 s. Presses: `processBlock()` compares the switch with `lastColBtn_` (re-armed in
+  reset(): a program / state load is never a press); the program writes and Morph skip kCollapse (like Loop /
+  LOOP REC); the state is not saved. Each state change stores `bhStateSnap_` and calls `requestDisplayUpdate()`
+  once (from inside process(), like the 1.52.1 looper fix: **check on the Live III** that the COLLAPSE pad
+  re-reads Falling / Inside / Bounce / Ready).
+- **The effect on existing values** (`bhApply()`): `readParams()` stores what it read (after the Mood macros) in
+  `bhBase_` (det_, spr_, lfoInc_, cutLogBase_, airDb_, revDamp_, revMix_, dlyTarget_, grain spread / spray,
+  evoStep_, modInc_[], gravInc_, vlfoInc_, starSec_, specOn_) and re-applies while `bhOn_`; every control tick
+  derives the values from them: time factor tf = 1 - 0.96 h^2 on lfoInc_ / evoStep_ / modInc_ / gravInc_ /
+  vlfoInc_ / driftCoef_ (`driftCoef0_` = prepare's) / wow and flutter increments (`bhTf_` in evolveTick) and
+  starSec_ / tf; dlyTarget_ x (1 + h^2) (<= 1.98 s); cutLogBase_ - 2 h^2 oct; airDb_ - 6 h^2; revDamp_ + 0.4 h^2;
+  det_ x (1 + 3 h^2) (<= max(base, 90 ct)); spr_ + 0.6 h^2; grain spread + 0.5 h, spray + 0.3 h; event horizon:
+  `bhSpec_` on at h >= 0.9, off under 0.85, OR-ed into specOn_ (the 1.16 Spectral Freeze of the reverb's wet
+  output, its own FFT buffers already allocated in prepare()), revMix_ + (1 - revMix_) x 0.5 x smoothstep((h -
+  0.86) / 0.1). All of it is x 1 / + 0 at h = 0 (and the clamped ones take the base at h = 0), so the last call on
+  the way out (h = 0, cents 0, layers silent: `bhOn_` cleared) leaves every value exactly as readParams() read it.
+- **Pitch** (`bhCents_`, added only when != 0 so the 1.52 arithmetic is untouched at 0): updateVoiceControl()
+  (voices, chord tones, subharmonics, sub sine), texKeyHz(), colourSnapshot() (Colour resonator), starTick()
+  (ringing and new stars), Water::Key::shift -> noteHz() (new tuned events; ringing ones keep their pitch),
+  SympStrings::shiftT -> targetCents() (strings glide like a Just retune; a > 30 ct move per 128-sample tick
+  would restart a string: the 0.3 s glide keeps a full -12 st knob jump at ~11 ct per tick). Not shifted: the
+  looper take, the Grain buffer (both record the shifted bus), noise / dust.
+- **Layers** (NebulaBlackHole.h, `bh_.render()` after Water in render(), per chunk piece, gains / orbit ramped
+  by absolute chunk position: block-size independent): darkening 12 dB/oct TPT low-pass 18 kHz x 2^(-4.2 h^2)
+  (coefficients once per chunk), wet amount min(1, 20 h), adaptive make-up gain (energy in / out of the low-pass per
+  chunk, smoothed ~0.4 s, given back up to +9 dB x the wet amount) x (1 + 0.8 e) at the event horizon (e = smoothstep((h - 0.86) / 0.1):
+  the frozen reverb is quieter than the live one); without them Start Here lost ~10 dB at the horizon; accretion disk: Xorshift noise -> TPT band-pass
+  (200 Hz x 2^(2 h), k 0.85, normalised) -> one-pole low-pass at 2x the centre, x 0.6 smoothstep((h - 0.08) / 0.6) x drone envelope, orbit 0.04 +
+  0.55 h^3 rev/s (angle per chunk, sin / cos / exp per chunk), equal-power pan 0.85 sin, ITD up to 0.6 ms (64-
+  sample line, linear read), one-pole rear low-pass 20 kHz x 2^(-3 back); Hawking sparks: Stars::Voice x 4 (the
+  Constellation's PM bell), C6-B7 notes of the scale (Scale Free: the drone's pitch classes, Diatonic-moved),
+  0.25-0.9 s, idx 0.55, rate 2.5 ((h - 0.35) / 0.65)^2 per second, decisions hashed from (seed "HAWK" / "SPRK",
+  chunk index), so CAPTURE / RE-EVOLVE give the same / a new sky; ringing sparks follow bhCents_.
+- **Mod destination**: `Move::kHorizon` appended before kNumDest (kModGain = kNumDest moves up: internal). The
+  choice lists grew 26 -> 27, which moves every destination's normalised value: soundHash() hashes the macro
+  destinations as index / 25 (`Move::kDest152`), as 1.19 did for the slots (index / 10), so captures of 1.52
+  projects with macro routes stay Exact. MPC automation recorded on a destination choice reads its new
+  normalisation (as with 1.19 / 1.36). MUTATE skips a slot routed to Horizon (`continue` before its hashes:
+  the other slots get exactly the 1.52 numbers); macro / Express value word "Horizon".
+- **UI**: new page HORIZON (the Black Hole: a tab name has at most 8 characters; subtitle "Black Hole", caption "BLACK HOLE · FALL IN"), PLAY's second tab: col 1 Horizon,
+  COLLAPSE, Fall Time, Redshift; cols 2-4 as on QUICK (Macro 1-4, HOLD, MOMENT; same cells, fixed check). MAC
+  B-C moves to the FX key's fourth tab (24 pages, 4 per key: **phase 6's XY page needs a slot**, see the night
+  plan note). Families: Horizon space, COLLAPSE / Fall Time motion, Redshift key; COLLAPSE is a status pad with
+  a new icon (`collapse`: a spiral into a ring, skin_art.draw_icon); Horizon is a call twin (golden halo at 0);
+  background: `paint_black_hole()` (shadow, photon ring, tilted accretion disk lensed over the top) behind the
+  page; flow lit VOICES, FILTER, LAYERS, FX, REVERB, MOTION. COLLAPSE reads Off / On before the first press (the
+  SDK's host_sim infers a bool from the Off / On pair, like CAPTURE), then Ready / Falling / Inside / Bounce.
+- **Tests** (vs a4335ae = 1.52.1): regress (148 programs x 2 block sizes) and regressq (899 runs) bit-identical;
+  Nebula FX (unchanged, shares NebulaMove.h / NebulaStrings.h) fxregress 875 runs bit-identical. New
+  `tests/bhtest.cpp` PASS (Horizon 0 bit for bit incl. Redshift / Fall Time moved and a depth-0 route; 6 programs and a
+  1.52 project bit for bit as 1.52; texts; a sine drone an octave down at the horizon; COLLAPSE states with one display
+  update each; Start Here level -18.2 / -17.6 / -19.0 / -21.7 dB at Horizon 0 / 50 / 80 / 100; MUTATE; routes;
+  projects; event horizon holds the reverb; Q-Link sweeps / jumps / collapse without click runs). CPU (desktop, Start
+  Here chord): Horizon 0 0.85 %, 50 % 0.94 % (x1.10), 100 % 1.08 % (x1.27). gaptest, macrotest, srctest,
+  srccaptest, ordertest, bintest, reartest: their destination lists now have 27 choices (normalised values).
+  Whole suite PASS (stringtest's "Strings cheaper in Eco" CPU check failed once under suite load, PASS alone);
+  soaktest quick, host_sim PASS (the usual chunk warning), ui_audit PASS, skin_check PASS (Nebula, FX).
+- Version 1.53.0 (6300).
+
 ## 1.52.1 — first Loop On reads right; FX Ens Depth ramps (Nebula FX 1.11.4)
 
 Night 2026-12-01 phase 1: two fixes; no parameter, id, order, program or state change.

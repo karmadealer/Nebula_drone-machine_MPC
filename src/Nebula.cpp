@@ -342,6 +342,18 @@
 //   under half the budget for 4 s (8 s, 16 s ... if it had to thin again soon after). Off, or On and
 //   never over budget = 1.48 bit for bit. Never saved: a project reloads unthinned.
 //
+// 1.53 BLACK HOLE (Horizon / COLLAPSE / Redshift / Fall Time, appended after CPU Guard; NebulaBlackHole.h,
+//   bhTick / bhApply in NebulaControls.h): the effective horizon h = Horizon + mod routes (Move::kHorizon,
+//   appended), pulled to 1 by COLLAPSE over Fall Time and bounced back by a second press, glided ~0.1 s on the
+//   32-sample grid. readParams() keeps the values it read in bhBase_; bhApply() derives from them at every
+//   control tick: time dilation (LFO / evolution / mod LFO / Gravity / Vox LFO / drift / wow / free star clock
+//   x (1 - 0.96 h^2), echo time x (1 + h^2)), darkening (cutoff, Air, damping), spaghettification (Detune,
+//   Spread, Grain spread / spray), the event horizon (Spectral Freeze from 90 %, wetter mix). bhCents_ (Redshift
+//   x smoothstep(h), glided ~0.3 s) is added to every pitch (voices, chord tones, subs, texture, Colour
+//   resonator, stars, new water notes, strings). The bus layers (darkening low-pass, accretion disk, Hawking
+//   sparks) render after Water. h = 0 with nothing left: bhTick() is not called, no layer runs, every value is
+//   readParams()'s own (multiplications by 1 / additions of 0 on the way out): the 1.52 sound bit for bit.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -376,6 +388,7 @@
 #include "NebulaLoop.h"         // 1.40: looper / resampler
 #include "NebulaBinaural.h"     // 1.41 binaural space (1.44: a shared header)
 #include "NebulaSources.h"      // 1.37 Chaos / Walk maths (1.44: a shared header)
+#include "NebulaBlackHole.h"    // 1.53 Black Hole layers (darkening, accretion disk, Hawking sparks)
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
 
 #include <algorithm>
@@ -806,6 +819,10 @@ public:
         kBinDepth,    // 1.41 3D Depth: strength of the interaural time / level differences
         kProgMode,    // 1.42 Prog Mode: Parallel (the whole drone moves) / Diatonic (every tone moves within the scale)
         kCpuGuard,    // 1.49 CPU Guard: Off / 60 % / 40 % / 25 %: thins unison / voices while the instance's CPU stays over it
+        kHorizon,     // 1.53 Horizon: how close the drone is to the Black Hole (0 = off, the 1.52 sound)
+        kCollapse,    // 1.53 COLLAPSE: every press falls in (Horizon to 100 % in Fall Time) or bounces back (white hole)
+        kRedshift,    // 1.53 Redshift: how far the pitch falls at the horizon (0 = only darker .. -12 st)
+        kFallTime,    // 1.53 Fall Time: how long a COLLAPSE takes to reach the horizon
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -854,7 +871,8 @@ public:
     // v38: same layout; marks the 1.48 program order (older: program and Morph Target numbers are
     //      the 1.47 ones, mapped through legacyProg_).
     // v39: same layout; marks the 1.49 CPU Guard (older: Off).
-    static constexpr uint32_t kSchemaVersion = 39;
+    // v40: same layout; marks the 1.53 Black Hole (older: Horizon 0, every Black Hole value at default).
+    static constexpr uint32_t kSchemaVersion = 40;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -862,7 +880,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 6201;   // 1.52.1 (1*1000 + 52*100 + 1, monotonic)
+        i.version = 6300;   // 1.53.0 (1*1000 + 53*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -918,6 +936,10 @@ public:
         master_.setTime(30.0f, sampleRate);
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
         driftCoef_ = 1.0f - std::exp(-(float)kChunk / (1.5f * sr_));    // ~1.5 s drift glide
+        driftCoef0_ = driftCoef_;                                         // 1.53: Black Hole time dilation scales it
+        bhCoef_ = 1.0f - std::exp(-(float)kChunk / (0.1f * sr_));       // 1.53: ~0.1 s horizon glide
+        bhCentsCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));  // 1.53: ~0.3 s redshift glide
+        bh_.prepare(sr_);
         glideDecay_ = std::exp(-(float)kChunk / (1.5f * sr_));          // ~1.5 s evolution glide
         fadeStep_ = (float)kChunk / (1.5f * sr_);
         tuneCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));     // ~0.3 s tuning glide
@@ -970,6 +992,9 @@ public:
             starSrc_ = 0;
             starLvl_ = starLvlT_; starA0_ = starA1_ = starLvl_;
             modTick(false);
+            bhState_ = kBhIdle; bhC_ = bhC0_ = bhP_ = 0.0f; bhPress_ = false; bh_.reset();   // 1.53
+            bhStateSnap_.store(-1, std::memory_order_relaxed);
+            bhTick(false);   // 1.53: the horizon at its value (no glide on open)
             evolveTick(false);
             layoutUnison();
             harmonyTick();
@@ -1015,6 +1040,7 @@ public:
         lastReEvoBtn_ = getBool(kReEvolve);
         lastFlyBtn_ = getBool(kFlyBtn);
         lastLoopBtn_ = getBool(kLoopRec);   // 1.40
+        lastColBtn_ = getBool(kCollapse); bhPress_ = false;   // 1.53
         if (newState) { loopNoAuto_ = getBool(kLoopOn); loopPressPending_ = false; }   // a project's Loop On never records by itself
         captureReq_ = recallReq_ = reEvolveReq_ = flyReq_ = false;
 
@@ -1118,6 +1144,10 @@ public:
         // 1.14: the Morph amount / target follow their parameters on the 128-sample grid.
         morph_.advance(*this, get(kMorph) * 0.01f, getInt(kMorphTgt), clock_);
         readParams(&ctx);
+        {   // 1.53 COLLAPSE: every press (a change of the switch) acts at the next control tick.
+            const bool cb = getBool(kCollapse);
+            if (cb != lastColBtn_) { lastColBtn_ = cb; bhPress_ = true; }
+        }
         handleHoldControls(ctx);
         handleEvoControls();
 
@@ -1796,7 +1826,8 @@ private:
                                          0.0f, 0.0f, 2.0f, 100.0f, 0.0f, 70.0f, 0.0f,    // 1.40 looper
                                          0.0f, 70.0f,    // 1.41 Binaural Off, 3D Depth 70 %
                                          0.0f,           // 1.42 Prog Mode Parallel
-                                         0.0f};          // 1.49 CPU Guard Off
+                                         0.0f,           // 1.49 CPU Guard Off
+                                         0.0f, 0.0f, -12.0f, 20.0f};   // 1.53 Horizon 0 %, COLLAPSE, Redshift -12 st, Fall Time 20 s
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -1807,7 +1838,11 @@ private:
     std::atomic<int> texMissing_{-1};                      // slot whose project file is missing (-1 none)
     std::string texMissingName_;                           // its name (UI thread: kept in the state)
     float texKeyHz(const Voice& v) const
-    { return v.baseHz * std::exp2((wowCents_ + bendCents_ + v.tune + modCents_ + progCents_ + v.dia) / 1200.0f); }
+    {
+        float c = wowCents_ + bendCents_ + v.tune + modCents_ + progCents_ + v.dia;
+        if (bhCents_ != 0.0f) c += bhCents_;   // 1.53 redshift
+        return v.baseHz * std::exp2(c / 1200.0f);
+    }
     int texSlotOf(const char* file) const { const int i = texBank_.find(file); return i < 0 ? 0 : i; }
     std::atomic<int> writeRun_{-1};
     std::atomic<uint32_t> mutCount_{0};                    // 1.11: MUTATE presses (extra state v12)
@@ -1965,6 +2000,7 @@ private:
     bool stagedPreDia_ = false;   // 1.42
     bool stagedPreOrder_ = false; // 1.48: program numbers of 1.47 (Morph Target mapped)
     bool stagedPreGuard_ = false; // 1.49: CPU Guard Off
+    bool stagedPreBh_ = false;    // 1.53: Black Hole off
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient
@@ -2052,6 +2088,33 @@ private:
     float starDens_ = 0.35f, starLen_ = 3.0f, starTone_ = 0.35f, starWidth_ = 0.6f, starKill_ = 0.99f;
     double starBeats_ = 2.0, starSec_ = 1.0;
     int starRange_ = 2, starOct_ = 0;
+
+    // 1.53 Black Hole (NebulaControls.h bhTick / bhApply, layers in NebulaBlackHole.h).
+    enum BhState { kBhIdle = 0, kBhFall, kBhInside, kBhBounce };
+    void bhTick(bool advance);   // control grid, right after modTick()
+    void bhApply();              // the effect on the values readParams() read (from bhBase_)
+    void bhSpark(int64_t k, float vel);
+    struct BhBase
+    {
+        float det = 0.0f, spr = 0.0f, lfoInc = 0.0f, cutLog = 0.0f, air = 0.0f, revDamp = 0.0f, revMix = 0.0f;
+        float dly = 0.0f, grainSpread = 0.0f, grainSpray = 0.0f;
+        double evoStep = 0.0, modInc[Move::kLfos] = {0, 0, 0, 0}, grav = 0.0, vlfo = 0.0, starSec = 1.0;
+        bool spec = false;
+    } bhBase_;
+    BlackHole bh_;
+    float bhKnob_ = 0.0f, bhRed_ = -12.0f, bhFall_ = 20.0f;   // Horizon 0..1, Redshift st, Fall Time s (per block)
+    float bhH_ = 0.0f;               // effective horizon 0..1 (knob + mod + collapse, glided ~0.1 s)
+    float bhC_ = 0.0f, bhC0_ = 0.0f; // collapse amount 0..1 and its value when the fall / bounce began
+    float bhP_ = 0.0f;               // fall / bounce progress 0..1
+    float bhCents_ = 0.0f;           // redshift in cents (glided ~0.3 s), added to every pitch
+    float bhTf_ = 1.0f;              // time factor (1 = normal time) for wow / flutter
+    float bhCoef_ = 0.3f, bhCentsCoef_ = 0.1f, driftCoef0_ = 0.001f;
+    float bhEnv_ = 0.0f;             // the drone's envelope sum (0..1) of the last control tick
+    int bhState_ = kBhIdle;
+    bool bhOn_ = false;              // the effect is applied (else every value is readParams()'s own)
+    bool bhSpec_ = false;            // event horizon: Spectral Freeze held (hysteresis 0.85 / 0.9)
+    bool lastColBtn_ = false, bhPress_ = false;
+    std::atomic<int> bhStateSnap_{-1}; // for the COLLAPSE value text (UI thread); -1 = never pressed
 };
 
 // Member function definitions, by responsibility (Phase 12 split; pure move, 1.12.4).

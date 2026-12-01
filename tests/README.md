@@ -667,3 +667,18 @@ Keep harnesses here; never put build outputs in this folder.
 - 1.52.1 **lazylooptest** / **nebharness.h**: the first-use status is "Loading" (1.51.1-1.52.0: "Load"; both are
   waited on, so a 1.51.x / 1.52.0 reference still works). nebharness.h counts `audioMasterUpdateDisplay` requests
   (`g_dispUpd`); lazylooptest (2) checks exactly one after the buffer is there and none afterwards.
+- **bhtest.exe `<new.dll>` [`<1.52.x reference dll>`|`-`] [`cpu`]** (1.53, build like flttest with `-Iframework`;
+  ~1 min, with `cpu` ~2 min): the Black Hole. (A) Horizon 0: Redshift / Fall Time moved and an LFO -> Horizon route
+  at depth 0 bit for bit as the defaults; with a reference: programs 0 / 7 / 30 / 60 / 100 / 140 at block 37 and a
+  1.52 project (loads with Horizon 0) bit for bit as 1.52. (B) value texts (Horizon Off / "Slow 40 %" / "Trapped
+  95 %", Redshift "Darker" / "Fall -7.0 st", Fall Time "Slow 20.0 s", COLLAPSE Off before a press). (C) a sine
+  drone at A4: Horizon 100 + Redshift -12 sits at 220 Hz, Redshift 0 keeps 440 Hz. (D) COLLAPSE Falling -> Inside
+  (after Fall Time 5 s) -> Bounce -> Ready, exactly one display update per change, 3-12 kHz energy much lower
+  inside and back after the bounce. (E) a route LFO 1 -> Horizon opens the Black Hole at Horizon 0; MUTATE x30
+  (Amt 100, Harm on) leaves Horizon / Redshift / Fall Time / COLLAPSE and the route. (F) project round trip; a
+  program change keeps a fall. (G) event horizon: Horizon 100 holds the reverb 12-14 s after the notes (Spectral
+  Freeze), back to 0 it fades. (H) programs 0 and 58: Horizon swept by a Q-Link, jumped 0 <-> 100, collapse and
+  bounce: finite, peak <= 0 dBFS, no block-boundary click run. (I) `cpu`: Start Here at Horizon 0 / 50 / 100 and
+  collapsed, best of 5.
+- 1.53: the mod / macro / Express destination lists have **27** choices (Horizon appended): gaptest, macrotest,
+  srctest, srccaptest, ordertest, bintest and reartest set destinations by normalised value with n = 27.

@@ -75,6 +75,7 @@ public:
         int root = 0, tuning = 0, centerPc = 0;
         uint16_t scale = 0, chord = 0;   // scale mask (0 = free) / drone pitch classes
         float centerCents = 0.0f;
+        float shift = 0.0f;              // 1.53: Black Hole redshift (cents) on every tuned note
         bool drone = false;              // the drone has a note on
     };
 
@@ -455,7 +456,8 @@ private:
     // Pitch of a note in Hz with Just / Cosmic tuning like the drone and the stars.
     float noteHz(int note) const
     {
-        const float cents = key_.tuning != 0 ? key_.centerCents + Harmony::justDev(note - key_.centerPc) : 0.0f;
+        float cents = key_.tuning != 0 ? key_.centerCents + Harmony::justDev(note - key_.centerPc) : 0.0f;
+        if (key_.shift != 0.0f) cents += key_.shift;   // 1.53 (0: the 1.52 arithmetic)
         return 440.0f * std::exp2(((float)(note - 69) * 100.0f + cents) / 1200.0f);
     }
     // The pitch classes drops may use (Drop Notes Scale / Chord); 0 = none sounding.

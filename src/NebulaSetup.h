@@ -124,7 +124,9 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                                            "Str Mix", "Str Dcy", "Str Brt",
                                            // 1.36: appended (Move::kVowel ...)
                                            "Vowel", "Fmt Mix", "Reso Mix", "Tex Mix", "Tex Scan",
-                                           "Wtr Lvl", "Pulse", "Strum"};
+                                           "Wtr Lvl", "Pulse", "Strum",
+                                           // 1.53: appended (Move::kHorizon)
+                                           "Horizon"};
     for (int i = 0; i < Move::kSlots; ++i)
     {
         const std::string n = std::to_string(i + 1);
@@ -1334,6 +1336,12 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.49 (appended; Off = 1.48): the instance's CPU budget (share of the audio block time) above which
     // it thins its unison / voices. A setting like Quality: kept on a program change, never morphed.
     addParam(choiceParam("cpuguard",  "CPU Guard",    {"Off", "60 %", "40 %", "25 %"}, 0));
+    // 1.53 Black Hole (appended; Horizon 0 = the 1.52 sound, nothing runs). COLLAPSE is a performance
+    // button (every press acts; a program change keeps it), Horizon is also a mod destination.
+    addParam(floatParam ("horizon",   "Horizon",      0.0f, 100.0f, 0.0f, "%", 0));
+    addParam(boolParam  ("collapse",  "COLLAPSE",     false));
+    addParam(floatParam ("redshift",  "Redshift",     -12.0f, 0.0f, -12.0f, "st", 1));
+    addParam(logParam   ("falltime",  "Fall Time",    5.0f, 60.0f, 20.0f, "s", 1));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -1355,7 +1363,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         for (int k = 0; k < kNumTex; ++k) morph_.setValue(*this, g, kTexMix + k, texProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumWater; ++k) morph_.setValue(*this, g, kWaterOn + k, waterProg_[(size_t)g][(size_t)k]);
         for (int k = 0; k < kNumLate; ++k)
-            if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec && kLateFirst + k != kCpuGuard)   // 1.40: performance, kept; 1.49: a setting
+            if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec && kLateFirst + k != kCpuGuard && kLateFirst + k != kCollapse)   // 1.40: performance, kept; 1.49: a setting
                 morph_.setValue(*this, g, kLateFirst + k, lateProg_[(size_t)g][(size_t)k]);
     }
     // 1.15: the continuous Grain params morph too (Grain Pitch / Grain Freeze are discrete: stay A).
@@ -1724,6 +1732,8 @@ inline void Nebula::mutate()
         {
             const int src = kM1Src + 3 * m, dst = src + 1, amt = src + 2;
             const bool active = getInt(src) != 0 && getInt(dst) != Move::kOff;
+            // 1.53: a route to Horizon is a performance gesture (the Black Hole): MUTATE leaves it alone.
+            if (active && getInt(dst) == Move::kHorizon) continue;
             if (active)
             {
                 if (mutRnd(n, src, 4) < a * 0.25f) { set(amt, 0.0f); set(src, 0.0f); set(dst, 0.0f); --routed; continue; }

@@ -115,12 +115,12 @@ FAMILIES = {
     "key": ["Root", "Scale", "Tuning", "Planet", "Drone Voices", "Voicing", "Chord Oct", "Harm Drift",
             "Osc1 Oct", "Osc1 Semi", "Osc1 Fine", "Osc2 Oct", "Osc2 Semi", "Osc2 Fine", "Star Notes", "Star Range",
             "Star Oct", "Str Range", "Tex Pitch", "Grain Pitch", "Shim Intvl", "Fly Note", "Mutate Harm", "Drop Notes",
-            "Sub1 Div", "Sub2 Div", "Chord Prog", "Prog Bars", "Prog Mode"],
+            "Sub1 Div", "Sub2 Div", "Chord Prog", "Prog Bars", "Prog Mode", "Redshift"],
     "space": ["Space", "Dream", "Rev Size", "Size", "Pre-Delay", "Rev Pre", "Damping", "Rev Damp", "Bloom", "Shimmer",
               "Freeze", "Freeze Mode", "Rev Mode", "Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Fdbk",
               "Dly Tone", "Ensemble", "Ens Depth", "Spread", "Width", "Osc1 Pan", "Osc2 Pan", "Star Width",
               "Grain Spread", "Str Spread", "Tex Width", "Water Depth", "Submerge", "Water Width",
-              "Mono Bass", "Mono Freq", "Shim Blend", "Shim Mode", "Binaural", "3D Depth"],
+              "Mono Bass", "Mono Freq", "Shim Blend", "Shim Mode", "Binaural", "3D Depth", "Horizon"],
     "motion": ["Evo Speed", "Evo Depth", "Randomness", "Stability", "Movement", "Variation", "Evo Freeze", "Orbit",
                "Orbit Len", "Orbit Sync", "Orbit Div", "Evo Sync", "Evo Div", "Evo Grain", "CAPTURE", "RECALL",
                "RE-EVOLVE", "MUTATE", "Mutate Amt", "MUT BACK", "MUT FWD", "Lock Osc", "Lock Filter", "Lock FX", "Lock Mod", "LFO Rate", "LFO Depth", "Gravity", "Grav Period", "FLYBY",
@@ -128,7 +128,8 @@ FAMILIES = {
                "Press Glide", "Press Curve", "Vowel Move", "Star Sync", "Star Div", "Star Rate", "Star Density",
                "Drop Density", "Waves", "Wave Period", "Pulse", "Pulse Div", "Pulse Shape", "Pulse Width",
                "Strum", "Strum Mode", "Strum Div", "Strum Ring", "Pulse Poly", "Strum Poly", "Water Sync",
-               "Chaos Rate", "Walk Rate", "Follow Time", "Follow Gain", "VLFO Rate", "VLFO Shape", "Prog Glide", "Loop Bars", "Loop Speed", "Loop Rev"],
+               "Chaos Rate", "Walk Rate", "Follow Time", "Follow Gain", "VLFO Rate", "VLFO Shape", "Prog Glide", "Loop Bars", "Loop Speed", "Loop Rev",
+               "COLLAPSE", "Fall Time"],
     "level": ["Master", "Output", "Input", "Dry/Wet", "Osc1 Level", "Osc2 Level", "Sub Level", "Noise Level",
               "Chord Level", "Star Level", "CONSTELL", "Rev Mix", "Dly Mix", "Ens Mix", "Grain Mix", "Str Mix",
               "Tex Mix", "Formant Mix", "Reso Mix", "Amp Attack", "Amp Release", "Amp Decay", "Amp Sustain", "Atk Curve", "Rel Curve", "HOLD", "RELEASE", "Hold Mode",
@@ -653,7 +654,7 @@ def shared_params(pages):
 
 
 def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None,
-          flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False):
+          flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False, blackhole=()):
     """Writes TUI.json, Q-Links.json and the PNGs into out_dir (wiped first).
 
     groups: function keys -> page names (sub-tabs), in ui.json page order.
@@ -755,7 +756,8 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         seed = (seeds or {}).get(page.name, 7 + 13 * ti)
         bg_caps = [caps[c] if rows[c] else "" for c in range(4)]
         tint = tints[key] if tints else None
-        px = render_page_background(os.path.join(out_dir, bg), seed, bg_caps, rows, page.name in constellation, flow, lit, tint)
+        px = render_page_background(os.path.join(out_dir, bg), seed, bg_caps, rows, page.name in constellation, flow, lit, tint,
+                                    page.name in blackhole)
         for c, r, crop, call in dims_here:   # 1.30: the dim / call twins' opaque backgrounds, cut from this page
             x0, y0 = art.COL_X[c], art.PANEL_Y + r * art.CELL_H
             cell = px[y0:y0 + art.CELL_H, x0:x0 + art.COL_W]
@@ -837,9 +839,9 @@ def call_halo(cell):
     return cv.rows()
 
 
-def render_page_background(path, seed, caps, rows, constellation, flow=None, lit=(), tint=None):
+def render_page_background(path, seed, caps, rows, constellation, flow=None, lit=(), tint=None, blackhole=False):
     cv = art.Canvas(art.W, art.H)
-    art.paint_space(cv, seed, constellation, tint)
+    art.paint_space(cv, seed, constellation, tint, blackhole)
     draw_panels_rows(cv, caps, rows)
     art.draw_logo(cv, 26, LOGO_Y)
     if flow:

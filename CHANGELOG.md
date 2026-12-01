@@ -4,6 +4,26 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.53.0 — the Black Hole
+- **A new page, HORIZON** (the Black Hole; press PLAY again from QUICK): fall into a black hole with the drone.
+  **Horizon** (0–100 %) says how close you are. As it grows, **time slows down** (the filter sway,
+  the evolution, the LFOs, Gravity, drift, wow and the free stars slow towards a near stop, the echoes
+  stretch), the **pitch falls** (everything together: the drone, its chord tones, the stars, the water
+  notes, the strings) and the sound gets **darker**, an **accretion disk** of noise starts to orbit around
+  your head (faster and faster), the unison is **stretched** wider and wider ("spaghettification"),
+  rare bright **Hawking sparks** fly out, and from 90 % the reverb **freezes**: the sound is trapped.
+  Horizon 0 is the normal Nebula, exactly as before.
+- **COLLAPSE** (every press acts): the first press makes you fall in, Horizon slides to 100 % over
+  **Fall Time** (5–60 s, 20 s by default); the second press is a **white hole**: you bounce back out to
+  where the Horizon knob is, with a burst of sparks. The pad shows **Falling**, **Inside**, **Bounce**,
+  **Ready**. A program change does not stop a fall.
+- **Redshift** (0 to −12 semitones, −12 by default): how far the pitch falls at the horizon; 0 = only darker.
+- **Horizon is a mod destination** (mod slots, macros, Express): an LFO or a macro can pull you in.
+  MUTATE never touches the Black Hole (it is a performance gesture).
+- **Pages**: HORIZON is the second page of PLAY (Horizon, COLLAPSE, Fall Time, Redshift; then your
+  four Macros, HOLD and MOMENT as on QUICK); **MAC B-C moved to the FX key** (fourth page).
+- Same sound otherwise: every program and project plays exactly as before (Horizon 0).
+
 ## 1.52.1 — the looper's first switch-on reads right (Nebula FX 1.11.4)
 - **Loop no longer says "Load" for ever the first time.** The first time an instance's looper is switched
   on (Loop or LOOP REC) its memory is made in a few hundredths of a second; the status read **Load** then
