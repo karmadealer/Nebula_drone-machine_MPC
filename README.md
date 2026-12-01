@@ -2,7 +2,9 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.52.0** — more real Water: real rain (a CC0 recording) in Rain, a real cave in Cave (four drip points in a small reverberant space instead of the ping-pong echo), the Water bed no longer repeats every 14 s, one drop (the recorded-drop replica; Drop Source is gone); 1.51.2: clearer words: Chaos Rate says how fast it moves ("Slow 0.20 x"), same sound; 1.51.1: the looper's memory (about 11 MB) is taken only by instances that use the looper, so several Nebulas with the looper off leave that RAM to the MPC; same sound; 1.51.0: every factory program plays at the same loudness (−19.8 LUFS ±1 LU): 45 programs, mostly the oldest ones and the WTR waters, changed only their Master level; your projects are unchanged; 1.50.3: robustness: turning Rev Mix or Space slowly no longer makes a faint zipper, and a stress test plays every factory program in every Quality mode, block size and sample rate (same sound bit for bit); 1.50.2: sea waves without crackle; 1.50.1: what the Q-Links move is always on the screen (a switch's alternative not in use is dimmed, no longer hidden), and the page texts (subtitle, signal-flow names, column captions) show on the MPC again (empty boxes on the Live III before); same sound; 1.50.0: the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Being tested on an MPC Live III (1.50, from 2026-11-28).
+**Status: version 1.52.1** — 1.52.1: the first Loop On no longer leaves "Load" on the screen (it reads
+"Loading" for a moment, then the normal status); Nebula FX 1.11.4: Ens Depth glides without zipper; same
+sound; 1.52.0: more real Water: real rain (a CC0 recording) in Rain, a real cave in Cave (four drip points in a small reverberant space instead of the ping-pong echo), the Water bed no longer repeats every 14 s, one drop (the recorded-drop replica; Drop Source is gone); 1.51.2: clearer words: Chaos Rate says how fast it moves ("Slow 0.20 x"), same sound; 1.51.1: the looper's memory (about 11 MB) is taken only by instances that use the looper, so several Nebulas with the looper off leave that RAM to the MPC; same sound; 1.51.0: every factory program plays at the same loudness (−19.8 LUFS ±1 LU): 45 programs, mostly the oldest ones and the WTR waters, changed only their Master level; your projects are unchanged; 1.50.3: robustness: turning Rev Mix or Space slowly no longer makes a faint zipper, and a stress test plays every factory program in every Quality mode, block size and sample rate (same sound bit for bit); 1.50.2: sea waves without crackle; 1.50.1: what the Q-Links move is always on the screen (a switch's alternative not in use is dimmed, no longer hidden), and the page texts (subtitle, signal-flow names, column captions) show on the MPC again (empty boxes on the Live III before); same sound; 1.50.0: the knobs say what they do: "Warm 2.2 kHz", "Hall 45 %", "Seasick 80 %", and every column caption says what its block is for (same sound bit for bit); 1.49: lighter on the MPC and a **CPU Guard**; 148 factory programs in sound families with **Start Here** first, four ready macros in every program, a QUICK hub (23 pages, at most four per function key). What changed for you, version by version: [CHANGELOG.md](CHANGELOG.md); developer notes: [HISTORY.md](HISTORY.md). New to Nebula? Start with [the first 5 minutes](#the-first-5-minutes-mpc-live-iii). Being tested on an MPC Live III (1.50, from 2026-11-28).
 Hold system that keeps the sound alive after you let go of the pads, a slow filter, a tape →
 ensemble → delay → shimmer-reverb chain with Reverb Freeze (Classic loop or Spectral), a deterministic evolution engine
 that moves the sound slowly and can recall a moment exactly or re-evolve it, drone chords with
@@ -390,9 +392,10 @@ For headphones: the movement stage places the drone around your head instead of 
 Nebula records itself and plays the take back under what you play next.
 - **Loop** (Off / On; a performance switch like HOLD: a program change keeps it): plays the take.
   Turned On with nothing recorded, it records one first. Its status shows **Wait** (for the bar),
-  **Rec** or **Play**; 1.51.1: **Load** for a moment the first time an instance uses the looper (its
-  memory is being made, a few tens of milliseconds; a press waits and then records), **No RAM** if
-  the MPC has no memory left for it (the next press tries again).
+  **Rec** or **Play**; **Loading** for a moment the first time an instance uses the looper (its
+  memory is being made, a few tens of milliseconds; a press waits and then records; 1.52.1: the
+  screen then shows the normal status again by itself, in 1.51.1–1.52.0 it kept reading "Load"),
+  **No RAM** if the MPC has no memory left for it (the next press tries again).
 - **LOOP REC** (every press acts, icon ⟲●): records a new take. While the MPC plays, the take starts
   on the next bar; stopped, at once. The old take fades out (20 ms) while the new one records; at
   the end the new one plays if Loop is On, else it waits (Loop On plays it without recording again).
@@ -414,7 +417,9 @@ Nebula records itself and plays the take back under what you play next.
   (`docs/host-contract.md`), so the buffer is never allocated there: the first Loop On / LOOP REC only
   raises a flag, and the looper's own worker thread (one per instance, 128 KB stack, asleep otherwise)
   allocates it, fills it with zeros (every page touched off the audio thread) and hands it over
-  through an atomic pointer; until then the status reads **Load** and nothing records. A project or a
+  through an atomic pointer; until then the status reads **Loading** and nothing records. The MPC
+  reads a value text when it is touched and again only on a redraw, so once the screen has read
+  "Loading" process() asks for one display update when the buffer is there (1.52.1). A project or a
   prepare with Loop On allocates at load, so it is ready as before. Freed only when the sample rate
   changes (prepare) and when the plugin is removed (`src/NebulaLoop.h`, `tests/lazylooptest.cpp`).
   Before 1.51.1 every instance had it, looper used or not. The take is **not saved** with the project or a preset, and not part

@@ -862,7 +862,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 6200;   // 1.52.0 (1*1000 + 52*100 + 0, monotonic)
+        i.version = 6201;   // 1.52.1 (1*1000 + 52*100 + 1, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1196,7 +1196,7 @@ public:
             const bool first = on && !loopNoAuto_ && looper_.state() == Looper::kEmpty;
             lastLoopBtn_ = btn;
             // 1.51.1: the take buffer is made by the looper's worker on first use; here only a request
-            // flag (atomic). A press waits for it ("Load"), then records as before.
+            // flag (atomic). A press waits for it ("Loading"), then records as before.
             if (press) { loopPressPending_ = true; looper_.retry(); }
             if (on || loopPressPending_) looper_.request();
             if (looper_.failed()) loopPressPending_ = false;
@@ -1217,6 +1217,10 @@ public:
             }
             if (looper_.needsRun() && R != L) looper_.process(L, R, n);
             loopStateSnap_.store(looper_.loading() && (loopPressPending_ || first) ? 5 : looper_.failed() && on ? 6 : (int)looper_.state(), std::memory_order_relaxed);
+            // 1.52.1: the screen read "Loading" and the buffer is there (or failed): one display update
+            // so the MPC re-reads the text (it does not by itself). One atomic load per block otherwise.
+            if (loadShown_.load(std::memory_order_relaxed) && !looper_.loading()
+                && loadShown_.exchange(false, std::memory_order_relaxed)) requestDisplayUpdate();
         }
 
         // 1.15 Grain cloud, after Colour and before the tape. Skipped entirely while Grain Mix is
@@ -1955,6 +1959,7 @@ private:
     Looper looper_;
     bool stagedPreLoop_ = false, lastLoopBtn_ = false, loopNoAuto_ = false, loopPressPending_ = false;   // 1.51.1: press waiting for the buffer
     std::atomic<int> loopStateSnap_{0};
+    std::atomic<bool> loadShown_{false};   // 1.52.1: the Loop text was read as "Loading" (formatValue, UI thread)
     // 1.41 binaural space (binTick() per chunk after modTick; the render ramps across the chunk).
     bool stagedPreBin_ = false, binOn_ = false;
     bool stagedPreDia_ = false;   // 1.42

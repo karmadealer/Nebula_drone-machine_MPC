@@ -16,9 +16,11 @@
 
 static VstTimeInfo g_ti;
 static bool g_transport = true;
+static int g_dispUpd = 0;   // 1.52.1: audioMasterUpdateDisplay requests seen (lazylooptest)
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float)
 {
     if (op == audioMasterVersion) return 2400;
+    if (op == audioMasterUpdateDisplay) { ++g_dispUpd; return 0; }
     if (op == audioMasterGetTime && g_transport) return (VstIntPtr)&g_ti;
     return 0;
 }
@@ -78,7 +80,8 @@ struct Inst
     void run(int frames) { std::vector<float> L, R; render(frames, L, R); }
     void prog(int p) { e->dispatcher(e, effSetProgram, 0, p, nullptr, 0); }
     // 1.51.1: the looper's take buffer is made by a worker thread on first use (Loop / LOOP REC).
-    // A real host keeps calling process() in real time while it is made ("Load", ~10-40 ms); this
+    // A real host keeps calling process() in real time while it is made ("Loading"; "Load" in
+    // 1.51.1-1.52.0, ~10-40 ms); this
     // harness renders much faster than real time, so set() waits (wall clock, no audio rendered)
     // until the buffer is there: the take then starts at the same sample as with 1.51.0.
     void set(int i, float v)
@@ -91,7 +94,7 @@ struct Inst
     double waitLoop()
     {
         const auto t0 = std::chrono::steady_clock::now();
-        while (textNow(iLoop_) == "Load")
+        for (std::string t = textNow(iLoop_); t == "Load" || t == "Loading"; t = textNow(iLoop_))
         {
             if (std::chrono::steady_clock::now() - t0 > std::chrono::seconds(5)) return -1.0;
             std::this_thread::sleep_for(std::chrono::microseconds(200));

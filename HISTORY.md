@@ -4,6 +4,37 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.52.1 — first Loop On reads right; FX Ens Depth ramps (Nebula FX 1.11.4)
+
+Night 2026-12-01 phase 1: two fixes; no parameter, id, order, program or state change.
+
+- **Loop status "Load" stuck on the Live III** (since 1.51.1). Cause: the MPC reads a value text when the
+  parameter is written (and again only on a redraw: docs/host-contract.md, "re-read when the plugin asks for a
+  display update"). Loop On / LOOP REC on first use raises the buffer request in `parameterChanged()`, so that
+  read always found `looper_.loading()` true and showed "Load"; the worker publishes the buffer 10-40 ms later
+  but nothing asked the MPC to read again. Now (src/NebulaState.h `formatValue`, src/Nebula.cpp looper block):
+  the text is **"Loading"** and formatValue sets `loadShown_` (atomic) when it returns it; process(), after the
+  looper's status snapshot, calls `requestDisplayUpdate()` once when `loadShown_` is set and the looper is no
+  longer loading (ready or failed: then "No RAM" is shown), clearing the flag with an exchange (exactly one
+  request per "Loading" episode; a race with the UI thread only delays it by one block). Cost while idle: one
+  relaxed atomic load per block. The display update is the same host call MUTATE / MUT BACK make once per
+  press (on the audio thread, tested on the Live III); here it comes from inside process() — **check on the
+  Live III** that the first Loop On shows Loading → On / Wait / Rec without a hitch. Audio unchanged.
+- **Nebula FX: Ens Depth ramps across the control tick** (NebulaFX.cpp `fxTick()` / `stage3()`), as 1.11.2 did for
+  Rev Mix / Width: the ~50 ms knob glide runs per 128-sample tick, so a jump or a turn stepped the ensemble's
+  delay sweep every tick (50 -> 100 % moves the slow tap's excursion by ~0.8 ms at once). A per-tick move
+  > 0.005 now ramps linearly across the tick (`ens0_` -> `ctl_.ensDepth`); smaller moves (evolution: lane x 0.35
+  x Evo Depth, < 0.005 per tick) still step. Own legacy flag (`ensLegacy_` / `ensSettledPrev_`, cleared one tick
+  after the post-reset glide is within 1e-3), so the Rev Mix / Width ramps start at the same tick as in 1.11.3.
+- **Tests** (vs 6ae295f = 1.52.0 / FX 1.11.3): regress (148 programs x 2 blocks) and regressq (899 runs) bit-identical;
+  fxregress 875 runs bit-identical (no factory program or project moves Ens Depth by > 0.005 per tick after its
+  glide). stresstest `jumps prog=14-14` (FX): 1.11.3 12-15 block-boundary outliers per Ens Depth jump at block 128
+  (and 5 on a glide), 1.11.4 none in Eco / Normal / High, blocks 128 / 333. lazylooptest: Loading then exactly one
+  display update, none afterwards; a looper session bit for bit as 1.52.0 (its two memory checks are meant for a
+  1.51.0 reference). Whole suite PASS (diatest / looptest CPU checks failed once under load, PASS re-run alone);
+  soaktest quick (both), host_sim PASS (Nebula, FX; the usual chunk warning), ui_audit PASS (both).
+- Versions: Nebula 1.52.1 (6201), Nebula FX 1.11.4 (2104).
+
 ## 1.52.0 — Water rework: measured drops, a real cave, recorded rain
 
 Phase 1 (design/water/analyse_refs.py, refs in design/water/refs/, analysis only): real drop = 2.5-4 ms

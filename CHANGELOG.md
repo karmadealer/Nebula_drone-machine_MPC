@@ -4,6 +4,16 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.52.1 — the looper's first switch-on reads right (Nebula FX 1.11.4)
+- **Loop no longer says "Load" for ever the first time.** The first time an instance's looper is switched
+  on (Loop or LOOP REC) its memory is made in a few hundredths of a second; the status read **Load** then
+  and, on the MPC Live III, stayed on the screen until the page was redrawn. Now it reads **Loading** for
+  that moment and the screen goes back to the normal status (On, Wait, Rec, ...) by itself.
+- **Nebula FX: Ens Depth glides.** Turning Ens Depth quickly (or a macro moving it) stepped the chorus
+  depth every few milliseconds, a faint zipper (FX program 14, *SYNTH Wide Ensemble*, when you turn it). It
+  now glides smoothly, like Rev Mix and Width since 1.11.2.
+- Same sound otherwise: programs and projects play as before.
+
 ## 1.52.0 — more real water
 - **Rain is real rain now.** The Rain scene plays a recording of rain on a puddle (CC0, from
   BigSoundBank) in random pieces with slow gusts, so it never repeats; Scene Amt still sets how hard it
@@ -35,7 +45,7 @@ projects and the factory programs exactly as before.
   until now every Nebula instance reserved that memory when it loaded, looper used or not. Now only an
   instance whose looper you switch on (Loop or LOOP REC) takes it. Eight Nebulas with the looper off leave
   about 90 MB more to the MPC.
-- The first time an instance's looper is used, its status reads **Load** for a moment (a few hundredths of a
+- The first time an instance's looper is used, its status reads **Load** for a moment (1.52.1: "Loading", and the screen updates by itself) (a few hundredths of a
   second) while that memory is made; a LOOP REC press made then waits and records as soon as it is ready.
   A project saved with Loop On gets it while it loads, so its looper is ready as before. If the MPC has no
   memory left, the status reads **No RAM** and the looper stays off (press again to retry).

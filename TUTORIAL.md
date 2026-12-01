@@ -553,7 +553,9 @@ l'effetto pieno. Preset **PRG** (i tre *PRG Diatonic*: suona la tonica, Do o La)
 **Loop** la fa suonare sotto quello che suoni dopo. **Loop Speed** (25–200 %, come un nastro), **Loop Rev**
 (al contrario), **Loop Level**, **Loop Grain** (la ripresa diventa una nuvola granulare). Dalla 1.43 una
 ripresa arriva a **64 s** (16 battute fino a 60 BPM) nella stessa memoria. La ripresa non si salva col
-progetto. Preset **LOOP**.
+progetto. Preset **LOOP**. La prima volta che accendi il looper di un'istanza, Loop mostra **Loading** per
+un attimo (Nebula prepara la sua memoria, pochi centesimi di secondo), poi torna da solo allo stato normale
+(dalla 1.52.1; prima restava scritto "Load").
 
 ## 6t. Spazio binaurale per le cuffie (pagina MOVE, prima colonna; 1.41, 1.45)
 **Binaural** trasforma i Pan del movimento (Gravity, Flyby, Pan della matrice) in posizioni attorno alla

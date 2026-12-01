@@ -692,7 +692,7 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         if p.name == "Morph Target" and not p.is_discrete and progs:
             p.kind = "choice"
             p.choices = progs
-        # 1.51.2: Loop On reads "Load" while the 1.51.1 looper makes its take buffer (a few ms after
+        # 1.51.2: Loop On reads "Loading" ("Load" before 1.52.1) while the 1.51.1 looper makes its take buffer (a few ms after
         # host_sim's dump turns it on), so the dump sees three texts and calls it "float". It is the
         # Off / On switch of the looper.
         if p.name == "Loop" and not p.is_discrete:

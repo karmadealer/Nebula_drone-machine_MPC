@@ -6,7 +6,8 @@
 //
 // (1) Memory, Loop Off: a new instance does not commit the buffer, not after 10 s of a held chord nor
 //     after a program change; with the reference DLL: each 1.51.0 instance costs >= 10 MB more.
-// (2) First use (raw parameter write, as the MPC's screen: no harness wait): Loop On reads "Load", the
+// (2) First use (raw parameter write, as the MPC's screen: no harness wait): Loop On reads "Loading"
+//     ("Load" in 1.51.1-1.52.0), then exactly one display update (1.52.1: the MPC re-reads it), the
 //     blocks rendered meanwhile add nothing (the take waits) and none takes longer than 2 ms (the
 //     11 MB allocation + fill would; it happens on the worker), the buffer is there within 250 ms
 //     wall clock, commits ~11.3 MB, then Rec -> Play and the take plays after note-off.
@@ -14,7 +15,7 @@
 //     stays within the harness's own slack (its render vectors share the heap).
 // (4) LOOP REC first (Loop Off): the press waits for the buffer, then records (Rec, then Stop).
 // (5) Project reload with Loop On: the buffer is requested by the load (ready <= 250 ms without a
-//     block rendered); a prepare() with Loop On (new sample rate) allocates at once (never "Load").
+//     block rendered); a prepare() with Loop On (new sample rate) allocates at once (never "Loading").
 // (6) Many instances: 16 with Loop Off commit no buffer; 16 with Loop On all get one, all record and
 //     play; destroying them returns the memory (worker threads joined, no hang).
 // (7) With the reference: a looper session (first take, play, LOOP REC, Rev, project reload, new take)
@@ -49,11 +50,13 @@ static double rmsOf(const std::vector<float>& L, size_t a, size_t b)
 
 static void rawSet(Inst& a, int i, float v) { a.e->setParameter(a.e, i, v); }   // no harness wait
 
-// Wall-clock wait until the Loop text is not "Load"; ms, or -1 after 5 s.
+// Wall-clock wait until the Loop text is not "Loading" ("Load" in 1.51.1-1.52.0); ms, or -1 after 5 s.
+static bool loading(Inst& a, int iOn) { const std::string t = a.textNow(iOn); return t == "Load" || t == "Loading"; }
+
 static double waitReady(Inst& a, int iOn)
 {
     const auto t0 = std::chrono::steady_clock::now();
-    while (a.textNow(iOn) == "Load")
+    while (loading(a, iOn))
     {
         if (std::chrono::steady_clock::now() - t0 > std::chrono::seconds(5)) return -1.0;
         std::this_thread::sleep_for(std::chrono::microseconds(200));
@@ -97,11 +100,12 @@ int main(int argc, char** argv)
         const double m0 = privMB();
         rawSet(a, iOn, 1.0f);
         const std::string t0 = a.textNow(iOn);
-        CHECK(t0 == "Load", "Loop On (first use): the status reads Load until the buffer is there");
+        CHECK(t0 == "Loading", "Loop On (first use): the status reads Loading until the buffer is there");
+        const int upd0 = g_dispUpd;
         // Render while it is being made, timing every block.
         std::vector<float> L, R; double worst = 0.0; int blocks = 0;
         const auto w0 = std::chrono::steady_clock::now();
-        while (a.textNow(iOn) == "Load" && std::chrono::steady_clock::now() - w0 < std::chrono::seconds(5))
+        while (loading(a, iOn) && std::chrono::steady_clock::now() - w0 < std::chrono::seconds(5))
         {
             const auto b0 = std::chrono::steady_clock::now();
             a.render(B, L, R);
@@ -111,14 +115,16 @@ int main(int argc, char** argv)
         }
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - w0).count();
         printf("      buffer ready after %.1f ms wall clock, %d blocks rendered meanwhile, slowest block %.3f ms\n", ms, blocks, worst);
-        CHECK(a.textNow(iOn) != "Load" && ms < 250.0, "the worker makes the buffer within 250 ms");
+        CHECK(!loading(a, iOn) && ms < 250.0, "the worker makes the buffer within 250 ms");
         CHECK(worst < 2.0, "no block takes longer than 2 ms while the buffer is made (it is not allocated in process())");
         const double d = privMB() - m0;
         printf("      committed by first use: +%.2f MB\n", d);
         CHECK(d > bufMB * 0.9 && d < bufMB * 1.2, "first use commits the take buffer (~11.3 MB)");
         // The take: Rec, then Play; after note-off the loop plays the sine.
         a.run(B);
+        CHECK(g_dispUpd - upd0 == 1, "1.52.1: the screen that read Loading gets one display update when the buffer is there");
         CHECK(a.textNow(iOn) == "Rec", "then it records (Rec)");
+        const int upd1 = g_dispUpd;
         a.run(2 * 44100 + 4410);
         CHECK(a.textNow(iOn) == "Play", "then it plays (Play)");
         a.chordOff(); a.run(22050);
@@ -126,6 +132,7 @@ int main(int argc, char** argv)
         const double r = rmsOf(L2, 0, L2.size());
         printf("      after note-off: rms %.4f\n", r);
         CHECK(r > 0.01, "the take plays after note-off");
+        CHECK(g_dispUpd == upd1, "no further display updates once the buffer is there");
 
         // (3) No allocation while recording / playing: committed memory does not move.
         const double p0 = privMB();
@@ -141,7 +148,7 @@ int main(int argc, char** argv)
     {
         Inst a; dry(a); a.chord(); a.run(B);
         rawSet(a, iRec, 1.0f);
-        CHECK(a.textNow(iOn) == "Load", "LOOP REC first (Loop Off): Load");
+        CHECK(a.textNow(iOn) == "Loading", "LOOP REC first (Loop Off): Loading");
         a.run(B);   // the press is seen; the buffer is not there yet
         CHECK(waitReady(a, iOn) >= 0.0, "the buffer comes");
         a.run(B);
@@ -166,12 +173,12 @@ int main(int argc, char** argv)
         b.run(B);
         CHECK(b.textNow(iOn) == "On", "the project keeps Loop On without a take and does not record by itself");
         rawSet(b, iRec, 1.0f); b.run(B);
-        CHECK(b.textNow(iOn) == "Rec", "LOOP REC records at once (no Load)");
+        CHECK(b.textNow(iOn) == "Rec", "LOOP REC records at once (no Loading)");
         // A new sample rate: prepare() frees and, Loop On, allocates at once.
         b.e->dispatcher(b.e, effMainsChanged, 0, 0, nullptr, 0);
         b.e->dispatcher(b.e, effSetSampleRate, 0, 0, nullptr, 48000.0f);
         b.e->dispatcher(b.e, effMainsChanged, 0, 1, nullptr, 0);
-        CHECK(b.textNow(iOn) != "Load", "prepare() with Loop On allocates at once (48 kHz)");
+        CHECK(!loading(b, iOn), "prepare() with Loop On allocates at once (48 kHz)");
         Inst o; o.e->dispatcher(o.e, effMainsChanged, 0, 0, nullptr, 0);
         o.e->dispatcher(o.e, effSetSampleRate, 0, 0, nullptr, 48000.0f);
         const double m1 = privMB();

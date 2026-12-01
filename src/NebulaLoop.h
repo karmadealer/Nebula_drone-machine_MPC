@@ -25,7 +25,7 @@
 // with the instance, 128 KB stack, asleep on a condition variable it re-checks every 10 ms) allocates
 // the buffer, writes zeros into all of it (so every page is touched on the worker: the first take
 // never page-faults on the audio thread) and publishes it through an atomic pointer. Until it is
-// there the looper stays silent and the Loop status reads "Load" (about 10-40 ms on an MPC: up to one
+// there the looper stays silent and the Loop status reads "Loading" (1.52.1; "Load" before) (about 10-40 ms on an MPC: up to one
 // 10 ms poll + the 11 MB fill); a press or a first take waiting for it starts as soon as it is there.
 // A project or a prepare() with Loop On allocates at once (prepare(): as before; a state load:
 // requested while the parameters are written), so a loaded project is ready as before. The buffer is

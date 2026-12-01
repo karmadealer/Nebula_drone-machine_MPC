@@ -243,7 +243,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 2103;                             // 1.11.3 (1*1000 + 11*100 + 3)
+        i.version = 2104;                             // 1.11.4 (1*1000 + 11*100 + 4)
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -576,6 +576,7 @@ public:
             // 1.11.2: no ramp after a reset; the 1.11.1 steps until the post-load glide is done.
             revDry0_ = revDry_; revWet0_ = revWet_; width0_ = widthTick_ = ctl_.width;
             mixRamp_ = wRamp_ = false; mixLegacy_ = true; mixSettledPrev_ = false;
+            ens0_ = ensTick_ = ctl_.ensDepth; ensRamp_ = false; ensLegacy_ = true; ensSettledPrev_ = false;   // 1.11.4
             delay_.snapTime(dlyTarget_);
             output_.snap(dbToGain(pv(kOutput)));
             dryWet_.snap(clamp(pv(kDryWet) * 0.01f, 0.0f, 1.0f));
@@ -767,7 +768,8 @@ public:
                 flPh_ += 6.3f / sr_; if (flPh_ >= 1.0f) flPh_ -= 1.0f;
             }
 
-            ens_.process(l, rr, ctl_.ensMix, ctl_.ensDepth);
+            // 1.11.4: an Ens Depth move ramps across the tick as well (see fxTick()).
+            ens_.process(l, rr, ctl_.ensMix, ensRamp_ ? ens0_ + (ctl_.ensDepth - ens0_) * ((tick0 + (float)(k + 1)) * (1.0f / (float)kTick)) : ctl_.ensDepth);
             delay_.process(l, rr, ctl_.dlyMix);
             float wl, wr;
             reverb_.process(l, rr, wl, wr);
@@ -1426,6 +1428,7 @@ private:
     {
         // 1.11.2: the previous tick's gains / width (stage3 ramps between them and this tick's).
         revDry0_ = revDry_; revWet0_ = revWet_; width0_ = widthTick_; widthTick_ = ctl_.width;
+        ens0_ = ensTick_; ensTick_ = ctl_.ensDepth;   // 1.11.4
         freeze_ += (freezeT_ - freeze_) * freezeCoef_;
         if (std::fabs(freezeT_ - freeze_) < 1.0e-4f) freeze_ = freezeT_;
         delay_.set(dlyTarget_, ctl_.dlyFb, dlyTone_, true);
@@ -1464,6 +1467,14 @@ private:
         mixSettledPrev_ = std::fabs(tgt_.revMix - ctl_.revMix) < 1.0e-3f && std::fabs(tgt_.width - ctl_.width) < 1.0e-3f;
         mixRamp_ = !mixLegacy_ && (std::fabs(revDry_ - revDry0_) > 0.002f || std::fabs(revWet_ - revWet0_) > 0.002f);
         wRamp_ = !mixLegacy_ && std::fabs(widthTick_ - width0_) > 0.005f;
+        // 1.11.4: Ens Depth the same way (it stepped the chorus' delay sweep every tick: a jump 50 -> 100 %
+        // moved the slow tap's excursion by ~0.75 ms at once, a click / pitch blip; FX program 14). A
+        // per-tick move > 0.005 ramps (evolution moves it by < 0.005 per tick: it still steps); its own
+        // legacy flag (not mixLegacy_, so the Rev Mix / Width ramps start exactly as in 1.11.3) keeps the
+        // 1.11.3 steps until the glide after a reset / program change is done.
+        if (ensSettledPrev_) ensLegacy_ = false;
+        ensSettledPrev_ = std::fabs(tgt_.ensDepth - ctl_.ensDepth) < 1.0e-3f;
+        ensRamp_ = !ensLegacy_ && std::fabs(ensTick_ - ens0_) > 0.005f;
     }
 
     void setTapeFilters()
@@ -1594,6 +1605,8 @@ private:
     float revDry0_ = 1.0f, revWet0_ = 0.0f;   // 1.11.2: gains of the previous tick
     float width0_ = 1.0f, widthTick_ = 1.0f;
     bool mixRamp_ = false, wRamp_ = false, mixLegacy_ = true, mixSettledPrev_ = false;
+    float ens0_ = 0.5f, ensTick_ = 0.5f;   // 1.11.4: Ens Depth of the previous / this tick
+    bool ensRamp_ = false, ensLegacy_ = true, ensSettledPrev_ = false;
     // 1.2.1 caches: f(x) recomputed only when x changed (bitwise compare).
     struct Cache1 { float x = 0.0f, y = 0.0f; bool valid = false; };
     template <class F> static float cached(Cache1& c, float x, F f)

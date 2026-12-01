@@ -664,3 +664,6 @@ Keep harnesses here; never put build outputs in this folder.
   no unit label). Prints INFO lists (number + unit with no word, texts over 14 characters). Exit 1 on a FAIL.
   `python plugins/Nebula/tests/ui_audit.py plugins/Nebula plugins/Nebula/build/native/nebula.dll`
   `python plugins/Nebula/tests/ui_audit.py plugins/Nebula/NebulaFX plugins/Nebula/NebulaFX/build/native/nebula-fx.dll`
+- 1.52.1 **lazylooptest** / **nebharness.h**: the first-use status is "Loading" (1.51.1-1.52.0: "Load"; both are
+  waited on, so a 1.51.x / 1.52.0 reference still works). nebharness.h counts `audioMasterUpdateDisplay` requests
+  (`g_dispUpd`); lazylooptest (2) checks exactly one after the buffer is there and none afterwards.
