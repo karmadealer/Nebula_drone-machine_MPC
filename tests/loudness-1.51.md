@@ -171,6 +171,20 @@ Highest true peak after: -2.13 dBFS (ENV Pluck Harp, unchanged); the raised prog
 | 146 | LOOP Half Cloud | -7.9 | -7.9 | -19.90 | -19.90 | -16.71 | -7.98 |
 | 147 | LOOP Reverse Tide | -9.2 | -9.2 | -20.04 | -20.04 | -19.00 | -8.85 |
 
+1.54.0 (night 2026-12-01 phase 3): the BHL family, measured the same way at each program's own Horizon ("before" = the
+first draft at Master -8 dB / Init -6 dB; Masters then set by target - LUFS).
+
+| # | Program | Master dB before | after | LUFS before | after | ST max after | TP dBFS after |
+|---|---|---|---|---|---|---|---|
+| 148 | BHL Init | -6.0 | **-6.5** | -19.31 | -19.81 | -18.90 | -7.63 |
+| 149 | BHL Slow Fall | -8.0 | -8.0 | -19.75 | -19.75 | -18.90 | -8.02 |
+| 150 | BHL Accretion Disk | -8.0 | **-7.4** | -20.35 | -19.75 | -18.65 | -8.31 |
+| 151 | BHL Hawking Sparks | -8.0 | **-10.7** | -17.06 | -19.76 | -19.17 | -8.87 |
+| 152 | BHL White Hole | -8.0 | **-10.5** | -17.32 | -19.82 | -18.12 | -8.58 |
+| 153 | BHL Spaghetti | -8.0 | **-11.2** | -16.56 | -19.76 | -18.99 | -8.98 |
+| 154 | BHL Event Horizon | -8.0 | **-9.6** | -18.17 | -19.77 | -18.91 | -8.04 |
+| 155 | BHL Singularity | -8.0 | **-0.8** | -26.96 | -19.76 | -19.06 | -7.82 |
+
 ## Nebula FX
 
 Measured with fxtest `levels` (RMS 5-20 s on pink-ish noise, a drum loop and a 220 Hz sine, dB vs the input;

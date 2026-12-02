@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.53.0** — 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
+**Status: version 1.54.0** — 1.54.0: the **BHL** family, 8 factory programs that play the Black Hole (BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity), each resting in tune with Macro 1 on Horizon; every other program unchanged; 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
 **Horizon** pulls the drone towards a black hole (time slows, the pitch falls, an accretion disk orbits
 your head, Hawking sparks, the reverb freezes at the event horizon), **COLLAPSE** falls in over Fall Time
 and bounces back out as a white hole, **Redshift** sets how far the pitch falls; Horizon is a mod
@@ -20,7 +20,7 @@ play), a Grain stage (a granular cloud made from the drone itself), a bank of sy
 tuned to the key that the drone makes ring, a Texture source that plays WAV files (5 factory
 textures or your own) pitched on every voice, a MUTATE button for instant
 variations (with BACK / FWD through the last 8), Program Morph, a Water stage (soft water drops tuned to the key, rain, a cave, rising
-bubbles, ice, sea waves and the abyss, all synthesised), and 148 factory programs in 26 sound families,
+bubbles, ice, sea waves and the abyss, all synthesised), and 156 factory programs in 27 sound families,
 **Start Here** first, each with four macros ready on QUICK.
 
 ## Requirements
@@ -422,7 +422,7 @@ sparks. Its pad reads **Falling**, **Inside**, **Bounce**, then **Ready** (Off /
 like CAPTURE); Nebula asks the MPC to redraw it at each change. A program change keeps a fall going (a
 performance gesture, like Loop); a project does not save it (it reloads at the knob value).
 **Redshift** −12..0 st (−12), **Fall Time** 5–60 s (20 s). Horizon, Redshift and Fall Time are program
-values (every factory program: Horizon 0) and morph; MUTATE never touches them, COLLAPSE or a route to Horizon.
+values (every factory program but the BHL family: Horizon 0) and morph; MUTATE never touches them, COLLAPSE or a route to Horizon.
 Value texts: Horizon *Off* / *Pull* / *Slow* / *Stretch* / *Falling* / *Trapped* %, Redshift *Darker* (0) /
 *Dip* / *Fall* / *Deep* st, Fall Time *Fast* / *Slow* / *Glacial* s.
 
@@ -1447,7 +1447,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
 Every saved preset / project stores Nebula's state with a data-schema version (currently 38);
-older ones load with the newer features neutral.
+older ones load with the newer features neutral. (Schema 40 since 1.53.)
 
 **1.48: the list goes by sound family.** **Start Here** first, then the core families (NEB, the moods DRM / COS /
 MEL / FRZ / ABY, MOV movement, EXP expression: Start Here is their Init), then one family per module, each opened
@@ -1494,6 +1494,7 @@ The MAC programs keep their own designed macros.
 | 135–137 | MAC Init, Dawn Ritual, Storm Front | Macros (1.38) with their own designed routes (see Macros) |
 | 138–144 | PRG Init, Pop Drone, Minor Saga, Circle Bells, Diatonic Keys, Diatonic Minor, Diatonic Circle | Chord progressions (1.39, 1.42): play one chord, Nebula walks the progression |
 | 145–147 | LOOP Init, Half Cloud, Reverse Tide | Looper (1.40): press LOOP REC or turn Loop on |
+| 148–155 | BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity | Black Hole (1.54): each plays at its own Horizon; Macro 1 moves Horizon, COLLAPSE falls in (see below) |
 
 **Loudness (1.51).** Every factory program plays at −19.8 LUFS ±1 LU (integrated, ITU-R BS.1770, a 3-note chord
 held 30 s with the transport running; measured by `tests/loudtest.cpp`, table in
@@ -1503,6 +1504,24 @@ played at the default −6 dB and were 3–7 LU louder, the WTR programs and a f
 sound is bit for bit as before. No program clips into the output limiter (highest true peak before the limiter
 −2.1 dBFS). Your projects keep the Master they were saved with. Lush programs cost about 1.1× their Classic equivalent; in Eco they run the Classic
 reverb (see Quality).
+
+**BHL, the Black Hole family (1.54).** Eight programs that play the Black Hole (see Black Hole), each at its own
+Horizon, matched to −19.8 LUFS there. They **rest in tune**: either Redshift 0 (the hole only darkens and slows
+the sound, no pitch fall) or a Horizon / Redshift pair whose fall is a whole interval (Redshift −12 st ×
+smoothstep(Horizon): 44.42 % = a fourth down, 55.57 % = a fifth down, 100 % = an octave down), so a chord you play
+fits the key; moving Horizon (Macro 1, COLLAPSE, a route) glides the pitch between them. **Macro 1 is always
+Horizon**; the other three are designed per program.
+
+| Program | Horizon / Redshift / Fall Time | Sound | Macros 1–4 |
+|---|---|---|---|
+| BHL Init | 50 % / 0 / 20 s | Start Here near the hole: darker, slower, the accretion disk starting, a few sparks | Horizon +50 (to the event horizon) · Bright · Wide · Reverb (Rev Send, Shimmer) |
+| BHL Slow Fall | 55.57 % / −12 / 60 s | Dark D minor pad a fifth down; COLLAPSE sinks it to the octave over a minute | Horizon +44 (octave down, frozen) · Bright · Spread (Detune, Width) · Echo |
+| BHL Accretion Disk | 60 % / 0 / 25 s | Grain-dusted A Dorian choir, the noise disk orbiting your head (headphones) | Horizon +40 · Grain (Dens, Spray) · Wide · Shine |
+| BHL Hawking Sparks | 75 % / 0 / 15 s | Glassy E Lydian drone in the dark with bright sparks flying out | Horizon +25 (freeze, more sparks) · Shine · Echo · Dark |
+| BHL White Hole | 0 % / −12 / 8 s | Bright G Lydian shimmer choir outside the hole: COLLAPSE falls an octave in 8 s, press again to bounce out | Horizon +100 (fall in) · Shine · Wide · Dark |
+| BHL Spaghetti | 44.42 % / −12 / 20 s | Wide detuned saw stack a fourth down; the unison stretches apart towards the horizon | Horizon +56 (octave down) · Stretch (Detune, Width) · Bright · Reverb |
+| BHL Event Horizon | 86 % / 0 / 30 s | Deep F Phrygian subharmonic drone hovering just outside the horizon | Horizon +14 (over the edge: frozen) · Bright · Spread · Reverb (Rev Send, Echo) |
+| BHL Singularity | 100 % / −12 / 40 s | Inside: an octave down, time stopped, the reverb frozen, sympathetic strings ringing | Horizon −100 (pulls you out: back to pitch, +6 dB) · Strings (Mix, Bright) · Wide · Bright |
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
 attack on the sustained engine (kept as in 1.34); since 1.35 the amp envelope has Decay / Sustain
@@ -2006,7 +2025,7 @@ performance core, Normal: Init 0.95 → 0.83 %, program 25 1.57 → 1.45 %, prog
 worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 
 ## Not implemented yet
-1.53 Black Hole: not in Nebula FX; no factory programs use it yet (the BHL family is planned for 1.54); the
+1.53 Black Hole: not in Nebula FX; the BHL programs (1.54) are the only factory programs that use it; the
 looper's take, Grain's buffer and the noise / dust layers are not pitch-shifted (they follow by recording
 the redshifted drone, or have no pitch); ringing Water notes keep their pitch (new ones take the redshift);
 the delay-time stretch, darker Air and the wet event horizon act on the FX side per block like the Mood

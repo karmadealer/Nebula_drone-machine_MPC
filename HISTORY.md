@@ -4,6 +4,33 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.54.0 — the BHL family
+
+Night 2026-12-01 phase 3. Eight factory programs appended (definitions after PRG Diatonic Circle, `kProgOrder`
+entries after LOOP Reverse Tide): program numbers 148-155, every existing program keeps its number and its sound.
+No parameter, id, order, schema or engine change.
+
+- **Programs** (NebulaSetup.h, "1.54"): BHL Init (Start Here + Horizon 50 %, Redshift 0), Slow Fall, Accretion
+  Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity. Horizon / Redshift / Fall Time are late
+  program values (`{kHorizon, x}`); all four macros routed explicitly (`mac(m, r)` = kMac1DstA + 6 m + 2 r),
+  Macro 1 route A = Move::kHorizon in every one (Singularity: -100 %, pulling out of Horizon 100).
+- **In tune at rest**: Redshift x smoothstep(h) must be a whole interval or 0. Redshift 0 (Init, Accretion,
+  Hawking, Event Horizon), or Redshift -12 at h = 44.42 % (s = 5/12: -5.0 st), 55.57 % (s = 7/12: -7.0 st,
+  within 0.5 ct), 100 % (-12 st), or Horizon 0 (White Hole: COLLAPSE gesture). Macro 1 amounts land on 100 %
+  (44.43, 55.58, 14, 25, 40, 50, 100) or 0 (Singularity).
+- **Levels** (`tests/loudtest prog=148-155`, at each program's Horizon; first pass at Master -8 dB measured
+  -19.3 .. -27.0 LUFS, the Masters then moved by the difference): -19.75 .. -19.82 LUFS, true peaks -7.6 .. -9.0
+  dBFS. Singularity needs Master -0.8 dB (the darkening low-pass and the frozen reverb at h = 1; the adaptive
+  make-up gives back at most +9 dB); its Macro 1 (out of the hole) is +6.1 dB, all four macros +7.4 dB (ordertest
+  limit +8 dB). Masters: Init -6.5, Slow Fall -8.0, Accretion -7.4, Hawking -10.7, White Hole -10.5, Spaghetti
+  -11.2, Event Horizon -9.6, Singularity -0.8.
+- **Tests** (vs a7302ff = 1.53.0): regress (148 programs x 2 block sizes) and regressq bit-identical (the reference
+  has 148 programs, so both compare exactly the unchanged ones). ordertest: 156 programs, 27 families, BHL opens
+  with BHL Init, every BHL macro audible, all four safe. Whole suite PASS (bintest, coltest, morphtest and
+  graintest failed only their CPU-ratio checks under suite load, PASS alone; graintest checked against 1.53 too);
+  host_sim PASS (the usual chunk warning); full build (native, arm32, arm64, UI) clean.
+- Version 1.54.0 (6400).
+
 ## 1.53.0 — the Black Hole
 
 Night 2026-12-01 phase 2. Four parameters appended (291 Horizon, 292 COLLAPSE, 293 Redshift, 294 Fall Time;

@@ -1187,6 +1187,107 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kRevMode, 1}, {kRevSize, 85}, {kRevMix, 50}, {kShimmer, 20},
                           {kEvoDepth, 10}, {kProgPat, 7}, {kProgBars, 1}, {kProgGlide, 1200}, {kProgMode, 1}});
 
+    // ---- 1.54: the BHL family (Black Hole). Every program plays the Black Hole (HORIZON page) at
+    // its own Horizon and rests in tune: Redshift 0 (the hole only darkens and slows the sound), or
+    // a Horizon / Redshift pair whose redshift is a whole interval (Redshift -12 x smoothstep(h):
+    // h 44.42 % = a fourth down, 55.57 % = a fifth down, 100 % = an octave down). Macro 1 always
+    // moves Horizon (in or out); COLLAPSE falls in over the program's Fall Time.
+    auto mac = [](int m, int r) { return kMac1DstA + 6 * m + 2 * r; };
+    prog("BHL Init", {{kMaster, -6.5f}, {kHorizon, 50}, {kRedshift, 0},
+                          {mac(0, 0), Move::kHorizon}, {mac(0, 0) + 1, 50},
+                          {mac(1, 0), Move::kCutoff}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kReso}, {mac(1, 1) + 1, 20},
+                          {mac(2, 0), Move::kWidth}, {mac(2, 0) + 1, 60}, {mac(2, 1), Move::kDetune}, {mac(2, 1) + 1, 40},
+                          {mac(3, 0), Move::kRevSend}, {mac(3, 0) + 1, 60}, {mac(3, 1), Move::kShimmer}, {mac(3, 1) + 1, 40}});
+    // Slow Fall: a dark minor pad that rests a fifth down; Macro 1 / COLLAPSE (60 s) let it sink
+    // to the octave while its sway, echoes and evolution slow to a stop.
+    prog("BHL Slow Fall", {{kMaster, -8.0f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 40}, {kSubLevel, 30}, {kUnison, 4}, {kDetune, 12}, {kSpread, 80},
+                          {kCutoff, 1500}, {kReso, 25}, {kLfoRate, 0.08f}, {kLfoDepth, 40},
+                          {kAttack, 4000}, {kRelease, 14000}, {kDroneVox, 3}, {kChordLvl, 40}, {kRoot, 2}, {kScale, 1},
+                          {kStability, 90}, {kDlyDiv, 13}, {kDlyFb, 40}, {kDlyMix, 12},
+                          {kRevSize, 92}, {kRevMix, 55}, {kBloom, 75}, {kEvoSpeed, 25}, {kEvoDepth, 45},
+                          {kMovement, 50}, {kGravity, 40}, {kVoices, 6},
+                          {kHorizon, 55.57f}, {kRedshift, -12}, {kFallTime, 60},
+                          {mac(0, 0), Move::kHorizon}, {mac(0, 0) + 1, 44.43f},
+                          {mac(1, 0), Move::kCutoff}, {mac(1, 0) + 1, 40}, {mac(1, 1), Move::kRevSend}, {mac(1, 1) + 1, 30},
+                          {mac(2, 0), Move::kDetune}, {mac(2, 0) + 1, 40}, {mac(2, 1), Move::kWidth}, {mac(2, 1) + 1, 50},
+                          {mac(3, 0), Move::kDlyFb}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kRevSend}, {mac(3, 1) + 1, 20}});
+    // Accretion Disk: a grain-dusted choir with the noise disk orbiting your head.
+    prog("BHL Accretion Disk", {{kMaster, -7.4f}, {kOsc1Wave, 1}, {kOsc1Morph, 50}, {kOsc2Wave, 2}, {kOsc2Fine, 7},
+                          {kOsc2Level, 40}, {kUnison, 4}, {kDetune, 10}, {kSpread, 85}, {kCutoff, 2400},
+                          {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 4}, {kChordLvl, 45}, {kRoot, 9}, {kScale, 2},
+                          {kStability, 90}, {kRevSize, 90}, {kRevMix, 50}, {kBloom, 70}, {kShimmer, 15},
+                          {kEvoDepth, 30}, {kMovement, 60}, {kGravity, 50}, {kVoices, 6},
+                          {kGrainMix, 35}, {kGrainSize, 120}, {kGrainDens, 16}, {kGrainSpray, 50}, {kGrainSprd, 80},
+                          {kHorizon, 60}, {kRedshift, 0}, {kFallTime, 25},
+                          {mac(0, 0), Move::kHorizon}, {mac(0, 0) + 1, 40},
+                          {mac(1, 0), Move::kGrainDens}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kGrainSpray}, {mac(1, 1) + 1, 40},
+                          {mac(2, 0), Move::kWidth}, {mac(2, 0) + 1, 60}, {mac(2, 1), Move::kDetune}, {mac(2, 1) + 1, 30},
+                          {mac(3, 0), Move::kShimmer}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kRevSend}, {mac(3, 1) + 1, 30}});
+    // Hawking Sparks: a glassy Lydian drone near the horizon; bright sparks fly out of the dark.
+    prog("BHL Hawking Sparks", {{kMaster, -10.7f}, {kOsc1Wave, 0}, {kOsc1Morph, 70}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Semi, 7}, {kOsc2Level, 30}, {kUnison, 3}, {kDetune, 6}, {kSpread, 85},
+                          {kCutoff, 3500}, {kAir, 40}, {kAttack, 2500}, {kRelease, 12000}, {kDroneVox, 1},
+                          {kChordLvl, 35}, {kRoot, 4}, {kScale, 4}, {kTuning, 1}, {kStability, 100},
+                          {kDlyDiv, 13}, {kDlyFb, 45}, {kDlyMix, 18}, {kRevMode, 1}, {kRevSize, 95}, {kRevMix, 58},
+                          {kBloom, 85}, {kShimmer, 25}, {kEvoDepth, 20}, {kDream, 35}, {kVoices, 6},
+                          {kHorizon, 75}, {kRedshift, 0}, {kFallTime, 15},
+                          {mac(0, 0), Move::kHorizon}, {mac(0, 0) + 1, 25},
+                          {mac(1, 0), Move::kShimmer}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kRevSend}, {mac(1, 1) + 1, 25},
+                          {mac(2, 0), Move::kDlyFb}, {mac(2, 0) + 1, 60}, {mac(2, 1), Move::kWidth}, {mac(2, 1) + 1, 40},
+                          {mac(3, 0), Move::kCutoff}, {mac(3, 0) + 1, -40}, {mac(3, 1), Move::kDetune}, {mac(3, 1) + 1, 30}});
+    // White Hole: a bright shimmer choir outside the hole (Horizon 0). COLLAPSE falls an octave in
+    // 8 s; the second press bounces it back out in a burst of sparks.
+    prog("BHL White Hole", {{kMaster, -10.5f}, {kOsc1Wave, 1}, {kOsc1Morph, 60}, {kOsc2Wave, 2}, {kOsc2Fine, 7},
+                          {kOsc2Level, 40}, {kUnison, 4}, {kDetune, 12}, {kSpread, 90}, {kCutoff, 3000}, {kReso, 20},
+                          {kEnsMix, 50}, {kEnsDepth, 50}, {kAttack, 2500}, {kRelease, 12000},
+                          {kDroneVox, 4}, {kVoicing, 2}, {kChordLvl, 50}, {kRoot, 7}, {kScale, 4},
+                          {kStability, 95}, {kRevMode, 1}, {kShimInt, 1}, {kRevSize, 95}, {kRevMix, 55},
+                          {kBloom, 80}, {kShimmer, 45}, {kEvoDepth, 30}, {kDream, 50}, {kVoices, 6},
+                          {kHorizon, 0}, {kRedshift, -12}, {kFallTime, 8},
+                          {mac(0, 0), Move::kHorizon}, {mac(0, 0) + 1, 100},
+                          {mac(1, 0), Move::kShimmer}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kRevSend}, {mac(1, 1) + 1, 30},
+                          {mac(2, 0), Move::kWidth}, {mac(2, 0) + 1, 60}, {mac(2, 1), Move::kDetune}, {mac(2, 1) + 1, 40},
+                          {mac(3, 0), Move::kCutoff}, {mac(3, 0) + 1, -50}, {mac(3, 1), Move::kReso}, {mac(3, 1) + 1, 25}});
+    // Spaghetti: a wide detuned saw stack that rests a fourth down; towards the horizon the unison
+    // stretches further and further apart.
+    prog("BHL Spaghetti", {{kMaster, -11.2f}, {kOsc1Wave, 2}, {kOsc1Morph, 20}, {kOsc2Wave, 2}, {kOsc2Fine, -9},
+                          {kOsc2Level, 50}, {kUnison, 5}, {kDetune, 18}, {kSpread, 70}, {kCutoff, 1800}, {kReso, 30},
+                          {kDrive, 25}, {kEnsMix, 40}, {kEnsDepth, 60}, {kAttack, 3000}, {kRelease, 12000},
+                          {kDroneVox, 2}, {kChordLvl, 40}, {kHarmDrift, 20}, {kStability, 70},
+                          {kRevSize, 85}, {kRevMix, 48}, {kBloom, 65}, {kEvoDepth, 40}, {kMovement, 55}, {kVoices, 6},
+                          {kHorizon, 44.42f}, {kRedshift, -12}, {kFallTime, 20},
+                          {mac(0, 0), Move::kHorizon}, {mac(0, 0) + 1, 55.58f},
+                          {mac(1, 0), Move::kDetune}, {mac(1, 0) + 1, 60}, {mac(1, 1), Move::kWidth}, {mac(1, 1) + 1, 50},
+                          {mac(2, 0), Move::kCutoff}, {mac(2, 0) + 1, 50}, {mac(2, 1), Move::kReso}, {mac(2, 1) + 1, 25},
+                          {mac(3, 0), Move::kRevSend}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kShimmer}, {mac(3, 1) + 1, 30}});
+    // Event Horizon: a deep subharmonic drone hovering just outside the horizon (86 %); Macro 1
+    // tips it over the edge, where the reverb freezes and the sound is trapped.
+    prog("BHL Event Horizon", {{kMaster, -9.6f}, {kOsc1Wave, 2}, {kOsc1Morph, 60}, {kOsc2Wave, 3}, {kOsc2Morph, 30},
+                          {kOsc2Oct, -1}, {kOsc2Fine, -6}, {kOsc2Level, 50}, {kSubLevel, 40}, {kUnison, 3}, {kDetune, 10},
+                          {kCutoff, 1200}, {kReso, 35}, {kLfoRate, 0.05f}, {kLfoDepth, 35}, {kDrive, 30},
+                          {kAttack, 5000}, {kRelease, 15000}, {kDroneVox, 1}, {kChordLvl, 45}, {kRoot, 5}, {kScale, 3},
+                          {kStability, 85}, {kRevSize, 95}, {kRevDamp, 55}, {kRevMix, 55}, {kBloom, 75},
+                          {kEvoDepth, 40}, {kMemory, 25}, {kVoices, 6}, {kSubh1Lvl, 40},
+                          {kHorizon, 86}, {kRedshift, 0}, {kFallTime, 30},
+                          {mac(0, 0), Move::kHorizon}, {mac(0, 0) + 1, 14},
+                          {mac(1, 0), Move::kCutoff}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kReso}, {mac(1, 1) + 1, 20},
+                          {mac(2, 0), Move::kDetune}, {mac(2, 0) + 1, 40}, {mac(2, 1), Move::kWidth}, {mac(2, 1) + 1, 50},
+                          {mac(3, 0), Move::kRevSend}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kDlyFb}, {mac(3, 1) + 1, 40}});
+    // Singularity: inside the hole (Horizon 100): an octave down, time stopped, the reverb frozen,
+    // sympathetic strings ringing in the dark. Macro 1 pulls it back out (Horizon -100).
+    prog("BHL Singularity", {{kMaster, -0.8f}, {kOsc1Wave, 1}, {kOsc1Morph, 30}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 35}, {kSubLevel, 25}, {kUnison, 3}, {kDetune, 8}, {kSpread, 80},
+                          {kCutoff, 2200}, {kAttack, 4000}, {kRelease, 16000}, {kDroneVox, 3}, {kChordLvl, 40},
+                          {kRoot, 0}, {kScale, 1}, {kStability, 100}, {kRevSize, 95}, {kRevMix, 55}, {kBloom, 80},
+                          {kShimmer, 20}, {kEvoDepth, 25}, {kDream, 30}, {kVoices, 6},
+                          {kStrMix, 35}, {kStrDecay, 12}, {kStrBright, 45},
+                          {kHorizon, 100}, {kRedshift, -12}, {kFallTime, 40},
+                          {mac(0, 0), Move::kHorizon}, {mac(0, 0) + 1, -100},
+                          {mac(1, 0), Move::kStrMix}, {mac(1, 0) + 1, 60}, {mac(1, 1), Move::kStrBright}, {mac(1, 1) + 1, 40},
+                          {mac(2, 0), Move::kWidth}, {mac(2, 0) + 1, 60}, {mac(2, 1), Move::kDetune}, {mac(2, 1) + 1, 40},
+                          {mac(3, 0), Move::kCutoff}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kShimmer}, {mac(3, 1) + 1, 40}});
+
     // 1.48: the MPC's preset list in sound families (kProgOrder below); old projects are mapped.
     orderPrograms();
 
@@ -1441,6 +1542,9 @@ static const struct ProgOrder { const char* from; const char* to; } kProgOrder[]
     {"PRG Init", nullptr}, {"PRG Pop Drone", nullptr}, {"PRG Minor Saga", nullptr}, {"PRG Circle Bells", nullptr},
     {"PRG Diatonic Keys", nullptr}, {"PRG Diatonic Minor", nullptr}, {"PRG Diatonic Circle", nullptr},
     {"LOOP Init", nullptr}, {"LOOP Half Cloud", nullptr}, {"LOOP Reverse Tide", nullptr},
+    // 1.54: the Black Hole family, after the existing 148 (their numbers unchanged).
+    {"BHL Init", nullptr}, {"BHL Slow Fall", nullptr}, {"BHL Accretion Disk", nullptr}, {"BHL Hawking Sparks", nullptr},
+    {"BHL White Hole", nullptr}, {"BHL Spaghetti", nullptr}, {"BHL Event Horizon", nullptr}, {"BHL Singularity", nullptr},
 };
 
 inline void Nebula::orderPrograms()

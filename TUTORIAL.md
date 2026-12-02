@@ -142,7 +142,7 @@ muove da solo (**Evo Depth**, EVOLVE) sono nelle loro pagine e sulle Q-Link del 
 Prova anche i preset (dalla 1.48 in ordine di famiglia, **Start Here** per primo): **NEB** (i classici),
 **DRM** (sognanti), **COS** (cosmici), **MEL** (malinconici), **FRZ** (glaciali), **ABY** (abissi scuri),
 **MOV** (in movimento), **EXP** (pressione e rotella), poi una famiglia per modulo con il suo **Init**
-(SHM, COL, GRN, SYM, TEX, WTR, STR stelle, ARP, PLS, SUB, SBH, FLT, XFM, ENV, MAC, PRG, LOOP). Cambiare preset mentre tieni un
+(SHM, COL, GRN, SYM, TEX, WTR, STR stelle, ARP, PLS, SUB, SBH, FLT, XFM, ENV, MAC, PRG, LOOP, e dalla 1.54 **BHL**, il buco nero). Cambiare preset mentre tieni un
 drone **non lo interrompe**: il suono scivola verso quello nuovo.
 
 ## 3. Lasciarlo evolvere (pagina EVOLVE, tasto 5)
@@ -564,7 +564,7 @@ testa: l'orecchio lontano sente il suono un po' dopo e più scuro. **3D Depth** 
 **dietro** di te: gli acuti si scuriscono come dietro l'orecchio. Usa le cuffie e prova *MOV Binaural
 Orbit* e *MOV Headphone Flyby*.
 
-## 6u. Il buco nero (pagina HORIZON, tasto 1 premuto due volte; 1.53)
+## 6u. Il buco nero (pagina HORIZON, tasto 1 premuto due volte; 1.53, preset BHL 1.54)
 Da QUICK premi ancora **PLAY**: sei sulla pagina **HORIZON** (sottotitolo *Black Hole*). La prima colonna è nuova, le altre tre sono
 quelle di QUICK (le tue quattro Macro, HOLD, il momento).
 - **Horizon** (0–100 %): quanto sei vicino al buco nero. A 0 Nebula suona esattamente come prima. Salendo
@@ -585,6 +585,21 @@ quelle di QUICK (le tue quattro Macro, HOLD, il momento).
   lento o una Macro possono tirarti dentro. MUTATE non tocca mai il buco nero.
 Prova: un accordo con HOLD, Horizon al 30 %, poi **COLLAPSE** e ascolta i 20 secondi di caduta; quando il pad
 dice *Inside*, ripremi per il rimbalzo.
+
+**I preset BHL (1.54)**, in fondo alla lista: otto suoni fatti per il buco nero. In tutti la **Macro 1 è
+Horizon** (in *Singularity* ti tira fuori). Restano intonati: o il buco scurisce soltanto (Redshift 0), o il
+suono sta esattamente una quarta, una quinta o un'ottava sotto, così quello che suoni resta nella tonalità.
+- **BHL Init**: Start Here vicino al buco (Horizon 50 %). Il punto di partenza.
+- **BHL Slow Fall**: un pad scuro una quinta sotto; premi COLLAPSE e scende all'ottava in un minuto intero.
+- **BHL Accretion Disk**: un coro con i grani e il disco di rumore che ti gira intorno (in cuffia).
+- **BHL Hawking Sparks**: un drone di vetro nel buio, con scintille brillanti che escono.
+- **BHL White Hole**: un coro luminoso fuori dal buco (Horizon 0): COLLAPSE cade di un'ottava in 8 secondi,
+  ripremi per il rimbalzo.
+- **BHL Spaghetti**: un muro di onde a dente di sega una quarta sotto; verso l'orizzonte l'unisono si stira.
+- **BHL Event Horizon**: un drone profondo con le subarmoniche, sospeso proprio sul bordo (86 %): la Macro 1 lo
+  fa cadere oltre, dove il riverbero si congela.
+- **BHL Singularity**: dentro (100 %): un'ottava sotto, il tempo fermo, il riverbero congelato, le corde che
+  risuonano. La Macro 1 ti riporta fuori.
 
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.

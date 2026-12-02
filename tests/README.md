@@ -682,3 +682,8 @@ Keep harnesses here; never put build outputs in this folder.
   collapsed, best of 5.
 - 1.53: the mod / macro / Express destination lists have **27** choices (Horizon appended): gaptest, macrotest,
   srctest, srccaptest, ordertest, bintest and reartest set destinations by normalised value with n = 27.
+
+- **1.54 (night 2026-12-01 phase 3)**: 8 BHL programs appended (148-155). ordertest expects 156 programs (27
+  families); regress / regressq take the program count from the reference, so against 1.53 (148) they compare
+  exactly the unchanged programs. Levels of the BHL family: `loudtest prog=148-155` (rows added to
+  loudness-1.51.md).

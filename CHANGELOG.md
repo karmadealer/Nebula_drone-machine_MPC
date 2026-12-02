@@ -4,6 +4,19 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.54.0 — eight Black Hole programs
+- **A new family, BHL** (at the end of the list, after LOOP): eight programs that play the Black Hole.
+  **BHL Init** (Start Here near the hole), **Slow Fall** (a dark pad that sinks for a whole minute when you
+  press COLLAPSE), **Accretion Disk** (the noise disk orbiting your head: use headphones), **Hawking Sparks**
+  (bright sparks out of the dark), **White Hole** (a bright choir outside the hole: COLLAPSE, then press again
+  to bounce back out), **Spaghetti** (the unison stretches apart), **Event Horizon** (hovering at the edge)
+  and **Singularity** (inside: an octave down, time stopped, the reverb frozen).
+- **Macro 1 is the Horizon** in every BHL program (in Singularity it pulls you out); the other three macros
+  are made for each sound. All eight play at the same loudness as the other programs.
+- **They stay in tune**: a BHL program either only darkens (Redshift 0) or sits a whole fourth, fifth or
+  octave down, so what you play fits the key. Turning Horizon glides the pitch between them.
+- Same sound otherwise: every other program and your projects play exactly as before (their numbers too).
+
 ## 1.53.0 — the Black Hole
 - **A new page, HORIZON** (the Black Hole; press PLAY again from QUICK): fall into a black hole with the drone.
   **Horizon** (0–100 %) says how close you are. As it grows, **time slows down** (the filter sway,
