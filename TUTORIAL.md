@@ -280,8 +280,13 @@ click: tutto scivola come un cambio di preset).
   Con valori bassi puoi premere più volte e "spostarti" piano piano.
 - **Mutate Harm**: se acceso cambia anche tonalità, scala, accordatura (Equal/Just) e accordi.
   Spento, l'armonia resta la tua.
-- Non tocca mai Master, HOLD, inviluppi, Unison/Voices/Quality (CPU), Rev Mode, le macro, le
-  stelle e i comandi Express.
+- Non tocca mai Master, HOLD, i tempi dell'inviluppo (Attack / Release), Unison/Voices/Quality (CPU),
+  Rev Mode, le macro, le stelle e i comandi Express.
+- Dalla 1.55 muove anche Cross FM, le subarmoniche (livelli e divisioni), il tipo di filtro (tra BP / HP /
+  Notch), il filtro 2, Flt FM, Shim Blend e Shim Mode, ma **solo se il tuo suono li usa già** (non accende
+  mai un modulo), e la forma dell'inviluppo (Atk / Rel Curve; Decay e Sustain se Sustain è sotto il 100 %).
+  I lock li coprono: Lock Osc (Cross FM, subarmoniche), Lock Filter (filtri, Flt FM), Lock FX (Shim Blend /
+  Mode), Lock Mod (forma dell'inviluppo).
 - Non è un "annulla": se ti piaceva di più prima, ricarica il preset o salva prima il progetto.
   In compenso è ripetibile: dopo aver riaperto un progetto, le stesse pressioni danno gli stessi
   suoni.
@@ -581,7 +586,7 @@ quelle di QUICK (le tue quattro Macro, HOLD, il momento).
   Cambiare preset durante la caduta non la ferma.
 - **Redshift** (da 0 a −12 semitoni, −12 di base): di quanto scende l'intonazione all'orizzonte; *Darker* (0)
   = solo più scuro, l'intonazione resta.
-- **Horizon è anche una destinazione** della matrice, delle Macro e di Express (l'ultima della lista): un LFO
+- **Horizon è anche una destinazione** della matrice, delle Macro e di Express (la 27ª della lista): un LFO
   lento o una Macro possono tirarti dentro. MUTATE non tocca mai il buco nero.
 Prova: un accordo con HOLD, Horizon al 30 %, poi **COLLAPSE** e ascolta i 20 secondi di caduta; quando il pad
 dice *Inside*, ripremi per il rimbalzo.
@@ -600,6 +605,21 @@ suono sta esattamente una quarta, una quinta o un'ottava sotto, così quello che
   fa cadere oltre, dove il riverbero si congela.
 - **BHL Singularity**: dentro (100 %): un'ottava sotto, il tempo fermo, il riverbero congelato, le corde che
   risuonano. La Macro 1 ti riporta fuori.
+
+## 6v. Ancora più cose da muovere (pagine MOD / EXPRESS / MACROS; 1.55)
+In fondo a ogni lista **Dest** (slot Mod, Macro, pressione, rotella) ci sono 14 destinazioni nuove:
+- **Cross FM**, **XFM Tone**: un LFO o una Macro rendono il drone più ruvido o più morbido.
+- **Sub1 Lvl**, **Sub2 Lvl**: le subarmoniche respirano; **Sub Div** le fa scendere o salire a scalini
+  (/2 /3 /4 /6 /8 /12 /16) senza click.
+- **Amp Sus**, **Atk Crv**, **Rel Crv**: la forma dell'inviluppo; una route su Amp Sus non spegne mai il
+  drone tenuto.
+- **Flt Mode**, **F2 Mode**: il filtro cambia tipo a scalini (LP, BP, HP, Notch, Comb), con una dissolvenza
+  di 15 ms; **F2 Ofs** sposta il filtro 2 (±3 ottave), **Flt FM** la sua modulazione.
+- **Shm Blnd**, **Shm Mode**: la seconda voce dello shimmer e il suo modo (Normal, Reverse, Swell, Both).
+Le destinazioni "a scalini" cambiano solo quando la route si è davvero spostata (un LFO lento non sfarfalla
+tra due valori). Una route può accendere un modulo che è a 0 (Cross FM, una subarmonica, Flt FM, Shim Blend).
+Le route che avevi restano come erano.
+Prova: Mod 1 = LFO 1 (Square, lento) → **Flt Mode**, Depth 50 %: il filtro cambia carattere a ogni mezzo giro.
 
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.

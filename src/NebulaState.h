@@ -587,7 +587,9 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         static const char* const w[Move::kNumDest] = {"", "Pitch", "Detune", "Bright", "Reso", "Layer", "Pan", "Wide",
             "Reverb", "Echo", "Shine", "Grain", "Size", "Grain", "Spray", "Strings", "Ring", "Strings",
             "Vowel", "Formant", "Ring", "Texture", "Texture", "Water", "Pulse", "Strum",
-            "Horizon"};   // 1.53
+            "Horizon",   // 1.53
+            "Cross FM", "Tone", "Sub", "Sub", "Sub Div", "Sustain", "Attack", "Release",   // 1.55
+            "Filter", "Filter 2", "Filter 2", "Flt FM", "Shimmer", "Shimmer"};
         out = (d == Move::kCutoff && a < 0.0f) ? "Dark" : w[d];
         out += " "; out += std::to_string(pct); out += " %";
         return true;

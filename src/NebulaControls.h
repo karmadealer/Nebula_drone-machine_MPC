@@ -308,8 +308,12 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // the stages, which latch their targets on the 32 / 128 grid, see the same values whatever the
     // block size). No route = nothing touched (bit-exact 1.35). A route to a mix opens its stage at 0.
     {
-        bool ext = false, pl = false, col = false;
-        auto see = [&](int d) { ext = true; pl = pl || d == Move::kPulse; col = col || d <= Move::kResoMix; };
+        bool ext = false, pl = false, col = false, e155 = false;
+        auto see = [&](int d)
+        {
+            ext = true; pl = pl || d == Move::kPulse; col = col || d <= Move::kResoMix;
+            e155 = e155 || d >= Move::kFirst155Dest;   // 1.55
+        };
         for (int s = 0; s < Move::kSlots; ++s)
             if (slotSrc_[s] != 0 && slotAmt_[s] != 0.0f && slotDst_[s] >= Move::kFirstExtDest) see(slotDst_[s]);
         for (int r = 0; r < 4; ++r)
@@ -318,9 +322,19 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
             for (int r = 0; r < 3; ++r)
                 if (macroAmt_[m][r] != 0.0f && macroDst_[m][r] >= Move::kFirstExtDest) see(macroDst_[m][r]);
         extMod_ = ext; pulseExt_ = pl; colour_.modOn = col;
+        ext155_ = e155;
         if (ext)
         {
             extBase_[3] = tex_.mixT; extBase_[4] = tex_.scanT; extBase_[5] = water_.levelT; extBase_[6] = strumAmtT_;
+            if (e155)   // 1.55: the values just read, as the bases of apply155()
+            {
+                Base155& b = b155_;
+                b.xfm = xfmT_; b.xfmTone = xfmTone_; b.sub1 = subh1T_; b.sub2 = subh2T_;
+                b.div1 = subh1Div_; b.div2 = subh2Div_;
+                b.sus = ampSus_; b.ac = atkCurve_; b.rc = relCurve_;
+                b.m1 = fltT_.m1; b.m2 = fltT_.m2; b.route = clamp(getInt(kFltRoute), 0, 1);
+                b.f2oct = flt2Oct_; b.fm = fltFmT_; b.bl = shimBlend_; b.shMode = shimMode_;
+            }
             applyExtMod();
         }
     }
@@ -577,6 +591,74 @@ inline void Nebula::applyExtMod()
     water_.levelT = clamp(extBase_[5] + 0.6f * m[Move::kWaterLvl], 0.0f, 1.0f);
     strumAmtT_ = clamp(extBase_[6] + 0.6f * m[Move::kStrum], 0.0f, 1.0f);
     pulseRing_[(clock_ / (uint64_t)kChunk) & (uint64_t)(kRing - 1)] = 0.6f * m[Move::kPulse];
+    if (ext155_) apply155();
+}
+
+// 1.55: routes to Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Curve, Flt Mode,
+// F2 Mode, F2 Offset, Flt FM, Shim Blend and Shim Mode, on the control grid (from applyExtMod(), so per
+// block in readParams() and after every modTick()). Only while a route uses one of them (ext155_): no
+// route = every value exactly as readParams() read it (bit-exact 1.54). The engines glide what they get:
+//   Cross FM (+0.6 per unit), XFM Tone (+0.5), Sub1 / Sub2 Lvl (+60 % of the knob range), Flt FM (+0.6),
+//   F2 Offset (+-3 oct), Shim Blend (+0.6): the 1.31-1.34 chunk glides, a route opens a module at 0.
+//   Amp Sus (+0.6) and the curves (+-100 %): quantised (0.5 % / 1 %) so the voices' envelopes are
+//   recomputed only on a real change; a Sustain moved while a note holds glides there (AmpEnv), the
+//   curves shape the next stage. A route never takes Sustain under 2 % (it would end held notes) unless
+//   the knob is lower.
+//   Stepped (with a hysteresis of a quarter step, so a slow route never chatters between two values):
+//   Sub Div moves both subharmonics along /2 /3 /4 /6 /8 /12 /16 (+-3 steps; phase-continuous, the
+//   subharmonic keeps its phase, its pitch steps); Flt Mode / F2 Mode step through LP BP HP Notch Comb /
+//   Off LP BP HP Notch (+-4 steps, clamped), only once the filter's last crossfade has finished (15 ms
+//   crossfade per step, fltTick); Shim Mode through Normal Reverse Swell Both (+-3; Reverse crossfades in
+//   50 ms, Blend glides 20 ms).
+inline void Nebula::apply155()
+{
+    const float* m = modCur_;
+    const Base155& b = b155_;
+    auto hyst = [](int cur, float x) { return std::fabs(x - (float)cur) > 0.75f ? (int)std::lround(x) : cur; };
+    xfmT_ = clamp(b.xfm + 0.6f * m[Move::kXfm], 0.0f, 1.0f);
+    xfmTone_ = clamp(b.xfmTone + 0.5f * m[Move::kXfmTone], 0.0f, 1.0f);
+    subh1T_ = clamp(b.sub1 + 0.3f * m[Move::kSub1Lvl], 0.0f, 0.5f);
+    subh2T_ = clamp(b.sub2 + 0.3f * m[Move::kSub2Lvl], 0.0f, 0.5f);
+    subStep_ = hyst(subStep_, 3.0f * m[Move::kSubDiv]);
+    if (subStep_ == 0) { subh1Div_ = b.div1; subh2Div_ = b.div2; }
+    else
+    {
+        static const int kLad[7] = {2, 3, 4, 6, 8, 12, 16};
+        auto shift = [&](int div)
+        {
+            int p = 0;
+            while (p < 6 && kLad[p + 1] <= div) ++p;   // the ladder step at or under the knob's divisor
+            return kLad[clamp(p + subStep_, 0, 6)];
+        };
+        subh1Div_ = shift(b.div1); subh2Div_ = shift(b.div2);
+    }
+    // Envelope: quantised, and the voices' envelopes recomputed only when a value really changed.
+    {
+        const float ms = m[Move::kEnvSus], ma = m[Move::kAtkCrv], mr = m[Move::kRelCrv];
+        const float sus = ms == 0.0f ? b.sus
+            : clamp(std::round(clamp(b.sus + 0.6f * ms, std::min(b.sus, 0.02f), 1.0f) * 200.0f) * 0.005f, std::min(b.sus, 0.02f), 1.0f);
+        const float ac = ma == 0.0f ? b.ac : std::round(clamp(b.ac + ma, -1.0f, 1.0f) * 100.0f) * 0.01f;
+        const float rc = mr == 0.0f ? b.rc : std::round(clamp(b.rc + mr, -1.0f, 1.0f) * 100.0f) * 0.01f;
+        if (!sameBits(sus, ampSus_) || !sameBits(ac, atkCurve_) || !sameBits(rc, relCurve_))
+        {
+            ampSus_ = sus; atkCurve_ = ac; relCurve_ = rc;
+            for (auto& v : voices_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
+        }
+    }
+    // Filter: a new step only once the last config crossfade has finished.
+    if (fltFade1_ >= 1.0f)
+    {
+        f1Step_ = hyst(f1Step_, 4.0f * m[Move::kFlt1Mode]);
+        f2Step_ = hyst(f2Step_, 4.0f * m[Move::kFlt2Md]);
+    }
+    fltT_.m1 = clamp(b.m1 + f1Step_, 0, 4);
+    fltT_.m2 = clamp(b.m2 + f2Step_, 0, 4);
+    fltT_.route = fltT_.m2 != 0 ? b.route : 0;
+    flt2Oct_ = clamp(b.f2oct + 3.0f * m[Move::kFlt2Ofs], -4.0f, 4.0f);
+    fltFmT_ = clamp(b.fm + 0.6f * m[Move::kFltFmD], 0.0f, 1.0f);
+    shimBlend_ = clamp(b.bl + 0.6f * m[Move::kShimBl], 0.0f, 1.0f);
+    shStep_ = hyst(shStep_, 3.0f * m[Move::kShimMd]);
+    shimMode_ = clamp(b.shMode + shStep_, 0, 3);
 }
 
 // ---- 1.53 Black Hole ----------------------------------------------------------------------

@@ -31,10 +31,17 @@ struct Move
                 // 1.36: Colour, Texture, Water, Pulse and Strum (appended, same rule)
                 kVowel, kFmtMix, kResoMix, kTexMix, kTexScan, kWaterLvl, kPulse, kStrum,
                 kHorizon,   // 1.53: appended (Black Hole Horizon, applied in bhTick() on the control grid)
+                // 1.55: appended (applied in applyExtMod() on the control grid, only while a route uses one):
+                // Cross FM, its tone, the subharmonics (levels + the ratio, stepped), the 1.35 envelope
+                // (Sustain, both curves), the multimode filter (Flt Mode / Flt2 Mode stepped, Flt2 offset,
+                // Flt FM) and the shimmer extensions (Blend, Mode stepped).
+                kXfm, kXfmTone, kSub1Lvl, kSub2Lvl, kSubDiv, kEnvSus, kAtkCrv, kRelCrv,
+                kFlt1Mode, kFlt2Md, kFlt2Ofs, kFltFmD, kShimBl, kShimMd,
                 kNumDest };
     static constexpr int kFirstExtDest = kVowel;     // destinations read per block in readParams()
     static constexpr int kLegacyDest = kGrainMix;   // destinations up to 1.18 (11 choices)
     static constexpr int kDest152 = kHorizon;       // destinations up to 1.52 (26 choices; soundHash)
+    static constexpr int kFirst155Dest = kXfm;      // 1.55: the destinations applyExtMod() handles behind ext155_
     enum Shape { kSine = 0, kTri, kSaw, kSquare, kSH, kSmooth };
     // Gravity: Earth : Mars : Jupiter orbital periods.
     static constexpr double kRatio2 = 1.88, kRatio3 = 11.86;

@@ -4,6 +4,23 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.55.0 — more to move
+- **14 new destinations** for the mod slots, the macros, pad pressure and the wheel: **Cross FM**, **XFM Tone**,
+  **Sub1 Lvl**, **Sub2 Lvl**, **Sub Div** (both subharmonics step along /2 /3 /4 /6 /8 /12 /16), **Amp Sus**,
+  **Atk Crv**, **Rel Crv** (the envelope's shape), **Flt Mode** and **F2 Mode** (step through the filter types),
+  **F2 Ofs** (filter 2's offset), **Flt FM**, **Shm Blnd** and **Shm Mode**. Put an LFO on Flt Mode and the
+  filter changes type with the beat, a macro on Cross FM roughens the drone, the wheel on Sub Div drops the
+  subharmonic a step at a time. They are at the end of every Dest list: your routes keep what they did.
+- **No clicks**: the stepped ones (Sub Div, Flt Mode, F2 Mode, Shm Mode) change only when the route has really
+  moved (a slow LFO does not flicker between two values) and crossfade; a route on Amp Sus never stops a
+  held drone. A route can open a module that is at 0 (Cross FM, a subharmonic, Flt FM, Shim Blend).
+- **MUTATE moves more**: Cross FM, the subharmonics (levels and divisions), the filter type (among BP / HP /
+  Notch), filter 2, Flt FM, Shim Blend and Shim Mode, each only when your sound already uses it (MUTATE never
+  switches a module on), and the envelope's shape (Atk / Rel Curve; Decay and Sustain when Sustain is under
+  100 %). Attack and Release stay. The locks cover them: Lock Osc (Cross FM, subharmonics), Lock Filter (filter
+  modes, filter 2, Flt FM), Lock FX (Shim Blend / Mode), Lock Mod (the envelope's shape).
+- Same sound: every factory program and your projects play exactly as before.
+
 ## 1.54.0 — eight Black Hole programs
 - **A new family, BHL** (at the end of the list, after LOOP): eight programs that play the Black Hole.
   **BHL Init** (Start Here near the hole), **Slow Fall** (a dark pad that sinks for a whole minute when you

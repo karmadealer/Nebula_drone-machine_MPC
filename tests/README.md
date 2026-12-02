@@ -687,3 +687,16 @@ Keep harnesses here; never put build outputs in this folder.
   families); regress / regressq take the program count from the reference, so against 1.53 (148) they compare
   exactly the unchanged programs. Levels of the BHL family: `loudtest prog=148-155` (rows added to
   loudness-1.51.md).
+
+- **1.55 (night 2026-12-01 phase 4)**: the destination lists have **41** choices (14 appended after Horizon:
+  Cross FM, XFM Tone, Sub1 Lvl, Sub2 Lvl, Sub Div, Amp Sus, Atk Crv, Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM,
+  Shm Blnd, Shm Mode): gaptest, macrotest, srctest, srccaptest, ordertest, bintest, reartest and bhtest now use
+  n = 41. locktest's families include the new MUTATE targets (Osc: Cross FM / XFM Tone / XFM Mode / Sub1-2 Level
+  and Div; Filter: Flt Mode / Flt2 Mode / Offset / Reso / Flt Route / Flt FM; FX: Shim Blend / Mode; Mod: Atk /
+  Rel Curve, Amp Sustain / Decay).
+- **tgttest.exe `<new.dll>`** (1.55, build like flttest with `-Iframework`, ~1 min): the 41-choice list (Horizon
+  still 26), a macro's text on Cross FM, depth 0 = no route bit for bit, each new destination under a square LFO
+  (1.5 Hz) changes the sound, stays finite and clicks no more than the same destination held at both ends by a
+  macro (second-difference peak within 1.5x; the envelope ones replay the chord), routes open Cross FM / Sub1 /
+  Flt FM / Shim Blend from 0, an Amp Sus route never ends the drone, MUTATE (30 presses at Amt 100) moves every new
+  target on a program that uses them, keeps them off on Init and keeps Amp Attack / Release.

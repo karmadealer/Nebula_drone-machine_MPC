@@ -4,6 +4,47 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.55.0 — more MUTATE / mod-matrix targets
+
+Night 2026-12-01 phase 4. No parameter, id, order or schema change; the destination list grew (append-only).
+
+- **Move::Dest** (NebulaMove.h): 14 appended after kHorizon: kXfm, kXfmTone, kSub1Lvl, kSub2Lvl, kSubDiv,
+  kEnvSus, kAtkCrv, kRelCrv, kFlt1Mode, kFlt2Md, kFlt2Ofs, kFltFmD, kShimBl, kShimMd (27-40); kNumDest 41;
+  `kFirst155Dest = kXfm`. Choice texts (NebulaSetup.h `dsts`, <= 8 chars) and macro words (NebulaState.h) appended.
+  kModGain (= kNumDest) moved from 27 to 41: internal only (modCur_ / modOff_ / modPrev_ are not saved).
+- **Applied** in `apply155()` (NebulaControls.h), called from applyExtMod() only while `ext155_` (a slot / macro /
+  Express route with a destination >= kFirst155Dest and a depth): per block in readParams() (bases in `b155_`,
+  read after applyMacros) and after every modTick() on the control grid. No such route = apply155() never runs =
+  every value as readParams() read it (bit-exact 1.54). Levels: xfmT_ +0.6 m, xfmTone_ +0.5 m, subh1T_ / subh2T_
+  +0.3 m (of 0..0.5), fltFmT_ +0.6 m, flt2Oct_ +3 m oct, shimBlend_ +0.6 m (the engines' own chunk glides).
+  Stepped: hysteresis `|x - step| > 0.75` (x = route x steps): Sub Div +-3 ladder steps of {2,3,4,6,8,12,16} from
+  the knob's division (at or under it), phase-continuous (setInc only); Flt Mode / F2 Mode +-4 (clamped) and only
+  while `fltFade1_ >= 1` (fltTick's 15 ms crossfade finished); F2 Mode recomputes the route (Off = Series);
+  Shim Mode +-3 (the reverb's 50 ms Reverse crossfade / 20 ms Blend glide). Envelope: Sustain +0.6 m quantised to
+  0.5 %, never under min(knob, 2 %); curves +m quantised to 1 %; on a change setEnv() for every voice (AmpEnv
+  glides a held Sustain at the Decay rate). m == 0 on a destination leaves its base bit for bit.
+- **soundHash**: unchanged. The mod-slot destinations already hash their 1.18 normalisation (index / 10) and the
+  macro destinations their 1.52 one (index / 25), both from the plain index; Express routes are not hashed. So
+  captures stay Exact although every destination's normalised value moved again (26 -> 40 steps).
+- **Harnesses that set destinations by normalised value**: n = 27 -> 41 in gaptest, macrotest, srctest,
+  srccaptest, ordertest, bintest, reartest, bhtest (regressq / bench / exprtest use choiceNorm(), which counts).
+  locktest's families gain the new MUTATE targets.
+- **MUTATE** (NebulaSetup.h): Lock Osc + Cross FM 15-60 %, XFM Tone 30-80 %, XFM Mode (p 0.3) while Cross FM > 0;
+  Sub1 / Sub2 Level 25-70 % and Div {/2,/3,/4,/6,/8} (p 0.3) while that level > 0. Lock Filter + Flt Mode among
+  {BP, HP, Notch} (p 0.3) only when it is one of them; Flt2 Mode {LP..Notch}, Offset -2..2, Reso 0-50, Route while
+  Flt2 Mode != Off; Flt FM 10-60 while > 0. Lock FX + Shim Blend 15-50 while > 0, Shim Mode {Reverse, Swell, Both}
+  while not Normal. Lock Mod + Atk / Rel Curve -20..+60 every press, Amp Sustain 40-90 and Amp Decay 0.8-6 s while
+  Sustain < 100. Every random number is still mutRnd(press, parameter, salt): the other parameters get exactly the
+  1.54 values; the route picks are unchanged (Detune / Cutoff / Layer / Shimmer).
+- **UI**: no page lists destinations by hand; the Dest menus come from the choice list (make_skins.py regenerated:
+  the 41-choice list cards, new listcard / listrow images).
+- **Tests** (vs fce7629 = 1.54.0): regress (148 programs x 2 block sizes) and regressq bit-identical. New
+  `tests/tgttest.cpp`: the list (41, Horizon 26, names), depth 0 = no route bit for bit, each destination moves the
+  sound with no click (square LFO 1.5 Hz; second-difference peak within 1.5x of the destination held at both ends
+  by a macro), routes open modules at 0, Amp Sus never ends the drone, MUTATE moves every target / keeps them off
+  in Init / keeps Attack and Release. Whole suite: see the phase 4 note in design/night-plan-2026-12-01.md.
+- Version 1.55.0 (6500).
+
 ## 1.54.0 — the BHL family
 
 Night 2026-12-01 phase 3. Eight factory programs appended (definitions after PRG Diatonic Circle, `kProgOrder`

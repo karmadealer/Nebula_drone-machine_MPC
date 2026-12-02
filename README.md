@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.54.0** — 1.54.0: the **BHL** family, 8 factory programs that play the Black Hole (BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity), each resting in tune with Macro 1 on Horizon; every other program unchanged; 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
+**Status: version 1.55.0** — 1.55.0: **more to move**: 14 new mod-matrix / macro / Express destinations (Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode) and MUTATE also moves Cross FM, the subharmonics, the filter modes / filter 2 / Flt FM, Shim Blend / Mode and the envelope's shape (each only while in use); same sound for every program and project; 1.54.0: the **BHL** family, 8 factory programs that play the Black Hole (BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity), each resting in tune with Macro 1 on Horizon; every other program unchanged; 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
 **Horizon** pulls the drone towards a black hole (time slows, the pitch falls, an accretion disk orbits
 your head, Hawking sparks, the reverb freezes at the event horizon), **COLLAPSE** falls in over Fall Time
 and bounces back out as a white hole, **Redshift** sets how far the pitch falls; Horizon is a mod
@@ -135,14 +135,19 @@ detune, spread, sub, noise, air; cutoff (900 Hz–4.5 kHz), resonance, filter LF
 delay and reverb amounts; Drone Voices (open chords: 5th, Oct, Sus2, Sus4, Oct down) and chord
 level; LFO 1–4 rates and gentle shapes; the mod slots (an active route may change depth or
 destination or switch off; while fewer than three are active a free slot may get a gentle route
-to Detune, Cutoff, Layer or Shimmer); and the Colour stage.
+to Detune, Cutoff, Layer or Shimmer); and the Colour stage. Since 1.55, only while each is in use:
+Cross FM (amount 15–60 %, tone, mode), the subharmonics (levels 25–70 %, divisions / 2 / 3 / 4 / 6 / 8),
+Flt Mode (among BP / HP / Notch when it is one of them; LP and Comb stay), filter 2 (mode, offset ±2 oct,
+reso, route) and Flt FM, Shim Blend and Shim Mode (Reverse / Swell / Both when not Normal), and the
+envelope's shape: Atk / Rel Curve (−20…+60 %) always, Amp Decay / Sustain while Sustain is under 100 %
+(details in [More targets](#more-targets-mutate-and-mod-matrix-155)).
 - **Mutate Amt** (0–100 %, default 40 %): the distance from the current sound. Each value moves
   that fraction of the way towards a random point of its safe range; a switch-like value
   (wave, octave, chord, route) changes with a probability that grows with Amt. 0 % = nothing
   changes; small values make gentle variations you can stack press after press.
 - **Mutate Harm** (default Off): also mutates Root, Scale, Tuning (Equal / Just, never Cosmic),
   Voicing, Chord Oct, Harm Drift and allows every chord type. Off = the harmony stays as it is.
-- Never touched: Master, HOLD / Hold Mode / Hold Fade, the envelopes, Unison / Voices / Quality
+- Never touched: Master, HOLD / Hold Mode / Hold Fade, the envelope times (Amp Attack / Release), Unison / Voices / Quality
   and Rev Mode (CPU), the evolution and mood controls, Orbit, Gravity / Flyby, Constellation,
   the Express routes, Osc 1 pitch (the drone stays in its register) and any Pitch route.
 - Deterministic: the random numbers are a hash of a press counter saved with the project (data
@@ -158,12 +163,15 @@ to Detune, Cutoff, Layer or Shimmer); and the Colour stage.
 ### MUTATE locks (MUTATE page, function key 5, third page, second column; 1.24)
 Four switches that keep a whole family out of MUTATE. Off (default) = MUTATE as before.
 - **Lock Osc**: Osc1 / Osc2 Wave, Morph and Level, Osc2 Oct / Semi / Fine, Detune, Spread, Sub Level,
-  Noise Level / Tone, Drone Voices, Chord Level.
+  Noise Level / Tone, Drone Voices, Chord Level (1.36: + Texture; 1.55: + Cross FM / XFM Tone / XFM Mode,
+  Sub1 / Sub2 Level and Div).
 - **Lock Filter**: Cutoff, Resonance, LFO Rate / Depth (the filter LFO), Air, and the Colour page
-  (Vowel, Vowel Move, Fmt Shift, Formant Mix, Reso Mix / Decay / Bright).
+  (Vowel, Vowel Move, Fmt Shift, Formant Mix, Reso Mix / Decay / Bright) (1.55: + Flt Mode, Flt2 Mode /
+  Offset / Reso, Flt Route, Flt FM).
 - **Lock FX**: Tape Drive, Ensemble / Ens Depth, Dly Feedbk / Tone / Mix, Rev Size, Damping, Bloom,
-  Shimmer, Rev Mix.
-- **Lock Mod**: LFO1–4 Rate / Shape and the eight mod slots (Src, Dest, Depth).
+  Shimmer, Rev Mix (1.36: + Water, Mono Freq; 1.55: + Shim Blend / Shim Mode).
+- **Lock Mod**: LFO1–4 Rate / Shape and the eight mod slots (Src, Dest, Depth) (1.36: + Pulse, Strum;
+  1.55: + Atk Curve, Rel Curve, Amp Decay, Amp Sustain).
 - Mutate Harm still decides Root / Scale / Tuning / Voicing / Chord Oct / Harm Drift on its own.
   With all four locks on and Mutate Harm off, MUTATE changes nothing (and adds no undo step).
 - A locked family does not shift the others: the unlocked parameters get exactly what they would
@@ -394,7 +402,7 @@ For headphones: the movement stage places the drone around your head instead of 
 
 ## Black Hole (HORIZON page, function key 1, second page; 1.53)
 Fall into a black hole with the drone. Everything grows with the effective **horizon** h (0–100 %): the
-**Horizon** knob, plus any mod route to it (mod slots, macros, Express: Horizon is the 27th destination,
+**Horizon** knob, plus any mod route to it (mod slots, macros, Express: Horizon is the 27th destination of 41,
 ±100 % at full depth), pulled to 100 % by COLLAPSE. h glides (~0.1 s); at h = 0 nothing of it runs and the
 sound is the 1.52 sound bit for bit. Built from the stages Nebula already has (cheap), plus three small layers:
 - **Time dilation**: the filter LFO, the evolution clock, the mod LFOs, Gravity, the Vox LFO, Drift, Wow /
@@ -510,7 +518,7 @@ Four performance knobs, each driving three destinations at once: one turn opens 
 the filter, brings in the grains.
 - **Macro 1–4** (0–100 %, default 0 = no effect): the second column of QUICK and of MACROS (1.47; the first
   row of MACROS / MACRO AMT in 1.38–1.46). A macro without a route A is drawn dimmed.
-- **Mac1–4 Dest A / B / C**: any of the 27 mod destinations (Pitch … Strum, Horizon since 1.53; Off = unused).
+- **Mac1–4 Dest A / B / C**: any of the 41 mod destinations (Pitch … Strum, Horizon since 1.53, Cross FM … Shm Mode since 1.55; Off = unused).
   **Mac1–4 Amt A / B / C** (±100 %): depth of each route; Macro 100 % × Amt 100 % = one full unit of
   the destination, as a mod slot at 100 % depth.
 - The routes add to the matrix like Express (slewed ~10 ms: no click when a macro jumps); a route to
@@ -555,6 +563,38 @@ Follow has no state of its own (it follows the bus: it replays when the sound do
 - Six late parameters (programs set them; factory defaults as above). Not in MUTATE (MUTATE still
   picks LFO / Gravity sources only). Default and unused = the 1.36 sound bit for bit.
   `tests/srctest.cpp`.
+
+## More targets: MUTATE and mod matrix (1.55)
+Five modules that came after the mod matrix (1.31–1.35) can now be moved by an LFO, a planet, a macro,
+pad pressure or the wheel, and MUTATE varies them.
+- **14 destinations appended** to every Dest list (Mod1–8, Mac1–4 A / B / C, Press 1–2, Wheel 1–2;
+  41 choices, every older one keeps its index, so saved routes keep their meaning):
+  **Cross FM** (+0.6 per unit of the 0–100 % range), **XFM Tone** (+0.5), **Sub1 Lvl** / **Sub2 Lvl**
+  (+0.6 of the level range), **Sub Div** (stepped: both subharmonics move along / 2 / 3 / 4 / 6 / 8 / 12 / 16,
+  ±3 steps from the knob's division), **Amp Sus** (+0.6 of the range; a route never takes Sustain under
+  2 %, so held notes never end), **Atk Crv** / **Rel Crv** (±100 %: the shape of the next attack / decay /
+  release), **Flt Mode** (stepped, LP BP HP Notch Comb, ±4 steps), **F2 Mode** (stepped, Off LP BP HP Notch,
+  ±4 steps: a route can open filter 2), **F2 Ofs** (±3 oct of Flt2 Offset), **Flt FM** (+0.6), **Shm Blnd**
+  (+0.6 of Shim Blend), **Shm Mode** (stepped, Normal Reverse Swell Both, ±3 steps). A route to a level
+  opens its module at 0 (Cross FM, a subharmonic, Flt FM, Shim Blend). A macro on one says what it does
+  ("Cross FM 50 %", "Filter 2 40 %").
+- **Stepped destinations never click**: a step needs the route a quarter step past the middle (a slow
+  LFO does not chatter between two modes), a filter mode step waits until the last one has crossfaded
+  (15 ms each), Shim Mode's Reverse crossfades in 50 ms, and Sub Div keeps the subharmonic's phase (its
+  pitch steps, the wave does not jump). The levels glide like their knobs (chunk glides of 1.31–1.34).
+  Amp Sus / the curves are quantised (0.5 % / 1 %), so the voices' envelopes are recomputed only when a
+  value really changes; a Sustain that moves while a note holds glides there at the Decay rate.
+- **MUTATE**: Cross FM, XFM Tone, XFM Mode and the subharmonics (Lock Osc), Flt Mode among BP / HP / Notch,
+  filter 2 and Flt FM (Lock Filter), Shim Blend and Shim Mode (Lock FX), each **only while in use** (it never
+  switches a module on: Cross FM, a Sub level, Flt FM, Shim Blend above 0; Flt Mode BP / HP / Notch; Flt2 Mode
+  not Off; Shim Mode not Normal); the envelope's shape (Lock Mod): Atk / Rel Curve (−20…+60 %) on every press,
+  Amp Decay (0.8–6 s) and Sustain (40–90 %) only while Sustain is under 100 %. Amp Attack / Release stay.
+- Same sound until used: every factory program bit-identical to 1.54 (`tests/regress.cpp`,
+  `tests/regressq.cpp` vs fce7629); with no route to them the new destinations cost nothing (the code runs
+  only while a route uses one). `tests/tgttest.cpp`: every destination moves the sound with no click (a
+  square LFO at 1.5 Hz on each, compared with the destination held at both ends), depth 0 = no route bit
+  for bit, routes open modules at 0, Amp Sus never ends the drone, MUTATE moves each target and keeps them
+  off in Init.
 
 ## The gaps closed (1.36)
 - **Water Sync** (ORBIT page, function key 5, second page, TEMPO & WATER column; Off / 1/4 / 1/8 /
@@ -606,7 +646,8 @@ curves Natural) are the attack-release envelope of every earlier version, bit fo
   **Fast** (falls quickly, then a long quiet tail), positive up to **Straight** (+100 %: holds the
   level and fades almost linearly, a long audible release).
 - Late parameters (programs set them: factory Sustain 100 % / Natural; CAPTURE sees them; Morph glides
-  them). Not in MUTATE, not mod destinations. Projects saved before 1.35 load with the 1.34 envelope.
+  them). 1.55: the curves, Decay and Sustain are in MUTATE (Lock Mod) and Sustain / the curves are mod
+  destinations (Amp Sus, Atk Crv, Rel Crv). Projects saved before 1.35 load with the 1.34 envelope.
 - Programs: ENV Init (Decay 3 s to 60 %), ENV Swell Choir (Swell attack, Straight-ish release),
   ENV Bowed Glass (soft attack, decay to 55 %, Lush), ENV Pluck Harp (Punchy, Strum in eighths),
   ENV Breath Fade (slow swell, 20 s Straight release).
@@ -636,7 +677,8 @@ held note is a voice, and the voices bend each other's waveforms.
 - Cross FM 0 = the 1.33 sound bit for bit (`tests/xfmtest.cpp`, `tests/regressq.cpp`). CPU, 8 voices:
   Pairs ×1.17, Self ×1.29 of the whole plugin (desktop); nothing runs at 0.
 - Late parameters (programs set them: factory 0 / Pairs / 60 %; CAPTURE sees them; Morph glides
-  Cross FM and XFM Tone, XFM Mode switches at the end). Not in MUTATE, not a mod destination.
+  Cross FM and XFM Tone, XFM Mode switches at the end). 1.55: in MUTATE while on (Lock Osc), and Cross FM /
+  XFM Tone are mod destinations.
   Projects saved before 1.34 load with Cross FM 0.
 - Programs: XFM Init (Pairs 35 %), XFM Lyra Storm (two triangles per voice in pairs,
   driven, with delay: play two or four notes), XFM Chain Drone (a saw/triangle chord as a ring),
@@ -663,7 +705,8 @@ Inspired by the subharmonic synths (oscillators divided down, rhythms divided ag
   both subharmonics on 8 voices ×1.07 of the whole plugin (desktop; their phases run with the other
   oscillators, NEON on arm64); nothing runs while the levels are 0.
 - Late parameters (programs set them: factory off / 1:1, CAPTURE sees them, Morph glides the
-  levels, the divisions and ratios switch at the end). Not in MUTATE, not mod destinations.
+  levels, the divisions and ratios switch at the end). 1.55: levels and divisions in MUTATE while on (Lock
+  Osc); Sub1 Lvl, Sub2 Lvl and Sub Div are mod destinations (the polyrhythm ratios are not).
   Projects saved before 1.33 load with the subharmonics off and 1:1.
 - Programs: SBH Init (/ 3 and / 4 under Init Nebula), SBH Undertone Choir (two saws with
   / 3 and / 5 undertones), SBH Rhythm Divider (/ 12 and / 16: a ticking rhythm under a driven bass
@@ -693,8 +736,8 @@ The SHIMMER column: **Shimmer** (amount), **Shim Intvl**, **Shim Blend**, **Shim
   s at every extreme finite and below 0 dBFS). CPU: Blend ×1.05–1.08, Reverse + Blend ×1.15–1.30
   of the whole plugin on program 0 (desktop); nothing runs while they are off.
 - Late parameters: every program sets them (factory 0 / Normal), CAPTURE sees them, Morph glides
-  Shim Blend (Shim Mode switches at the end). Not in MUTATE (like Shim Intvl), not mod-matrix
-  destinations. Nebula FX has none of this (its reverb code is shared and unchanged in sound:
+  Shim Blend (Shim Mode switches at the end). 1.55: Shim Blend / Shim Mode in MUTATE while in use (Lock FX)
+  and mod destinations (Shm Blnd, Shm Mode); Shim Intvl is neither. Nebula FX has none of this (its reverb code is shared and unchanged in sound:
   `NebulaFX/tests/fxregress.cpp` 775 runs bit-identical to FX 1.9.0).
 - Programs: SHM Init (Blend 50 %, Shimmer 35 %), SHM Fifth Heaven (Classic +7),
   SHM Reverse Cathedral (Classic Reverse), SHM Swell Choir (Lush +19, Blend, Swell), SHM Undertow
@@ -726,8 +769,9 @@ it is the 1.30 low-pass, bit for bit (`tests/flttest.cpp`, `tests/regressq.cpp`)
   (desktop, 8 voices: BP + filter 2 + Flt FM ×1.6 of the voice section's time, Comb ×1.2). See CPU.
 - Part of the sound: late parameters (every program sets them, factory LP / Off / 0), CAPTURE
   sees them, Morph glides Flt2 Offset / Flt2 Reso / Flt FM (the modes and Route switch at the
-  end). Not in MUTATE, not mod-matrix destinations (the Cutoff / Reso destinations still move
-  filter 1, and filter 2 through Flt2 Offset). Projects saved before 1.31 load with LP, Flt2 Off.
+  end). 1.55: in MUTATE (Lock Filter: Flt Mode among BP / HP / Notch, filter 2 while on, Flt FM while above
+  0) and mod destinations (Flt Mode, F2 Mode, F2 Ofs, Flt FM; Flt2 Reso and Flt Route are not; the
+  Cutoff / Reso destinations still move filter 1, and filter 2 through Flt2 Offset). Projects saved before 1.31 load with LP, Flt2 Off.
 - Programs: FLT Init (BP filter 2 an octave up, parallel), FLT Comb Cathedral,
   FLT Vowel Twins, FLT Notch Drift, FLT FM Growl.
 
@@ -1387,7 +1431,7 @@ parameters stay reserved (ids are permanent).
 | 73–74 | Drone / Space | 0–100 % (50 % = as programmed) | 50 %, 50 % |
 | 75–76 | Dream / Memory | 0–100 % | 0 %, 0 % |
 | 77–84 | LFO1–4 Shape / Rate (pairs) | Sine/Triangle/Saw/Square/S&H/Smooth, 0.002–5 Hz | Sine 0.1 Hz, Triangle 0.03 Hz, Smooth 0.008 Hz, Sine 0.25 Hz |
-| 85–108 | Mod1–8 Src / Dest / Depth (triples) | Off, LFO 1–4, Grav 1–3, (1.37) Chaos, Walk, Follow, Vox LFO · Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, (1.19) Grn Mix, Grn Size, Grn Dens, Grn Spry, Str Mix, Str Dcy, Str Brt, (1.36) Vowel, Fmt Mix, Reso Mix, Tex Mix, Tex Scan, Wtr Lvl, Pulse, Strum · ±100 % | Off, Off, 0 % |
+| 85–108 | Mod1–8 Src / Dest / Depth (triples) | Off, LFO 1–4, Grav 1–3, (1.37) Chaos, Walk, Follow, Vox LFO · Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, (1.19) Grn Mix, Grn Size, Grn Dens, Grn Spry, Str Mix, Str Dcy, Str Brt, (1.36) Vowel, Fmt Mix, Reso Mix, Tex Mix, Tex Scan, Wtr Lvl, Pulse, Strum, (1.53) Horizon, (1.55) Cross FM, XFM Tone, Sub1 Lvl, Sub2 Lvl, Sub Div, Amp Sus, Atk Crv, Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode · ±100 % | Off, Off, 0 % |
 | 109–110 | Gravity / Grav Period | 0–100 %, 5–300 s | 0 %, 40 s |
 | 111 | FLYBY | press | - |
 | 112–116 | Fly Speed / Fly Dist / Fly Dir / Fly Source / Fly Note | 0–100 %, 0–100 %, L>R/R>L/Altern/Random, Button/Note/Both, MIDI 0–127 | 40 %, 40 %, L>R, Button, C1 (36) |
@@ -1432,7 +1476,7 @@ parameters stay reserved (ids are permanent).
 | 242 | Water Sync | Off / 1/4 / 1/8 / 1/16 / 1/8T | Off |
 | 243–248 | Chaos Rate / Walk Rate / Follow Time / Follow Gain / VLFO Rate / VLFO Shape | 0.01–5, 0.01–5 Hz, 10 ms–3 s, 0–100 %, 0.02–10 Hz, Sine / Triangle | 0.2, 0.2 Hz, 300 ms, 50 %, 0.8 Hz, Sine |
 | 249–252 | Macro 1–4 | 0–100 % | 0 % |
-| 253–276 | Mac1–4 Dest A / Amt A / Dest B / Amt B / Dest C / Amt C | the 27 mod destinations (1.53: + Horizon), ±100 % | Off, 0 % |
+| 253–276 | Mac1–4 Dest A / Amt A / Dest B / Amt B / Dest C / Amt C | the 41 mod destinations (1.53: + Horizon; 1.55: + Cross FM … Shm Mode), ±100 % | Off, 0 % |
 | 277–279 | Chord Prog / Prog Bars / Prog Glide | Off, I-IV, I-V, I-vi-IV-V, I-IV-vi-V, i-VI-III-VII, ii-V-I, Circle, Drift · 1 / 2 / 4 / 8 bars · 10 ms–8 s | Off, 2 bars, 1.5 s |
 | 280–286 | Loop / LOOP REC / Loop Bars / Loop Speed / Loop Rev / Loop Level / Loop Grain | Off/On, press, 1–16 bars, 25–200 %, Off/On, 0–100 %, 0–100 % | Off, -, 4 bars, 100 %, Off, 70 %, 0 % |
 | 287–288 | Binaural / 3D Depth | Off/On, 0–100 % | Off, 70 % |
@@ -2025,6 +2069,12 @@ performance core, Normal: Init 0.95 → 0.83 %, program 25 1.57 → 1.45 %, prog
 worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 
 ## Not implemented yet
+1.55 targets: XFM Mode, Flt2 Reso, Flt Route, Shim Intvl, the polyrhythm ratios and the envelope times
+(Attack / Decay / Release) are not mod destinations; Sub Div moves both subharmonics together (one route,
+the same number of ladder steps); the stepped destinations clamp at the ends of their lists (no wrap); Amp
+Sus / Atk Crv / Rel Crv act on every voice alike (no per-voice route; the Vox LFO moves only Pitch per
+voice); MUTATE never routes a slot to the new destinations (its gentle routes stay Detune / Cutoff / Layer /
+Shimmer) and moves Flt Mode only among BP / HP / Notch.
 1.53 Black Hole: not in Nebula FX; the BHL programs (1.54) are the only factory programs that use it; the
 looper's take, Grain's buffer and the noise / dust layers are not pitch-shifted (they follow by recording
 the redshifted drone, or have no pitch); ringing Water notes keep their pitch (new ones take the redshift);

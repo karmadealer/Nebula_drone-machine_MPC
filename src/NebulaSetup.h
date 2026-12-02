@@ -126,7 +126,11 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                                            "Vowel", "Fmt Mix", "Reso Mix", "Tex Mix", "Tex Scan",
                                            "Wtr Lvl", "Pulse", "Strum",
                                            // 1.53: appended (Move::kHorizon)
-                                           "Horizon"};
+                                           "Horizon",
+                                           // 1.55: appended (Move::kXfm ...)
+                                           "Cross FM", "XFM Tone", "Sub1 Lvl", "Sub2 Lvl", "Sub Div",
+                                           "Amp Sus", "Atk Crv", "Rel Crv", "Flt Mode", "F2 Mode",
+                                           "F2 Ofs", "Flt FM", "Shm Blnd", "Shm Mode"};
     for (int i = 0; i < Move::kSlots; ++i)
     {
         const std::string n = std::to_string(i + 1);
@@ -1674,6 +1678,9 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
 // 1.24: Lock Osc / Filter / FX / Mod keep a whole family (see the 1.24 note in Nebula.cpp).
 // 1.36: + Texture (Osc family), Water and Mono Freq (FX), Pulse and Strum (Mod), each only while
 // its module is on (Tex Mix / Pulse / Strum above 0, WATER / Mono Bass On); Colour was in Filter.
+// 1.55: + Cross FM and the subharmonics (Osc), Flt Mode / filter 2 / Flt FM (Filter), Shim Blend /
+// Shim Mode (FX), each only while in use, and the 1.35 envelope's curves, Decay and Sustain (Mod;
+// Decay / Sustain only while Sustain < 100 %). Attack / Release times stay.
 // Deterministic: every random number is a hash of (press counter, parameter, salt); the
 // counter is saved in the project (extra state v12), so after a reload the same presses give
 // the same parameters. Jumps glide like a program change (30 ms control glide, evolution
@@ -1765,6 +1772,15 @@ inline void Nebula::mutate()
             mutF(n, a, kTexPos, 0.0f, 100.0f);
             mutF(n, a, kTexTone, 35.0f, 65.0f);
         }
+        // 1.55 Cross FM and the subharmonics (only while they play). Sub Div among /2 /3 /4 /6 /8.
+        if (get(kXfmAmt) > 0.0f)
+        {
+            mutF(n, a, kXfmAmt, 15.0f, 60.0f);
+            mutF(n, a, kXfmTone, 30.0f, 80.0f);
+            mutC(n, a, 0.3f, kXfmMode, {0, 1, 2});
+        }
+        if (get(kSubh1Lvl) > 0.0f) { mutF(n, a, kSubh1Lvl, 25.0f, 70.0f); mutC(n, a, 0.3f, kSubh1Div, {0, 1, 2, 4, 6}); }
+        if (get(kSubh2Lvl) > 0.0f) { mutF(n, a, kSubh2Lvl, 25.0f, 70.0f); mutC(n, a, 0.3f, kSubh2Div, {0, 1, 2, 4, 6}); }
       }
       if (!lkFlt)
       {
@@ -1782,6 +1798,20 @@ inline void Nebula::mutate()
         mutF(n, a, kResoMix, 0.0f, 20.0f);
         mutF(n, a, kResoDecay, 1.0f, 6.0f);
         mutF(n, a, kResoBright, 20.0f, 80.0f);
+        // 1.55 multimode filter: Flt Mode among BP / HP / Notch only when it is one of them (LP and
+        // Comb stay), filter 2 only while it is on, Flt FM only while it is above 0.
+        {
+            const int fm1 = getInt(kFltMode);
+            if (fm1 >= 1 && fm1 <= 3) mutC(n, a, 0.3f, kFltMode, {1, 2, 3});
+        }
+        if (getInt(kFlt2Mode) != 0)
+        {
+            mutC(n, a, 0.3f, kFlt2Mode, {1, 2, 3, 4});
+            mutF(n, a, kFlt2Oct, -2.0f, 2.0f);
+            mutF(n, a, kFlt2Reso, 0.0f, 50.0f);
+            mutC(n, a, 0.3f, kFltRoute, {0, 1});
+        }
+        if (get(kFltFm) > 0.0f) mutF(n, a, kFltFm, 10.0f, 60.0f);
       }
       if (!lkFx)
       {
@@ -1807,6 +1837,9 @@ inline void Nebula::mutate()
             mutC(n, a, 0.4f, kDropNotes, {1, 2});
         }
         if (getBool(kMonoBass)) mutF(n, a, kMonoFreq, 80.0f, 200.0f);
+        // 1.55 shimmer extensions, only while in use (Blend above 0, Mode not Normal: never switched on).
+        if (get(kShimBlend) > 0.0f) mutF(n, a, kShimBlend, 15.0f, 50.0f);
+        if (getInt(kShimMode) != 0) mutC(n, a, 0.3f, kShimMode, {1, 2, 3});
       }
         if (harm)
         {
@@ -1871,6 +1904,15 @@ inline void Nebula::mutate()
             mutF(n, a, kStrumAmt, 50.0f, 100.0f);
             mutC(n, a, 0.4f, kStrumMode, {0, 1, 2, 3});
             mutF(n, a, kStrumRing, 100.0f, 400.0f);
+        }
+        // 1.55 the 1.35 envelope's shape (Attack / Release times stay: the program's playing feel):
+        // both curves, and Decay / Sustain only while Sustain is under 100 % (else the decay is silent).
+        mutF(n, a, kAtkCurve, -20.0f, 60.0f);
+        mutF(n, a, kRelCurve, -20.0f, 60.0f);
+        if (get(kAmpSus) < 100.0f)
+        {
+            mutF(n, a, kAmpSus, 40.0f, 90.0f);
+            mutF(n, a, kAmpDecay, 800.0f, 6000.0f);
         }
       }
     }

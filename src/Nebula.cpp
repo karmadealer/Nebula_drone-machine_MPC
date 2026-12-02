@@ -354,6 +354,13 @@
 //   sparks) render after Water. h = 0 with nothing left: bhTick() is not called, no layer runs, every value is
 //   readParams()'s own (multiplications by 1 / additions of 0 on the way out): the 1.52 sound bit for bit.
 //
+// 1.55 MORE TARGETS (no new parameter): 14 mod / macro / Express destinations appended after Horizon
+//   (Move::kXfm .. kShimMd: Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Crv, Flt Mode,
+//   F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode), applied by apply155() (NebulaControls.h) from applyExtMod()
+//   only while a route uses one (ext155_; else bit-exact 1.54); the stepped ones with hysteresis and only at
+//   click-free moments. MUTATE moves Cross FM / subharmonics (Lock Osc), filter modes / filter 2 / Flt FM
+//   (Lock Filter), Shim Blend / Mode (Lock FX) while in use, and the envelope's shape (Lock Mod).
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -880,7 +887,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 6400;   // 1.54.0 (1*1000 + 54*100 + 0, monotonic)
+        i.version = 6500;   // 1.55.0 (1*1000 + 55*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1013,6 +1020,7 @@ public:
             mono_.reset(pv(kMonoBass) >= 0.5f, pv(kMonoFreq));   // 1.25: at its value, no fade
             // 1.31 filter: at its settings, no crossfade; comb lines cleared.
             fltCur_ = fltPrev_ = fltT_; fltFade0_ = fltFade1_ = 1.0f; fltFm_ = fltFm0_ = fltFmT_;
+            subStep_ = f1Step_ = f2Step_ = shStep_ = 0;   // 1.55 (the next control tick sets them from the routes)
             std::fill(combBuf_.begin(), combBuf_.end(), 0.0f); combOn_ = false;
             pulse_.reset();   // 1.26: fades in from 0 (20 ms), phase from the song position
             spec_.reset();
@@ -2054,6 +2062,17 @@ private:
     static constexpr float kPolyM[kPolys] = {1, 2, 3, 4, 3, 4, 3, 4, 5};   // ... in the time of M divisions
     float shimBlend_ = 0.0f;   // 1.32 (readParams -> fxTick)
     int shimMode_ = 0;
+    // 1.55 routes to the Cross FM / subharmonic / envelope / filter / shimmer destinations (Move::kXfm ..
+    // kShimMd): the values readParams() read (bases) and the step offsets of the stepped ones (hysteresis).
+    struct Base155
+    {
+        float xfm = 0, xfmTone = 0, sub1 = 0, sub2 = 0, sus = 1, ac = 0, rc = 0, f2oct = 0, fm = 0, bl = 0;
+        int div1 = 3, div2 = 4, m1 = 0, m2 = 0, route = 0, shMode = 0;
+    };
+    bool ext155_ = false;
+    Base155 b155_;
+    int subStep_ = 0, f1Step_ = 0, f2Step_ = 0, shStep_ = 0;
+    void apply155();
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;
