@@ -4,6 +4,44 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.56.0 — Chord Prog moves the stars, Water and Strings
+
+Night 2026-12-01 phase 5. No parameter, id, order, schema or destination change.
+
+- **progLay_ / progLayT_** (Nebula.cpp, progTick() in NebulaVoices.h): the Parallel shift of the key layers.
+  Target `progLayT_ = diaOn_ ? 0 : progT_` (Off: progT_ = 0); glided with the same `progCoef_` and the same
+  0.01-cent snap as progCents_, so in Parallel the two are equal sample for sample. Diatonic: 0 (the layers
+  already take the moved pitch classes through progPc(), 1.42); switching Parallel -> Diatonic glides it back.
+  Reset with progCents_ (prepare / reset).
+- **Stars** (starTick): `c += progLay_` next to the redshift for every ringing star (`v.inc = hz x 2^(c/1200)`),
+  so ringing stars glide with the drone and a new star starts where the drone is. starTrigger unchanged
+  (note choice from the unmoved pitch classes, shifted as a block).
+- **Water** (waterTick): `key.shift += progLayT_` (the target, not the glide): a new tuned event sits on the
+  chord it lands in; ringing ones keep their pitch (Water::noteHz is read at the event's start, as for the
+  1.53 redshift). Untuned events (patter, bed) have no pitch.
+- **Strings**: `SympStrings::Mod` gains `prog`; stageModSnapshot() writes progLay_ into strRing_ on the
+  128 grid and latch() adds it to shiftT (= bhCents_). Through the ring because strings_.process() runs once
+  per host block: a value written per chunk (as shiftT is) would be latched as the block's last chunk's value,
+  i.e. depend on the host block size (progkeytest: 0.15 max difference between blocks 128 / 37 before this).
+  A per-tick step <= 30 ct glides (SympStrings::control, 0.35 per tick, tune() per moving string); larger
+  steps (Prog Glide under ~150 ms on a fourth or more) fade and re-begin the string at the new note.
+  **Open (pre-existing, not changed for bit-identity of the BHL programs)**: the 1.53 redshift still reaches
+  the strings through shiftT written per chunk, so at Horizon > 0 the strings are not bit-identical across
+  host block sizes (the README already lists the Black Hole's FX side as per block).
+- **Hawking sparks**: bh_.spark() / bh_.tick() get `bhCents_ + progLay_` (only when progLay_ != 0).
+- **Bit-identity**: every new term is guarded (`!= 0.0f` -> added, else the 1.55 arithmetic), so Chord Prog Off,
+  Diatonic, and Parallel without stars / water / strings / sparks are 1.55 bit for bit. Factory programs: the
+  only ones with Chord Prog are PRG Init / Pop Drone / Minor Saga / Circle Bells (Parallel) and the three PRG
+  Diatonic (Diatonic); none switches on CONSTELL, WATER or Str Mix and none uses the Black Hole, so **none
+  changes**: regress / regressq vs bdb4e4b bit-identical. Projects change only if they combine Parallel Chord
+  Prog with those layers (intended).
+- **Strings range**: the delay lines hold ~94 Hz at 48 kHz (C3 - 5.6 st); the fold keeps a Parallel move within
+  -5 st, so a C-rooted bank stays in tune; a deep Redshift on top hits the clamp (pre-existing, README "Not
+  implemented yet").
+- **Harness**: new tests/progkeytest.cpp (`<dll> [<1.55 ref> | -]`): stars / drops / strings move to the chord
+  (pitch-class energies; the reference shows they did not), glides without steps or level dips, Diatonic / Off /
+  no layers / the PRG programs bit-identical to 1.55, block sizes 128 / 37 / 512 / random bit-identical.
+
 ## 1.55.0 — more MUTATE / mod-matrix targets
 
 Night 2026-12-01 phase 4. No parameter, id, order or schema change; the destination list grew (append-only).

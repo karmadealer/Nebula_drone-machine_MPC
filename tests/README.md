@@ -694,6 +694,13 @@ Keep harnesses here; never put build outputs in this folder.
   n = 41. locktest's families include the new MUTATE targets (Osc: Cross FM / XFM Tone / XFM Mode / Sub1-2 Level
   and Div; Filter: Flt Mode / Flt2 Mode / Offset / Reso / Flt Route / Flt FM; FX: Shim Blend / Mode; Mod: Atk /
   Rel Curve, Amp Sustain / Decay).
+- **progkeytest.exe `<new.dll>` [`<1.55 reference dll>`|`-`]** (1.56, build like flttest; ~10 s): a sine C4 on
+  I-IV Parallel (Prog Bars 1 = 2 s): the stars (Star Notes Chord) and Water's tuned drops (Drop Notes Chord) sit on
+  C in I and F in IV (pitch-class energy, octaves 5-7, > 10-15 dB), the strings leave C4 / D4 in IV and ring F3
+  (their part = render with Str Mix 100 % minus Str Mix 0); with the reference, 1.55 kept all three in C. A 1.5 s
+  glide: no sample step beyond the steady chords, no level dip (stars and strings). With the reference: Diatonic
+  I-IV and ii-V-I, Chord Prog Off (all layers on), Parallel without layers and four PRG programs bit-identical.
+  Parallel with every layer bit-identical across blocks 128 / 37 / 512 / random.
 - **tgttest.exe `<new.dll>`** (1.55, build like flttest with `-Iframework`, ~1 min): the 41-choice list (Horizon
   still 26), a macro's text on Cross FM, depth 0 = no route bit for bit, each new destination under a square LFO
   (1.5 Hz) changes the sound, stays finite and clicks no more than the same destination held at both ends by a

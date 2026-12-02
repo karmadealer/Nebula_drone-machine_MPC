@@ -747,7 +747,7 @@ inline void Nebula::bhTick(bool advance)
         const uint32_t seed = Stars::seed(evo_.varSeed) ^ 0x4841574Bu;   // "HAWK"
         if (0.5f * (EvoLanes::hashRnd(seed, 0, k) + 1.0f) < p) bhSpark(k * 4 + 3, 0.5f + 0.5f * (0.5f * (EvoLanes::hashRnd(seed, 1, k) + 1.0f)));
     }
-    bh_.tick(h, bhEnv_, bhCents_);
+    bh_.tick(h, bhEnv_, progLay_ != 0.0f ? bhCents_ + progLay_ : bhCents_);   // 1.56
 }
 
 // The effect at horizon h on the values readParams() read (bhBase_): multiplications by 1 and
@@ -817,5 +817,6 @@ inline void Nebula::bhSpark(int64_t k, float vel)
     const int note = cand[std::min(nc - 1, (int)(u(2) * (float)nc))];
     const float cents = tuning_ != 0 ? centerCents_ + Harmony::justDev(note - centerPc_) : 0.0f;
     const float hz = 440.0f * std::exp2(((float)(note - 69) * 100.0f + cents) / 1200.0f);
-    bh_.spark(hz, clamp(vel, 0.0f, 1.0f), 2.0f * u(3) - 1.0f, 0.25f + 0.65f * u(4), bhCents_);
+    bh_.spark(hz, clamp(vel, 0.0f, 1.0f), 2.0f * u(3) - 1.0f, 0.25f + 0.65f * u(4),
+              progLay_ != 0.0f ? bhCents_ + progLay_ : bhCents_);   // 1.56: + a Parallel progression
 }

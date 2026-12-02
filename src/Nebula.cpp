@@ -361,6 +361,14 @@
 //   click-free moments. MUTATE moves Cross FM / subharmonics (Lock Osc), filter modes / filter 2 / Flt FM
 //   (Lock Filter), Shim Blend / Mode (Lock FX) while in use, and the envelope's shape (Lock Mod).
 //
+// 1.56 CHORD PROG MOVES THE KEY LAYERS (no new parameter): with Prog Mode Parallel, progLay_ (glided like
+//   progCents_, equal to it in Parallel) moves the Constellation stars (ringing ones glide with the drone,
+//   new ones start on the glide), the sympathetic Strings (strings_.shiftT = redshift + progLay_: they glide
+//   on their 128 grid, no restart while a 128-sample step stays under 30 ct) and the Hawking sparks; Water's
+//   new tuned events take the chord's target (progLayT_), ringing ones keep their pitch. Diatonic: the layers
+//   keep their 1.42 behaviour (stars / water take the moved pitch classes, the strings stay on the scale,
+//   which holds every diatonic chord). Chord Prog Off, or stars / water / strings off = 1.55 bit for bit.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -887,7 +895,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 6500;   // 1.55.0 (1*1000 + 55*100 + 0, monotonic)
+        i.version = 6600;   // 1.56.0 (1*1000 + 56*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -990,6 +998,7 @@ public:
             if (!(newState && stagedHasSrc_)) setSrc(SrcState());
             followAcc_ = follow_ = 0.0f; vlfoPitch_ = vlfoPitchT_;
             progPos_ = 0.0; progStep_ = -1; progCents_ = progT_ = 0.0f;   // 1.39
+            progLay_ = progLayT_ = 0.0f;                                  // 1.56
             progDeg_ = progSemis_ = progFold_ = 0; diaOn_ = false;        // 1.42
             for (auto& v : voices_) { v.dia = v.diaT = 0.0f; for (auto& s : v.slots) s.dia = s.diaT = 0.0f; }
             revSend0_ = revSend1_ = 1.0f; lastFbMod_ = 0.0f;
@@ -1975,6 +1984,9 @@ private:
     double progPos_ = 0.0, progStepPerChunk_ = 0.0;
     int64_t progStep_ = -1;
     float progCents_ = 0.0f, progT_ = 0.0f, progCoef_ = 1.0f;
+    // 1.56: the Parallel shift of the stars, Water's tuned events, the Strings and the Hawking sparks
+    // (progLayT_ = the chord's interval in Parallel, 0 in Diatonic / Off; progLay_ glides there like progCents_).
+    float progLay_ = 0.0f, progLayT_ = 0.0f;
     void progTick();
     // 1.42 Diatonic: the step's degree in the implied 7-note scale (progPcs_, Free = major, Min Pent =
     // natural minor), the parallel shift in semitones (progSemis_) and the fold (-12 when the degree's

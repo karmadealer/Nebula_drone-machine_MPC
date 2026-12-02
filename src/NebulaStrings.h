@@ -80,7 +80,8 @@ struct SympStrings
     // One entry per 128-sample tick (ring indexed by the absolute tick number, written by Nebula
     // on its control grid), read when the tick latches: block-size independent. Null ring or
     // all offsets 0 = the 1.18 arithmetic exactly. Mix / Bright + 0.6 x mod, Decay x 2^(2 x mod).
-    struct Mod { float mix = 0.0f, decay = 0.0f, bright = 0.0f; };
+    // 1.56: + prog = the Parallel chord progression's shift in cents (Nebula's progLay_ at this tick).
+    struct Mod { float mix = 0.0f, decay = 0.0f, bright = 0.0f, prog = 0.0f; };
     const Mod* modRing = nullptr;
     uint32_t modMask = 0;
     bool modOn = false;         // a route targets Str Mix: run the stage even at Str Mix 0
@@ -156,10 +157,11 @@ private:
 
     void latch(uint64_t c)
     {
-        float mx = mixT, dc = decayT, br = brightT;
+        float mx = mixT, dc = decayT, br = brightT, sh = shiftT;
         if (modRing != nullptr)
         {
             const Mod& md = modRing[(uint32_t)(c / kTick) & modMask];
+            if (md.prog != 0.0f) sh += md.prog;   // 1.56 (0: the 1.55 arithmetic)
             if (md.mix != 0.0f) mx += 0.6f * md.mix;
             if (md.decay != 0.0f) dc *= std::exp2(std::min(2.0f, std::max(-2.0f, 2.0f * md.decay)));
             if (md.bright != 0.0f) br += 0.6f * md.bright;
@@ -176,7 +178,7 @@ private:
         tuning_ = std::min(2, std::max(0, tuningT));
         centerPc_ = ((centerPcT % 12) + 12) % 12;
         centerCents_ = centerCentsT;
-        shift_ = shiftT;
+        shift_ = sh;
         if (mix_ != mixSet_)
         {
             mixSet_ = mix_;

@@ -773,6 +773,15 @@ inline void Nebula::progTick()
         progCents_ += progCoef_ * (progT_ - progCents_);
         if (std::fabs(progT_ - progCents_) < 0.01f) progCents_ = progT_;
     }
+    // 1.56: the layers in the key move with a Parallel progression (Diatonic: their pitch classes move
+    // instead, 1.42; Off: back to 0). Same glide as progCents_, so in Parallel the two are equal.
+    progLayT_ = diaOn_ ? 0.0f : progT_;
+    if (progLay_ != progLayT_)
+    {
+        progLay_ += progCoef_ * (progLayT_ - progLay_);
+        if (std::fabs(progLayT_ - progLay_) < 0.01f) progLay_ = progLayT_;
+    }
+    // The Strings read progLay_ from their tick ring (stageModSnapshot(); they glide on their 128 grid).
 }
 
 // 1.42 the implied 7-note scale of the progression (Scale Free = major, a 5-note scale = natural minor)

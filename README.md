@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.55.0** — 1.55.0: **more to move**: 14 new mod-matrix / macro / Express destinations (Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode) and MUTATE also moves Cross FM, the subharmonics, the filter modes / filter 2 / Flt FM, Shim Blend / Mode and the envelope's shape (each only while in use); same sound for every program and project; 1.54.0: the **BHL** family, 8 factory programs that play the Black Hole (BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity), each resting in tune with Macro 1 on Horizon; every other program unchanged; 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
+**Status: version 1.56.0** — 1.56.0: **chords move the whole key**: with Chord Prog in Prog Mode Parallel the Constellation stars, Water's tuned drops, the sympathetic Strings and the Hawking sparks follow the chord with the drone (ringing stars and strings glide in Prog Glide, new drops start on the chord); every factory program and project plays as before (no factory program combines Chord Prog with those layers); 1.55.0: **more to move**: 14 new mod-matrix / macro / Express destinations (Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode) and MUTATE also moves Cross FM, the subharmonics, the filter modes / filter 2 / Flt FM, Shim Blend / Mode and the envelope's shape (each only while in use); same sound for every program and project; 1.54.0: the **BHL** family, 8 factory programs that play the Black Hole (BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity), each resting in tune with Macro 1 on Horizon; every other program unchanged; 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
 **Horizon** pulls the drone towards a black hole (time slows, the pitch falls, an accretion disk orbits
 your head, Hawking sparks, the reverb freezes at the event horizon), **COLLAPSE** falls in over Fall Time
 and bounces back out as a white hole, **Redshift** sets how far the pitch falls; Horizon is a mod
@@ -476,7 +476,7 @@ Nebula records itself and plays the take back under what you play next.
 - Loop Off with no take = the 1.39 sound bit for bit, nothing runs; recording and playing cost about
   3–4 % of the plugin (desktop). `tests/looptest.cpp`.
 
-## Chord progressions (HARMONY page, function key 3, first page, fourth column; 1.39)
+## Chord progressions (HARMONY page, function key 3, first page, fourth column; 1.39, 1.56)
 The drone walks through a progression of scale degrees by itself, in time with the MPC.
 - **Chord Prog**: Off (default: the drone stays on what you play) / I-IV / I-V / I-vi-IV-V /
   I-IV-vi-V / i-VI-III-VII / ii-V-I / Circle (I-IV-vii-iii-vi-ii-V-I) / Drift (I, IV, V or vi, chosen
@@ -484,8 +484,14 @@ The drone walks through a progression of scale degrees by itself, in time with t
   Min Pent = natural minor): in C minor, i-VI-III-VII plays C, Ab, Eb, Bb.
 - The whole drone (every voice, its chord tones, subharmonics, texture; the Colour resonator follows)
   is transposed by the degree's interval from the root, folded to −5…+6 semitones so it stays in its
-  register (V = a fourth down). The Constellation stars, Water and Strings keep the key (they already
-  play its scale).
+  register (V = a fourth down). Since 1.56 the layers that play the key move with it: the
+  **Constellation stars** (a ringing star glides with the drone in Prog Glide, a new one starts where
+  the drone is), the **sympathetic Strings** (the whole bank glides to the chord on its 128-sample grid
+  without restarting; only a jump of more than 30 cents per 3 ms, i.e. Prog Glide under ~150 ms on a fourth or more, fades a
+  string out and back in at its new note, as a key change always did), **Water's tuned events** (a new
+  tuned drop takes the chord it lands in; one already ringing keeps its pitch, like a real
+  drop) and the Black Hole's **Hawking sparks**. They add to the Black Hole's Redshift (1.53): both move
+  the same layers. Before 1.56 they kept the key.
 - **Prog Mode** (1.42): **Parallel** (default, the 1.39 behaviour above: the chord keeps its shape, so
   I-vi in C plays C major then A major) or **Diatonic**: every tone — the notes you play or hold, the
   Drone Voices chord tones and the Harmonic Drift tones — moves by the same number of *scale steps*, so
@@ -495,7 +501,9 @@ The drone walks through a progression of scale degrees by itself, in time with t
   each tone's own ±1–2 semitones together, no jump); a note played during a chord, or a tone Harm
   Drift adds, starts on its moved pitch. With Just / Cosmic tuning the moved notes are just to the
   Root again and the chord tones pure over them. The Constellation stars and Water take the moved
-  chord's pitch classes; the Strings stay on the scale. A Root / Scale change applies at once (Parallel
+  chord's pitch classes (Star Notes / Drop Notes Chord; with Scale they keep the scale, which holds
+  every diatonic chord); the Strings stay on the scale (they already ring every note of every diatonic
+  chord: moving them would only rotate the same pitch classes). Unchanged in 1.56. A Root / Scale change applies at once (Parallel
   waits for the next chord, as in 1.39). Set a Scale for the full effect: with Scale Free the
   progression assumes the major scale (Min Pent: natural minor), so a Free chord with a minor third
   keeps it on every degree.
@@ -511,7 +519,11 @@ The drone walks through a progression of scale degrees by itself, in time with t
 - Late parameters (programs set them; CAPTURE sees them; Morph switches Chord Prog at the end). Not in
   MUTATE, not a mod destination. Off = the 1.38 sound bit for bit; one step per 32 samples while on.
   `tests/progtest.cpp`; 1.42 Prog Mode: `tests/diatest.cpp` (Parallel = 1.41 bit for bit; Diatonic
-  costs the same CPU).
+  costs the same CPU); 1.56 layers: `tests/progkeytest.cpp` (stars / drops / strings move to the chord,
+  glide without clicks, block-size independent; Diatonic, Off and Parallel without those layers = 1.55
+  bit for bit). CPU: one more glide per 32 samples while a Parallel chord moves; the strings recompute
+  their tuning every 128 samples while they glide (as for a Just retune or the redshift), nothing once
+  the chord is reached.
 
 ## Macros (QUICK page, second column; MACROS page, function key 1, fourth page; MAC B-C, function key 4, fourth page; 1.38, 1.53)
 Four performance knobs, each driving three destinations at once: one turn opens the space, darkens
@@ -2069,6 +2081,12 @@ performance core, Normal: Init 0.95 → 0.83 %, program 25 1.57 → 1.45 %, prog
 worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 
 ## Not implemented yet
+1.56 chord progressions and the key layers: ringing Water notes keep their pitch (new ones take the chord);
+Grain, the Texture source and the looper's take are not transposed (they follow by playing the drone);
+Diatonic leaves the Strings on the scale (see Chord progressions); a Prog Glide under ~150 ms re-strikes
+the strings instead of gliding them; with a deep Redshift and a progression that folds down (e.g. V = -5
+semitones) the lowest strings can reach the bottom of their delay line (about 94 Hz at 48 kHz) and stop
+going lower (they stay in their own tune, no noise).
 1.55 targets: XFM Mode, Flt2 Reso, Flt Route, Shim Intvl, the polyrhythm ratios and the envelope times
 (Attack / Decay / Release) are not mod destinations; Sub Div moves both subharmonics together (one route,
 the same number of ladder steps); the stepped destinations clamp at the ends of their lists (no wrap); Amp
@@ -2085,7 +2103,7 @@ the project; the accretion disk is a stereo / ITD orbit, not a measured HRTF (Bi
 1.37–1.44: Follow is not part of CAPTURE / RECALL (it follows the bus; Chaos, Walk and Vox LFO are since
 1.44) and Vox LFO is per voice only for Pitch; MUTATE picks LFO / Gravity sources only and leaves the macros,
 the chord progression, the looper and Binaural alone; Chord Prog Parallel transposes the drone as a
-block and the stars, water and strings stay in the key (Diatonic, 1.42, moves every tone within the
+block (with the stars, water and strings since 1.56; Diatonic, 1.42, moves every tone within the
 scale; with Scale Free it assumes major, so a Free chord with a non-diatonic tone keeps it); the
 looper's take is not saved with the project (64 s of audio) and is capped at 64 s (1.43); Binaural has no elevation, and front / back is a spectral cue for Gravity and Flyby only (1.45; not a
 measured HRTF, Pan routes stay in front).

@@ -469,6 +469,7 @@ inline void Nebula::starTick()
         {
             float c = wowCents_ + bendCents_ + modCents_;
             if (bhCents_ != 0.0f) c += bhCents_;   // 1.53 redshift
+            if (progLay_ != 0.0f) c += progLay_;   // 1.56 Parallel chord progression (glides with the drone)
             mul = std::exp2(c / 1200.0f) / sr_; any = true;
         }
         v.inc = clamp(v.hz * mul, 0.0f, 0.12f);   // modulator runs at 3x: stays below Nyquist
@@ -581,6 +582,7 @@ inline void Nebula::waterTick()
     key.root = root_; key.scale = scaleMask_; key.tuning = tuning_;
     key.centerPc = centerPc_; key.centerCents = centerCents_;
     key.shift = bhCents_;   // 1.53: new tuned water events take the redshift
+    if (progLayT_ != 0.0f) key.shift += progLayT_;   // 1.56: and the chord they land in (Parallel)
     for (const auto& v : voices_)
         if (v.env.isActive() && (v.gate || v.held) && v.note >= 0)
         {
@@ -645,6 +647,7 @@ inline void Nebula::stageModSnapshot()
     g.dens = modCur_[Move::kGrainDens]; g.spray = modCur_[Move::kGrainSpray];
     SympStrings::Mod& s = strRing_[i];
     s.mix = modCur_[Move::kStrMix]; s.decay = modCur_[Move::kStrDecay]; s.bright = modCur_[Move::kStrBright];
+    s.prog = progLay_;   // 1.56: the Parallel chord progression, per tick (block-size independent)
 }
 
 inline void Nebula::colourSnapshot(Colour::Tick& t)

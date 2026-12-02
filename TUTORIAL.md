@@ -552,6 +552,14 @@ minore com'è); *Diatonic* sposta ogni nota degli stessi gradi della scala, cos�
 come vuole il grado: in Do, I-vi-IV-V diventa Do maj7, La m7, Fa maj7, Sol 7. Funziona su note tenute,
 Drone Voices e Harm Drift insieme, sempre dentro la scala. Imposta una **Scale** (prima colonna della stessa pagina) per
 l'effetto pieno. Preset **PRG** (i tre *PRG Diatonic*: suona la tonica, Do o La).
+Dalla **1.56**, in *Parallel* l'accordo si porta dietro tutto il cielo: le **stelle** di Constellation, le
+**corde simpatiche** (Strings), le gocce intonate di **Water** e le scintille di Hawking del buco nero
+seguono l'accordo invece di restare nella tonalità. Una stella che suona scivola insieme al drone nel
+Prog Glide, le corde si riaccordano scivolando (senza ripartire, senza click), una goccia nuova cade già
+sull'accordo nuovo mentre quella che sta suonando tiene la sua nota. Con un Prog Glide molto corto (sotto
+~150 ms) le corde invece sfumano e ripartono sulle note nuove. In *Diatonic* non cambia nulla: stelle e
+gocce prendono già le note dell'accordo e le corde suonano la scala, che contiene ogni accordo. Si somma
+al Redshift del buco nero. Prova: *PRG Pop Drone*, poi accendi CONSTELL (pagina STARS) e alza Str Mix.
 
 ## 6s. Looper (pagina LOOPER, tasto 1 premuto due volte; 1.40, 1.43)
 **LOOP REC** registra 1–16 battute di quello che suona Nebula (sulla battuta, se il sequencer va);

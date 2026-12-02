@@ -4,6 +4,21 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.56.0 — chords move the whole key
+- **Chord Prog now carries the whole sky with it** (Prog Mode **Parallel**): the **Constellation stars**, the
+  **sympathetic Strings**, **Water**'s tuned drops and the Black Hole's **Hawking sparks** follow each chord
+  instead of staying in the key. Before, on IV or V the stars and strings still rang the old key over the
+  new chord; now they move with the drone.
+- **Musical, no clicks**: a ringing star glides to the new chord together with the drone (in Prog Glide); the
+  strings glide too, without being struck again; a new water drop starts on the chord it falls in, one that is
+  already ringing keeps its note (a drop does not bend). With a very short Prog Glide (under ~150 ms) the
+  strings fade out and back in on the new notes instead.
+- **Diatonic** stays as it was: there the stars and drops already take the moved chord's notes and the strings
+  ring the scale, which holds every chord of the progression.
+- Works together with the **Redshift** of the Black Hole: both move the same layers.
+- Same sound for every factory program and your projects: no factory program uses Chord Prog with stars,
+  strings or water. Try it: PRG Pop Drone, then switch CONSTELL on (STARS page) and raise Str Mix.
+
 ## 1.55.0 — more to move
 - **14 new destinations** for the mod slots, the macros, pad pressure and the wheel: **Cross FM**, **XFM Tone**,
   **Sub1 Lvl**, **Sub2 Lvl**, **Sub Div** (both subharmonics step along /2 /3 /4 /6 /8 /12 /16), **Amp Sus**,
