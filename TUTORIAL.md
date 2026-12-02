@@ -35,7 +35,7 @@ tasto per la pagina successiva (dopo l'ultima si torna alla prima):
 
 | Tasto | Gruppo | Pagine (pressioni 1 → 4) |
 |---|---|---|
-| 1 | PLAY | **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **HORIZON** (1.53: il buco nero) / **LOOPER** / **MACROS** (Moods, Macro e la loro destinazione A, una riga per macro) |
+| 1 | PLAY | **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **HORIZON** (1.53: il buco nero; 1.57: il pad XY) / **LOOPER** / **MACROS** (Moods, Macro e la loro destinazione A, una riga per macro) |
 | 2 | SOUND | ENGINE / TEXTURE / **FILTER** (filtri + inviluppo del volume) / **OSC MOD** (subarmoniche, Cross FM, LFO del filtro) |
 | 3 | LAYERS | **HARMONY** (tonalità, accordi e progressioni) / STARS / **CLOUD** (Grain + Texture) / WATER |
 | 4 | FX | FX / REVERB / **RESONATE** (Colour + corde simpatiche) / **MAC B-C** (destinazioni B e C delle macro; dalla 1.53 qui) |
@@ -578,8 +578,8 @@ testa: l'orecchio lontano sente il suono un po' dopo e più scuro. **3D Depth** 
 Orbit* e *MOV Headphone Flyby*.
 
 ## 6u. Il buco nero (pagina HORIZON, tasto 1 premuto due volte; 1.53, preset BHL 1.54)
-Da QUICK premi ancora **PLAY**: sei sulla pagina **HORIZON** (sottotitolo *Black Hole*). La prima colonna è nuova, le altre tre sono
-quelle di QUICK (le tue quattro Macro, HOLD, il momento).
+Da QUICK premi ancora **PLAY**: sei sulla pagina **HORIZON** (sottotitolo *Black Hole & XY Pad*). La prima colonna è il buco
+nero, la seconda (dalla 1.57) il **pad XY** (vedi 6w), le ultime due sono quelle di QUICK (HOLD, il momento).
 - **Horizon** (0–100 %): quanto sei vicino al buco nero. A 0 Nebula suona esattamente come prima. Salendo
   il **tempo rallenta** (il respiro del filtro, l'evoluzione, gli LFO, Gravity, drift, wow e le stelle libere
   quasi si fermano, gli echi si allungano), l'**intonazione scende** (tutto insieme: drone, accordo, stelle,
@@ -628,6 +628,25 @@ Le destinazioni "a scalini" cambiano solo quando la route si è davvero spostata
 tra due valori). Una route può accendere un modulo che è a 0 (Cross FM, una subarmonica, Flt FM, Shim Blend).
 Le route che avevi restano come erano.
 Prova: Mod 1 = LFO 1 (Square, lento) → **Flt Mode**, Depth 50 %: il filtro cambia carattere a ogni mezzo giro.
+
+## 6w. Il pad XY (pagina HORIZON, tasto 1 premuto due volte, seconda colonna; 1.57)
+Un dito muove due cose insieme: trascina **in orizzontale** per **XY X**, **in verticale** per **XY Y**. In basso
+a sinistra è il riposo (0 %); più ti allontani, più succede. È fatto per gesti lenti, in diagonale.
+- **Cosa muove lo decide il preset.** Nei preset **BHL**: in orizzontale **dentro il buco nero** (Horizon,
+  quanto la Macro 1; in *Singularity* fuori). In tutti gli altri: in orizzontale **più brillante** (più scuro
+  se il preset è già brillante), in verticale **più spazio** (riverbero). I valori lo dicono: *Horizon 40 %*,
+  *Bright 40 %*, *Reverb 70 %*.
+- Sopra il pad gli stessi due valori sono **manopole** (Q-Link 2 e 6 della pagina): per movimenti precisi e
+  se il pad non dovesse funzionare sul tuo MPC.
+- **I tuoi gesti**: XY X e XY Y sono anche **sorgenti** della matrice (in fondo alla lista Src, dopo Vox LFO).
+  Ogni preset li ha già negli slot 8 e 7 (pagina **MOD 5-8**): cambia lì destinazione o profondità e il pad
+  muove quello che vuoi, una qualsiasi delle 41 destinazioni.
+- Il pad scivola (~80 ms): un salto del dito non fa click. Si salva col progetto; cambiando preset torna a
+  riposo; **MUTATE non lo tocca mai** (né i suoi slot).
+- A riposo tutto suona esattamente come prima. Un progetto della 1.56 ha i suoi slot: lì il pad non muove nulla
+  finché non lo colleghi tu.
+Prova: **BHL Slow Fall**, un accordo con HOLD, poi porta piano il dito dal basso a sinistra in alto a destra:
+il drone scende verso l'ottava e si apre nello spazio.
 
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.

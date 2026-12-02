@@ -116,7 +116,8 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(logParam(("lfo" + n + "rate").c_str(), ("LFO" + n + " Rate").c_str(), 0.002f, 5.0f, lfoRates[i], "Hz", 3));
     }
     const std::vector<std::string> srcs = {"Off", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Grav 1", "Grav 2", "Grav 3",
-                                           "Chaos", "Walk", "Follow", "Vox LFO"};   // 1.37: appended
+                                           "Chaos", "Walk", "Follow", "Vox LFO",    // 1.37: appended
+                                           "XY X", "XY Y"};                         // 1.57: appended (the XY pad)
     const std::vector<std::string> dsts = {"Off", "Pitch", "Detune", "Cutoff", "Reso", "Layer", "Pan",
                                            "Width", "Rev Send", "Dly Fdbk", "Shimmer",
                                            // 1.19: appended (Move::kGrainMix ...); value text <= 8 chars
@@ -1447,6 +1448,11 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(boolParam  ("collapse",  "COLLAPSE",     false));
     addParam(floatParam ("redshift",  "Redshift",     -12.0f, 0.0f, -12.0f, "st", 1));
     addParam(logParam   ("falltime",  "Fall Time",    5.0f, 60.0f, 20.0f, "s", 1));
+    // 1.57 XY pad (appended; 0 % = at rest, every route from them adds 0): mod-matrix sources XY X / XY Y.
+    // Performance positions: saved with the project, a program change brings them back to rest (late
+    // program values, 0), MUTATE never moves them.
+    addParam(floatParam ("xyx",       "XY X",         0.0f, 100.0f, 0.0f, "%", 0));
+    addParam(floatParam ("xyy",       "XY Y",         0.0f, 100.0f, 0.0f, "%", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -1656,6 +1662,27 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
             else { route(3, 0, Move::kRevSend, 60.0f); route(3, 1, Move::kWidth, 30.0f); }
         }
     }
+    // 1.57 XY pad: every program decides what the pad moves, with two routes in its last two free mod
+    // slots (from slot 8 down; a program with fewer free slots gets fewer). X: the program's Black Hole
+    // (Macro 1 -> Horizon: the same amount, BHL), else its brightness (Cutoff +40 %, -40 % for a bright
+    // program, like the standard Macro 1); Y: space (Rev Send +50 %). At rest (0 %) a route adds exactly 0,
+    // and none of these destinations opens a stage: the program sounds as in 1.56 bit for bit.
+    {
+        int fs[2] = {-1, -1}, nf = 0;
+        for (int m = Move::kSlots - 1; m >= 0 && nf < 2; --m)
+            if (v[(size_t)(kM1Src + 3 * m)] == 0.0f && v[(size_t)(kM1Src + 3 * m + 1)] == 0.0f && v[(size_t)(kM1Src + 3 * m + 2)] == 0.0f)
+                fs[nf++] = m;
+        auto slot = [&](int m, int src, int dst, float amt)
+        {
+            if (m < 0) return;
+            v[(size_t)(kM1Src + 3 * m)] = (float)src; v[(size_t)(kM1Src + 3 * m + 1)] = (float)dst;
+            v[(size_t)(kM1Src + 3 * m + 2)] = amt;
+        };
+        const float m1Dst = late[(size_t)(kMac1DstA - kLateFirst)], m1Amt = late[(size_t)(kMac1DstA + 1 - kLateFirst)];
+        if ((int)m1Dst == Move::kHorizon && m1Amt != 0.0f) slot(fs[0], Move::kSrcXyX, Move::kHorizon, m1Amt);
+        else slot(fs[0], Move::kSrcXyX, Move::kCutoff, v[(size_t)kCutoff] > 4000.0f ? -40.0f : 40.0f);
+        slot(fs[1], Move::kSrcXyY, Move::kRevSend, 50.0f);
+    }
     // 1.48: staged; orderPrograms() adds them to the MPC's list in the family order.
     colProg_.push_back(col);
     grainProg_.push_back(grn);
@@ -1862,12 +1889,16 @@ inline void Nebula::mutate()
         // ones may get a gentle route while fewer than 3 are active (stacked routes would
         // swing the level too much). Only level-neutral destinations (Detune, Cutoff,
         // Layer, Shimmer): never Pitch, Reso, Pan, Width, Rev Send or Dly Fdbk.
+        // 1.57: a route from the XY pad (XY X / XY Y) is the player's: MUTATE neither counts nor changes it,
+        // and never gives its slot a new route.
+        auto xySlot = [&](int m) { const int s = getInt(kM1Src + 3 * m); return s == Move::kSrcXyX || s == Move::kSrcXyY; };
         int routed = 0;
         for (int m = 0; m < Move::kSlots; ++m)
-            if (getInt(kM1Src + 3 * m) != 0 && getInt(kM1Dst + 3 * m) != Move::kOff) ++routed;
+            if (getInt(kM1Src + 3 * m) != 0 && getInt(kM1Dst + 3 * m) != Move::kOff && !xySlot(m)) ++routed;
         for (int m = 0; m < Move::kSlots; ++m)
         {
             const int src = kM1Src + 3 * m, dst = src + 1, amt = src + 2;
+            if (xySlot(m)) continue;
             const bool active = getInt(src) != 0 && getInt(dst) != Move::kOff;
             // 1.53: a route to Horizon is a performance gesture (the Black Hole): MUTATE leaves it alone.
             if (active && getInt(dst) == Move::kHorizon) continue;

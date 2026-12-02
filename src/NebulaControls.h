@@ -215,6 +215,9 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         slotDst_[s] = clamp(getInt(kM1Src + 3 * s + 1), 0, Move::kNumDest - 1);
         slotAmt_[s] = clamp(pv(kM1Src + 3 * s + 2) * 0.01f, -1.0f, 1.0f);
     }
+    // 1.57 XY pad positions (sources 12 / 13), glided in modTick().
+    xyT_[0] = clamp(pv(kXyX) * 0.01f, 0.0f, 1.0f);
+    xyT_[1] = clamp(pv(kXyY) * 0.01f, 0.0f, 1.0f);
     // 1.41 binaural space.
     {
         const bool on = getBool(kBinOn);

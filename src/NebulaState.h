@@ -275,6 +275,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreOrder_ = v < 38;
     stagedPreGuard_ = v < 39;
     stagedPreBh_ = v < 40;
+    stagedPreXy_ = v < 41;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -577,11 +578,24 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         return true;
     }
     // 1.48: a macro says what it does: the word of its first route, "Bright 40 %" (no route: "40 %").
-    if (index >= kMacro1 && index <= kMacro4)
+    // 1.57: the XY pad likewise: the word of the first mod slot routed from XY X / XY Y ("Horizon 40 %").
+    if ((index >= kMacro1 && index <= kMacro4) || index == kXyX || index == kXyY)
     {
-        const int m = index - kMacro1;
-        const int d = getInt(kMac1DstA + 6 * m);
-        const float a = get(kMac1DstA + 6 * m + 1);
+        int d = 0;
+        float a = 0.0f;
+        if (index == kXyX || index == kXyY)
+        {
+            const int want = index == kXyX ? Move::kSrcXyX : Move::kSrcXyY;
+            for (int m = 0; m < Move::kSlots && d == 0; ++m)
+                if (getInt(kM1Src + 3 * m) == want && getInt(kM1Src + 3 * m + 1) != 0 && get(kM1Src + 3 * m + 2) != 0.0f)
+                { d = getInt(kM1Src + 3 * m + 1); a = get(kM1Src + 3 * m + 2); }
+        }
+        else
+        {
+            const int m = index - kMacro1;
+            d = getInt(kMac1DstA + 6 * m);
+            a = get(kMac1DstA + 6 * m + 1);
+        }
         const int pct = (int)std::lround(clamp(plain, 0.0f, 100.0f));
         if (d <= 0 || d >= Move::kNumDest || a == 0.0f) { out = std::to_string(pct) + " %"; return true; }
         static const char* const w[Move::kNumDest] = {"", "Pitch", "Detune", "Bright", "Reso", "Layer", "Pan", "Wide",
@@ -1038,6 +1052,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.53 (schema < 40): Black Hole off (and every later one).
     else if (stagedPreBh_)
         for (int i = kHorizon; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.57 (schema < 41): the XY pad at rest (its routes are the project's own slots).
+    else if (stagedPreXy_)
+        for (int i = kXyX; i < kNumParams; ++i) set(i, param(i).def);
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
     if (stagedPreOrder_)
     {

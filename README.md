@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.56.0** — 1.56.0: **chords move the whole key**: with Chord Prog in Prog Mode Parallel the Constellation stars, Water's tuned drops, the sympathetic Strings and the Hawking sparks follow the chord with the drone (ringing stars and strings glide in Prog Glide, new drops start on the chord); every factory program and project plays as before (no factory program combines Chord Prog with those layers); 1.55.0: **more to move**: 14 new mod-matrix / macro / Express destinations (Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode) and MUTATE also moves Cross FM, the subharmonics, the filter modes / filter 2 / Flt FM, Shim Blend / Mode and the envelope's shape (each only while in use); same sound for every program and project; 1.54.0: the **BHL** family, 8 factory programs that play the Black Hole (BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity), each resting in tune with Macro 1 on Horizon; every other program unchanged; 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
+**Status: version 1.57.0** — 1.57.0: the **XY pad**: one finger moves two things at once on the HORIZON page (PLAY, second page, second column); two new parameters **XY X / XY Y** (295, 296) that are new mod-matrix sources, and every factory program routes them (BHL: X pulls the Black Hole's Horizon like Macro 1; the others: X brightness, Y space); at rest (0 %) every program and project plays as before; 1.56.0: **chords move the whole key**: with Chord Prog in Prog Mode Parallel the Constellation stars, Water's tuned drops, the sympathetic Strings and the Hawking sparks follow the chord with the drone (ringing stars and strings glide in Prog Glide, new drops start on the chord); every factory program and project plays as before (no factory program combines Chord Prog with those layers); 1.55.0: **more to move**: 14 new mod-matrix / macro / Express destinations (Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode) and MUTATE also moves Cross FM, the subharmonics, the filter modes / filter 2 / Flt FM, Shim Blend / Mode and the envelope's shape (each only while in use); same sound for every program and project; 1.54.0: the **BHL** family, 8 factory programs that play the Black Hole (BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity), each resting in tune with Macro 1 on Horizon; every other program unchanged; 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
 **Horizon** pulls the drone towards a black hole (time slows, the pitch falls, an accretion disk orbits
 your head, Hawking sparks, the reverb freezes at the event horizon), **COLLAPSE** falls in over Fall Time
 and bounces back out as a white hole, **Redshift** sets how far the pitch falls; Horizon is a mod
@@ -433,6 +433,26 @@ performance gesture, like Loop); a project does not save it (it reloads at the k
 values (every factory program but the BHL family: Horizon 0) and morph; MUTATE never touches them, COLLAPSE or a route to Horizon.
 Value texts: Horizon *Off* / *Pull* / *Slow* / *Stretch* / *Falling* / *Trapped* %, Redshift *Darker* (0) /
 *Dip* / *Fall* / *Deep* st, Fall Time *Fast* / *Slow* / *Glacial* s.
+
+## XY pad (HORIZON page, function key 1, second page, second column; 1.57)
+One finger moves two things at once: drag across for **XY X**, up for **XY Y** (0–100 % each, rest = 0 % at
+the bottom left). The pad fills the lower half of HORIZON's second column; above it XY X and XY Y are also
+ordinary knobs (Q-Links 2 and 6 of the page), which show the exact values and work even where the pad does
+not. XY X and XY Y are **mod-matrix sources** (12 and 13 of the Src lists, after Vox LFO; unipolar 0..1, glided
+~80 ms on the 32-sample grid, so a jump of the finger never clicks). What they move is the program's choice:
+every factory program routes them from its last two free mod slots (slots 8 and 7; MOD 5-8 page), so you see
+and can change the routes like any other:
+- **BHL programs**: XY X → **Horizon** at the program's Macro 1 amount (into the hole; Singularity: out of it).
+- **Every other program**: XY X → **Cutoff** (+40 %, brighter; −40 %, darker, for a bright program, like the
+  standard Macro 1).
+- **Every program**: XY Y → **Rev Send** +50 % (more space).
+Route XY X / XY Y anywhere else (any of the 41 destinations, ±100 %) for your own gestures: diagonal = both.
+Their value texts say what they move, from the first slot routed from them: *Horizon 40 %*, *Bright 40 %*,
+*Dark 40 %*, *Reverb 40 %* (no route: *40 %*). Saved with the project; a program change brings the pad back
+to rest (both 0 %, like the macros); MUTATE never moves them nor their routes, and never puts a route in
+their slots. At rest every route from them adds exactly 0: every factory program and every project plays as
+in 1.56 bit for bit (a 1.56 project keeps its own slots, so there the pad moves nothing until you route it).
+CPU: two one-pole glides per 32 samples (×1.00).
 
 ## Looper / resampler (LOOPER page, function key 1, third page; 1.40, 1.53)
 Nebula records itself and plays the take back under what you play next.
@@ -1163,13 +1183,13 @@ Six function keys, one group each; press a key again for its next page (sub-tabs
 laid out in columns of four, one Q-Link column each. 1.29 reorganised the 23 pages into 20; 1.33–1.40
 added pages up to 27 (six presses of LAYERS to reach LOOPER). **1.47 (UI phase 1,
 `design/ui-phase1-map.md`)** regroups them into 23, **at most four per key**, with the live
-pages first (QUICK, LOOPER, HARMONY with the chords); 1.53 adds HORIZON (the Black Hole) as PLAY's second page and moves MAC B-C to the FX key (24 pages, four per key). Every parameter, its id and its order are
+pages first (QUICK, LOOPER, HARMONY with the chords); 1.53 adds HORIZON (the Black Hole) as PLAY's second page and moves MAC B-C to the FX key (24 pages, four per key); 1.57 puts the XY pad in HORIZON's second column. Every parameter, its id and its order are
 unchanged, and so are the programs, the Program Mode Q-Links and the sound (bit for bit), so
 projects and automation are not affected.
 
 | Key | Group | Pages (presses 1 → 4) | Contents (columns left to right · Q-Links top to bottom) |
 |---|---|---|---|
-| 1 | PLAY | QUICK / HORIZON / LOOPER / MACROS | HORIZON (1.53, the Black Hole): BLACK HOLE Horizon, COLLAPSE, Fall Time, Redshift · MACROS · HOLD · MOMENT (as on QUICK). QUICK: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. LOOPER: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD · MOMENT (as on QUICK). MACROS, one row per macro: MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A |
+| 1 | PLAY | QUICK / HORIZON / LOOPER / MACROS | HORIZON (1.53, the Black Hole): BLACK HOLE Horizon, COLLAPSE, Fall Time, Redshift · XY PAD (1.57, replaces the repeated macros) XY X, XY Y, then the pad over rows 3–4 · HOLD · MOMENT (as on QUICK). QUICK: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. LOOPER: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD · MOMENT (as on QUICK). MACROS, one row per macro: MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A |
 | 2 | SOUND | ENGINE / TEXTURE / FILTER / OSC MOD | ENGINE: OSC 1 Wave, Morph, Level, Pan · OSC 1 PITCH Oct, Semi, Fine, Sub Level · OSC 2 · OSC 2 PITCH. TEXTURE: VOICES Voices, Unison, Detune, Quality · ANALOG Drift, Wow, Noise Level, Noise Tone · AIR & WIDTH Air, Low Cut, Spread · CPU CPU Guard (1.49). FILTER: FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · ENVELOPE Amp Attack, Decay, Sustain, Release · CURVES & FADE Atk Curve, Rel Curve, Hold Fade. OSC MOD: SUB 1 Sub1 Level, Sub1 Div · SUB 2 · CROSS FM Cross FM, XFM Mode, XFM Tone · FILTER LFO LFO Depth, LFO Rate |
 | 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | HARMONY: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability · CHORD Drone Voices, Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode. STARS: STARS CONSTELL, Star Level, Star Tone, Star Width · RHYTHM Star Sync, Star Div (Sync), Star Rate (Free), Star Density · NOTES Star Notes, Star Range, Star Oct, Star Length. CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width. WATER: WATER, Water Level, Water Scene, Water Depth · Drop Density, Drop Notes, Scene Amt (1.52: Drop Source gone, fourth knob free) · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | FX | FX / REVERB / RESONATE / MAC B-C | MAC B-C (1.53: moved here from PLAY): TARGET B · DEPTH B · TARGET C · DEPTH C. FX: TAPE & ENSEMBLE Tape Drive, Ensemble, Ens Depth · DELAY Dly Mix, Dly Feedbk, Dly Tone · DELAY TIME Dly Sync, Dly Div (On) or Dly Time (Off). REVERB: ROOM Rev Size, Damping, Pre-Delay, Rev Mode · SHIMMER Shimmer, Shim Intvl, Shim Blend, Shim Mode · BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Mono Bass, Mono Freq (On). RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
@@ -1443,7 +1463,7 @@ parameters stay reserved (ids are permanent).
 | 73–74 | Drone / Space | 0–100 % (50 % = as programmed) | 50 %, 50 % |
 | 75–76 | Dream / Memory | 0–100 % | 0 %, 0 % |
 | 77–84 | LFO1–4 Shape / Rate (pairs) | Sine/Triangle/Saw/Square/S&H/Smooth, 0.002–5 Hz | Sine 0.1 Hz, Triangle 0.03 Hz, Smooth 0.008 Hz, Sine 0.25 Hz |
-| 85–108 | Mod1–8 Src / Dest / Depth (triples) | Off, LFO 1–4, Grav 1–3, (1.37) Chaos, Walk, Follow, Vox LFO · Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, (1.19) Grn Mix, Grn Size, Grn Dens, Grn Spry, Str Mix, Str Dcy, Str Brt, (1.36) Vowel, Fmt Mix, Reso Mix, Tex Mix, Tex Scan, Wtr Lvl, Pulse, Strum, (1.53) Horizon, (1.55) Cross FM, XFM Tone, Sub1 Lvl, Sub2 Lvl, Sub Div, Amp Sus, Atk Crv, Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode · ±100 % | Off, Off, 0 % |
+| 85–108 | Mod1–8 Src / Dest / Depth (triples) | Off, LFO 1–4, Grav 1–3, (1.37) Chaos, Walk, Follow, Vox LFO, (1.57) XY X, XY Y · Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, (1.19) Grn Mix, Grn Size, Grn Dens, Grn Spry, Str Mix, Str Dcy, Str Brt, (1.36) Vowel, Fmt Mix, Reso Mix, Tex Mix, Tex Scan, Wtr Lvl, Pulse, Strum, (1.53) Horizon, (1.55) Cross FM, XFM Tone, Sub1 Lvl, Sub2 Lvl, Sub Div, Amp Sus, Atk Crv, Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode · ±100 % | Off, Off, 0 % |
 | 109–110 | Gravity / Grav Period | 0–100 %, 5–300 s | 0 %, 40 s |
 | 111 | FLYBY | press | - |
 | 112–116 | Fly Speed / Fly Dist / Fly Dir / Fly Source / Fly Note | 0–100 %, 0–100 %, L>R/R>L/Altern/Random, Button/Note/Both, MIDI 0–127 | 40 %, 40 %, L>R, Button, C1 (36) |
@@ -1495,6 +1515,7 @@ parameters stay reserved (ids are permanent).
 | 289 | Prog Mode | Parallel / Diatonic | Parallel |
 | 290 | CPU Guard | Off / 60 % / 40 % / 25 % | Off |
 | 291–294 | Horizon / COLLAPSE / Redshift / Fall Time | 0–100 %, press, −12..0 st, 5–60 s | 0 %, -, −12 st, 20 s |
+| 295–296 | XY X / XY Y (1.57, the XY pad; mod sources) | 0–100 % | 0 %, 0 % |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -2081,6 +2102,10 @@ performance core, Normal: Init 0.95 → 0.83 %, program 25 1.57 → 1.45 %, prog
 worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 
 ## Not implemented yet
+1.57 XY pad: the MPC's `XYPad` widget is "less tested" in the skin format and was not yet tried on the MPC
+Live III (its knobs XY X / XY Y work in any case); one pad, two axes (no third axis, no pressure); a 1.56
+project's slots are its own, so the pad moves nothing there until you route it; a program change brings the
+pad back to rest (no "keep the pad" option); MUTATE never routes from the pad; the pad has no snap-back.
 1.56 chord progressions and the key layers: ringing Water notes keep their pitch (new ones take the chord);
 Grain, the Texture source and the looper's take are not transposed (they follow by playing the drone);
 Diatonic leaves the Strings on the scale (see Chord progressions); a Prog Glide under ~150 ms re-strikes

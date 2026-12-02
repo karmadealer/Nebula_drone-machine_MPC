@@ -119,7 +119,7 @@ int main(int argc, char** argv)
     }
     {
         Inst a; a.prog(0); a.set(iOn, 1.0f); a.set(iDep, 1.0f); a.set(P("Gravity"), 1.0f); a.set(P("Grav Period"), 0.0f);
-        a.set(P("Mod1 Src"), chN(4, 12)); a.set(P("Mod1 Dest"), chN(6, 41)); a.set(P("Mod1 Depth"), 1.0f); a.set(P("LFO4 Rate"), 1.0f);
+        a.set(P("Mod1 Src"), chN(4, 14)); a.set(P("Mod1 Dest"), chN(6, 41)); a.set(P("Mod1 Depth"), 1.0f); a.set(P("LFO4 Rate"), 1.0f);
         for (int n = 0; n < 8; ++n) a.midi(0x90, (unsigned char)(36 + 7 * n), 127);
         std::vector<float> L, R;
         for (int k = 0; k < 6; ++k) { a.set(P("FLYBY"), (k & 1) ? 0.0f : 1.0f); a.render(44100 * 10, L, R); }

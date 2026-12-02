@@ -134,7 +134,7 @@ int main(int argc, char** argv)
             {
                 Inst a; a.prog(progByName(t.prog));
                 a.set(P("LFO4 Rate"), logN(2.0f, 0.002f, 5.0f));
-                if (k) { a.set(iM1S, chN(4, 8)); a.set(iM1D, chN(t.dst, nDst)); a.set(iM1A, 1.0f); }
+                if (k) { a.set(iM1S, chN(6, 14));   /* 1.57: Grav 2, as chN(4, 8) gave with 12 sources */ a.set(iM1D, chN(t.dst, nDst)); a.set(iM1A, 1.0f); }
                 a.chord(); a.render(44100 * 4, L[k], R[k]);
             }
             double d = 0; for (size_t i = 44100; i < L[0].size(); ++i) d += std::fabs(L[0][i] - L[1][i]);
@@ -253,9 +253,10 @@ int main(int argc, char** argv)
                 if (cfg == 1) a.set(iSync, 0.0f);
                 if (cfg != 3)
                 {
-                    a.set(iM1S, chN(4, 8)); a.set(iM1D, chN(cfg == 2 ? 25 : 23, nDst)); a.set(iM1A, 0.8f);
-                    a.set(P("Mod2 Src"), chN(2, 8)); a.set(P("Mod2 Dest"), chN(19, nDst)); a.set(P("Mod2 Depth"), 1.0f);
-                    a.set(P("Mod3 Src"), chN(3, 8)); a.set(P("Mod3 Dest"), chN(cfg == 2 ? 24 : 21, nDst)); a.set(P("Mod3 Depth"), 1.0f);
+                    a.set(iM1S, chN(6, 14)); a.set(iM1D, chN(cfg == 2 ? 25 : 23, nDst));   // 1.57: Grav 2 (chN(4, 8) with 12)
+                    a.set(iM1A, 0.8f);
+                    a.set(P("Mod2 Src"), chN(3, 14)); a.set(P("Mod2 Dest"), chN(19, nDst)); a.set(P("Mod2 Depth"), 1.0f);
+                    a.set(P("Mod3 Src"), chN(5, 14)); a.set(P("Mod3 Dest"), chN(cfg == 2 ? 24 : 21, nDst)); a.set(P("Mod3 Depth"), 1.0f);   // 1.57: the sources these resolved to with 12 (LFO 3, Grav 1)
                 }
                 // Pulse Gate / Pluck while playing is not block-size exact either (1.26, programs 69-70): Sine.
                 if (cfg == 2) { a.set(P("Drone Voices"), chN(10, 13)); a.set(P("Pulse Shape"), 0.0f); }
@@ -283,7 +284,8 @@ int main(int argc, char** argv)
         for (int s = 0; s < 8; ++s)
         {
             const int b = iM1S + 3 * s;
-            a.set(b, chN(1 + (s & 3), 8)); a.set(b + 1, chN(18 + s, nDst)); a.set(b + 2, 1.0f);
+            { static const int k12[4] = {2, 3, 5, 6}; a.set(b, chN(k12[s & 3], 14)); }   // 1.57: what chN(1 + (s & 3), 8) gave with 12 sources
+            a.set(b + 1, chN(18 + s, nDst)); a.set(b + 2, 1.0f);
         }
         for (int l = 0; l < 4; ++l) a.set(P(("LFO" + std::to_string(l + 1) + " Rate").c_str()), 1.0f);
         a.playing = true;

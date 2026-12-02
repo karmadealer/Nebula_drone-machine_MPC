@@ -369,6 +369,14 @@
 //   keep their 1.42 behaviour (stars / water take the moved pitch classes, the strings stay on the scale,
 //   which holds every diatonic chord). Chord Prog Off, or stars / water / strings off = 1.55 bit for bit.
 //
+// 1.57 XY PAD (XY X / XY Y, appended after Fall Time; schema 41): two positions 0..100 % drawn as a touch pad
+//   on the HORIZON page (column 2). They are mod-matrix sources 12 / 13 (appended: Move::kSrcXyX / kSrcXyY),
+//   glided ~80 ms in modTick(); what they move is the program's mod routes: every factory program puts
+//   XY X and XY Y in its last two free slots (prog(): BHL X -> Horizon at its Macro 1 amount, the others
+//   X -> Cutoff in the direction of their Macro 1 tone, Y -> Rev Send). At rest (0 %, the default, a
+//   program change, an old project) a route adds exactly 0 and Cutoff / Rev Send / Horizon routes open no
+//   stage: 1.56 bit for bit. MUTATE leaves the positions and their routes alone.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -838,6 +846,8 @@ public:
         kCollapse,    // 1.53 COLLAPSE: every press falls in (Horizon to 100 % in Fall Time) or bounces back (white hole)
         kRedshift,    // 1.53 Redshift: how far the pitch falls at the horizon (0 = only darker .. -12 st)
         kFallTime,    // 1.53 Fall Time: how long a COLLAPSE takes to reach the horizon
+        kXyX,         // 1.57 XY X: the XY pad's horizontal position, a mod-matrix source (what it moves = the program's routes)
+        kXyY,         // 1.57 XY Y: the XY pad's vertical position, a mod-matrix source
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -887,7 +897,8 @@ public:
     //      the 1.47 ones, mapped through legacyProg_).
     // v39: same layout; marks the 1.49 CPU Guard (older: Off).
     // v40: same layout; marks the 1.53 Black Hole (older: Horizon 0, every Black Hole value at default).
-    static constexpr uint32_t kSchemaVersion = 40;
+    // v41: same layout; marks the 1.57 XY pad (older: XY X / XY Y at rest, 0 %).
+    static constexpr uint32_t kSchemaVersion = 41;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -895,7 +906,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 6600;   // 1.56.0 (1*1000 + 56*100 + 0, monotonic)
+        i.version = 6700;   // 1.57.0 (1*1000 + 57*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -954,6 +965,7 @@ public:
         driftCoef0_ = driftCoef_;                                         // 1.53: Black Hole time dilation scales it
         bhCoef_ = 1.0f - std::exp(-(float)kChunk / (0.1f * sr_));       // 1.53: ~0.1 s horizon glide
         bhCentsCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));  // 1.53: ~0.3 s redshift glide
+        xyCoef_ = 1.0f - std::exp(-(float)kChunk / (0.08f * sr_));      // 1.57: ~80 ms XY pad glide
         bh_.prepare(sr_);
         glideDecay_ = std::exp(-(float)kChunk / (1.5f * sr_));          // ~1.5 s evolution glide
         fadeStep_ = (float)kChunk / (1.5f * sr_);
@@ -1844,7 +1856,8 @@ private:
                                          0.0f, 70.0f,    // 1.41 Binaural Off, 3D Depth 70 %
                                          0.0f,           // 1.42 Prog Mode Parallel
                                          0.0f,           // 1.49 CPU Guard Off
-                                         0.0f, 0.0f, -12.0f, 20.0f};   // 1.53 Horizon 0 %, COLLAPSE, Redshift -12 st, Fall Time 20 s
+                                         0.0f, 0.0f, -12.0f, 20.0f,    // 1.53 Horizon 0 %, COLLAPSE, Redshift -12 st, Fall Time 20 s
+                                         0.0f, 0.0f};                  // 1.57 XY X / XY Y at rest (0 %: no route moves)
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -2021,6 +2034,7 @@ private:
     bool stagedPreOrder_ = false; // 1.48: program numbers of 1.47 (Morph Target mapped)
     bool stagedPreGuard_ = false; // 1.49: CPU Guard Off
     bool stagedPreBh_ = false;    // 1.53: Black Hole off
+    bool stagedPreXy_ = false;    // 1.57: XY pad at rest
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient
@@ -2146,6 +2160,11 @@ private:
     bool bhSpec_ = false;            // event horizon: Spectral Freeze held (hysteresis 0.85 / 0.9)
     bool lastColBtn_ = false, bhPress_ = false;
     std::atomic<int> bhStateSnap_{-1}; // for the COLLAPSE value text (UI thread); -1 = never pressed
+
+    // 1.57 XY pad (XY X / XY Y, mod-matrix sources Move::kSrcXyX / kSrcXyY): the positions 0..1 read per
+    // block, glided ~80 ms on the control grid in modTick() (snapped on reset / load). At rest (0) every
+    // route from them adds exactly 0.
+    float xyT_[2] = {0.0f, 0.0f}, xyCur_[2] = {0.0f, 0.0f}, xyCoef_ = 0.3f;
 };
 
 // Member function definitions, by responsibility (Phase 12 split; pure move, 1.12.4).

@@ -144,6 +144,14 @@ class Renderer:
                 fr = nf - 1 - fr
             out.append('<div style="position:absolute;left:%dpx;top:%dpx;width:%dpx;height:%dpx;background:url(\'%s\') 0 -%dpx no-repeat"></div>'
                        % (x, y, w, h, d["filmStrip"], fr * h))
+        elif ty == "XYPad":
+            # 1.57: the puck at the position (assumed: centred on it, Y up; to be confirmed on the Live III)
+            img = d.get("image")
+            if img:
+                px = self.norm(hm.get(d.get("xPositionHandle", ""), d.get("xPositionHandle", "")))
+                py = self.norm(hm.get(d.get("yPositionHandle", ""), d.get("yPositionHandle", "")))
+                out.append('<img src="%s" style="left:%dpx;top:%dpx;transform:translate(-50%%,-50%%)">'
+                           % (img, x + int(px * w), y + int((1.0 - py) * h)))
         elif ty == "Button":
             n = int(d.get("numButtonsInGroup", 1))
             hd = hm.get(d.get("handleName", "Data"), "")

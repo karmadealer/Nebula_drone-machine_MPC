@@ -701,6 +701,15 @@ Keep harnesses here; never put build outputs in this folder.
   glide: no sample step beyond the steady chords, no level dip (stars and strings). With the reference: Diatonic
   I-IV and ii-V-I, Chord Prog Off (all layers on), Parallel without layers and four PRG programs bit-identical.
   Parallel with every layer bit-identical across blocks 128 / 37 / 512 / random.
+- **xytest.exe `<new.dll>` [`<1.56 reference dll>`|`-`]** (1.57, build like flttest; ~30 s): XY X / XY Y at 295 / 296
+  (default 0), sources 12 / 13 named XY X / XY Y; every program routes both from free slots (BHL: X -> Horizon at the
+  Macro 1 depth; others X -> Cutoff, Y -> Rev Send) and their value texts say so; at rest 8 programs x blocks
+  128 / 37 render bit-identically to the same program with its XY slots cleared; X / Y change the sound, jumps
+  0 <-> 100 % glide (largest sample step within 1.6x the program's own), blocks 128 / 37 / 300 bit-identical at
+  70 / 30 %; saved with the project, a program change rests the pad, 30 MUTATE presses leave the pad and its slots
+  alone; with the reference: a 1.56 project loads with the pad at rest and its own slots.
+- **1.57**: the source lists have **14** choices (XY X, XY Y appended): srctest, srccaptest, bintest, reartest and
+  tgttest use n = 14; gaptest, modnewtest and qualtest set the sources their old normalised values gave with 12.
 - **tgttest.exe `<new.dll>`** (1.55, build like flttest with `-Iframework`, ~1 min): the 41-choice list (Horizon
   still 26), a macro's text on Cross FM, depth 0 = no route bit for bit, each new destination under a square LFO
   (1.5 Hz) changes the sound, stays finite and clicks no more than the same destination held at both ends by a

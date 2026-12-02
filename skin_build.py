@@ -108,6 +108,22 @@ CALL_INK = "ffffd58a"
 CALL_RGB = "ffc861"
 CALLS = set()
 
+# 1.57 XY pads (build(xypads=...)): {page: (column, x parameter, y parameter)}. The column's first two
+# rows keep the two parameters as ordinary knobs (their Q-Links, exact values and the fallback if a
+# firmware does not draw the XYPad); rows 3-4 hold an XYPad widget (docs/ui-reference.md 6.14) bound to
+# both, over a well painted into the page background, with a one-line hint above it. The column's
+# panel and Q-Link rectangle span all four rows.
+XYPADS = {}
+XY_HINT_H = 24
+
+
+def xy_rect(col):
+    """(x, y, w, h) of the XYPad widget in column col (rows 3-4, under the hint line)."""
+    x0, y0 = art.COL_X[col], art.PANEL_Y + 2 * art.CELL_H
+    # The full column width down to the panel's bottom edge: the lower half of the glass panel is the pad (the
+    # Q-Link rectangle then has the same gap, none, on every side; tools/validate.py checks it).
+    return x0, y0 + 6 + XY_HINT_H + 4, art.COL_W, 2 * art.CELL_H - (6 + XY_HINT_H + 4)
+
 # 1.21 families: one accent colour per kind of control (skin_art.FAMILY_RGB). Same names mean the
 # same thing in Nebula and Nebula FX. Rule of thumb: "how much of a layer you hear" (Mix / Level /
 # Master) = level; a layer's own character = tone, its stereo place = space, its pitch = key.
@@ -129,7 +145,7 @@ FAMILIES = {
                "Drop Density", "Waves", "Wave Period", "Pulse", "Pulse Div", "Pulse Shape", "Pulse Width",
                "Strum", "Strum Mode", "Strum Div", "Strum Ring", "Pulse Poly", "Strum Poly", "Water Sync",
                "Chaos Rate", "Walk Rate", "Follow Time", "Follow Gain", "VLFO Rate", "VLFO Shape", "Prog Glide", "Loop Bars", "Loop Speed", "Loop Rev",
-               "COLLAPSE", "Fall Time"],
+               "COLLAPSE", "Fall Time", "XY X", "XY Y"],
     "level": ["Master", "Output", "Input", "Dry/Wet", "Osc1 Level", "Osc2 Level", "Sub Level", "Noise Level",
               "Chord Level", "Star Level", "CONSTELL", "Rev Mix", "Dly Mix", "Ens Mix", "Grain Mix", "Str Mix",
               "Tex Mix", "Formant Mix", "Reso Mix", "Amp Attack", "Amp Release", "Amp Decay", "Amp Sustain", "Atk Curve", "Rel Curve", "HOLD", "RELEASE", "Hold Mode",
@@ -523,6 +539,9 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
                                         style="SemiBold" if on else "Regular", case="Upper Case"),
                                   bounds(x, FLOW_Y, w, FLOW_H), "No", "Show", "Always", remap=TEXT_REMAP))
     rows = page_columns(page)
+    xy = XYPADS.get(page.name)
+    if xy:
+        rows[xy[0]] = 4
     panels = []
     dims = []
     for c, cap in enumerate(captions):
@@ -589,6 +608,16 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
             children.append(entry(ctl.param.name + " (on here)", cname, obj(("version", 1), ("handleName", "Data")),
                                   bounds(x, y, art.COL_W, art.CELL_H), "Yes", "Hide", "Always", remap=remap,
                                   invalidating=(invalidating or []) + [dim_condition(ctl.param)]))
+    if xy:   # 1.57: the XY pad (rows 3-4 of its column) and its hint line
+        col, xn, yn = xy
+        px, py = table.by_name[xn], table.by_name[yn]
+        x, y, w, h = xy_rect(col)
+        children.append(entry("xy hint", "Label", label("Text", MUTED, 15.0, "horizontallyCentred verticallyCentred",
+                                                       "Touch: X across, Y up", case="Upper Case"),
+                              bounds(x, y - XY_HINT_H - 4, w, XY_HINT_H), "No", "Show", "Always", remap=TEXT_REMAP))
+        children.append(entry("xy pad", "XYPad", obj(("version", 1), ("xPositionHandle", px.handle), ("yPositionHandle", py.handle),
+                                                     ("image", need("xy_puck.png", art.render_xy_puck))),
+                              bounds(x, y, w, h), "No", "Hide", "Always"))
     children += panels   # 1.22.1: last, so an open list panel is drawn over (and takes the touches of) the cells
     qb = [bounds(art.COL_X[c], art.PANEL_Y, art.COL_W, rows[c] * art.CELL_H) for c in range(4) if rows[c]]
     return component_definition([], children, "ff05030b"), qb, rows, dims
@@ -654,7 +683,7 @@ def shared_params(pages):
 
 
 def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None,
-          flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False, blackhole=()):
+          flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False, blackhole=(), xypads=None):
     """Writes TUI.json, Q-Links.json and the PNGs into out_dir (wiped first).
 
     groups: function keys -> page names (sub-tabs), in ui.json page order.
@@ -667,6 +696,7 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     group_names (1.30): one name per function key, shown before the page subtitle ("SOUND - Filter").
     calls (1.47): module switch parameter names drawn with a golden halo while they are off.
     fixed (1.47): stop if a parameter on more than one page is not in the same cell (Q-Link) everywhere.
+    xypads (1.57): {page: (column, x parameter, y parameter)}: an XYPad in rows 3-4 of that column (XYPADS).
     """
     STATUS.clear()
     STATUS.update(status)
@@ -674,6 +704,8 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     CALLS.update(calls)
     DIM_OF.clear()
     ART.clear()
+    XYPADS.clear()
+    XYPADS.update(xypads or {})
     for sw, ctls in (dims or {}).items():
         for cn in ctls:
             if cn in DIM_OF:
@@ -757,7 +789,7 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         bg_caps = [caps[c] if rows[c] else "" for c in range(4)]
         tint = tints[key] if tints else None
         px = render_page_background(os.path.join(out_dir, bg), seed, bg_caps, rows, page.name in constellation, flow, lit, tint,
-                                    page.name in blackhole)
+                                    page.name in blackhole, xy_rect(XYPADS[page.name][0]) if page.name in XYPADS else None)
         for c, r, crop, call in dims_here:   # 1.30: the dim / call twins' opaque backgrounds, cut from this page
             x0, y0 = art.COL_X[c], art.PANEL_Y + r * art.CELL_H
             cell = px[y0:y0 + art.CELL_H, x0:x0 + art.COL_W]
@@ -839,10 +871,12 @@ def call_halo(cell):
     return cv.rows()
 
 
-def render_page_background(path, seed, caps, rows, constellation, flow=None, lit=(), tint=None, blackhole=False):
+def render_page_background(path, seed, caps, rows, constellation, flow=None, lit=(), tint=None, blackhole=False, xy=None):
     cv = art.Canvas(art.W, art.H)
     art.paint_space(cv, seed, constellation, tint, blackhole)
     draw_panels_rows(cv, caps, rows)
+    if xy:   # 1.57: the XY pad's well
+        art.draw_xy_well(cv, *xy)
     art.draw_logo(cv, 26, LOGO_Y)
     if flow:
         draw_flow(cv, flow, lit)

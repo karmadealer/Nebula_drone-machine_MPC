@@ -73,7 +73,7 @@ int main(int argc, char** argv)
     const bool cpu = argc > 3 && !std::strcmp(argv[3], "cpu");
     iHor = P("Horizon"); iCol = P("COLLAPSE"); iRed = P("Redshift"); iFall = P("Fall Time"); iMaster = P("Master");
     printf("Horizon %d, COLLAPSE %d, Redshift %d, Fall Time %d of %d parameters\n", iHor, iCol, iRed, iFall, numParams());
-    CHECK(iHor == 291 && iCol == 292 && iRed == 293 && iFall == 294 && numParams() == 295, "Black Hole appended after CPU Guard (291-294)");
+    CHECK(iHor == 291 && iCol == 292 && iRed == 293 && iFall == 294 && numParams() >= 295, "Black Hole appended after CPU Guard (291-294)");   // 1.57: + XY X / XY Y
 
     // ---- (A) Horizon 0 = nothing -----------------------------------------------------------
     {
@@ -82,7 +82,7 @@ int main(int argc, char** argv)
         play(g_main, 0, 4.0, L1, R1, [](Inst& x) { x.set(iRed, linN(-3.0f, -12.0f, 0.0f)); x.set(iFall, logN(7.0f, 5.0f, 60.0f)); });
         CHECK(same(L0, L1) && same(R0, R1), "Horizon 0: Redshift / Fall Time moved = default, bit for bit");
         const int m1s = P("Mod1 Src"), m1d = P("Mod1 Dest");
-        play(g_main, 0, 4.0, L2, R2, [&](Inst& x) { x.set(m1s, chN(1, 12)); x.set(m1d, chN(26, 41)); });
+        play(g_main, 0, 4.0, L2, R2, [&](Inst& x) { x.set(m1s, chN(1, 14)); x.set(m1d, chN(26, 41)); });
         CHECK(same(L0, L2) && same(R0, R2), "Horizon 0: LFO 1 -> Horizon at depth 0 = no route, bit for bit");
         if (g_ref)
         {
@@ -204,12 +204,12 @@ int main(int argc, char** argv)
         std::vector<float> L0, R0, L1, R1;
         const int m1s = P("Mod1 Src"), m1d = P("Mod1 Dest"), m1a = P("Mod1 Depth");
         play(g_main, 0, 4.0, L0, R0, [](Inst&) {});
-        play(g_main, 0, 4.0, L1, R1, [&](Inst& x) { x.set(m1s, chN(1, 12)); x.set(m1d, chN(26, 41)); x.set(m1a, linN(80.0f, -100.0f, 100.0f)); });
+        play(g_main, 0, 4.0, L1, R1, [&](Inst& x) { x.set(m1s, chN(1, 14)); x.set(m1d, chN(26, 41)); x.set(m1a, linN(80.0f, -100.0f, 100.0f)); });
         CHECK(!same(L0, L1), "LFO 1 -> Horizon 80 % at Horizon 0 opens the Black Hole");
         Inst x;
         x.prog(0);
         x.set(iHor, 0.37f); x.set(iRed, linN(-5.0f, -12.0f, 0.0f)); x.set(iFall, logN(11.0f, 5.0f, 60.0f));
-        x.set(m1s, chN(2, 12)); x.set(m1d, chN(26, 41)); x.set(m1a, linN(40.0f, -100.0f, 100.0f));
+        x.set(m1s, chN(2, 14)); x.set(m1d, chN(26, 41)); x.set(m1a, linN(40.0f, -100.0f, 100.0f));
         x.set(P("Mutate Amt"), 1.0f); x.set(P("Mutate Harm"), 1.0f);
         const float c0 = x.get(iCol), h0 = x.get(iHor), r0 = x.get(iRed), f0 = x.get(iFall);
         const float s0 = x.get(m1s), d0 = x.get(m1d), a0 = x.get(m1a);

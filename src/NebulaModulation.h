@@ -242,6 +242,16 @@ inline void Nebula::modTick(bool advance)
     src[Move::kSrcWalk] = walkS_;
     src[Move::kSrcFollow] = follow_;
     src[Move::kSrcVlfo] = vlfoOn_ ? vlfoValue(vlfoPh_) : 0.0f;
+    // 1.57 XY pad: unipolar 0..1, ~80 ms glide on the control grid (snapped on reset / load). At rest
+    // both are exactly 0, so a route from them adds 0.
+    for (int k = 0; k < 2; ++k)
+    {
+        float c = advance ? xyCur_[k] + xyCoef_ * (xyT_[k] - xyCur_[k]) : xyT_[k];
+        if (std::fabs(xyT_[k] - c) < 1.0e-5f) c = xyT_[k];
+        xyCur_[k] = c;
+    }
+    src[Move::kSrcXyX] = xyCur_[0];
+    src[Move::kSrcXyY] = xyCur_[1];
     float raw[kModN] = {};
     for (int s = 0; s < Move::kSlots; ++s)
         if (slotSrc_[s] != 0 && slotDst_[s] != 0 && slotAmt_[s] != 0.0f

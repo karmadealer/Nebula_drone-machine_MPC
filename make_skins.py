@@ -3,7 +3,7 @@
 The MPC has six function keys. 1.47 (UI phase 1, design/ui-phase1-map.md) groups Nebula's 23
 pages on them, at most four per key (pressing the same function key again cycles its sub-tabs,
 docs/ui-reference.md 3.5; Q-Links.json Tab = key, SubTab = sub-tab):
-    1 PLAY    QUICK / HORIZON (the Black Hole) / LOOPER / MACROS
+    1 PLAY    QUICK / HORIZON (the Black Hole + 1.57 XY pad) / LOOPER / MACROS
     2 SOUND   ENGINE / TEXTURE / FILTER (+ amp envelope) / OSC MOD (+ filter LFO)
     3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER
     4 FX      FX / REVERB / RESONATE (Colour + Strings) / MAC B-C
@@ -56,7 +56,7 @@ PROGRAM_QLINKS = {
 CAP_MAX = 22
 CAPTIONS = {
     "QUICK": ["MOODS · ANY PROGRAM", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
-    "HORIZON": ["BLACK HOLE · FALL IN", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
+    "HORIZON": ["BLACK HOLE · FALL IN", "XY PAD · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "LOOPER": ["LOOP · RECORD THE BUS", "PLAY IT BACK", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "MACROS": ["MOODS · ANY PROGRAM", "MACRO · ONE KNOB", "TARGET A · WHAT MOVES", "DEPTH A · HOW FAR"],
     "MAC B-C": ["TARGET B · WHAT MOVES", "DEPTH B · HOW FAR", "TARGET C · WHAT MOVES", "DEPTH C · HOW FAR"],
@@ -85,7 +85,7 @@ for _pg, _caps in CAPTIONS.items():
         if len(_c) > CAP_MAX:
             raise SystemExit("make_skins: caption %r of %s is longer than %d characters" % (_c, _pg, CAP_MAX))
 SUBTITLES = {
-    "QUICK": "Space Drone Machine", "HORIZON": "Black Hole", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
+    "QUICK": "Space Drone Machine", "HORIZON": "Black Hole & XY Pad", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
     "MAC B-C": "Macro Routes B & C", "ENGINE": "Engine", "TEXTURE": "Texture", "FILTER": "Filter & Amp Envelope",
     "OSC MOD": "Subs, Cross FM & Filter LFO", "HARMONY": "Harmony & Chords", "STARS": "Constellation",
     "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Tape, Ensemble & Delay", "REVERB": "Shimmer Reverb",
@@ -181,11 +181,17 @@ CALLS = ("WATER", "CONSTELL", "Grain Mix", "Tex Mix", "Str Mix", "Formant Mix", 
          "Ensemble", "Morph", "Chord Prog", "Loop", "Binaural", "Horizon")
 
 
+# 1.57 XY pad: HORIZON's column 2 (it repeated QUICK's macros; every function key already holds four
+# pages, so the pad joins the Black Hole page, one press of PLAY from QUICK). Rows 1-2: XY X / XY Y as
+# knobs (Q-Links 2 / 6 of the page); rows 3-4: the XYPad widget bound to both (skin_build.XYPADS).
+XYPADS = {"HORIZON": (1, "XY X", "XY Y")}
+
+
 def main():
     names = skin_build.build(HERE, os.path.join(HERE, "skins"), GROUPS, CAPTIONS, SUBTITLES,
                              constellation=("STARS",), blackhole=("HORIZON",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
                              flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS, group_names=GROUP_NAMES,
-                             calls=CALLS, fixed=True)
+                             calls=CALLS, fixed=True, xypads=XYPADS)
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 

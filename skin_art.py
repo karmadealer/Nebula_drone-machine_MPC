@@ -812,6 +812,45 @@ def render_link(path, rgb):
     write_png(path, cv.rows())
 
 
+# 1.57 XY pad: the puck the MPC draws at the pad's position (XYPad "image", drawn at its own pixel size)
+# and the pad's well, painted into the page background under the XYPad widget.
+XY_PUCK = 44
+
+
+def render_xy_puck(path):
+    """A small star: white core, mint (motion family) halo, a thin violet ring that keeps it visible on
+    the bright parts of the nebula."""
+    n = XY_PUCK
+    cv = Canvas(n, n)
+    c = n / 2
+    halo = np.clip(1 - np.hypot(cv.x - c, cv.y - c) / (n / 2), 0, 1) ** 2
+    cv.add(hexrgb(FAMILY_RGB["motion"]), halo * 0.9)
+    cv.over(hexrgb("d2b6ff"), cov(np.abs(sd_circle(cv, c, c, 11.5)) - 1.0) * 0.85)
+    core = cov(sd_circle(cv, c, c, 6.0))
+    cv.add(np.ones(3, np.float32), blur(core, 1.5) * 0.9)
+    cv.over(np.ones(3, np.float32), core)
+    write_png(path, cv.rows())
+
+
+def draw_xy_well(cv, x, y, w, h):
+    """The pad's surface: a darker rounded well, a faint 4 x 4 grid (the Q-Link grid's rhythm), brighter
+    centre lines, a mint glow along the rim and a small ring at the rest corner (bottom left, 0 / 0)."""
+    sd = sd_rrect(cv, x, y, w, h, 18)   # the glass panel's corner radius: the pad is its lower part
+    inside = cov(sd)
+    cv.over(hexrgb("07040f"), inside * 0.72)
+    mint = hexrgb(FAMILY_RGB["motion"])
+    grid = np.zeros_like(inside)
+    for k in range(1, 4):
+        gx, gy = x + w * k / 4.0, y + h * k / 4.0
+        a = 0.16 if k == 2 else 0.07
+        grid = np.maximum(grid, cov(np.abs(cv.x - gx) - 0.5) * a)
+        grid = np.maximum(grid, cov(np.abs(cv.y - gy) - 0.5) * a)
+    cv.over(hexrgb("bea0ff"), grid * inside)
+    cv.add(mint, blur(cov(np.abs(sd) - 0.8), 3.0) * 0.35)
+    cv.over(mint, cov(np.abs(sd) - 0.6) * 0.55)
+    cv.over(mint, cov(np.abs(sd_circle(cv, x + 20, y + h - 20, 6)) - 0.8) * 0.6 * inside)
+
+
 def ensure(out_dir, name, fn, quiet=False):
     """1.30: render one cached image on demand (skin_build asks for the variants a skin uses)."""
     path = os.path.join(out_dir, name)

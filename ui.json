@@ -26,19 +26,19 @@
       "name": "HORIZON",
       "controls": [
         {"param": "Horizon", "widget": "knob"},
-        {"param": "Macro 1", "widget": "knob"},
+        {"param": "XY X", "widget": "knob"},
         {"param": "Master", "widget": "fader"},
         {"param": "Variation", "widget": "knob"},
         {"param": "COLLAPSE", "widget": "switch"},
-        {"param": "Macro 2", "widget": "knob"},
+        {"param": "XY Y", "widget": "knob"},
         {"param": "HOLD", "widget": "switch"},
         {"param": "CAPTURE", "widget": "switch"},
         {"param": "Fall Time", "widget": "knob"},
-        {"param": "Macro 3", "widget": "knob"},
+        "empty",
         {"param": "RELEASE", "widget": "switch"},
         {"param": "RECALL", "widget": "switch"},
         {"param": "Redshift", "widget": "knob"},
-        {"param": "Macro 4", "widget": "knob"},
+        "empty",
         {"param": "Hold Mode", "widget": "switch"},
         {"param": "RE-EVOLVE", "widget": "switch"}
       ]

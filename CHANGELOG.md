@@ -4,6 +4,24 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.57.0 — the XY pad
+- **An XY pad on the HORIZON page** (PLAY, second page, second column): drag one finger across and up and two
+  things move at once. Bottom left is rest; the further you go, the more happens. Slow diagonal gestures are
+  what it is for.
+- **Every program decides what the pad moves.** The BHL programs: across = **into the Black Hole** (Horizon,
+  as far as Macro 1 takes it; Singularity: out of it). Every other program: across = **brighter** (darker on a
+  bright program), up = **more space** (reverb). The two values say it: *Horizon 40 %*, *Bright 40 %*,
+  *Reverb 70 %*.
+- **Your own gestures**: XY X and XY Y are new **sources** in the mod slots (at the end of the Src list, after Vox
+  LFO). Every program already has them in its slots 8 and 7 (MOD 5-8 page): change the destination or the depth
+  there and the pad moves whatever you like, any of the 41 destinations.
+- **Smooth**: the pad glides (~80 ms), so a jump of the finger never clicks. Above the pad the same two values
+  are knobs (Q-Links 2 and 6 of the page), for exact moves and in case the pad does not draw on your MPC.
+- The pad is **saved with your project**; a program change brings it back to rest; **MUTATE never touches it**
+  (nor its slots).
+- Same sound: at rest every factory program and your projects play exactly as before. A project from 1.56 keeps
+  its own mod slots, so there the pad moves nothing until you route it.
+
 ## 1.56.0 — chords move the whole key
 - **Chord Prog now carries the whole sky with it** (Prog Mode **Parallel**): the **Constellation stars**, the
   **sympathetic Strings**, **Water**'s tuned drops and the Black Hole's **Hawking sparks** follow each chord

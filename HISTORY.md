@@ -4,6 +4,48 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.57.0 — the XY pad (XY X / XY Y)
+
+Night 2026-12-01 phase 6 (the last). Two parameters appended, schema 41.
+
+- **Parameters 295 XY X, 296 XY Y** (`xyx`, `xyy`, float 0-100 %, default 0; late parameters, so a program
+  selects their late default 0 = rest, and Morph moves them like the macros). Schema 41 (`stagedPreXy_`): an
+  older project loads them at default; its mod slots are its own (no XY route is added).
+- **Sources** (NebulaMove.h): `kSrcXyX = 12`, `kSrcXyY = 13`, `kSources` 12 -> 14, names "XY X" / "XY Y" appended
+  to the Src lists. soundHash keeps hashing sources with the 1.36 normalisation (index / 7), so captures stay
+  Exact. readParams() reads the targets into `xyT_`; modTick() glides `xyCur_` with `xyCoef_` (~80 ms on the
+  32-sample grid, snap under 1e-5, snapped when not advancing: reset / state load) and puts them in `src[]`
+  (unipolar 0..1). They set no "source in use" flag (nothing extra runs).
+- **Program routes** (prog(), NebulaSetup.h, after the 1.48 standard macros): the last two slots whose Src / Dest /
+  Depth are all 0, searched from slot 8 down (every one of the 156 programs has two). X: if Macro 1 route A goes to
+  Horizon, X -> Horizon at the same depth (BHL: +50 / +44.43 / +40 / +25 / +100 / +55.58 / +14 / -100 %); else X ->
+  Cutoff +40 % (-40 % when the program's Cutoff > 4 kHz, the standard Macro 1 rule). Y -> Rev Send +50 %. At rest the
+  route adds `0 x depth` to `raw[dst]` (exact), and Cutoff / Rev Send / Horizon open no stage: the 1.19 Grain / Str
+  Mix opening and the 1.36 / 1.55 ext flags see the same set as before (BHL already route Horizon from Macro 1).
+- **Value texts** (formatPlain): the macro rule extended: XY X / XY Y say the word of the first slot routed from
+  them and the position ("Horizon 40 %", "Bright" / "Dark", "Reverb"); no route: "40 %".
+- **MUTATE** (mutate()): a slot whose Src is XY X / XY Y is skipped and not counted in `routed`, and never gets a
+  new route; the positions are not MUTATE targets. MUT BACK / FWD only write what a step changed (never them).
+- **Skin**: `skin_build.build(xypads=...)` / `XYPADS = {"HORIZON": (1, "XY X", "XY Y")}` (make_skins.py): HORIZON
+  column 2 (it repeated QUICK's macros) = XY X / XY Y knobs in rows 1-2 (Q-Links 2 / 6) and an `XYPad` widget
+  (docs/ui-reference.md 6.14: `xPositionHandle` / `yPositionHandle` = Parameter 295 / 296, puck `xy_puck.png`,
+  44 px, skin_art.render_xy_puck) over rows 3-4, the full column width to the panel's bottom (validate.py's
+  even-gap rule for the Q-Link rectangle), on a well painted into bg_horizon.jpg (skin_art.draw_xy_well: darker
+  glass, 4 x 4 grid, mint rim, rest ring bottom left) under a hint label "Touch: X across, Y up" (bound to
+  Parameter 0). Column caption "XY PAD · THIS PROGRAM", subtitle "Black Hole & XY Pad". skin_check already counted
+  XYPad as a touch widget; skin_preview.py draws the puck (assumed centred on the position, Y up).
+  **Untested on hardware**: see the night report's Live III checklist; fallback below.
+- **Fallback** if the Live III does not draw or drive the XYPad: delete the two entries (`xy pad`, `xy hint`) from
+  the HORIZON tab, i.e. `XYPADS = {}` in make_skins.py, and put Macro 3 / Macro 4 back in rows 3-4 of column 2
+  (ui.json): the two XY knobs already work alone. Second fallback (the backlog's): a 4 x 4 grid of
+  switches writing fixed X / Y pairs (stepped).
+- Tests: new **tests/xytest.cpp** (16 checks: layout, every program's routes, BHL = Macro 1 amounts, value texts,
+  bit-neutral at rest on 8 programs x 2 block sizes, X / Y move the sound, glide without a click, blocks 128 / 37 /
+  300 bit-identical, project / program change / 30 MUTATE presses, a 1.56 project). srctest, srccaptest, bintest,
+  reartest, tgttest use n = 14 sources; gaptest, modnewtest, qualtest keep the sources their normalised values
+  meant with 12. regress (148 x 2) and regressq (947 runs) bit-identical vs 71809e7; Nebula FX includes
+  NebulaMove.h (LFO maths only, its own source list): rebuilt, unchanged.
+
 ## 1.56.0 — Chord Prog moves the stars, Water and Strings
 
 Night 2026-12-01 phase 5. No parameter, id, order, schema or destination change.
