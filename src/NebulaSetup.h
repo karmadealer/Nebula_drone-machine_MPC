@@ -1236,7 +1236,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kChordLvl, 35}, {kRoot, 4}, {kScale, 4}, {kTuning, 1}, {kStability, 100},
                           {kDlyDiv, 13}, {kDlyFb, 45}, {kDlyMix, 18}, {kRevMode, 1}, {kRevSize, 95}, {kRevMix, 58},
                           {kBloom, 85}, {kShimmer, 25}, {kEvoDepth, 20}, {kDream, 35}, {kVoices, 6},
-                          {kHorizon, 75}, {kRedshift, 0}, {kFallTime, 15},
+                          {kHorizon, 75}, {kRedshift, 0}, {kFallTime, 15}, {kSparks, 100},
                           {mac(0, 0), Move::kHorizon}, {mac(0, 0) + 1, 25},
                           {mac(1, 0), Move::kShimmer}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kRevSend}, {mac(1, 1) + 1, 25},
                           {mac(2, 0), Move::kDlyFb}, {mac(2, 0) + 1, 60}, {mac(2, 1), Move::kWidth}, {mac(2, 1) + 1, 40},
@@ -1453,6 +1453,9 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // program values, 0), MUTATE never moves them.
     addParam(floatParam ("xyx",       "XY X",         0.0f, 100.0f, 0.0f, "%", 0));
     addParam(floatParam ("xyy",       "XY Y",         0.0f, 100.0f, 0.0f, "%", 0));
+    // 1.59 Sparks (appended; a program value, default 50 % = sparse): how many Hawking sparks the Black
+    // Hole throws out (bhTick). 0 = none, 100 % = the 1.53..1.58 density. Not a mod destination.
+    addParam(floatParam ("sparks",    "Sparks",       0.0f, 100.0f, 50.0f, "%", 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the

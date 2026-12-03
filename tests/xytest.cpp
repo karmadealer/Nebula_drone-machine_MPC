@@ -40,7 +40,7 @@ int main(int argc, char** argv)
     // (1) Layout.
     {
         Inst a;
-        CHECK(iX == 295 && iY == 296 && a.e->numParams == 297, "XY X / XY Y appended as parameters 295 / 296 (297 in all)");
+        CHECK(iX == 295 && iY == 296 && a.e->numParams >= 297, "XY X / XY Y appended as parameters 295 / 296 (1.59: + Sparks)");
         a.prog(0);
         CHECK(a.get(iX) == 0.0f && a.get(iY) == 0.0f, "XY X / XY Y default 0 % (at rest)");
         const int s8 = P("Mod8 Src");

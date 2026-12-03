@@ -276,6 +276,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreGuard_ = v < 39;
     stagedPreBh_ = v < 40;
     stagedPreXy_ = v < 41;
+    stagedPreSparks_ = v < 42;
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -430,6 +431,7 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
     static constexpr Word kWHorizon[5] = {{25.0f, "Pull"}, {50.0f, "Slow"}, {75.0f, "Stretch"}, {90.0f, "Falling"}, {0.0f, "Trapped"}};
     static constexpr Word kWRedsh[3]   = {{-9.5f, "Deep"}, {-4.5f, "Fall"}, {0.0f, "Dip"}};
     static constexpr Word kWFall[3]    = {{12.0f, "Fast"}, {30.0f, "Slow"}, {0.0f, "Glacial"}};
+    static constexpr Word kWSparks[4]  = {{25.0f, "Rare"}, {60.0f, "Sparse"}, {85.0f, "Often"}, {0.0f, "Shower"}};   // 1.59
     switch (index)
     {
         case kDrone: case kSpace:   // 50 % = the program as it is
@@ -501,6 +503,7 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kHorizon:     tell(kWHorizon, plain, out); break;   // 1.53
         case kRedshift:    tell(kWRedsh, plain, out); break;
         case kFallTime:    tell(kWFall, plain, out); break;
+        case kSparks:      tell(kWSparks, plain, out); break;   // 1.59
         default: break;
     }
     return true;
@@ -760,7 +763,7 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         case kRedshift:
             if (plain > -0.05f) { out = "Darker"; return true; }
             return withUnit(param(index), plain, out);
-        case kHorizon: return offAtZero(param(index), plain, out);
+        case kHorizon: case kSparks: return offAtZero(param(index), plain, out);
         case kAmpSus:
             if (std::lround(plain) == 0) { out = "One-shot"; return true; }
             return withUnit(param(index), plain, out);
@@ -1055,6 +1058,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.57 (schema < 41): the XY pad at rest (its routes are the project's own slots).
     else if (stagedPreXy_)
         for (int i = kXyX; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.59 (schema < 42): Sparks at its default (50 %).
+    else if (stagedPreSparks_)
+        for (int i = kSparks; i < kNumParams; ++i) set(i, param(i).def);
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
     if (stagedPreOrder_)
     {

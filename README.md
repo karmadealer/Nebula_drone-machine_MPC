@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.58.0** — 1.58.0: the Black Hole's **Hawking sparks** are quieter (half the level, and they follow the drone's envelope) and softer (a gentle swell, less metal, a twinkling tremolo), so they sit inside the darkened drone instead of over it; Horizon 0 and every factory program at rest play bit for bit as 1.57. 1.57.0: the **XY pad**: one finger moves two things at once on the HORIZON page (PLAY, second page, second column); two new parameters **XY X / XY Y** (295, 296) that are new mod-matrix sources, and every factory program routes them (BHL: X pulls the Black Hole's Horizon like Macro 1; the others: X brightness, Y space); at rest (0 %) every program and project plays as before; 1.56.0: **chords move the whole key**: with Chord Prog in Prog Mode Parallel the Constellation stars, Water's tuned drops, the sympathetic Strings and the Hawking sparks follow the chord with the drone (ringing stars and strings glide in Prog Glide, new drops start on the chord); every factory program and project plays as before (no factory program combines Chord Prog with those layers); 1.55.0: **more to move**: 14 new mod-matrix / macro / Express destinations (Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode) and MUTATE also moves Cross FM, the subharmonics, the filter modes / filter 2 / Flt FM, Shim Blend / Mode and the envelope's shape (each only while in use); same sound for every program and project; 1.54.0: the **BHL** family, 8 factory programs that play the Black Hole (BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity), each resting in tune with Macro 1 on Horizon; every other program unchanged; 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
+**Status: version 1.59.0** — 1.59.0: a **Sparks** knob (HORIZON page, parameter 297) sets how many Hawking sparks the Black Hole throws out: *Off* / *Sparse* (50 %, the new default: from Horizon 60 %, at most ~1 a second) / *Shower* (100 % = the 1.58 density), and the sparks have a warmer 2:1 FM voice (celesta-like, chosen by ear); every factory program is Sparse except BHL Hawking Sparks (100 %), older projects load Sparse; Horizon 0 plays bit for bit as 1.58. 1.58.0: the Black Hole's **Hawking sparks** are quieter (half the level, and they follow the drone's envelope) and softer (a gentle swell, less metal, a twinkling tremolo), so they sit inside the darkened drone instead of over it; Horizon 0 and every factory program at rest play bit for bit as 1.57. 1.57.0: the **XY pad**: one finger moves two things at once on the HORIZON page (PLAY, second page, second column); two new parameters **XY X / XY Y** (295, 296) that are new mod-matrix sources, and every factory program routes them (BHL: X pulls the Black Hole's Horizon like Macro 1; the others: X brightness, Y space); at rest (0 %) every program and project plays as before; 1.56.0: **chords move the whole key**: with Chord Prog in Prog Mode Parallel the Constellation stars, Water's tuned drops, the sympathetic Strings and the Hawking sparks follow the chord with the drone (ringing stars and strings glide in Prog Glide, new drops start on the chord); every factory program and project plays as before (no factory program combines Chord Prog with those layers); 1.55.0: **more to move**: 14 new mod-matrix / macro / Express destinations (Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode) and MUTATE also moves Cross FM, the subharmonics, the filter modes / filter 2 / Flt FM, Shim Blend / Mode and the envelope's shape (each only while in use); same sound for every program and project; 1.54.0: the **BHL** family, 8 factory programs that play the Black Hole (BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity), each resting in tune with Macro 1 on Horizon; every other program unchanged; 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
 **Horizon** pulls the drone towards a black hole (time slows, the pitch falls, an accretion disk orbits
 your head, Hawking sparks, the reverb freezes at the event horizon), **COLLAPSE** falls in over Fall Time
 and bounces back out as a white hole, **Redshift** sets how far the pitch falls; Horizon is a mod
@@ -418,24 +418,30 @@ sound is the 1.52 sound bit for bit. Built from the stages Nebula already has (c
   to 0.6 ms, darker behind), from 8 % on, at 0.04 → 0.6 turns per second near the horizon; it follows the
   drone's envelope. Headphones show it best. A running Grain cloud sprays and spreads wider.
 - **Spaghettification**: unison Detune × (1 + 3 h²) (up to 90 ct), Spread + 0.6 h².
-- **Hawking radiation**: from 35 % on, rare short glassy sparks (the Constellation's bell voice) on high
-  notes of the key (C6–B7), up to ~2.5 per second at the horizon; deterministic from the evolution seed.
+- **Hawking radiation**: rare short glassy sparks (the Constellation's bell voice) on high notes of the key
+  (C6–B7); how many is **Sparks** (1.59): at 100 % from Horizon 35 % on, up to ~2.5 per second at the horizon;
+  at 50 % (the default) from 60 %, up to ~1 per second; 0 = none (from Horizon 0.35 + 0.5 × (1 − Sparks), up to
+  2.5 × Sparks^1.32 per second; level × (0.8 + 0.2 × Sparks)); deterministic from the evolution seed.
   Their level follows the drone's envelope (1.58; like the accretion disk) and they are mixed after the
-  darkening low-pass, so they stay audible but under the drone. 1.58 voice: a 25 ms swell, a third less FM,
+  darkening low-pass, so they stay audible but under the drone. 1.59 voice: FM with the modulator at 2× the
+  carrier (harmonic partials, a celesta rather than glass; 1.53–1.58: 3×), a 25 ms swell, a third less FM,
   a 6 kHz one-pole low-pass and a tremolo (8–13 Hz, 35 %, random per spark): a twinkle rather than a clink.
 - **Event horizon**: from 90 % (until it falls under 85 %) the reverb is held by the Spectral Freeze and
   the mix leans wet: the sound is trapped. Pulling back out lets it fade like a Freeze tail.
 
 **COLLAPSE** (every press acts, icon: a spiral into a ring): the first press falls in, the horizon slides from
 where it is to 100 % in **Fall Time** (5–60 s, smoothstep); the next press is a **white hole**: it bounces
-back to the Horizon knob (+ routes) in Fall Time / 6 (at least 1.5 s), fast first, with a burst of three
-sparks. Its pad reads **Falling**, **Inside**, **Bounce**, then **Ready** (Off / On before the first press,
+back to the Horizon knob (+ routes) in Fall Time / 6 (at least 1.5 s), fast first, with a burst of up to three
+sparks (Sparks 100 %: three, 50 %: two, Off: none). Its pad reads **Falling**, **Inside**, **Bounce**, then **Ready** (Off / On before the first press,
 like CAPTURE); Nebula asks the MPC to redraw it at each change. A program change keeps a fall going (a
 performance gesture, like Loop); a project does not save it (it reloads at the knob value).
-**Redshift** −12..0 st (−12), **Fall Time** 5–60 s (20 s). Horizon, Redshift and Fall Time are program
-values (every factory program but the BHL family: Horizon 0) and morph; MUTATE never touches them, COLLAPSE or a route to Horizon.
+**Redshift** −12..0 st (−12), **Fall Time** 5–60 s (20 s), **Sparks** 0–100 % (50 %; 1.59, column 3 of the page,
+bottom). Horizon, Redshift, Fall Time and Sparks are program values (every factory program but the BHL family:
+Horizon 0; every program Sparks 50 % but BHL Hawking Sparks, 100 %) and morph; MUTATE never touches them,
+COLLAPSE or a route to Horizon. Sparks is not a mod destination.
 Value texts: Horizon *Off* / *Pull* / *Slow* / *Stretch* / *Falling* / *Trapped* %, Redshift *Darker* (0) /
-*Dip* / *Fall* / *Deep* st, Fall Time *Fast* / *Slow* / *Glacial* s.
+*Dip* / *Fall* / *Deep* st, Fall Time *Fast* / *Slow* / *Glacial* s, Sparks *Off* / *Rare* / *Sparse* / *Often* /
+*Shower* %.
 
 ## XY pad (HORIZON page, function key 1, second page, second column; 1.57)
 One finger moves two things at once: drag across for **XY X**, up for **XY Y** (0–100 % each, rest = 0 % at
@@ -1192,7 +1198,7 @@ projects and automation are not affected.
 
 | Key | Group | Pages (presses 1 → 4) | Contents (columns left to right · Q-Links top to bottom) |
 |---|---|---|---|
-| 1 | PLAY | QUICK / HORIZON / LOOPER / MACROS | HORIZON (1.53, the Black Hole): BLACK HOLE Horizon, COLLAPSE, Fall Time, Redshift · XY PAD (1.57, replaces the repeated macros) XY X, XY Y, then the pad over rows 3–4 · HOLD · MOMENT (as on QUICK). QUICK: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. LOOPER: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD · MOMENT (as on QUICK). MACROS, one row per macro: MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A |
+| 1 | PLAY | QUICK / HORIZON / LOOPER / MACROS | HORIZON (1.53, the Black Hole): BLACK HOLE Horizon, COLLAPSE, Fall Time, Redshift · XY PAD (1.57, replaces the repeated macros) XY X, XY Y, then the pad over rows 3–4 · HOLD & HAWKING SPARKS Master, HOLD, RELEASE, Sparks (1.59; Hold Mode is on QUICK) · MOMENT (as on QUICK). QUICK: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. LOOPER: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD · MOMENT (as on QUICK). MACROS, one row per macro: MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A |
 | 2 | SOUND | ENGINE / TEXTURE / FILTER / OSC MOD | ENGINE: OSC 1 Wave, Morph, Level, Pan · OSC 1 PITCH Oct, Semi, Fine, Sub Level · OSC 2 · OSC 2 PITCH. TEXTURE: VOICES Voices, Unison, Detune, Quality · ANALOG Drift, Wow, Noise Level, Noise Tone · AIR & WIDTH Air, Low Cut, Spread · CPU CPU Guard (1.49). FILTER: FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · ENVELOPE Amp Attack, Decay, Sustain, Release · CURVES & FADE Atk Curve, Rel Curve, Hold Fade. OSC MOD: SUB 1 Sub1 Level, Sub1 Div · SUB 2 · CROSS FM Cross FM, XFM Mode, XFM Tone · FILTER LFO LFO Depth, LFO Rate |
 | 3 | LAYERS | HARMONY / STARS / CLOUD / WATER | HARMONY: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability · CHORD Drone Voices, Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode. STARS: STARS CONSTELL, Star Level, Star Tone, Star Width · RHYTHM Star Sync, Star Div (Sync), Star Rate (Free), Star Density · NOTES Star Notes, Star Range, Star Oct, Star Length. CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width. WATER: WATER, Water Level, Water Scene, Water Depth · Drop Density, Drop Notes, Scene Amt (1.52: Drop Source gone, fourth knob free) · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | FX | FX / REVERB / RESONATE / MAC B-C | MAC B-C (1.53: moved here from PLAY): TARGET B · DEPTH B · TARGET C · DEPTH C. FX: TAPE & ENSEMBLE Tape Drive, Ensemble, Ens Depth · DELAY Dly Mix, Dly Feedbk, Dly Tone · DELAY TIME Dly Sync, Dly Div (On) or Dly Time (Off). REVERB: ROOM Rev Size, Damping, Pre-Delay, Rev Mode · SHIMMER Shimmer, Shim Intvl, Shim Blend, Shim Mode · BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Mono Bass, Mono Freq (On). RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
@@ -1519,6 +1525,7 @@ parameters stay reserved (ids are permanent).
 | 290 | CPU Guard | Off / 60 % / 40 % / 25 % | Off |
 | 291–294 | Horizon / COLLAPSE / Redshift / Fall Time | 0–100 %, press, −12..0 st, 5–60 s | 0 %, -, −12 st, 20 s |
 | 295–296 | XY X / XY Y (1.57, the XY pad; mod sources) | 0–100 % | 0 %, 0 % |
+| 297 | Sparks (1.59, how many Hawking sparks) | 0–100 % | 50 % |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -1597,7 +1604,7 @@ Horizon**; the other three are designed per program.
 | BHL Init | 50 % / 0 / 20 s | Start Here near the hole: darker, slower, the accretion disk starting, a few sparks | Horizon +50 (to the event horizon) · Bright · Wide · Reverb (Rev Send, Shimmer) |
 | BHL Slow Fall | 55.57 % / −12 / 60 s | Dark D minor pad a fifth down; COLLAPSE sinks it to the octave over a minute | Horizon +44 (octave down, frozen) · Bright · Spread (Detune, Width) · Echo |
 | BHL Accretion Disk | 60 % / 0 / 25 s | Grain-dusted A Dorian choir, the noise disk orbiting your head (headphones) | Horizon +40 · Grain (Dens, Spray) · Wide · Shine |
-| BHL Hawking Sparks | 75 % / 0 / 15 s | Glassy E Lydian drone in the dark with bright sparks flying out | Horizon +25 (freeze, more sparks) · Shine · Echo · Dark |
+| BHL Hawking Sparks | 75 % / 0 / 15 s | Glassy E Lydian drone in the dark with bright sparks flying out (Sparks 100 %, the only one) | Horizon +25 (freeze, more sparks) · Shine · Echo · Dark |
 | BHL White Hole | 0 % / −12 / 8 s | Bright G Lydian shimmer choir outside the hole: COLLAPSE falls an octave in 8 s, press again to bounce out | Horizon +100 (fall in) · Shine · Wide · Dark |
 | BHL Spaghetti | 44.42 % / −12 / 20 s | Wide detuned saw stack a fourth down; the unison stretches apart towards the horizon | Horizon +56 (octave down) · Stretch (Detune, Width) · Bright · Reverb |
 | BHL Event Horizon | 86 % / 0 / 30 s | Deep F Phrygian subharmonic drone hovering just outside the horizon | Horizon +14 (over the edge: frozen) · Bright · Spread · Reverb (Rev Send, Echo) |

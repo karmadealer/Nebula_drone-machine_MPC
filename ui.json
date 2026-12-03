@@ -39,7 +39,7 @@
         {"param": "RECALL", "widget": "switch"},
         {"param": "Redshift", "widget": "knob"},
         "empty",
-        {"param": "Hold Mode", "widget": "switch"},
+        {"param": "Sparks", "widget": "knob"},
         {"param": "RE-EVOLVE", "widget": "switch"}
       ]
     },

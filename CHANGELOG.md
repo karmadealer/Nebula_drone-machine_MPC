@@ -4,6 +4,20 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.59.0 — Sparks: how many Hawking sparks
+- **A new knob, Sparks**, on the HORIZON page (third column, bottom, on the row of Redshift; Q-Link 3 of the
+  page): how many Hawking sparks the Black Hole throws out. **Off** = none; **Sparse** (50 %, the new default)
+  = rare sparks that start only from Horizon 60 %, at most about one a second; **Shower** (100 %) = as many as
+  in 1.58 (from Horizon 35 %, up to two or three a second). The more sparks, the slightly louder they are.
+  The white hole's burst of sparks (the second COLLAPSE press) follows it too: three at 100 %, none at Off.
+- **A warmer voice for the sparks**: rounder, like a celesta or a music box far away, instead of glass
+  (chosen by ear among six versions at the same level).
+- **Sparser by default**: every factory program is at Sparse, except *BHL Hawking Sparks*, which keeps its
+  shower (100 %, as many sparks as in 1.58). Your projects from before load at Sparse.
+- The value says it: *Off*, *Rare*, *Sparse*, *Often*, *Shower*. Hold Mode left this page (it is on QUICK, same
+  place). MUTATE never touches Sparks.
+- Same sound otherwise: at Horizon 0 every factory program and your projects play exactly as before.
+
 ## 1.58.0 — softer Hawking sparks
 - **The Black Hole's Hawking sparks are quieter and softer**: about 6 dB lower, and they now follow the drone's
   volume (they fade with it). Before, with COLLAPSE on a bright program (ARP Init, with its delay and shimmer)

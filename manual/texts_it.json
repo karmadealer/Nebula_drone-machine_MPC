@@ -94,6 +94,10 @@
           "scopo": "Looper / resampler: registra 1–16 battute del bus (fino a 64 s) e le risuona sotto quello che suoni (non si salva col progetto). A destra HOLD e MOMENT, come su QUICK.",
           "nota": "Spento finché Loop è Off: l'interruttore spento ha l'alone dorato."
         },
+        "HORIZON": {
+          "scopo": "Il **buco nero** (1.53, prima colonna): avvicinati con Horizon, cadici dentro con COLLAPSE; il **pad XY** (1.57, seconda colonna): un dito muove due cose del preset; poi HOLD con **Sparks** (1.59, quante scintille di Hawking) e MOMENT come su QUICK. Si arriva premendo PLAY due volte.",
+          "nota": "A Horizon 0 il buco nero è spento (alone dorato) e Nebula suona come prima. COLLAPSE funziona anche da 0. Hold Mode qui non c'è: è su QUICK, stesso posto."
+        },
         "MACROS": {
           "scopo": "Una riga per macro: Mood, Macro, la sua destinazione A e quanto la muove (Macro 1 → Cutoff +60 %). Destinazione e quantità stanno sempre una accanto all'altra."
         },
@@ -954,10 +958,44 @@
         },
         "Lock Mod": {
           "cosa": "Tiene gli LFO 1–4 e gli otto slot della matrice fuori da MUTATE."
+        },
+        "Horizon": {
+          "cosa": "Quanto sei vicino al buco nero: il tempo rallenta, l'intonazione scende (Redshift), il suono si scurisce, un disco di rumore ti gira intorno, l'unisono si stira, escono scintille (Sparks); oltre il 90 % il riverbero si congela.",
+          "consiglio": "È anche una destinazione di matrice, Macro ed Express: un LFO lento ti tira dentro. MUTATE non lo tocca.",
+          "valori": "Off / Pull / Slow / Stretch / Falling / Trapped %"
+        },
+        "COLLAPSE": {
+          "cosa": "Prima pressione: cadi dentro (Horizon al 100 % in Fall Time). Seconda: buco bianco, rimbalzi fuori con una raffica di scintille.",
+          "consiglio": "Agisce a ogni pressione; un cambio preset non ferma la caduta.",
+          "valori": "Ready / Falling / Inside / Bounce"
+        },
+        "Fall Time": {
+          "cosa": "Quanto dura la caduta di COLLAPSE fino all'orizzonte (il rimbalzo dura un sesto, almeno 1,5 s).",
+          "valori": "Fast / Slow / Glacial, 5 … 60 s"
+        },
+        "Redshift": {
+          "cosa": "Di quanto scende l'intonazione all'orizzonte (tutto insieme: drone, accordo, stelle, acqua, corde).",
+          "consiglio": "Darker (0) = solo più scuro, l'intonazione resta.",
+          "valori": "Darker / Dip / Fall / Deep, 0 … −12 st"
+        },
+        "Sparks": {
+          "cosa": "Quante scintille di Hawking escono dal buco nero (note acute che brillano nel buio). Off = nessuna; Sparse = poche, da Horizon 60 %, al massimo una al secondo circa; Shower = tante come nella 1.58, da Horizon 35 %.",
+          "consiglio": "Più scintille, un po' più forti. Anche la raffica del buco bianco segue Sparks. Tutti i preset sono a 50 % tranne BHL Hawking Sparks (100 %).",
+          "valori": "Off / Rare / Sparse / Often / Shower %"
+        },
+        "XY X": {
+          "cosa": "Posizione orizzontale del pad XY: muove quello che il preset ha scelto (BHL: Horizon; gli altri: più brillante o più scuro).",
+          "consiglio": "È una sorgente della matrice (slot 8): cambia la destinazione nella pagina MOD 5-8. MUTATE non la tocca; un cambio preset la riporta a riposo.",
+          "valori": "0 … 100 % (0 = riposo)"
+        },
+        "XY Y": {
+          "cosa": "Posizione verticale del pad XY: di solito più spazio (riverbero).",
+          "consiglio": "Sorgente della matrice (slot 7). Il pad scivola in ~80 ms: un salto del dito non fa click.",
+          "valori": "0 … 100 % (0 = riposo)"
         }
       },
       "programs_intro": [
-        "**Dalla 1.48 i preset sono in ordine di famiglia.** Si comincia da **Start Here**; poi le famiglie base, che usano solo il motore principale (Start Here è il loro Init): **NEB** i classici, **DRM** sognanti, **COS** cosmici, **MEL** malinconici, **FRZ** glaciali, **ABY** abissi scuri, **MOV** movimento, **EXP** da suonare con pressione e mod wheel. Poi una famiglia per modulo, ognuna aperta dal suo **Init** (Start Here con acceso solo quel modulo): **SHM** shimmer, **COL** colore, **GRN** granulari, **SYM** corde simpatiche, **TEX** texture WAV, **WTR** acqua, **STR** stelle, **ARP** Strum, **PLS** Pulse (anche i poliritmi), **SUB** Mono Bass, **SBH** subarmoniche, **FLT** filtro multimodo, **XFM** Cross FM, **ENV** inviluppo, **MAC** macro disegnate a mano, **PRG** progressioni di accordi, **LOOP** looper.",
+        "**Dalla 1.48 i preset sono in ordine di famiglia.** Si comincia da **Start Here**; poi le famiglie base, che usano solo il motore principale (Start Here è il loro Init): **NEB** i classici, **DRM** sognanti, **COS** cosmici, **MEL** malinconici, **FRZ** glaciali, **ABY** abissi scuri, **MOV** movimento, **EXP** da suonare con pressione e mod wheel. Poi una famiglia per modulo, ognuna aperta dal suo **Init** (Start Here con acceso solo quel modulo): **SHM** shimmer, **COL** colore, **GRN** granulari, **SYM** corde simpatiche, **TEX** texture WAV, **WTR** acqua, **STR** stelle, **ARP** Strum, **PLS** Pulse (anche i poliritmi), **SUB** Mono Bass, **SBH** subarmoniche, **FLT** filtro multimodo, **XFM** Cross FM, **ENV** inviluppo, **MAC** macro disegnate a mano, **PRG** progressioni di accordi, **LOOP** looper, **BHL** buco nero.",
         "**Ogni preset ha le sue quattro Macro** (pagina QUICK, seconda colonna), a 0 = il suono del preset: **Macro 1** Bright (Dark su un preset brillante), **Macro 2** Shine, **Macro 3** Layer o Wide, **Macro 4** il modulo del preset (Water, Texture, Grain, Strings, Pulse, Strum, Vowel, Ring) oppure Echo / Reverb. Cambiare preset tiene HOLD e il drone: il suono scivola verso quello nuovo. Quality, Morph e Freeze Mode non cambiano con i preset. I progetti della 1.47 e precedenti si riaprono con lo stesso preset."
       ],
       "programs": {
@@ -1108,7 +1146,15 @@
         "FRZ Crystal Arp": "Terzine di cristallo per quarte, un'ottava sopra.",
         "FRZ Frozen Pulse": "Pad Lush ghiacciato pizzicato in ottavi.",
         "GRN Pulse Grain": "Nuvola di granelli un'ottava sopra pizzicata in sedicesimi.",
-        "TEX Choir Steps": "maj7 su e giù sopra la texture Choir."
+        "TEX Choir Steps": "maj7 su e giù sopra la texture Choir.",
+        "BHL Init": "Start Here vicino al buco nero (Horizon 50 %): più scuro e lento, il disco che comincia a girare. Macro 1 = Horizon.",
+        "BHL Slow Fall": "Pad minore scuro che riposa una quinta sotto; COLLAPSE (60 s) lo fa scendere all'ottava mentre tutto rallenta.",
+        "BHL Accretion Disk": "Coro granulare con il disco di rumore che ti gira intorno alla testa (meglio in cuffia).",
+        "BHL Hawking Sparks": "Drone di vetro in Mi lidio vicino all'orizzonte, con tante scintille (Sparks 100 %, l'unico).",
+        "BHL White Hole": "Coro luminoso fuori dal buco (Horizon 0): COLLAPSE cade di un'ottava in 8 s, la seconda pressione rimbalza fuori.",
+        "BHL Spaghetti": "Saw larghe e stonate che riposano una quarta sotto; verso l'orizzonte l'unisono si stira sempre di più.",
+        "BHL Event Horizon": "Drone subarmonico profondo appena fuori dall'orizzonte (86 %): Macro 1 lo spinge oltre e il riverbero si congela.",
+        "BHL Singularity": "Dentro il buco (Horizon 100): un'ottava sotto, tempo fermo, corde simpatiche nel buio. Macro 1 ti tira fuori."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

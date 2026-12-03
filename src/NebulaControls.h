@@ -392,6 +392,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     bhKnob_ = clamp(pv(kHorizon) * 0.01f, 0.0f, 1.0f);
     bhRed_ = clamp(pv(kRedshift), -12.0f, 0.0f);
     bhFall_ = clamp(pv(kFallTime), 5.0f, 60.0f);
+    bhSparks_ = clamp(pv(kSparks) * 0.01f, 0.0f, 1.0f);   // 1.59
     {
         BhBase& b = bhBase_;
         b.det = det_; b.spr = spr_; b.lfoInc = lfoInc_; b.cutLog = cutLogBase_; b.air = airDb_;
@@ -682,11 +683,13 @@ inline void Nebula::bhTick(bool advance)
         else
         {
             st = kBhBounce; bhC0_ = bhC_; bhP_ = 0.0f;
-            // White hole: what fell in comes out again, a burst of sparks.
-            if (advance && bhH_ > 0.3f)
+            // White hole: what fell in comes out again, a burst of sparks (1.59: ceil(3 x Sparks), none at 0).
+            if (advance && bhH_ > 0.3f && bhSparks_ > 0.0f)
             {
                 const int64_t k = (int64_t)(clock_ / (uint64_t)kChunk);
-                for (int j = 0; j < 3; ++j) bhSpark(k * 4 + j, 0.75f - 0.15f * (float)j);
+                const int nb = bhSparks_ >= 1.0f ? 3 : std::min(3, (int)std::ceil(3.0f * bhSparks_ - 1.0e-4f));
+                const float lv = 0.8f + 0.2f * bhSparks_;
+                for (int j = 0; j < nb; ++j) bhSpark(k * 4 + j, 0.75f - 0.15f * (float)j, lv);
             }
         }
     }
@@ -740,15 +743,20 @@ inline void Nebula::bhTick(bool advance)
     }
     bhOn_ = true;
     bhApply();
-    // Hawking radiation: from 35 % on, rare sparks (up to ~2.5 per second at the horizon), each chunk
-    // a pure function of (seed, chunk index).
-    if (advance && h > 0.35f)
+    // Hawking radiation: rare sparks, each chunk a pure function of (seed, chunk index). 1.59 Sparks a:
+    // from h = 0.35 + 0.5 (1 - a) on, up to 2.5 a^1.32 per second at the horizon (a = 1: from 35 %, 2.5 / s,
+    // the 1.53..1.58 density bit for bit; 0.5: from 60 %, 1 / s), level x (0.8 + 0.2 a); a = 0: none.
+    const float sa = bhSparks_;
+    const float sTh = sa >= 1.0f ? 0.35f : 0.35f + 0.5f * (1.0f - sa);
+    if (advance && sa > 0.0f && h > sTh)
     {
-        const float x = (h - 0.35f) / 0.65f;
-        const float p = 2.5f * x * x * dt;
+        const float x = sa >= 1.0f ? (h - 0.35f) / 0.65f : (h - sTh) / (1.0f - sTh);
+        const float rate = sa >= 1.0f ? 2.5f : 2.5f * std::pow(sa, 1.3219281f);
+        const float p = rate * x * x * dt;
         const int64_t k = (int64_t)(clock_ / (uint64_t)kChunk);
         const uint32_t seed = Stars::seed(evo_.varSeed) ^ 0x4841574Bu;   // "HAWK"
-        if (0.5f * (EvoLanes::hashRnd(seed, 0, k) + 1.0f) < p) bhSpark(k * 4 + 3, 0.5f + 0.5f * (0.5f * (EvoLanes::hashRnd(seed, 1, k) + 1.0f)));
+        if (0.5f * (EvoLanes::hashRnd(seed, 0, k) + 1.0f) < p)
+            bhSpark(k * 4 + 3, 0.5f + 0.5f * (0.5f * (EvoLanes::hashRnd(seed, 1, k) + 1.0f)), 0.8f + 0.2f * sa);
     }
     bh_.tick(h, bhEnv_, progLay_ != 0.0f ? bhCents_ + progLay_ : bhCents_);   // 1.56
 }
@@ -798,7 +806,7 @@ inline void Nebula::bhApply()
 
 // One Hawking spark (k = its random index): a high note of the key (the scale, or the drone's pitch
 // classes with Scale Free), C6 .. B7, short (0.25 .. 0.9 s) and glassy, anywhere in the stereo field.
-inline void Nebula::bhSpark(int64_t k, float vel)
+inline void Nebula::bhSpark(int64_t k, float vel, float lv)
 {
     const uint32_t seed = Stars::seed(evo_.varSeed) ^ 0x5350524Bu;   // "SPRK"
     auto u = [&](int lane) { return clamp(0.5f * (EvoLanes::hashRnd(seed, lane, k) + 1.0f), 0.0f, 0.99999f); };
@@ -821,5 +829,5 @@ inline void Nebula::bhSpark(int64_t k, float vel)
     const float cents = tuning_ != 0 ? centerCents_ + Harmony::justDev(note - centerPc_) : 0.0f;
     const float hz = 440.0f * std::exp2(((float)(note - 69) * 100.0f + cents) / 1200.0f);
     bh_.spark(hz, clamp(vel, 0.0f, 1.0f), 2.0f * u(3) - 1.0f, 0.25f + 0.65f * u(4),
-              progLay_ != 0.0f ? bhCents_ + progLay_ : bhCents_);   // 1.56: + a Parallel progression
+              progLay_ != 0.0f ? bhCents_ + progLay_ : bhCents_, lv);   // 1.56: + a Parallel progression; 1.59: level
 }

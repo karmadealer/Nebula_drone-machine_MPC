@@ -37,6 +37,8 @@ import skin_build  # noqa: E402
 # 1.53: HORIZON (the Black Hole page; a tab name has at most 8 characters) is PLAY's second tab (one press of PLAY from QUICK: the Black Hole is a performance page,
 # QUICK with the Moods column replaced by Horizon / COLLAPSE / Fall Time / Redshift); MAC B-C, the rarest page,
 # moved to the free fourth slot of the FX key. 24 pages: every key now holds four.
+# 1.59: HORIZON's column 3 ends with Sparks (how many Hawking sparks) instead of Hold Mode (on QUICK), on the
+# Redshift row.
 GROUPS = [["QUICK", "HORIZON", "LOOPER", "MACROS"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"], ["HARMONY", "STARS", "CLOUD", "WATER"],
           ["FX", "REVERB", "RESONATE", "MAC B-C"], ["EVOLVE", "ORBIT", "MUTATE", "MOVE"], ["LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
 
@@ -56,7 +58,7 @@ PROGRAM_QLINKS = {
 CAP_MAX = 22
 CAPTIONS = {
     "QUICK": ["MOODS · ANY PROGRAM", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
-    "HORIZON": ["BLACK HOLE · FALL IN", "XY PAD · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
+    "HORIZON": ["BLACK HOLE · FALL IN", "XY PAD · THIS PROGRAM", "HOLD & HAWKING SPARKS", "MOMENT · SAVE & RETURN"],
     "LOOPER": ["LOOP · RECORD THE BUS", "PLAY IT BACK", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "MACROS": ["MOODS · ANY PROGRAM", "MACRO · ONE KNOB", "TARGET A · WHAT MOVES", "DEPTH A · HOW FAR"],
     "MAC B-C": ["TARGET B · WHAT MOVES", "DEPTH B · HOW FAR", "TARGET C · WHAT MOVES", "DEPTH C · HOW FAR"],

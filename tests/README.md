@@ -716,3 +716,14 @@ Keep harnesses here; never put build outputs in this folder.
   macro (second-difference peak within 1.5x; the envelope ones replay the chord), routes open Cross FM / Sub1 /
   Flt FM / Shim Blend from 0, an Amp Sus route never ends the drone, MUTATE (30 presses at Amt 100) moves every new
   target on a program that uses them, keeps them off on Init and keeps Amp Attack / Release.
+- **1.59**: Sparks appended at **297** (298 parameters, schema 42; not a mod destination, so no list count
+  changes). bhtest (J): value texts (Off / "Rare 20 %" / "Sparse 50 %" / "Often 75 %" / "Shower 100 %"), every
+  program at 50 % but BHL Hawking Sparks (100 %); Horizon 100 with Start Here: what the sparks add (render minus the
+  Sparks 0 render) rises from 50 % to 100 % and stays under the drone; Horizon 55 %: Sparks 50 = Sparks 0 bit for bit
+  (the threshold is 60 %); with a 1.58 reference: Sparks 100 % (the 1.58 density, the new 2:1 voice) adds the sparks at the
+  1.58 level within 1.5 dB at Horizon 100 through a collapse and bounce, and a 1.58 project loads Sparks 50 %; the bounce burst at 100 %; project round trip; MUTATE
+  x30 leaves it. xytest accepts >= 297 parameters.
+- **regress / regressq: put both DLLs in the same kind of folder.** A DLL next to the plugin's `Content` folder
+  (e.g. `build/native/nebula.dll`) loads the texture / water / impulse files, a copy elsewhere uses the built-in
+  fallbacks, and the TEX / WTR / SYM / ARP / GRN programs then differ even between two copies of the same build.
+  Copy the new DLL next to the reference (both in `<tmp>`).

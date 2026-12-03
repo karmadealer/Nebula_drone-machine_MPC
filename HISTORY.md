@@ -4,6 +4,44 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.59.0 — Sparks (Hawking spark amount)
+
+One parameter appended, schema 42.
+- **Parameter 297 Sparks** (`sparks`, float 0-100 %, default 50; a late parameter, so a program value that
+  morphs; not a mod destination: the destination lists and every harness that counts them are unchanged).
+  `readParams()` -> `bhSparks_` (0..1). `bhTick()`: with a = Sparks, the Hawking sparks start at
+  h = 0.35 + 0.5 (1 - a) and reach 2.5 a^1.32 per second at the horizon (p per chunk = rate x x^2 x dt,
+  x = (h - th) / (1 - th)); a = 0.5: from 60 %, 1 / s; a = 1 takes the 1.58 literals (0.35, 0.65, 2.5), so it
+  triggers exactly the 1.58 sparks (same times, notes, velocities). Level x (0.8 + 0.2 a) via a new `lv` argument of `bhSpark()` / `BlackHole::spark()` (gain
+  x 1 at a = 1). The white-hole burst throws ceil(3 a) sparks (3 at 100 %, 2 at 50 %, none at 0) at the same
+  level. a = 0: no new spark (ringing ones finish).
+- Factory programs: 50 % (`kLateDef`), BHL Hawking Sparks 100 %. `stagedPreSparks_` (schema < 42): Sparks at
+  its default (50 %), so a 1.58 project of BHL Hawking Sparks plays sparser than in 1.58 (as asked).
+- Value texts: offAtZero + words *Rare* (<= 25) / *Sparse* (<= 60) / *Often* (<= 85) / *Shower*.
+- Skin: HORIZON column 3 = Master, HOLD, RELEASE, **Sparks** (Hold Mode left it; it stays on QUICK at the same
+  place), caption "HOLD & HAWKING SPARKS"; family motion (like Star / Drop Density); Q-Link 3 of the page = 297.
+- **Spark voice: FM ratio 2:1** (`BlackHole::tick21`, a copy of `Stars::tick` with the modulator at 2x the
+  carrier; the Constellation keeps 3:1): harmonic partials (f, 3f, 5f...) instead of the 3:1 clang, `sparkGain`
+  0.27 -> 0.2 (level-matched). Chosen by the user by ear ("C - armonica") among six level-matched renders (spark
+  layer -22.8 dB re the drone; ARP Init, chord C-G-E, COLLAPSE at 3 s, 33 s, Sparks 100 %): A 1.58, B FM only at
+  the onset, C ratio 2:1, D 60 ms swell + 4-7 Hz deeper tremolo, E a second carrier +8 ct, F 3.5 kHz low-pass;
+  in `design/sparks-1.59/` (local, not in git) with the prototype header and the render harness.
+- Tests: regress vs 1.58.0 PASS (148 programs x 2 block sizes bit-identical; both DLLs must sit in the same kind
+  of folder: a DLL next to `Content` loads the texture / water files, one elsewhere uses the built-in ones, and
+  TEX / WTR / SYM / ARP / GRN programs then differ); bhtest PASS with a new section (J): texts, program values,
+  Sparks 100 adds sparks at the 1.58 level (+-1.5 dB) at Horizon 100 and through a collapse / bounce, Horizon 55 % Sparks 50 = Sparks 0
+  bit for bit, the sparks add -22.5 dB (50 %) / -18.3 dB (100 %) re the drone at Horizon 100, the bounce burst,
+  project round trip, an older project loads 50 %, MUTATE leaves it; xytest (now >= 297 params), gaptest,
+  ordertest, morphtest (vs 1.58), muttest, coltest, modnewtest, srctest, tgttest, soaktest quick PASS; skin_check
+  PASS. regressq vs 1.58: 911 of 947 runs bit-identical; the 36 that differ are exactly the six BHL programs with
+  Horizon > 0 and Sparks 50 % (Init, Slow Fall, Accretion Disk, Spaghetti, Event Horizon, Singularity) x 3 Quality
+  x 2 block sizes, as intended (Hawking Sparks at 100 % and White Hole at Horizon 0 are identical).
+- Commit check (2026-12-03): the whole `tests/` suite (42 harnesses) PASS on the 1.59.0 build (the CPU-ratio
+  checks of looptest / graintest / stringtest / qualtest / spectest run alone: they fail only under the parallel
+  run's load, as noted before); bhtest's new printf had lost its `
+` escape (a literal line break: did not
+  compile), fixed; host_sim PASS (the known evolving-chunk warning), ui_audit and skin_check PASS.
+
 ## 1.58.0 — softer Hawking sparks
 
 No new parameter, schema unchanged.

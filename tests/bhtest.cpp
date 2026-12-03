@@ -19,6 +19,12 @@
 //   (H) moves: Horizon swept 0 -> 100 -> 0 by a Q-Link (a value per block, 1.5 s each way), jumped
 //       0 <-> 100 every 0.5 s, COLLAPSE / bounce on a dense program: finite, peak <= 0 dBFS, no block-
 //       boundary click run.
+//   (J) 1.59 Sparks (parameter 297, default 50 %): value texts; every program 50 % except BHL Hawking Sparks
+//       (100 %); Sparks 100 %: the density of the reference (1.58) and, with the 1.59 2:1 voice, its level within
+//       1.5 dB at Horizon 100 and through a collapse / bounce;
+//       below the 50 % threshold (Horizon 55 %) Sparks 50 = Sparks 0 bit for bit; spark energy (2.5-9 kHz)
+//       0 < 50 < 100; a white-hole bounce at 0 throws none; a project keeps it, an older one loads 50 %;
+//       MUTATE leaves it.
 //   (I) cpu: time of Start Here (chord) at Horizon 0 / 50 / 100 and inside a collapse, vs Horizon 0.
 #include "nebharness.h"
 
@@ -284,6 +290,97 @@ int main(int argc, char** argv)
             std::snprintf(m, sizeof m, "program %d: sweeps / jumps / collapse finite, peak %.2f, clicks %d (sweep %d)", p,
                           std::max(peak(L), peak(R)), c, cs);
             CHECK(finite(L) && finite(R) && peak(L) <= 1.0f && peak(R) <= 1.0f && cs <= 2 && c <= 8, m);
+        }
+    }
+
+    // ---- (J) 1.59 Sparks ---------------------------------------------------------------------------
+    {
+        const int iSpk = P("Sparks");
+        CHECK(iSpk == 297 && numParams() == 298, "Sparks appended after XY Y (297, 298 in all)");
+        {
+            Inst x;
+            CHECK(std::fabs(x.get(iSpk) - 0.5f) < 1e-6f, "Sparks default 50 %");
+            struct { float v; const char* t; } tx[] = {{0.0f, "Off"}, {0.2f, "Rare 20 %"}, {0.5f, "Sparse 50 %"}, {0.75f, "Often 75 %"}, {1.0f, "Shower 100 %"}};
+            for (auto& k : tx) { x.set(iSpk, k.v); CHECK(x.textNow(iSpk) == k.t, ("Sparks text: " + x.textNow(iSpk)).c_str()); }
+        }
+        int hawk = -1, bad = 0;
+        {
+            Inst x;
+            for (int p = 0; ; ++p)
+            {
+                const std::string n = x.progName(p);
+                if (n.empty()) break;
+                x.prog(p);
+                const float want = n == "BHL Hawking Sparks" ? 1.0f : 0.5f;
+                if (n == "BHL Hawking Sparks") hawk = p;
+                if (std::fabs(x.get(iSpk) - want) > 1e-6f) { ++bad; printf("  %s: Sparks %.2f\n", n.c_str(), x.get(iSpk)); }
+            }
+        }
+        CHECK(hawk >= 0 && bad == 0, "every program Sparks 50 %, BHL Hawking Sparks 100 %");
+        // Spark energy over 20 s at Horizon 100 (Start Here), a COLLAPSE / bounce at the end.
+        auto sparks = [&](MainFn fn, float s, float hor, std::vector<float>& L, std::vector<float>& R, bool bounce) {
+            Inst x(fn);
+            x.prog(0);
+            x.set(iHor, hor); x.set(iFall, 0.0f);
+            if (s >= 0.0f) x.set(iSpk, s);
+            x.run(B);
+            x.chord();
+            x.render((int)(20 * SR), L, R);
+            if (bounce) { press(x); x.render((int)(6 * SR), L, R); press(x); x.render((int)(4 * SR), L, R); }
+        };
+        std::vector<float> a0, b0, a5, b5, a1, b1;
+        sparks(g_main, 0.0f, 1.0f, a0, b0, false); sparks(g_main, 0.5f, 1.0f, a5, b5, false); sparks(g_main, 1.0f, 1.0f, a1, b1, false);
+        // What the sparks add: the energy of (Sparks x) - (Sparks 0), everything else being the same.
+        auto diff = [&](const std::vector<float>& L, const std::vector<float>& R, const std::vector<float>& L0,
+                        const std::vector<float>& R0, size_t from) {
+            std::vector<float> dl(L.size()), dr(R.size());
+            for (size_t i = 0; i < L.size(); ++i) { dl[i] = L[i] - L0[i]; dr[i] = R[i] - R0[i]; }
+            return eDb(dl, dr, from, dl.size()) - eDb(L0, R0, from, L0.size());
+        };
+        const double d5 = diff(a5, b5, a0, b0, (size_t)(2 * SR)), d1 = diff(a1, b1, a0, b0, (size_t)(2 * SR));
+        printf("  Horizon 100, 18 s, what the sparks add (re the drone): Sparks 50 %.1f dB, 100 %.1f dB\n", d5, d1);
+        CHECK(d5 > -40.0 && d1 > d5 + 2.0 && d1 < -3.0, "Sparks 50 adds sparks, 100 more (still under the drone)");
+        {
+            std::vector<float> c, d, e, f;
+            sparks(g_main, 0.0f, 0.55f, c, d, false); sparks(g_main, 0.5f, 0.55f, e, f, false);
+            CHECK(same(c, e) && same(d, f), "Horizon 55 %: Sparks 50 = Sparks 0 bit for bit (sparks start at 60 %)");
+        }
+        if (g_ref)
+        {
+            std::vector<float> c, d, e, f;
+            // The 1.59 voice (FM 2:1) is new; everything but the sparks is the same, so both builds' spark layers
+            // are measured against this build's Sparks 0 render.
+            std::vector<float> z, zr;
+            sparks(g_main, 1.0f, 1.0f, c, d, true); sparks(g_ref, -1.0f, 1.0f, e, f, true); sparks(g_main, 0.0f, 1.0f, z, zr, true);
+            const double dn = diff(c, d, z, zr, (size_t)(2 * SR)), dr = diff(e, f, z, zr, (size_t)(2 * SR));
+            printf("  Sparks 100 %% vs the reference's sparks (re the drone): %.1f / %.1f dB\n", dn, dr);
+            CHECK(!same(c, e) && std::fabs(dn - dr) < 1.5, "Sparks 100 %: the 1.59 voice at the reference's spark level (+-1.5 dB)");
+            Inst old(g_ref);
+            old.prog(hawk); old.run(B);
+            std::vector<unsigned char> ch = old.chunk();
+            Inst nw(g_main);
+            nw.load(ch);
+            CHECK(std::fabs(nw.get(iSpk) - 0.5f) < 1e-6f, "an older project loads Sparks 50 %");
+        }
+        {
+            // A white-hole bounce at Sparks 0 throws no spark: Horizon 0, collapse, bounce.
+            std::vector<float> c, d, e, f;
+            sparks(g_main, 0.0f, 0.0f, c, d, true); sparks(g_main, 1.0f, 0.0f, e, f, true);
+            // The bounce burst is in the 4 s after the second press, measured against Sparks 0's own bounce.
+            const double db = diff(e, f, c, d, (size_t)(26 * SR));
+            printf("  white-hole bounce: Sparks 100 adds %.1f dB (re Sparks 0, which throws none)\n", db);
+            CHECK(db > -40.0, "the bounce throws sparks at 100 %");
+        }
+        {
+            Inst x;
+            x.prog(0); x.set(iSpk, 0.3f); x.run(B);
+            std::vector<unsigned char> ch = x.chunk();
+            Inst y; y.load(ch);
+            CHECK(y.get(iSpk) == x.get(iSpk), "a project keeps Sparks");
+            x.set(P("Mutate Amt"), 1.0f); x.set(P("Mutate Harm"), 1.0f);
+            const int mut = P("MUTATE");
+            for (int k = 0; k < 30; ++k) { x.set(mut, (k & 1) ? 0.0f : 1.0f); x.run(B); }
+            CHECK(x.get(iSpk) == y.get(iSpk), "MUTATE x30 leaves Sparks");
         }
     }
 

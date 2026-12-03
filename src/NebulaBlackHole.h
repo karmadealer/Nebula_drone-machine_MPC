@@ -22,6 +22,8 @@
 //     the darkened drone instead of over it (they are added after the darkening low-pass); and a softer
 //     voice: 25 ms swell instead of a 3 ms strike, a third less FM, a one-pole low-pass at 6 kHz (no glass
 //     on top) and a quick tremolo (8-13 Hz, 35 %, random rate and phase per spark): a twinkle, not a clink.
+//     1.59: the modulator at 2x the carrier (was 3x, the Constellation's ratio): harmonic partials, a warmer
+//     celesta-like bell (chosen by ear from level-matched renders); sparkGain 0.27 -> 0.2 keeps the level.
 // Gains and the orbit's pan / delays ramp linearly across the chunk by absolute position, so a split
 // chunk renders the same samples (block-size independent). Nothing here runs while h is 0 and every
 // layer has faded out (needsRun() false): the 1.52 path is untouched.
@@ -43,7 +45,7 @@ struct BlackHole
     static constexpr int kSparks = 4;
     static constexpr int kItd = 64;            // interaural delay line (power of two, > 0.6 ms at 96 kHz / 2)
     float accGain = 0.6f;      // accretion level at full (x the drone envelope): a whoosh well under the drone
-    float sparkGain = 0.27f;   // spark level at velocity 1 (1.58: was 0.6; the softer voice level-matched), x the drone envelope
+    float sparkGain = 0.2f;    // spark level at velocity 1 (1.58: 0.27, 1.53: 0.6; 1.59: the 2:1 voice level-matched), x the drone envelope
 
     void prepare(float sr)
     {
@@ -134,8 +136,9 @@ struct BlackHole
         }
     }
 
-    // A Hawking spark: hz, velocity 0..1, pan -1..1, length (s, -60 dB), cents = current redshift.
-    void spark(float hz, float vel, float pan, float lenS, float cents)
+    // A Hawking spark: hz, velocity 0..1, pan -1..1, length (s, -60 dB), cents = current redshift,
+    // lv = level factor (1.59: from the Sparks amount; 1 = the 1.58 level).
+    void spark(float hz, float vel, float pan, float lenS, float cents, float lv = 1.0f)
     {
         int slot = -1;
         float qa = 1.0e9f;
@@ -151,8 +154,8 @@ struct BlackHole
         v.on = true;
         v.hz = hz;
         v.inc = std::fmin(hz * (cents != 0.0f ? std::exp2(cents / 1200.0f) : 1.0f) / sr_, 0.12f);
-        v.gL = vel * std::sqrt(0.5f * (1.0f - pan)) * sparkGain;
-        v.gR = vel * std::sqrt(0.5f * (1.0f + pan)) * sparkGain;
+        v.gL = vel * std::sqrt(0.5f * (1.0f - pan)) * sparkGain * lv;
+        v.gR = vel * std::sqrt(0.5f * (1.0f + pan)) * sparkGain * lv;
         v.atkLeft = std::max(1, (int)((stolen ? 0.030f : 0.025f) * sr_));   // 1.58: a soft swell (was 3 ms)
         v.atkStep = 1.0f / (float)v.atkLeft;
         v.dec = std::exp(-6.9078f / (lenS * sr_));
@@ -236,7 +239,7 @@ struct BlackHole
                 const float ti = trInc_[vi];
                 for (int i = 0; i < n; ++i)
                 {
-                    lp += sparkLpC_ * (Stars::tick(sv) - lp);   // 1.58: soft top
+                    lp += sparkLpC_ * (tick21(sv) - lp);   // 1.58: soft top; 1.59: harmonic 2:1 FM
                     const float tr = 1.0f - 0.35f * (0.5f + 0.5f * Stars::sine(tp));   // 1.58: twinkle
                     tp += ti; if (tp >= 1.0f) tp -= 1.0f;
                     const float s = lp * tr * (sp0_ + spStep * (float)(phase + 1 + i));
@@ -253,6 +256,27 @@ struct BlackHole
     }
 
 private:
+    // 1.59: the Constellation's FM voice (Stars::tick) with the modulator at 2x the carrier instead of 3x:
+    // harmonic partials (f, 3f, 5f...), a warmer celesta-like bell instead of the 3:1 glassy clang.
+    static inline float tick21(Stars::Voice& v)
+    {
+        float p = v.phC + v.idx * Stars::sine(v.phM);
+        p -= (float)(int)p;
+        if (p < 0.0f) p += 1.0f;
+        const float s = Stars::sine(p) * v.amp;
+        v.phC += v.inc; if (v.phC >= 1.0f) v.phC -= 1.0f;
+        v.phM += 2.0f * v.inc; while (v.phM >= 1.0f) v.phM -= 1.0f;
+        v.idx *= v.idxDec;
+        if (v.atkLeft > 0) { v.amp += v.atkStep; --v.atkLeft; }
+        else if (v.amp >= Stars::kEnd) v.amp *= v.dec;
+        else
+        {
+            v.amp -= Stars::kEnd * (1.0f / 256.0f);
+            if (v.amp <= 0.0f) { v.on = false; v.dying = false; v.amp = 0.0f; }
+        }
+        return s;
+    }
+
     struct Orbit { float gl = 0.7071f, gr = 0.7071f, dl = 1.0f, dr = 1.0f, rc = 1.0f; };
 
     // Pan, ear delays and rear low-pass coefficient for an orbit angle (0 = in front, pi/2 = right).

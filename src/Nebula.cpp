@@ -377,6 +377,13 @@
 //   program change, an old project) a route adds exactly 0 and Cutoff / Rev Send / Horizon routes open no
 //   stage: 1.56 bit for bit. MUTATE leaves the positions and their routes alone.
 //
+// 1.59 SPARKS (appended after XY Y; schema 42): how many Hawking sparks the Black Hole throws out, 0..100 %.
+//   bhTick(): a = Sparks; sparks start at Horizon 0.35 + 0.5 (1 - a) and reach 2.5 a^1.32 per second at the
+//   horizon (50 % = from 60 %, up to 1 / s; 100 % = the 1.53..1.58 density, from 35 %, 2.5 / s, bit for bit);
+//   their level x (0.8 + 0.2 a); the white-hole burst throws ceil(3 a) sparks (3 at 100 %, none at 0).
+//   0 = no new spark. Default 50 %; every factory program 50 % except BHL Hawking Sparks (100 %); projects
+//   saved before 1.59 load 50 %. A program value (morphs), not a mod destination; MUTATE leaves it alone.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -848,6 +855,7 @@ public:
         kFallTime,    // 1.53 Fall Time: how long a COLLAPSE takes to reach the horizon
         kXyX,         // 1.57 XY X: the XY pad's horizontal position, a mod-matrix source (what it moves = the program's routes)
         kXyY,         // 1.57 XY Y: the XY pad's vertical position, a mod-matrix source
+        kSparks,      // 1.59 Sparks: how many Hawking sparks the Black Hole throws out (0 = none)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -898,7 +906,8 @@ public:
     // v39: same layout; marks the 1.49 CPU Guard (older: Off).
     // v40: same layout; marks the 1.53 Black Hole (older: Horizon 0, every Black Hole value at default).
     // v41: same layout; marks the 1.57 XY pad (older: XY X / XY Y at rest, 0 %).
-    static constexpr uint32_t kSchemaVersion = 41;
+    // v42: same layout; marks the 1.59 Sparks amount (older: Sparks at its default, 50 %).
+    static constexpr uint32_t kSchemaVersion = 42;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -906,7 +915,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 6800;   // 1.58.0 (1*1000 + 58*100 + 0, monotonic)
+        i.version = 6900;   // 1.59.0 (1*1000 + 59*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1857,7 +1866,8 @@ private:
                                          0.0f,           // 1.42 Prog Mode Parallel
                                          0.0f,           // 1.49 CPU Guard Off
                                          0.0f, 0.0f, -12.0f, 20.0f,    // 1.53 Horizon 0 %, COLLAPSE, Redshift -12 st, Fall Time 20 s
-                                         0.0f, 0.0f};                  // 1.57 XY X / XY Y at rest (0 %: no route moves)
+                                         0.0f, 0.0f,                   // 1.57 XY X / XY Y at rest (0 %: no route moves)
+                                         50.0f};                       // 1.59 Sparks 50 % (sparse)
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
     static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
     std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
@@ -2035,6 +2045,7 @@ private:
     bool stagedPreGuard_ = false; // 1.49: CPU Guard Off
     bool stagedPreBh_ = false;    // 1.53: Black Hole off
     bool stagedPreXy_ = false;    // 1.57: XY pad at rest
+    bool stagedPreSparks_ = false; // 1.59: Sparks at default
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient
@@ -2138,7 +2149,7 @@ private:
     enum BhState { kBhIdle = 0, kBhFall, kBhInside, kBhBounce };
     void bhTick(bool advance);   // control grid, right after modTick()
     void bhApply();              // the effect on the values readParams() read (from bhBase_)
-    void bhSpark(int64_t k, float vel);
+    void bhSpark(int64_t k, float vel, float lv);
     struct BhBase
     {
         float det = 0.0f, spr = 0.0f, lfoInc = 0.0f, cutLog = 0.0f, air = 0.0f, revDamp = 0.0f, revMix = 0.0f;
@@ -2148,6 +2159,7 @@ private:
     } bhBase_;
     BlackHole bh_;
     float bhKnob_ = 0.0f, bhRed_ = -12.0f, bhFall_ = 20.0f;   // Horizon 0..1, Redshift st, Fall Time s (per block)
+    float bhSparks_ = 0.5f;          // 1.59 Sparks 0..1 (per block)
     float bhH_ = 0.0f;               // effective horizon 0..1 (knob + mod + collapse, glided ~0.1 s)
     float bhC_ = 0.0f, bhC0_ = 0.0f; // collapse amount 0..1 and its value when the fall / bounce began
     float bhP_ = 0.0f;               // fall / bounce progress 0..1

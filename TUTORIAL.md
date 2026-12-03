@@ -579,7 +579,8 @@ Orbit* e *MOV Headphone Flyby*.
 
 ## 6u. Il buco nero (pagina HORIZON, tasto 1 premuto due volte; 1.53, preset BHL 1.54)
 Da QUICK premi ancora **PLAY**: sei sulla pagina **HORIZON** (sottotitolo *Black Hole & XY Pad*). La prima colonna è il buco
-nero, la seconda (dalla 1.57) il **pad XY** (vedi 6w), le ultime due sono quelle di QUICK (HOLD, il momento).
+nero, la seconda (dalla 1.57) il **pad XY** (vedi 6w), le ultime due sono quelle di QUICK (HOLD, il momento), ma in fondo
+alla terza, sulla riga di Redshift, c'è **Sparks** (1.59) al posto di Hold Mode (che resta su QUICK).
 - **Horizon** (0–100 %): quanto sei vicino al buco nero. A 0 Nebula suona esattamente come prima. Salendo
   il **tempo rallenta** (il respiro del filtro, l'evoluzione, gli LFO, Gravity, drift, wow e le stelle libere
   quasi si fermano, gli echi si allungano), l'**intonazione scende** (tutto insieme: drone, accordo, stelle,
@@ -594,6 +595,10 @@ nero, la seconda (dalla 1.57) il **pad XY** (vedi 6w), le ultime due sono quelle
   Cambiare preset durante la caduta non la ferma.
 - **Redshift** (da 0 a −12 semitoni, −12 di base): di quanto scende l'intonazione all'orizzonte; *Darker* (0)
   = solo più scuro, l'intonazione resta.
+- **Sparks** (1.59, 0–100 %): quante scintille di Hawking escono. *Off* = nessuna; *Sparse* (50 %, di base) =
+  poche, solo da Horizon 60 % in su, al massimo circa una al secondo; *Shower* (100 %) = tante come nella 1.58
+  (da Horizon 35 %). Dalla 1.59 hanno anche un suono più caldo, come una celesta lontana invece del vetro. Più scintille, un po' più forti; anche la raffica del buco bianco segue Sparks. Tutti i
+  preset sono a 50 %, tranne *BHL Hawking Sparks* (100 %).
 - **Horizon è anche una destinazione** della matrice, delle Macro e di Express (la 27ª della lista): un LFO
   lento o una Macro possono tirarti dentro. MUTATE non tocca mai il buco nero.
 Prova: un accordo con HOLD, Horizon al 30 %, poi **COLLAPSE** e ascolta i 20 secondi di caduta; quando il pad
