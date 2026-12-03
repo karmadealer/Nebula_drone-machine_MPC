@@ -585,7 +585,7 @@ nero, la seconda (dalla 1.57) il **pad XY** (vedi 6w), le ultime due sono quelle
   quasi si fermano, gli echi si allungano), l'**intonazione scende** (tutto insieme: drone, accordo, stelle,
   acqua, corde) e il suono si **scurisce**; un **disco di accrescimento** di rumore comincia a girarti
   intorno alla testa, sempre più veloce (meglio in cuffia); l'unisono si **stira** ("spaghettificazione");
-  ogni tanto escono delle **scintille di Hawking**, note acute e brillanti. Oltre il **90 %** il riverbero si
+  ogni tanto escono delle **scintille di Hawking**, note acute e brillanti (dalla 1.58 più discrete e morbide: seguono il volume del drone, entrano dolcemente e tremolano come stelle). Oltre il **90 %** il riverbero si
   congela (Spectral Freeze): il suono è intrappolato. Il valore dice a che punto sei: *Pull*, *Slow*,
   *Stretch*, *Falling*, *Trapped*.
 - **COLLAPSE** (ogni pressione conta): la prima volta **ci cadi dentro**, Horizon scivola fino al 100 % in

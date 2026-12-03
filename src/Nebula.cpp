@@ -906,7 +906,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 6700;   // 1.57.0 (1*1000 + 57*100 + 0, monotonic)
+        i.version = 6800;   // 1.58.0 (1*1000 + 58*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;

@@ -4,6 +4,14 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.58.0 — softer Hawking sparks
+- **The Black Hole's Hawking sparks are quieter and softer**: about 6 dB lower, and they now follow the drone's
+  volume (they fade with it). Before, with COLLAPSE on a bright program (ARP Init, with its delay and shimmer)
+  they stood out sharply over the darkened drone; now they glitter inside it.
+- **A new sound for them**: less a strike on a crystal glass, more a soft twinkle. Each spark swells in gently,
+  is less metallic, has no glassy top and shimmers with a quick tremolo, like a star.
+- Same sound otherwise: at Horizon 0 every factory program and your projects play exactly as before.
+
 ## 1.57.0 — the XY pad
 - **An XY pad on the HORIZON page** (PLAY, second page, second column): drag one finger across and up and two
   things move at once. Bottom left is rest; the further you go, the more happens. Slow diagonal gestures are

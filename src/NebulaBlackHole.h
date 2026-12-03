@@ -18,6 +18,10 @@
 //     (0.04 + 0.55 h^3 rev / s). Level ~ smoothstep(h from 0.08 to 0.68) x the drone's envelope.
 //   * Hawking radiation: rare high sparks, the Constellation's FM bell voice (Stars::Voice) on high
 //     notes of the key, short and bright, triggered by Nebula (deterministic from the clock and seed).
+//     1.58: their level follows the drone's envelope (like the disk) at half the 1.53 gain, so they sit in
+//     the darkened drone instead of over it (they are added after the darkening low-pass); and a softer
+//     voice: 25 ms swell instead of a 3 ms strike, a third less FM, a one-pole low-pass at 6 kHz (no glass
+//     on top) and a quick tremolo (8-13 Hz, 35 %, random rate and phase per spark): a twinkle, not a clink.
 // Gains and the orbit's pan / delays ramp linearly across the chunk by absolute position, so a split
 // chunk renders the same samples (block-size independent). Nothing here runs while h is 0 and every
 // layer has faded out (needsRun() false): the 1.52 path is untouched.
@@ -39,13 +43,14 @@ struct BlackHole
     static constexpr int kSparks = 4;
     static constexpr int kItd = 64;            // interaural delay line (power of two, > 0.6 ms at 96 kHz / 2)
     float accGain = 0.6f;      // accretion level at full (x the drone envelope): a whoosh well under the drone
-    float sparkGain = 0.6f;    // spark level at velocity 1
+    float sparkGain = 0.27f;   // spark level at velocity 1 (1.58: was 0.6; the softer voice level-matched), x the drone envelope
 
     void prepare(float sr)
     {
         sr_ = sr;
         itdMax_ = std::fmin(0.0006f * sr, (float)(kItd - 4));
         mkCoef_ = 1.0f - std::exp(-(float)kChunk / (0.4f * sr));
+        sparkLpC_ = 1.0f - std::exp(-6.2831853f * std::fmin(6000.0f, 0.4f * sr) / sr);   // 1.58
         reset();
     }
 
@@ -58,10 +63,13 @@ struct BlackHole
         w_ = 0;
         ang_ = 0.0;
         mix0_ = mix1_ = acc0_ = acc1_ = 0.0f; mk0_ = mk1_ = 1.0f;
+        sp0_ = sp1_ = 0.0f;
         eIn_ = eOut_ = pIn_ = pOut_ = 0.0f;
         alp_ = 0.0f;
         for (auto& s : sparks_) s = Stars::Voice();
         sparksOn_ = false;
+        for (int i = 0; i < kSparks; ++i) sparkLp_[i] = trPh_[i] = trInc_[i] = 0.0f;   // 1.58
+        sparkRng_.reseed(0x5457494Eu);   // "TWIN"
         rng_.reseed(0x424C4B48u);   // "BLKH"
         coefSet_ = false;
     }
@@ -116,7 +124,9 @@ struct BlackHole
             orbit(ang_, pan1_);
         }
         else { bp1_ = bp2_ = 0.0f; rearL_ = rearR_ = 0.0f; alp_ = 0.0f; }
-        // Ringing sparks follow the redshift.
+        // Ringing sparks follow the redshift and (1.58) the drone's envelope.
+        sp0_ = sp1_;
+        sp1_ = env;
         if (sparksOn_)
         {
             const float mul = (cents != 0.0f ? std::exp2(cents / 1200.0f) : 1.0f) / sr_;
@@ -143,11 +153,14 @@ struct BlackHole
         v.inc = std::fmin(hz * (cents != 0.0f ? std::exp2(cents / 1200.0f) : 1.0f) / sr_, 0.12f);
         v.gL = vel * std::sqrt(0.5f * (1.0f - pan)) * sparkGain;
         v.gR = vel * std::sqrt(0.5f * (1.0f + pan)) * sparkGain;
-        v.atkLeft = std::max(1, (int)((stolen ? 0.008f : 0.003f) * sr_));   // a stolen slot starts softer
+        v.atkLeft = std::max(1, (int)((stolen ? 0.030f : 0.025f) * sr_));   // 1.58: a soft swell (was 3 ms)
         v.atkStep = 1.0f / (float)v.atkLeft;
         v.dec = std::exp(-6.9078f / (lenS * sr_));
-        v.idx = 0.55f * (0.6f + 0.4f * vel);                     // glassy, like a bright star
+        v.idx = 0.36f * (0.6f + 0.4f * vel);                     // 1.58: a third less FM than 1.53 (0.55), less metal
         v.idxDec = std::exp(-2.3026f / (std::fmax(0.03f, 0.25f * lenS) * sr_));
+        sparkLp_[slot] = 0.0f;   // 1.58: the twinkle (tremolo rate 8-13 Hz, random phase)
+        trPh_[slot] = sparkRng_.nextFloat();
+        trInc_[slot] = (8.0f + 5.0f * sparkRng_.nextFloat()) / sr_;
         sparksOn_ = true;
     }
 
@@ -213,18 +226,26 @@ struct BlackHole
         if (sparksOn_)
         {
             bool any = false;
-            for (auto& v : sparks_)
+            const float spStep = (sp1_ - sp0_) * (1.0f / kChunk);
+            for (int vi = 0; vi < kSparks; ++vi)
             {
+                auto& v = sparks_[vi];
                 if (!v.on) continue;
                 Stars::Voice sv = v;
+                float lp = sparkLp_[vi], tp = trPh_[vi];
+                const float ti = trInc_[vi];
                 for (int i = 0; i < n; ++i)
                 {
-                    const float s = Stars::tick(sv);
+                    lp += sparkLpC_ * (Stars::tick(sv) - lp);   // 1.58: soft top
+                    const float tr = 1.0f - 0.35f * (0.5f + 0.5f * Stars::sine(tp));   // 1.58: twinkle
+                    tp += ti; if (tp >= 1.0f) tp -= 1.0f;
+                    const float s = lp * tr * (sp0_ + spStep * (float)(phase + 1 + i));
                     L[from + i] += s * sv.gL;
                     if (stereo) R[from + i] += s * sv.gR;
                     if (!sv.on) break;
                 }
                 v = sv;
+                sparkLp_[vi] = flushDenormal(lp); trPh_[vi] = tp;
                 any = any || v.on;
             }
             sparksOn_ = any;
@@ -275,6 +296,10 @@ private:
     // sparks
     Stars::Voice sparks_[kSparks];
     bool sparksOn_ = false;
+    float sp0_ = 0.0f, sp1_ = 0.0f;
+    // 1.58: per-spark low-pass state and tremolo (phase / increment, cycles), their random source
+    float sparkLpC_ = 1.0f, sparkLp_[kSparks] = {}, trPh_[kSparks] = {}, trInc_[kSparks] = {};
+    mpc::dsp::Xorshift32 sparkRng_{0x5457494Eu};   // 1.58: spark level (the drone envelope) at the chunk's start / end
 };
 
 } // namespace nebula

@@ -4,6 +4,27 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.58.0 — softer Hawking sparks
+
+No new parameter, schema unchanged.
+
+- **`BlackHole::sparkGain` 0.6 -> 0.3**, and the spark sum is multiplied by the drone's envelope sum (`env`
+  of `tick()`, i.e. `bhEnv_`, the same follower as the accretion disk), ramped linearly across the chunk by
+  absolute position (`sp0_` / `sp1_`), so it is block-size independent. Reason: the sparks are added after the
+  darkening low-pass at a fixed gain, so inside a COLLAPSE they stood well over the darkened drone, and on
+  ARP Init the 1/4D delay and the shimmer reverb multiplied them.
+- Measured (ARP Init, chord, Horizon 100, 5-30 s): band above 2.5 kHz -48.1 -> -53.8 dB RMS, 20 ms peak
+  -34.7 -> -40.3 dB; whole signal -24.7 -> -24.9 dB.
+- **Softer spark voice** (the user found them "a strike on crystal"; chosen by ear from rendered WAVs in
+  `design/sparks-1.58/` (local, not in git): a soft bell an octave down, drone grains, tuned noise and two sine twinkles all
+  vanished or lost the character, so the 1.53 bell was softened in steps): attack 3 -> 25 ms (30 ms on a
+  stolen slot), FM index 0.55 -> 0.36, a per-spark one-pole low-pass at 6 kHz, and a tremolo 1 - 0.35 x
+  (0.5 + 0.5 sin) at 8-13 Hz with random phase (own `sparkRng_`, reseeded in `reset()`, so the accretion
+  noise is untouched). `sparkGain` 0.3 -> 0.27 level-matches it (spark layer vs drone -19.7 dB RMS, was -19.8;
+  loudest 50 ms -12.5 dB, was -10.1; share above 2.5 kHz 6 % -> 1 %).
+- Tests (after the voice change too): regress vs 1.57.0 PASS (148 programs x 2 block sizes bit-identical: Horizon 0 runs nothing);
+  bhtest PASS (no click, peak <= 0 dBFS through sweeps / collapse / bounce).
+
 ## 1.57.0 — the XY pad (XY X / XY Y)
 
 Night 2026-12-01 phase 6 (the last). Two parameters appended, schema 41.
