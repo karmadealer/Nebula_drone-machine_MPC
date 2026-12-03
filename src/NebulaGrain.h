@@ -48,6 +48,7 @@ struct GrainCloud
 
     // ---- targets (set per block by Nebula::readParams, latched at the next tick) ----------
     float mixT = 0.0f;          // 0..1
+    float muteG = 1.0f;         // 1.60 Mute Grain: the layer's gain (fades 1 <-> 0)
     float sizeMsT = 120.0f;     // 20..500 ms
     float densT = 12.0f;        // grains per second, 1..40
     int pitchT = 0;             // 0: 0 st, 1: +12, 2: +7, 3: -12, 4: random of these
@@ -139,7 +140,7 @@ private:
             if (md.dens != 0.0f) dn *= oct2(md.dens);
             if (md.spray != 0.0f) sp += 0.6f * md.spray;
         }
-        mix_ = std::min(1.0f, std::max(0.0f, mx));
+        mix_ = std::min(1.0f, std::max(0.0f, mx)) * muteG;   // 1.60 Mute Grain (x 1: the same bits)
         sizeMs_ = std::min(500.0f, std::max(20.0f, sz));
         dens_ = std::min(40.0f, std::max(1.0f, dn));
         pitch_ = std::min(4, std::max(0, pitchT));

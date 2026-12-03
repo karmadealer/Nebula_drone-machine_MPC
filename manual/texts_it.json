@@ -87,7 +87,7 @@
       },
       "pages": {
         "QUICK": {
-          "scopo": "La prima pagina, per suonare: i 4 **Moods** (Drone, Space, Dream, Memory: cambiano carattere a ogni programma), le 4 **Macro** del programma, poi Hold e i pulsanti per fotografare e cambiare l'evoluzione.",
+          "scopo": "La pagina per suonare (seconda di PLAY dalla 1.60, dopo LIVE): i 4 **Moods** (Drone, Space, Dream, Memory: cambiano carattere a ogni programma), le 4 **Macro** del programma, poi Hold e i pulsanti per fotografare e cambiare l'evoluzione.",
           "nota": "Una Macro senza destinazione A (Mac Dest A Off, pagina MACROS) appare grigia: funziona lo stesso, ma in quel programma non muove ancora nulla. HOLD, CAPTURE, RECALL e RE-EVOLVE mostrano il loro stato in grande accanto al nome (Held 2, Exact, Ready, Gen 14). Le colonne HOLD e MOMENT stanno nella stessa posizione anche su LOOPER ed EVOLVE."
         },
         "LOOPER": {
@@ -95,11 +95,11 @@
           "nota": "Spento finché Loop è Off: l'interruttore spento ha l'alone dorato."
         },
         "HORIZON": {
-          "scopo": "Il **buco nero** (1.53, prima colonna): avvicinati con Horizon, cadici dentro con COLLAPSE; il **pad XY** (1.57, seconda colonna): un dito muove due cose del preset; poi HOLD con **Sparks** (1.59, quante scintille di Hawking) e MOMENT come su QUICK. Si arriva premendo PLAY due volte.",
+          "scopo": "Il **buco nero** (1.53, prima colonna): avvicinati con Horizon, cadici dentro con COLLAPSE; le 4 **Macro** del preset (1.60: il pad XY è passato su LIVE); poi HOLD con **Sparks** (1.59, quante scintille di Hawking) e MOMENT come su QUICK. Si arriva premendo PLAY tre volte.",
           "nota": "A Horizon 0 il buco nero è spento (alone dorato) e Nebula suona come prima. COLLAPSE funziona anche da 0. Hold Mode qui non c'è: è su QUICK, stesso posto."
         },
         "MACROS": {
-          "scopo": "Una riga per macro: Mood, Macro, la sua destinazione A e quanto la muove (Macro 1 → Cutoff +60 %). Destinazione e quantità stanno sempre una accanto all'altra."
+          "scopo": "Una riga per macro: Mood, Macro, la sua destinazione A e quanto la muove (Macro 1 → Cutoff +60 %). Destinazione e quantità stanno sempre una accanto all'altra. Dalla 1.60 è la prima pagina del tasto MOD."
         },
         "MAC B-C": {
           "scopo": "Le destinazioni B e C delle 4 macro, con la loro quantità: una riga per macro, come MACROS."
@@ -171,6 +171,22 @@
         "EXPRESS": {
           "scopo": "Fa suonare il drone con le dita: la pressione dei pad e la mod wheel muovono due destinazioni ciascuna; poi le sorgenti libere Chaos, Walk e Vox LFO (si scelgono in Mod Src) e la risposta di pressione e Follow.",
           "nota": "Chaos, Walk e Vox LFO entrano in CAPTURE / RECALL."
+        },
+        "LIVE": {
+          "scopo": "**La pagina da palco** (1.60; Nebula si apre qui, QUICK è una pressione di PLAY più avanti). A sinistra le azioni **MUTATE, COLLAPSE, FADE OUT, JOURNEY**; poi le 4 **Macro**; poi **STORE**, HOLD e gli **8 pad delle scene**; a destra il **pad XY** (spostato qui da HORIZON).",
+          "nota": "Per salvare una scena: STORE acceso, poi tocca un pad (STORE si spegne da solo). Per suonarla: tocca il pad, il suono ci scivola in Scene Glide (pagina JOURNEY). Con Quantize acceso (pagina JOURNEY) e l'MPC in play, scene, MUTATE e COLLAPSE partono sulla battuta."
+        },
+        "SET LIST": {
+          "scopo": "**La scaletta** (1.60): 8 preset preferiti (**Fav 1–8**, una serie pronta che puoi cambiare) e 8 pad: un tocco e Nebula passa a quel preset (anche la lista dell'MPC lo segue). **Seamless** fa scivolare ogni cambio preset dal suono che senti al nuovo.",
+          "nota": "Con Seamless Off il cambio è come sempre (le code e le note tenute continuano). HOLD e MOMENT sono gli stessi di QUICK."
+        },
+        "MIXER": {
+          "scopo": "**Mixer dal vivo** (1.60): togli e rimetti gli strati (**Mute** Water, Stars, Grain, Strings, Texture) con una dissolvenza; **Swell In** fa nascere il drone piano; **FADE OUT** sfuma tutto, code comprese, fino al silenzio; **Safety** protegge l'uscita dai salti di volume. In fondo le mappe MIDI per pad e manopole esterne.",
+          "nota": "Uno strato mutato suona come il suo livello a 0. Le tabelle di Pad Notes e CC Map sono nel README (Pad map, MPK CC map)."
+        },
+        "JOURNEY": {
+          "scopo": "**Il viaggio** (1.60): Nebula attraversa da solo le scene 1 → 2 → 3 → 4, ogni tappa in 1–20 minuti con la sua curva. A sinistra Scene Glide (quanto dura il passaggio a una scena toccata), Quantize, Jrny Loop e JOURNEY; al centro le scene come su LIVE.",
+          "nota": "Servono almeno due scene salvate (le vuote si saltano). Il valore di JOURNEY dice dove sei: *1>3 2:10* = dalla scena 1 alla 3, mancano 2 min 10 s. Si ferma toccando una scena, cambiando preset o spegnendolo."
         }
       },
       "controls": {
@@ -992,6 +1008,104 @@
           "cosa": "Posizione verticale del pad XY: di solito più spazio (riverbero).",
           "consiglio": "Sorgente della matrice (slot 7). Il pad scivola in ~80 ms: un salto del dito non fa click.",
           "valori": "0 … 100 % (0 = riposo)"
+        },
+        "Scene": {
+          "cosa": "Le 8 scene del progetto: tocca un pad e il suono ci scivola (Scene Glide); con STORE acceso il tocco salva.",
+          "valori": "None / Scene 1–8 (*To 3 40%* mentre scivola, *Scene 3 bar* in attesa della battuta)",
+          "consiglio": "Se giri una manopola a mano la scena non è più quella: il valore torna None."
+        },
+        "STORE": {
+          "cosa": "Acceso: il prossimo tocco su un pad scena salva lì il suono attuale; poi si spegne da solo.",
+          "valori": "Off / On"
+        },
+        "Scene Glide": {
+          "cosa": "Quanto dura il passaggio a una scena toccata (curva morbida).",
+          "valori": "0 (Jump: subito) … 60 s",
+          "consiglio": "4–8 s per un cambio dal vivo; 20–60 s per una lenta trasformazione."
+        },
+        "JOURNEY": {
+          "cosa": "Avvia il viaggio attraverso le scene 1–4 (prima scivola alla prima, poi le tappe).",
+          "valori": "Off / On; in corsa *To 1 0:04*, *1>3 2:10*, *Need 2 scenes*, *Done*"
+        },
+        "Jrny Loop": {
+          "cosa": "Alla fine del viaggio: Loop ricomincia dalla prima scena, Once si ferma sull'ultima.",
+          "valori": "Once / Loop"
+        },
+        "Leg# Time": {
+          "cosa": "Durata della tappa verso la scena successiva.",
+          "valori": "1 … 20 min"
+        },
+        "Leg# Curve": {
+          "cosa": "Come si muove la tappa: Linear costante, Smooth morbida, Slow In parte piano, Slow Out arriva piano, Hold resta ferma e si muove alla fine.",
+          "valori": "Linear / Smooth / Slow In / Slow Out / Hold"
+        },
+        "Quantize": {
+          "cosa": "Con l'MPC in play, scene, MUTATE e COLLAPSE aspettano la prossima battuta (1, 2, 4 o 8).",
+          "valori": "Off / 1 / 2 / 4 / 8 Bars",
+          "consiglio": "A trasporto fermo agiscono subito."
+        },
+        "Mute Water": {
+          "cosa": "Toglie (e rimette) lo strato Water con una dissolvenza.",
+          "valori": "Off / On"
+        },
+        "Mute Stars": {
+          "cosa": "Toglie (e rimette) le stelle della Constellation con una dissolvenza.",
+          "valori": "Off / On"
+        },
+        "Mute Grain": {
+          "cosa": "Toglie (e rimette) la nuvola Grain con una dissolvenza.",
+          "valori": "Off / On"
+        },
+        "Mute Strings": {
+          "cosa": "Toglie (e rimette) le corde simpatiche con una dissolvenza.",
+          "valori": "Off / On"
+        },
+        "Mute Texture": {
+          "cosa": "Toglie (e rimette) la Texture WAV con una dissolvenza.",
+          "valori": "Off / On"
+        },
+        "Mute Fade": {
+          "cosa": "Durata della dissolvenza dei Mute.",
+          "valori": "0.1 … 10 s"
+        },
+        "Swell In": {
+          "cosa": "Dopo il silenzio, le prime note entrano in dissolvenza in questo tempo: il drone nasce piano.",
+          "valori": "Off … 60 s"
+        },
+        "FADE OUT": {
+          "cosa": "Sfuma tutto, code comprese, fino al silenzio in Fade Time; poi rilascia le note tenute. Spento: il suono torna.",
+          "valori": "Off / On; *Fading 0:12*, *Silent*, *Back 0:02*",
+          "consiglio": "Il finale del pezzo: premilo e lascia sfumare."
+        },
+        "Fade Time": {
+          "cosa": "Durata di FADE OUT.",
+          "valori": "5 … 120 s"
+        },
+        "Safety": {
+          "cosa": "Protezione d'uscita: un salto improvviso di volume (COLLAPSE, MUTATE, una macro) viene trattenuto un attimo, poi il nuovo livello entra piano; un suono stabile passa intatto.",
+          "valori": "Off / On; *Caught -3 dB* quando interviene"
+        },
+        "Seamless": {
+          "cosa": "Ogni cambio preset (scaletta o lista dell'MPC) scivola dal suono che senti al nuovo in questo tempo.",
+          "valori": "Off … 30 s"
+        },
+        "Set List": {
+          "cosa": "La scaletta: tocca un pad e Nebula passa a quel preferito (Fav 1–8).",
+          "valori": "None / 1–8 con il nome (*2 Velvet Sky*)"
+        },
+        "Fav #": {
+          "cosa": "Un preset preferito della scaletta (qualsiasi preset di fabbrica).",
+          "valori": "la lista dei preset"
+        },
+        "Pad Notes": {
+          "cosa": "Trasforma 28 note (da questa in su) nei pulsanti dal vivo: scene, scaletta, mute, COLLAPSE, MUTATE, FADE OUT, JOURNEY, STORE, HOLD. Quelle note non suonano più.",
+          "valori": "Off / C-2 (0) / C-1 (12) / C0 (24) / C1 (36) / C2 (48)",
+          "consiglio": "Tabella completa nel README (Pad map)."
+        },
+        "CC Map": {
+          "cosa": "8 manopole esterne (CC) su Macro 1–4, XY X, XY Y, Horizon, Space, con aggancio morbido (nulla salta).",
+          "valori": "Off / MPK 70-77 / CC 20-27 / CC 102-109",
+          "consiglio": "MPK 70-77 = le manopole K1–K8 di un MPK mini di fabbrica."
         }
       },
       "programs_intro": [
@@ -1227,8 +1341,8 @@
         ],
         "schermo": [
           "Come in Nebula: la **barretta colorata** accanto al nome è la famiglia del controllo (tabella qui sotto; nella griglia di questa scheda è sul lato sinistro della casella, e nella tabella la famiglia è scritta sotto il nome del controllo). I **due anelli** (qui ○○) segnano un parametro che compare su più pagine con **lo stesso valore**: la pagina MAIN ripete i controlli di SPACE, ECHO, TAPE ed EVOLVE.",
-          "**Valori parlanti**: Freeze *On: frozen*, Evo Freeze *On: paused*, Orbit *On: loops*, Dly Sync ed Evo Sync *On: tempo* / *Off: free*, Rev Mode *Lush: wide*, Freeze Mode *Classic: loop* / *Spectral: still*, Quality *Eco: low CPU*. Tempi, frequenze e livelli hanno l'unità.",          "**Valori che descrivono il suono (1.11, come Nebula 1.50)**: Size *Room* → *Hall* → *Church* → *Cosmos*, Rev Damp *Bright* → *Warm* → *Dark*, Dly Fdbk *Single* → *Echoes* → *Long* → *Endless*, Tape Drive *Warm* → *Hot* → *Crushed*, Width *Narrow* → *Wide* → *Huge*, Grain Size *Dust* → *Grains* → *Smear*, i Mix *Touch* → *Blend* → *Rich* → *Full*, sempre con il numero accanto. Solo testi: suono identico.",
-
+          "**Valori parlanti**: Freeze *On: frozen*, Evo Freeze *On: paused*, Orbit *On: loops*, Dly Sync ed Evo Sync *On: tempo* / *Off: free*, Rev Mode *Lush: wide*, Freeze Mode *Classic: loop* / *Spectral: still*, Quality *Eco: low CPU*. Tempi, frequenze e livelli hanno l'unità.",
+          "**Valori che descrivono il suono (1.11, come Nebula 1.50)**: Size *Room* → *Hall* → *Church* → *Cosmos*, Rev Damp *Bright* → *Warm* → *Dark*, Dly Fdbk *Single* → *Echoes* → *Long* → *Endless*, Tape Drive *Warm* → *Hot* → *Crushed*, Width *Narrow* → *Wide* → *Huge*, Grain Size *Dust* → *Grains* → *Smear*, i Mix *Touch* → *Blend* → *Rich* → *Full*, sempre con il numero accanto. Solo testi: suono identico.",
           "**Testi di stato e schermo 1.9**: CAPTURE (*Stored*), RECALL (*Ready*) e RE-EVOLVE (*Gen n*) mostrano lo stato in grande, in giallo caldo; i pulsanti momentanei hanno un'icona; nei selettori il nome della scelta è dentro il riquadro; gli archi delle manopole sono nel colore di famiglia; i valori hanno unità o nomi (*40 %*, Dry/Wet *Dry* / *Wet*, *Off* dove lo 0 spegne uno stadio, Width *Mono* a 0). Con Grain Mix, Str Mix, Dly Mix, Ens Mix o Morph a 0 i controlli di quello stadio appaiono attenuati (funzionano lo stesso)."
         ]
       },

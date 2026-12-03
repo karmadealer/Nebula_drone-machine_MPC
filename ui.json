@@ -2,6 +2,27 @@
   "kit": "violet",
   "pages": [
     {
+      "name": "LIVE",
+      "controls": [
+        {"param": "MUTATE", "widget": "switch"},
+        {"param": "Macro 1", "widget": "knob"},
+        {"param": "STORE", "widget": "switch"},
+        {"param": "XY X", "widget": "knob"},
+        {"param": "COLLAPSE", "widget": "switch"},
+        {"param": "Macro 2", "widget": "knob"},
+        {"param": "HOLD", "widget": "switch"},
+        {"param": "XY Y", "widget": "knob"},
+        {"param": "FADE OUT", "widget": "switch"},
+        {"param": "Macro 3", "widget": "knob"},
+        {"param": "Scene", "widget": "knob"},
+        "empty",
+        {"param": "JOURNEY", "widget": "switch"},
+        {"param": "Macro 4", "widget": "knob"},
+        "empty",
+        "empty"
+      ]
+    },
+    {
       "name": "QUICK",
       "controls": [
         {"param": "Drone", "widget": "knob"},
@@ -26,19 +47,19 @@
       "name": "HORIZON",
       "controls": [
         {"param": "Horizon", "widget": "knob"},
-        {"param": "XY X", "widget": "knob"},
+        {"param": "Macro 1", "widget": "knob"},
         {"param": "Master", "widget": "fader"},
         {"param": "Variation", "widget": "knob"},
         {"param": "COLLAPSE", "widget": "switch"},
-        {"param": "XY Y", "widget": "knob"},
+        {"param": "Macro 2", "widget": "knob"},
         {"param": "HOLD", "widget": "switch"},
         {"param": "CAPTURE", "widget": "switch"},
         {"param": "Fall Time", "widget": "knob"},
-        "empty",
+        {"param": "Macro 3", "widget": "knob"},
         {"param": "RELEASE", "widget": "switch"},
         {"param": "RECALL", "widget": "switch"},
         {"param": "Redshift", "widget": "knob"},
-        "empty",
+        {"param": "Macro 4", "widget": "knob"},
         {"param": "Sparks", "widget": "knob"},
         {"param": "RE-EVOLVE", "widget": "switch"}
       ]
@@ -65,24 +86,24 @@
       ]
     },
     {
-      "name": "MACROS",
+      "name": "SET LIST",
       "controls": [
-        {"param": "Drone", "widget": "knob"},
-        {"param": "Macro 1", "widget": "knob"},
-        {"param": "Mac1 Dest A", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac1 Amt A", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Space", "widget": "knob"},
-        {"param": "Macro 2", "widget": "knob"},
-        {"param": "Mac2 Dest A", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac2 Amt A", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Dream", "widget": "knob"},
-        {"param": "Macro 3", "widget": "knob"},
-        {"param": "Mac3 Dest A", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac3 Amt A", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Memory", "widget": "knob"},
-        {"param": "Macro 4", "widget": "knob"},
-        {"param": "Mac4 Dest A", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac4 Amt A", "widget": "knob", "polarity": "bipolar"}
+        {"param": "Fav 1", "widget": "knob", "overlay": "menu"},
+        {"param": "Fav 5", "widget": "knob", "overlay": "menu"},
+        {"param": "Seamless", "widget": "knob"},
+        {"param": "Variation", "widget": "knob"},
+        {"param": "Fav 2", "widget": "knob", "overlay": "menu"},
+        {"param": "Fav 6", "widget": "knob", "overlay": "menu"},
+        {"param": "HOLD", "widget": "switch"},
+        {"param": "CAPTURE", "widget": "switch"},
+        {"param": "Fav 3", "widget": "knob", "overlay": "menu"},
+        {"param": "Fav 7", "widget": "knob", "overlay": "menu"},
+        {"param": "Set List", "widget": "knob"},
+        {"param": "RECALL", "widget": "switch"},
+        {"param": "Fav 4", "widget": "knob", "overlay": "menu"},
+        {"param": "Fav 8", "widget": "knob", "overlay": "menu"},
+        "empty",
+        {"param": "RE-EVOLVE", "widget": "switch"}
       ]
     },
     {
@@ -244,6 +265,27 @@
       ]
     },
     {
+      "name": "MIXER",
+      "controls": [
+        {"param": "Swell In", "widget": "knob"},
+        {"param": "Mute Water", "widget": "switch"},
+        {"param": "Mute Texture", "widget": "switch"},
+        {"param": "Pad Notes", "widget": "knob", "overlay": "menu"},
+        {"param": "Fade Time", "widget": "knob"},
+        {"param": "Mute Stars", "widget": "switch"},
+        {"param": "Mute Fade", "widget": "knob"},
+        {"param": "CC Map", "widget": "knob", "overlay": "menu"},
+        {"param": "FADE OUT", "widget": "switch"},
+        {"param": "Mute Grain", "widget": "switch"},
+        "empty",
+        "empty",
+        {"param": "Safety", "widget": "switch"},
+        {"param": "Mute Strings", "widget": "switch"},
+        "empty",
+        "empty"
+      ]
+    },
+    {
       "name": "FX",
       "controls": [
         {"param": "Tape Drive", "widget": "knob"},
@@ -395,6 +437,48 @@
         "empty",
         "empty",
         {"param": "3D Depth", "widget": "knob"}
+      ]
+    },
+    {
+      "name": "JOURNEY",
+      "controls": [
+        {"param": "Scene Glide", "widget": "knob"},
+        {"param": "Leg1 Time", "widget": "knob"},
+        {"param": "STORE", "widget": "switch"},
+        {"param": "Leg1 Curve", "widget": "knob", "overlay": "menu"},
+        {"param": "Quantize", "widget": "knob", "overlay": "menu"},
+        {"param": "Leg2 Time", "widget": "knob"},
+        {"param": "HOLD", "widget": "switch"},
+        {"param": "Leg2 Curve", "widget": "knob", "overlay": "menu"},
+        {"param": "Jrny Loop", "widget": "switch"},
+        {"param": "Leg3 Time", "widget": "knob"},
+        {"param": "Scene", "widget": "knob"},
+        {"param": "Leg3 Curve", "widget": "knob", "overlay": "menu"},
+        {"param": "JOURNEY", "widget": "switch"},
+        {"param": "Leg4 Time", "widget": "knob"},
+        "empty",
+        {"param": "Leg4 Curve", "widget": "knob", "overlay": "menu"}
+      ]
+    },
+    {
+      "name": "MACROS",
+      "controls": [
+        {"param": "Drone", "widget": "knob"},
+        {"param": "Macro 1", "widget": "knob"},
+        {"param": "Mac1 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac1 Amt A", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Space", "widget": "knob"},
+        {"param": "Macro 2", "widget": "knob"},
+        {"param": "Mac2 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac2 Amt A", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Dream", "widget": "knob"},
+        {"param": "Macro 3", "widget": "knob"},
+        {"param": "Mac3 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac3 Amt A", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Memory", "widget": "knob"},
+        {"param": "Macro 4", "widget": "knob"},
+        {"param": "Mac4 Dest A", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac4 Amt A", "widget": "knob", "polarity": "bipolar"}
       ]
     },
     {

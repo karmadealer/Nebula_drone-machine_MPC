@@ -1456,7 +1456,48 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.59 Sparks (appended; a program value, default 50 % = sparse): how many Hawking sparks the Black
     // Hole throws out (bhTick). 0 = none, 100 % = the 1.53..1.58 density. Not a mod destination.
     addParam(floatParam ("sparks",    "Sparks",       0.0f, 100.0f, 50.0f, "%", 0));
+    // 1.60 live performance (appended; NebulaLive.h). Never program values (kNumLate stops before them):
+    // a program change, Morph and MUTATE leave them alone. Every default is off / at rest.
+    {
+        const std::vector<std::string> slots = {"None", "1", "2", "3", "4", "5", "6", "7", "8"};
+        const std::vector<std::string> curves = {"Linear", "Smooth", "Slow In", "Slow Out", "Hold"};
+        addParam(choiceParam("scene",     "Scene",        slots, 0));
+        addParam(boolParam  ("scenestore","STORE",        false));
+        addParam(floatParam ("sceneglide","Scene Glide",  0.0f, 60.0f, 4.0f, "s", 1, 0.5f));
+        addParam(boolParam  ("journey",   "JOURNEY",      false));
+        addParam(boolParam  ("jrnyloop",  "Jrny Loop",    true));
+        for (int k = 1; k <= 4; ++k)
+            addParam(floatParam(("leg" + std::to_string(k) + "time").c_str(), ("Leg" + std::to_string(k) + " Time").c_str(),
+                                1.0f, 20.0f, 5.0f, "min", 1, 0.6f));
+        for (int k = 1; k <= 4; ++k)
+            addParam(choiceParam(("leg" + std::to_string(k) + "curve").c_str(), ("Leg" + std::to_string(k) + " Curve").c_str(), curves, 1));
+        addParam(choiceParam("quantize",  "Quantize",     {"Off", "1 Bar", "2 Bars", "4 Bars", "8 Bars"}, 0));
+        addParam(boolParam  ("mutewater", "Mute Water",   false));
+        addParam(boolParam  ("mutestars", "Mute Stars",   false));
+        addParam(boolParam  ("mutegrain", "Mute Grain",   false));
+        addParam(boolParam  ("mutestr",   "Mute Strings", false));
+        addParam(boolParam  ("mutetex",   "Mute Texture", false));
+        addParam(logParam   ("mutefade",  "Mute Fade",    0.1f, 10.0f, 2.0f, "s", 1));
+        addParam(floatParam ("swellin",   "Swell In",     0.0f, 60.0f, 0.0f, "s", 0, 0.6f));
+        addParam(boolParam  ("fadeout",   "FADE OUT",     false));
+        addParam(logParam   ("fadetime",  "Fade Time",    5.0f, 120.0f, 30.0f, "s", 0));
+        addParam(boolParam  ("safety",    "Safety",       false));
+        addParam(floatParam ("seamless",  "Seamless",     0.0f, 30.0f, 0.0f, "s", 1, 0.5f));
+        addParam(choiceParam("setlist",   "Set List",     slots, 0));
+        // The eight favourites: a starting set across the families (any program can go in any slot).
+        auto progAt = [&](const char* nm) {
+            for (size_t i = 0; i < progNames_.size(); ++i) if (progNames_[i] == nm) return (int)i;
+            return 0;
+        };
+        const char* favs[8] = {"NEB Soft Glow", "DRM Velvet Sky", "COS Deep Space Drone", "MEL Rainy Window",
+                               "FRZ Still Aurora", "ABY Abyssal Tide", "MOV Breathing Cloud", "COS Event Horizon"};
+        for (int k = 0; k < 8; ++k)
+            addParam(choiceParam(("fav" + std::to_string(k + 1)).c_str(), ("Fav " + std::to_string(k + 1)).c_str(), progNames_, progAt(favs[k])));
+        addParam(choiceParam("padnotes",  "Pad Notes",    {"Off", "C-2 (0)", "C-1 (12)", "C0 (24)", "C1 (36)", "C2 (48)"}, 0));
+        addParam(choiceParam("ccmap",     "CC Map",       {"Off", "MPK 70-77", "CC 20-27", "CC 102-109"}, 0));
+    }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
+    liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
     // 1.13 Sync params are discrete). Morphed: every continuous (Float) parameter a program sets.
@@ -1487,7 +1528,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.25: and the late ones (Mono Freq, Pulse, Pulse Width, Strum, Strum Ring; Mono Bass, Pulse Div / Shape,
     // Strum Mode / Div: stay A).
     for (int i = 0; i < kNumParams; ++i)
-        if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || i >= kGrainMix) && param(i).kind == mpc::Param::Kind::Float)
+        if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || (i >= kGrainMix && i < kLiveFirst)) && param(i).kind == mpc::Param::Kind::Float)
             morph_.morphParam(i);
     for (int s = 0; s < Move::kSlots; ++s) morph_.route(*this, kM1Src + 3 * s + 2, kM1Src + 3 * s, kM1Src + 3 * s + 1);
     for (int r = 0; r < 4; ++r) morph_.route(*this, kPrsDst1 + 2 * r + 1, kPrsDst1 + 2 * r, -1);
@@ -1627,7 +1668,7 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
         else if (p.first >= kStrMix && p.first < kStrMix + kNumStr) str[(size_t)(p.first - kStrMix)] = p.second;
         else if (p.first >= kTexMix && p.first < kTexMix + kNumTex) tex[(size_t)(p.first - kTexMix)] = p.second;
         else if (p.first >= kWaterOn && p.first < kWaterOn + kNumWater) wat[(size_t)(p.first - kWaterOn)] = p.second;
-        else if (p.first >= kLateFirst && p.first < kNumParams) late[(size_t)(p.first - kLateFirst)] = p.second;
+        else if (p.first >= kLateFirst && p.first < kLiveFirst) late[(size_t)(p.first - kLateFirst)] = p.second;
     }
     // 1.48: every program plays its four macros (QUICK is a complete hub). A program that sets no
     // macro route gets the standard set, read from its own values; the macros start at 0, where a

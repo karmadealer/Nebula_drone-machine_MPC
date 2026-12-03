@@ -71,6 +71,8 @@ public:
         plain_[(size_t)(g * nP_ + i)] = q.toPlain(n);
     }
     int numPrograms() const { return nProg_; }
+    // 1.60: program g's normalised value of parameter i (the set list glides to it).
+    float progNorm(int g, int i) const { return norm_[(size_t)(g * nP_ + i)]; }
 
     // ---- audio thread ----------------------------------------------------------------------
     void prepare(float sr, int tick)

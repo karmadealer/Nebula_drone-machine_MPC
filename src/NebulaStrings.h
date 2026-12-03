@@ -62,6 +62,7 @@ struct SympStrings
 
     // ---- targets (set per block by Nebula::readParams, latched at the next tick) ----------
     float mixT = 0.0f;          // 0..1
+    float muteG = 1.0f;         // 1.60 Mute Strings: the layer's gain (fades 1 <-> 0)
     float decayT = 8.0f;        // T60 at the string's pitch, s (1..30)
     float brightT = 0.5f;       // 0..1
     float spreadT = 0.7f;       // 0..1
@@ -166,7 +167,7 @@ private:
             if (md.decay != 0.0f) dc *= std::exp2(std::min(2.0f, std::max(-2.0f, 2.0f * md.decay)));
             if (md.bright != 0.0f) br += 0.6f * md.bright;
         }
-        mix_ = std::min(1.0f, std::max(0.0f, mx));
+        mix_ = std::min(1.0f, std::max(0.0f, mx)) * muteG;   // 1.60 Mute Strings (x 1: the same bits)
         decay_ = std::min(30.0f, std::max(1.0f, dc));
         bright_ = std::min(1.0f, std::max(0.0f, br));
         spread_ = std::min(1.0f, std::max(0.0f, spreadT));

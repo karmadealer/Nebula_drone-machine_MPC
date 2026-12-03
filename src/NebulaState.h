@@ -99,6 +99,16 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
     for (int i = kPubSrc; i < kPubSrc + kSrcWords; ++i) put32(out, w[i]);
     out.push_back((uint8_t)(w[kPubSrc + 2 * kSrcWords] ? 1 : 0));
     for (int i = kPubSrc + kSrcWords; i < kPubSrc + 2 * kSrcWords; ++i) put32(out, w[i]);
+    // v43 (1.60): the eight scenes (normalised values of every parameter; a scene uses the sound ones).
+    out.push_back(1);
+    out.push_back(8);
+    out.push_back((uint8_t)(kNumParams & 0xFF)); out.push_back((uint8_t)(kNumParams >> 8));
+    for (int s = 0; s < 8; ++s)
+    {
+        const bool has = scnHas_[s].load(std::memory_order_acquire);
+        out.push_back(has ? 1 : 0);
+        if (has) for (int i = 0; i < kNumParams; ++i) putF(scn_[s][i].load(std::memory_order_relaxed));
+    }
     if (locked) mutating_.store(false, std::memory_order_release);
 }
 
@@ -129,6 +139,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false; stagedHasStar_ = false;
     stagedHasWater_ = false;
     stagedHasSrc_ = false; stagedSrcCapValid_ = false;   // 1.44
+    for (auto& h : scnHas_) h.store(false, std::memory_order_release);   // 1.60: the project's scenes (v43) or none
     if (v >= 3 && size >= pos + 1 + 28 && data[pos] == 1)
     {
         readEvo(data + pos + 1, stagedEvo_);
@@ -231,6 +242,26 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                     stagedHasSrc_ = readSrc(data + r + 1, stagedSrc_);
                                     stagedSrcCapValid_ = stagedHasSrc_ && data[r + 1 + kSrcBytes] == 1
                                                          && readSrc(data + r + 2 + kSrcBytes, stagedSrcCap_);
+                                    // v43 (1.60): the scenes. A parameter the project does not have yet
+                                    // (a later version saved fewer) takes its default.
+                                    size_t z = r + 2 + 2 * kSrcBytes;
+                                    if (v >= 43 && size >= z + 4 && data[z] == 1)
+                                    {
+                                        const int ns = std::min((int)data[z + 1], 8);
+                                        const int np = (int)data[z + 2] | ((int)data[z + 3] << 8);
+                                        z += 4;
+                                        for (int s = 0; s < ns && size >= z + 1; ++s)
+                                        {
+                                            const bool has = data[z++] == 1;
+                                            if (!has) continue;
+                                            if (size < z + (size_t)np * 4) break;
+                                            for (int i = 0; i < kNumParams; ++i)
+                                                scn_[s][i].store(i < np ? getF(data + z + (size_t)i * 4, 0.0f, 1.0f)
+                                                                        : param(i).toNormalised(param(i).def), std::memory_order_relaxed);
+                                            scnHas_[s].store(true, std::memory_order_release);
+                                            z += (size_t)np * 4;
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -277,6 +308,8 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreBh_ = v < 40;
     stagedPreXy_ = v < 41;
     stagedPreSparks_ = v < 42;
+    stagedPreLive_ = v < 43;
+    sceneShown_.store(getInt(kScene), std::memory_order_relaxed);
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -327,6 +360,10 @@ inline void Nebula::parameterChanged(int index, float plain)
     if (index == 0) { writeRun_.store(1, std::memory_order_relaxed); return; }
     const bool inRun = index == seq;
     writeRun_.store(inRun ? seq + 1 : -1, std::memory_order_relaxed);
+    // 1.60 live controls (scene / set-list taps; the rest is read by the audio thread). A sound
+    // parameter set by hand (not a program or a project) means the sound is no longer the scene.
+    if (index >= kLiveFirst) { liveParamChanged(index, plain, inRun); return; }
+    if (!inRun) liveEdited(index);
     // 1.20: choosing a Texture (by hand, a program, a state load) ends a "missing file" fallback;
     // a state load whose file is missing sets it again at the end of loadExtraState().
     if (index == kTexSlot) texMissing_.store(-1, std::memory_order_relaxed);
@@ -337,6 +374,8 @@ inline void Nebula::parameterChanged(int index, float plain)
     {
         const bool on = plain >= 0.5f;
         const bool was = lastMutBtn_.exchange(on, std::memory_order_relaxed);
+        // 1.60 Quantize: while the MPC plays, the press acts at the next bar line (liveTick()).
+        if (!inRun && on != was && liveWaits()) { mutReq_.store(true, std::memory_order_release); return; }
         if (!inRun && on != was && !mutating_.exchange(true, std::memory_order_acquire))
         {
             mutate();
@@ -395,6 +434,7 @@ inline void Nebula::parameterChanged(int index, float plain)
 inline bool Nebula::formatValue(int index, float plain, std::string& out)
 {
     if (!formatPlain(index, plain, out)) return false;
+    if (index >= kLiveFirst) return true;   // 1.60: the live texts are complete (NebulaLive.h liveText())
     using namespace nebtext;
     // 1.50.1: a free-running time / rate whose Sync switch is On is not in use (the skin shows it
     // dimmed): it says when it applies, "Free: 2.0 s", instead of a word. Continuous parameters only
@@ -511,6 +551,7 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
 
 inline bool Nebula::formatPlain(int index, float plain, std::string& out)
 {
+    if (index >= kLiveFirst) return liveText(index, plain, out);   // 1.60 (NebulaLive.h)
     // 1.12 reserved parameters (former output meter): no value to show.
     if (index == kOutL || index == kOutR) { out = "-"; return true; }
     // 1.20: the project's texture file is not in Content/Textures (the built-in texture plays).
@@ -1061,6 +1102,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.59 (schema < 42): Sparks at its default (50 %).
     else if (stagedPreSparks_)
         for (int i = kSparks; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.60 (schema < 43): every live control at its default (no scene, Off).
+    else if (stagedPreLive_)
+        for (int i = kLiveFirst; i < kNumParams; ++i) set(i, param(i).def);
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
     if (stagedPreOrder_)
     {

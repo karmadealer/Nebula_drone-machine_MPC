@@ -11,8 +11,8 @@ primo suono a una performance in 10 minuti. I dettagli completi sono nel [README
 3. Su una traccia plugin scegli **External Plugins → KD → Nebula**.
 
 ## I primi 5 minuti sull'MPC Live III (1.48)
-1. **Caricalo**: traccia plugin → **External Plugins → KD → Nebula**. Si apre sulla pagina **QUICK**
-   (tasto funzione 1) con il preset **Start Here**.
+1. **Caricalo**: traccia plugin → **External Plugins → KD → Nebula**. Si apre sulla pagina **LIVE**
+   (tasto funzione 1; 1.60) con il preset **Start Here**: premi ancora il tasto 1 per **QUICK**.
 2. **Fai un drone**: accendi **HOLD** (terza colonna), suona un pad grave e la sua quinta, togli le dita:
    il suono continua. Ripremi una nota tenuta per toglierla, una nuova la aggiunge (fino a 4). **RELEASE**
    sfuma tutto.
@@ -33,14 +33,14 @@ primo suono a una performance in 10 minuti. I dettagli completi sono nel [README
 Sei tasti funzione, un gruppo ciascuno, **al massimo quattro pagine per tasto**; ripremi lo stesso
 tasto per la pagina successiva (dopo l'ultima si torna alla prima):
 
-| Tasto | Gruppo | Pagine (pressioni 1 → 4) |
+| Tasto | Gruppo | Pagine (pressioni 1 → 5) |
 |---|---|---|
-| 1 | PLAY | **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **HORIZON** (1.53: il buco nero; 1.57: il pad XY) / **LOOPER** / **MACROS** (Moods, Macro e la loro destinazione A, una riga per macro) |
+| 1 | PLAY | **LIVE** (1.60: azioni, Macro, scene, pad XY) / **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **HORIZON** (1.53: il buco nero, con le Macro) / **LOOPER** / **SET LIST** (1.60: 8 preset preferiti, Seamless) |
 | 2 | SOUND | ENGINE / TEXTURE / **FILTER** (filtri + inviluppo del volume) / **OSC MOD** (subarmoniche, Cross FM, LFO del filtro) |
-| 3 | LAYERS | **HARMONY** (tonalità, accordi e progressioni) / STARS / **CLOUD** (Grain + Texture) / WATER |
+| 3 | LAYERS | **HARMONY** (tonalità, accordi e progressioni) / STARS / **CLOUD** (Grain + Texture) / WATER / **MIXER** (1.60: mute degli strati, Swell In, FADE OUT, Safety, mappe MIDI) |
 | 4 | FX | FX / REVERB / **RESONATE** (Colour + corde simpatiche) / **MAC B-C** (destinazioni B e C delle macro; dalla 1.53 qui) |
-| 5 | MOTION | EVOLVE / ORBIT / MUTATE (con Morph) / MOVE (con lo spazio 3D) |
-| 6 | MOD | LFO / MOD 1-4 / MOD 5-8 / **EXPRESS** (pressione, mod wheel e le sorgenti Chaos, Walk, Follow, Vox LFO) |
+| 5 | MOTION | EVOLVE / ORBIT / MUTATE (con Morph) / MOVE (con lo spazio 3D) / **JOURNEY** (1.60: il viaggio tra le scene, Quantize) |
+| 6 | MOD | **MACROS** (1.60: da PLAY; Moods, Macro e la loro destinazione A, una riga per macro) / LFO / MOD 1-4 / MOD 5-8 / **EXPRESS** (pressione, mod wheel e le sorgenti Chaos, Walk, Follow, Vox LFO) |
 
 **Dove sono finite le pagine della 1.46**: PERFORM è sparita (le 16 Q-Link del Program Mode sono le
 stesse di prima); AMP è dentro FILTER; CHORDS dentro HARMONY; SOURCES dentro EXPRESS; MACRO AMT è
@@ -103,7 +103,7 @@ controllo o cambi pagina.
   ("CROSS FM · VOICES RING", "MOMENT · SAVE & RETURN"). Tabella completa nel README.
 
 ## 1. Il primo drone (2 minuti)
-1. Vai alla pagina **QUICK** (tasto funzione 1). Il preset *Start Here* (fino alla 1.47 *Init Nebula*) è già aperto e "sognante".
+1. Vai alla pagina **QUICK** (tasto funzione 1 premuto due volte). Il preset *Start Here* (fino alla 1.47 *Init Nebula*) è già aperto e "sognante".
 2. Accendi **HOLD** (terza colonna). La modalità predefinita è **Drone**; accanto al nome leggi
    *Armed*, poi *Held n* con il numero di note tenute.
 3. Suona 2–3 pad (per esempio una nota grave e la sua quinta), poi **togli le dita**: il suono
@@ -211,7 +211,7 @@ RELEASE, stop o cambio preset smettono di nascerne di nuove e quelle che suonano
 Sono deterministiche: CAPTURE/RECALL riportano anche le stesse stelle, RE-EVOLVE dà un cielo
 nuovo. Preset da provare: **STR Constellation**, **STR Distant Lights**, **STR Night Bells**.
 
-## 6b. Suonarlo con le dita (pagina EXPRESS, tasto 6 premuto quattro volte)
+## 6b. Suonarlo con le dita (pagina EXPRESS, tasto 6 premuto cinque volte)
 Nei preset di fabbrica, premendo più forte un pad il suono si apre (più filtro e più riverbero);
 la mod wheel (CC 1) aggiunge shimmer e ampiezza stereo.
 1. **Press Dest 1/2** e **Press Amt 1/2**: dove va la pressione e quanto (anche in negativo).
@@ -526,14 +526,14 @@ quello di prima; a 0 % ogni nota si spegne da sola, anche col tasto premuto: arp
   Pulse, Strum.
 - **MUTATE** muove anche Texture, Water, Mono Freq, Pulse e Strum, ma solo se sono già accesi (con i lock).
 
-## 6p. Nuove sorgenti di modulazione (pagina EXPRESS, tasto 6 premuto quattro volte, terza e quarta colonna; 1.37, 1.44)
+## 6p. Nuove sorgenti di modulazione (pagina EXPRESS, tasto 6 premuto cinque volte, terza e quarta colonna; 1.37, 1.44)
 In **Mod Src** compaiono **Chaos** (un attrattore di Lorenz: si muove sempre senza mai ripetersi),
 **Walk** (una passeggiata casuale che non salta mai), **Follow** (segue il volume del drone) e **Vox LFO**
 (un LFO per ogni voce: su Pitch ogni nota vibra per conto suo). Le velocità sono sulla pagina EXPRESS (colonne FREE SOURCES e RESPONSE).
 Dalla 1.44 Chaos, Walk e Vox LFO entrano in **CAPTURE / RECALL** e nel progetto: un momento richiamato
 rifà esattamente lo stesso caos.
 
-## 6q. Macro (pagina QUICK, seconda colonna; pagina MACROS, tasto 1 premuto quattro volte; MAC B-C, tasto 4 premuto quattro volte; 1.38, 1.47, 1.48, 1.53)
+## 6q. Macro (pagina QUICK, seconda colonna; pagina MACROS, tasto 6 (dalla 1.60); MAC B-C, tasto 4 premuto quattro volte; 1.38, 1.47, 1.48, 1.53)
 Quattro manopole **Macro 1–4** (seconda colonna di QUICK e di MACROS), ognuna con tre destinazioni (**Mac Dest
 A / B / C**, una delle 26 della matrice) e tre profondità (**Mac Amt**, ±100 %). Su MACROS ogni riga è una
 macro: la Macro, la sua destinazione A e quanto la muove, una accanto all'altra; le route B e C sono su MAC
@@ -561,7 +561,7 @@ sull'accordo nuovo mentre quella che sta suonando tiene la sua nota. Con un Prog
 gocce prendono già le note dell'accordo e le corde suonano la scala, che contiene ogni accordo. Si somma
 al Redshift del buco nero. Prova: *PRG Pop Drone*, poi accendi CONSTELL (pagina STARS) e alza Str Mix.
 
-## 6s. Looper (pagina LOOPER, tasto 1 premuto due volte; 1.40, 1.43)
+## 6s. Looper (pagina LOOPER, tasto 1 premuto quattro volte; 1.40, 1.43)
 **LOOP REC** registra 1–16 battute di quello che suona Nebula (sulla battuta, se il sequencer va);
 **Loop** la fa suonare sotto quello che suoni dopo. **Loop Speed** (25–200 %, come un nastro), **Loop Rev**
 (al contrario), **Loop Level**, **Loop Grain** (la ripresa diventa una nuvola granulare). Dalla 1.43 una
@@ -577,7 +577,7 @@ testa: l'orecchio lontano sente il suono un po' dopo e più scuro. **3D Depth** 
 **dietro** di te: gli acuti si scuriscono come dietro l'orecchio. Usa le cuffie e prova *MOV Binaural
 Orbit* e *MOV Headphone Flyby*.
 
-## 6u. Il buco nero (pagina HORIZON, tasto 1 premuto due volte; 1.53, preset BHL 1.54)
+## 6u. Il buco nero (pagina HORIZON, tasto 1 premuto tre volte; 1.53, preset BHL 1.54)
 Da QUICK premi ancora **PLAY**: sei sulla pagina **HORIZON** (sottotitolo *Black Hole & XY Pad*). La prima colonna è il buco
 nero, la seconda (dalla 1.57) il **pad XY** (vedi 6w), le ultime due sono quelle di QUICK (HOLD, il momento), ma in fondo
 alla terza, sulla riga di Redshift, c'è **Sparks** (1.59) al posto di Hold Mode (che resta su QUICK).
@@ -634,14 +634,14 @@ tra due valori). Una route può accendere un modulo che è a 0 (Cross FM, una su
 Le route che avevi restano come erano.
 Prova: Mod 1 = LFO 1 (Square, lento) → **Flt Mode**, Depth 50 %: il filtro cambia carattere a ogni mezzo giro.
 
-## 6w. Il pad XY (pagina HORIZON, tasto 1 premuto due volte, seconda colonna; 1.57)
+## 6w. Il pad XY (pagina LIVE, tasto 1, quarta colonna; 1.57, su LIVE dalla 1.60)
 Un dito muove due cose insieme: trascina **in orizzontale** per **XY X**, **in verticale** per **XY Y**. In basso
 a sinistra è il riposo (0 %); più ti allontani, più succede. È fatto per gesti lenti, in diagonale.
 - **Cosa muove lo decide il preset.** Nei preset **BHL**: in orizzontale **dentro il buco nero** (Horizon,
   quanto la Macro 1; in *Singularity* fuori). In tutti gli altri: in orizzontale **più brillante** (più scuro
   se il preset è già brillante), in verticale **più spazio** (riverbero). I valori lo dicono: *Horizon 40 %*,
   *Bright 40 %*, *Reverb 70 %*.
-- Sopra il pad gli stessi due valori sono **manopole** (Q-Link 2 e 6 della pagina): per movimenti precisi e
+- Sopra il pad gli stessi due valori sono **manopole** (Q-Link 4 e 8 della pagina): per movimenti precisi e
   se il pad non dovesse funzionare sul tuo MPC.
 - **I tuoi gesti**: XY X e XY Y sono anche **sorgenti** della matrice (in fondo alla lista Src, dopo Vox LFO).
   Ogni preset li ha già negli slot 8 e 7 (pagina **MOD 5-8**): cambia lì destinazione o profondità e il pad
@@ -652,6 +652,32 @@ a sinistra è il riposo (0 %); più ti allontani, più succede. È fatto per ges
   finché non lo colleghi tu.
 Prova: **BHL Slow Fall**, un accordo con HOLD, poi porta piano il dito dal basso a sinistra in alto a destra:
 il drone scende verso l'ottava e si apre nello spazio.
+
+## 6x. Dal vivo: scene, viaggio, scaletta (pagine LIVE, JOURNEY, SET LIST, MIXER; 1.60)
+**LIVE** è la pagina da palco (tasto 1, prima pressione): a sinistra **MUTATE, COLLAPSE, FADE OUT, JOURNEY**,
+poi le 4 **Macro**, poi **STORE**, HOLD e gli **8 pad delle scene**, a destra il **pad XY**.
+- **Salvare una scena**: accendi **STORE**, tocca un pad (1–8): il suono di adesso è salvato lì e STORE si spegne.
+  Ne puoi salvare otto per progetto; si salvano col progetto.
+- **Suonare una scena**: tocca il suo pad. Il suono ci scivola in **Scene Glide** (pagina JOURNEY; 4 s, 0 = subito).
+  Se durante il passaggio giri una manopola, quella resta tua. Il valore dice dove sei: *Scene 3*, *To 3 40%*.
+- **Il viaggio** (pagina **JOURNEY**, tasto 5 premuto cinque volte): con almeno due scene salvate tra 1 e 4, accendi
+  **JOURNEY** e Nebula va da sola 1 → 2 → 3 → 4, ogni tappa in **Leg Time** (1–20 min) con la sua **Leg Curve**
+  (Smooth, Linear, Slow In, Slow Out, Hold); **Jrny Loop** decide se ricomincia. Il valore è la mappa: *1>3 2:10*.
+- **A tempo**: **Quantize** (pagina JOURNEY) a 1, 2, 4 o 8 battute: con l'MPC in play, scene, MUTATE e COLLAPSE
+  partono sulla battuta (il valore lo dice: *Scene 3 bar*).
+- **La scaletta** (pagina **SET LIST**, tasto 1 premuto cinque volte): 8 preset preferiti (**Fav 1–8**) sugli 8 pad.
+  Con **Seamless** (es. 8 s) il cambio preset scivola dal suono che senti al nuovo, senza salti: vale anche per
+  la lista preset dell'MPC.
+- **Il mixer** (pagina **MIXER**, tasto 3 premuto cinque volte): **Mute** di Water, Stars, Grain, Strings, Texture
+  con dissolvenza (Mute Fade); **Swell In** fa nascere il drone piano dopo il silenzio; **FADE OUT** sfuma tutto,
+  code comprese, in **Fade Time** (il finale); **Safety** trattiene i salti di volume (COLLAPSE, MUTATE).
+- **Pad e manopole esterne**: **Pad Notes** trasforma 28 note in pulsanti (scene, scaletta, mute, COLLAPSE, MUTATE,
+  FADE OUT, JOURNEY, STORE, HOLD); **CC Map** *MPK 70-77* mette le 8 manopole di un MPK mini su Macro 1–4, XY X,
+  XY Y, Horizon e Space (si agganciano quando raggiungono il valore: niente salti). Le tabelle sono nel README.
+- Tutto a riposo (None / Off): Nebula suona esattamente come prima.
+Prova: *Start Here* con HOLD; STORE + pad 1. Alza Macro 1 e Macro 2, STORE + pad 2. Gira Macro 3 e il pad XY,
+STORE + pad 3. Ora tocca 1, 2, 3 e senti i passaggi; poi Leg Time 1 min e **JOURNEY**: Nebula viaggia da sola.
+Alla fine **FADE OUT**.
 
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.

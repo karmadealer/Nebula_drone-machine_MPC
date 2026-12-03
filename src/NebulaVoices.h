@@ -48,6 +48,7 @@ inline void Nebula::handleHoldControls(const mpc::ProcessContext& ctx)
 
 inline void Nebula::handleMidi(const mpc::MidiEvent& ev)
 {
+    if (livePad(ev) || liveCc(ev)) return;   // 1.60 Pad Notes / CC Map (Off: nothing consumed)
     if (ev.isNoteOn()) noteOn(ev.note() & 0x7F, ev.velocity());
     else if (ev.isNoteOff())
     {
@@ -219,6 +220,7 @@ inline void Nebula::startVoice(int n, int vel, bool held)
         assignTones(v, true);    // chord tones start with the note (the amp envelope fades them in)
     }
     else assignTones(v, false);
+    v.swellMs = swellMs(true);   // 1.60 Swell In (0 = the note's own attack)
     setEnv(v, ampRel_);
     v.env.noteOn();
     updateVoiceControl(v);
@@ -282,10 +284,11 @@ inline void Nebula::publishHeld()
 // (Sustain 100 % makes the decay a single sample at 1.0 whatever its time: the 1.34 output).
 inline void Nebula::setEnv(Voice& v, float rel)
 {
-    if (sameBits(ampAtk_, v.envAtk) && sameBits(rel, v.envRel) && sameBits(ampDec_, v.envDec)
+    const float atk = v.swellMs > ampAtk_ ? v.swellMs : ampAtk_;   // 1.60 Swell In stretches the attack
+    if (sameBits(atk, v.envAtk) && sameBits(rel, v.envRel) && sameBits(ampDec_, v.envDec)
         && sameBits(ampSus_, v.envSus) && sameBits(atkCurve_, v.envAc) && sameBits(relCurve_, v.envRc)) return;
-    v.envAtk = ampAtk_; v.envRel = rel; v.envDec = ampDec_; v.envSus = ampSus_; v.envAc = atkCurve_; v.envRc = relCurve_;
-    v.env.set(ampAtk_, ampDec_, ampSus_, rel, atkCurve_, relCurve_);
+    v.envAtk = atk; v.envRel = rel; v.envDec = ampDec_; v.envSus = ampSus_; v.envAc = atkCurve_; v.envRc = relCurve_;
+    v.env.set(atk, ampDec_, ampSus_, rel, atkCurve_, relCurve_);
 }
 
 inline float Nebula::voiceReso() const { return clamp(reso_ + modReso_, 0.0f, 0.9f); }

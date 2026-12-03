@@ -856,10 +856,33 @@ public:
         kXyX,         // 1.57 XY X: the XY pad's horizontal position, a mod-matrix source (what it moves = the program's routes)
         kXyY,         // 1.57 XY Y: the XY pad's vertical position, a mod-matrix source
         kSparks,      // 1.59 Sparks: how many Hawking sparks the Black Hole throws out (0 = none)
+        // ---- 1.60 live performance (NebulaLive.h). Settings and performance controls: never in a program
+        // (a program change keeps them), never morphed, never mutated, never captured (soundHash). Every
+        // default is "off / at rest": the 1.59 sound bit for bit. ----
+        kScene,       // 1.60 Scene: tap 1..8 = glide to that scene (STORE armed: store it there); shows the scene playing
+        kStore,       // 1.60 STORE: arms storing; the next scene tap stores the sound there (then STORE turns itself off)
+        kSceneGlide,  // 1.60 Scene Glide: how long a scene tap glides (0 = Jump); also the journey's first glide
+        kJourney,     // 1.60 JOURNEY: plays scenes 1..4 on a slow timeline (legs of 1..20 min)
+        kJrnyLoop,    // 1.60 Jrny Loop: after the last scene, back to the first (Off: stops on the last)
+        kLeg1Time, kLeg2Time, kLeg3Time, kLeg4Time,       // 1.60 minutes from scene k to the next
+        kLeg1Curve, kLeg2Curve, kLeg3Curve, kLeg4Curve,   // 1.60 Linear / Smooth / Slow In / Slow Out / Hold
+        kQuantize,    // 1.60 Quantize: scene taps, set-list changes, COLLAPSE and MUTATE wait for the next 1/2/4/8 bars
+        kMuteWater, kMuteStars, kMuteGrain, kMuteStr, kMuteTex,   // 1.60 layer mutes (fade in Mute Fade)
+        kMuteFade,    // 1.60 Mute Fade: how long a layer mute / unmute fades
+        kSwellIn,     // 1.60 Swell In: the first note after silence fades in over this time (0 = Off)
+        kFadeOut,     // 1.60 FADE OUT: everything (tails too) fades to silence in Fade Time; Off swells back
+        kFadeTime,    // 1.60 Fade Time
+        kSafety,      // 1.60 Safety: catches sudden level jumps before the limiter (Off = the 1.59 output)
+        kSeamless,    // 1.60 Seamless: a program change glides over this time, tails and held notes go on (0 = Off)
+        kSetList,     // 1.60 Set List: tap 1..8 = change to that favourite program (seamless, quantized)
+        kFav1, kFav2, kFav3, kFav4, kFav5, kFav6, kFav7, kFav8,   // 1.60 the eight set-list programs
+        kPadNotes,    // 1.60 Pad Notes: a MIDI note range that plays scenes / favourites / mutes / actions (Off)
+        kCcMap,       // 1.60 CC Map: eight knob CCs (MPK mini K1..K8) to Macro 1-4, XY X / Y, Horizon, Space (Off)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
-    static constexpr int kNumLate = kNumParams - kLateFirst;
+    static constexpr int kLiveFirst = kScene;   // 1.60: the live parameters (never in a program, see above)
+    static constexpr int kNumLate = kLiveFirst - kLateFirst;   // program values: kLateFirst .. kSparks
     // 1.23: the old-project resets of the 1.15-1.22 stages ("every param from X to the end") stop
     // here, so they never write a later button (a button write is a press, see parameterChanged).
     static constexpr int kStageEnd = kWaterWidth + 1;
@@ -907,7 +930,9 @@ public:
     // v40: same layout; marks the 1.53 Black Hole (older: Horizon 0, every Black Hole value at default).
     // v41: same layout; marks the 1.57 XY pad (older: XY X / XY Y at rest, 0 %).
     // v42: same layout; marks the 1.59 Sparks amount (older: Sparks at its default, 50 %).
-    static constexpr uint32_t kSchemaVersion = 42;
+    // v43: + u8 1, u8 8, u16 parameter count, 8 x {u8 stored, [count x f32 normalised]}: the 1.60 scenes
+    //      (older: no scenes, every live parameter at its default).
+    static constexpr uint32_t kSchemaVersion = 43;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -915,7 +940,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 6900;   // 1.59.0 (1*1000 + 59*100 + 0, monotonic)
+        i.version = 7000;   // 1.60.0 (1*1000 + 60*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -986,6 +1011,11 @@ public:
         flyDecay_ = std::exp(-(float)kChunk / (0.4f * sr_));            // ~0.4 s glide-out of a cut pass
         starKill_ = std::exp(-6.9078f / (0.025f * sr_));                // stolen star: -60 dB in 25 ms
         morph_.prepare(sr_, kFxTick);
+        {   // 1.60 Safety: level follower 5 ms / 300 ms, reference rise 6 s / fall 2 s, gain 10 ms / 1.5 s
+            auto pole = [&](float s) { return 1.0f - std::exp(-1.0f / (s * sr_)); };
+            sfEnvA_ = pole(0.005f); sfEnvR_ = pole(0.3f); sfRefUp_ = pole(6.0f); sfRefDn_ = pole(2.0f);
+            sfGA_ = pole(0.01f); sfGR_ = pole(1.5f);
+        }
         hardResetPending_ = true;
         reset();
     }
@@ -998,6 +1028,7 @@ public:
         mixLegacy_ = true; macroSettledPrev_ = false;   // 1.50.3: see the mix ramps in process()
         const uint32_t seq = stagedSeq_.load(std::memory_order_acquire);
         const bool newState = seq != adoptedSeq_;
+        const bool hardReset = hardResetPending_;   // 1.60 (liveReset below)
         if (newState) adoptEvoState();   // before targets are computed
 
         if (hardResetPending_)
@@ -1096,6 +1127,9 @@ public:
             }
             publishHeld();
         }
+        // 1.60: an opened instance / a loaded project starts still (no glide, journey or fade); a program
+        // change stops the journey and, with Seamless, glides from the sound before it.
+        liveReset(hardReset || newState);
         publishEvo();
         // 1.13.1: the loaded state is now live; saveExtraState() reads the published snapshot again.
         if (newState && stagedSeq_.load(std::memory_order_acquire) == seq) loadedPending_.store(false, std::memory_order_release);
@@ -1130,7 +1164,8 @@ public:
         // on the absolute 128-sample grid, so the morphed values change at the same samples
         // whatever the host's block size (every parameter is read once per piece). Otherwise
         // (Morph still): the whole block at once, the 1.13.3 path (bit-exact at Morph 0).
-        if (!morph_.moving(get(kMorph) * 0.01f, getInt(kMorphTgt)) || ctx.numFrames <= kFxTick - (int)(clock_ % kFxTick))
+        // 1.60: likewise while a scene / program glide, a journey, a mute fade or a bar-quantized action runs.
+        if ((!morph_.moving(get(kMorph) * 0.01f, getInt(kMorphTgt)) && !liveMoving()) || ctx.numFrames <= kFxTick - (int)(clock_ % kFxTick))
         { processBlock(ctx); return; }
         const int n = ctx.numFrames;
         const double ppqPerSample = ctx.transport.tempoValid && ctx.transport.bpm > 1.0 ? ctx.transport.bpm / 60.0 / ctx.sampleRate : 0.0;
@@ -1179,12 +1214,15 @@ public:
     // One block, or one piece of a block while Morph moves (see process()).
     void processBlock(mpc::ProcessContext& ctx)
     {
+        // 1.60 live performance first: glides write their values for this piece, bar-quantized actions fire.
+        liveTick(ctx);
         // 1.14: the Morph amount / target follow their parameters on the 128-sample grid.
         morph_.advance(*this, get(kMorph) * 0.01f, getInt(kMorphTgt), clock_);
         readParams(&ctx);
         {   // 1.53 COLLAPSE: every press (a change of the switch) acts at the next control tick.
+            // 1.60: with Quantize while the MPC plays, at the next bar line (liveTick()).
             const bool cb = getBool(kCollapse);
-            if (cb != lastColBtn_) { lastColBtn_ = cb; bhPress_ = true; }
+            if (cb != lastColBtn_) { lastColBtn_ = cb; if (liveWaits()) colPend_ = true; else bhPress_ = true; }
         }
         handleHoldControls(ctx);
         handleEvoControls();
@@ -1195,6 +1233,7 @@ public:
         {
             const mpc::MidiEvent& ev = ctx.midi[e];
             if (ev.sampleOffset > pos) { render(ctx, pos, ev.sampleOffset); pos = ev.sampleOffset; }
+            evPos_ = ev.sampleOffset;   // 1.60 Swell In: where in the block a note starts
             handleMidi(ev);
         }
         render(ctx, pos, ctx.numFrames);
@@ -1493,10 +1532,12 @@ public:
             const float g = master_.process();
             l = sanitize(dcL_.process(l)) * g;
             r = sanitize(dcR_.process(r)) * g;
+            if (liveOut_) liveOutSample(l, r);   // 1.60 FADE OUT, Safety (skipped while both are off)
             limiter_.process(l, r);
             L[i] = softClip(l);
             if (R != L) R[i] = softClip(r);
         }
+        if (liveOut_) liveOutEnd();
         if (hiRun && hiCur_ == 0.0f && hiT_ == 0.0f) tapeHi_.reset();   // left High: start clean next time
         publishEvo();
     }
@@ -1577,6 +1618,7 @@ private:
         bool fadeRel = false;    // released by the Hold system: use Hold Fade
         uint32_t order = 0;
         float strumEnv[kSlots] = {}, strumLvl[kSlots] = {};   // 1.27 Strum: per chord-tone envelope
+        float swellMs = 0.0f;            // 1.60 Swell In: this note's attack is stretched to the swell's end (0 = none)
         VoiceLP f2l, f2r;                // 1.31 filter 2 (own state, coefficients per control tick)
         MorphOsc sh1, sh2;               // 1.33 subharmonics of Osc 1 / Osc 2 (mono, centre)
         // 1.34 Cross FM: this voice's oscillator sum (mono, low-passed) of the current chunk and of
@@ -2046,6 +2088,7 @@ private:
     bool stagedPreBh_ = false;    // 1.53: Black Hole off
     bool stagedPreXy_ = false;    // 1.57: XY pad at rest
     bool stagedPreSparks_ = false; // 1.59: Sparks at default
+    bool stagedPreLive_ = false;   // 1.60: every live control at default, no scenes
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient
@@ -2177,6 +2220,74 @@ private:
     // block, glided ~80 ms on the control grid in modTick() (snapped on reset / load). At rest (0) every
     // route from them adds exactly 0.
     float xyT_[2] = {0.0f, 0.0f}, xyCur_[2] = {0.0f, 0.0f}, xyCoef_ = 0.3f;
+
+    // ---- 1.60 live performance (NebulaLive.h) ----
+    void liveInit();
+    void quiet(int i, float plain);
+    float liveCurve(int c, float p) const;
+    void storeScene(int s);
+    void glideTo(const float* to, const uint8_t* set, float sec, int curve, uint64_t start);
+    void glideStep(uint64_t gc);
+    int64_t liveBarIn(const mpc::ProcessContext& ctx) const;
+    bool liveWaits() const;
+    void journeyStop(bool done);
+    void journeyStart(uint64_t gc);
+    void journeyNext(uint64_t gc);
+    void favGo(int f, uint64_t start);
+    void sceneGo(int s, uint64_t start);
+    void liveTick(const mpc::ProcessContext& ctx);
+    bool liveMoving() const;
+    void liveReset(bool fresh);
+    void liveParamChanged(int index, float plain, bool inRun);
+    void liveEdited(int index);
+    bool livePad(const mpc::MidiEvent& ev);
+    bool liveCc(const mpc::MidiEvent& ev);
+    float swellMs(bool newPhrase);
+    void liveOutSample(float& l, float& r);
+    void liveOutEnd();
+    bool liveText(int index, float plain, std::string& out);
+
+    uint8_t scnSet_[kNumParams] = {};    // 1 = the sound: what a scene stores and a glide moves
+    uint8_t progSet_[kNumParams] = {};   // 1 = also what a program change writes (set list, Seamless)
+    int16_t rt0_[kNumParams] = {}, rt1_[kNumParams] = {};   // a routed depth's route parameters (-1 = none)
+    std::atomic<float> scn_[8][kNumParams];   // the scenes (normalised); any thread
+    std::atomic<bool> scnHas_[8];
+    // The glide (audio thread).
+    float glFrom_[kNumParams] = {}, glTo_[kNumParams] = {}, glLast_[kNumParams] = {};
+    uint8_t glKind_[kNumParams] = {};    // 0 = left the glide, 1 continuous, 2 discrete (half-way), 3 V depth
+    int16_t glIdx_[kNumParams] = {};
+    int glN_ = 0, glCurve_ = 1;
+    bool glActive_ = false;
+    uint64_t glStart_ = 0;
+    double glLen_ = 1.0;
+    float glP_ = 0.0f, glHoldF_ = 0.2f;
+    // Journey.
+    bool jRun_ = false, jLast_ = false;
+    int jSeq_[4] = {0, 1, 2, 3}, jN_ = 0, jPos_ = -1, jFrom_ = 0, jTo_ = 1;
+    std::atomic<int> jState_{0}, jLeg_{0}, jSecs_{0};   // texts: 0 off, 1 running, 2 needs scenes, 3 done
+    // Requests (UI thread / pads) and bar-quantized actions.
+    std::atomic<int> sceneReq_{0}, favReq_{0}, sceneShown_{0}, sceneSnap_{0};
+    std::atomic<bool> mutReq_{false}, songPlaying_{false}, dispReq_{false};
+    int pendScene_ = 0, pendFav_ = 0, lastSetList_ = 0, liveProg_ = 0;
+    bool pendMut_ = false, colPend_ = false, pendWait_ = false;
+    uint64_t dispNext_ = 0, dispTick_ = 0;
+    // Seamless: the sound before a program change.
+    float prevNorm_[kNumParams] = {};
+    bool prevValid_ = false;
+    // Mutes (Water, Stars, Grain, Strings, Texture), Swell In, FADE OUT, Safety.
+    float muteG_[5] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+    uint64_t muteClock_ = 0, swEnd_ = 0;
+    bool muteMoving_ = false;
+    int evPos_ = 0;
+    bool fadeLast_ = false, fdRun_ = false, fdDone_ = false, safetyOn_ = false, liveOut_ = false;
+    float fdU_ = 0.0f, fdRate_ = 0.0f;
+    std::atomic<int> fadeSnap_{0}, sfSnap_{0};
+    float sfEnv_ = 0.0f, sfRef_ = 1.0f, sfG_ = 1.0f;
+    float sfEnvA_ = 0.01f, sfEnvR_ = 0.001f, sfRefUp_ = 1.0e-5f, sfRefDn_ = 1.0e-5f, sfGA_ = 0.002f, sfGR_ = 1.0e-5f;
+    // MIDI: pad notes, knob CCs (soft takeover).
+    int padBase_ = -1, ccBase_ = -1;
+    bool ccLive_[8] = {};
+    float ccLast_[8] = {-1, -1, -1, -1, -1, -1, -1, -1}, ccSent_[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
 };
 
 // Member function definitions, by responsibility (Phase 12 split; pure move, 1.12.4).
@@ -2185,5 +2296,6 @@ private:
 #include "NebulaControls.h"     // readParams, mood macros, unison layout, FX tick
 #include "NebulaModulation.h"   // evolution, movement (LFOs, Gravity, Flyby), stars, harmony
 #include "NebulaVoices.h"       // Hold system, MIDI, voice allocation, synthesis, render
+#include "NebulaLive.h"         // 1.60 scenes, journey, set list, quantize, mutes, swell / fade, safety, pads
 
 MPC_PLUGIN_ENTRY(Nebula)

@@ -723,6 +723,23 @@ Keep harnesses here; never put build outputs in this folder.
   (the threshold is 60 %); with a 1.58 reference: Sparks 100 % (the 1.58 density, the new 2:1 voice) adds the sparks at the
   1.58 level within 1.5 dB at Horizon 100 through a collapse and bounce, and a 1.58 project loads Sparks 50 %; the bounce burst at 100 %; project round trip; MUTATE
   x30 leaves it. xytest accepts >= 297 parameters.
+- **livetest.exe `<new.dll>` [`<1.59 reference dll>`|`-`]** (1.60, build like flttest with `-Iframework
+  -Iplugins/Nebula/src`; ~25 s; 56 checks): (1) layout: the 36 live parameters appended after Sparks (298–333),
+  defaults and value texts; (2) scenes: STORE + tap stores and turns STORE off, a knob by hand shows *None*, an
+  empty scene does nothing, a 2 s glide is half-way at 1 s (*To 1 50%*) and exact at the end, Jump, takeover (a knob
+  moved during the glide keeps its value), a routed depth takes a V through 0, block-size independence (blocks
+  128 / 37 / 300 differ no more while gliding than still at either scene), no click (largest sample step within
+  1.6× the still sound's); (3) JOURNEY: *Need 2 scenes*, the first glide, the status texts, leg 1 (Linear, 1 min)
+  half-way at 30 s, Once stops (*Done*), a scene tap and a program change stop it; (4) Seamless: the change glides
+  from the old values to the new program, no drop or click in the tails; Set List with and without Seamless (the
+  MPC's program follows); (5) Quantize 1 Bar with the transport playing: scene, MUTATE and COLLAPSE wait for the
+  bar line, stopped = at once; (6) each mute sounds like its layer at 0, all five on and off while playing without
+  click; (7) Swell In, FADE OUT (silence, held notes released, back), Safety (catches a +30 dB jump, then lets it
+  in; a steady sound within 0.5 dB); (8) project round trip of the settings and scenes, never opens running /
+  faded, a 1.59 project loads every live control at default; (9) Pad Notes and CC Map (soft takeover);
+  (10) CPU: a 60 s glide at most ×1.35 the still sound (desktop). With the 1.59 reference: its project loads into
+  1.60 at rest.
+- **1.60**: 334 parameters (schema 43). bhtest's layout check accepts parameters after Sparks.
 - **regress / regressq: put both DLLs in the same kind of folder.** A DLL next to the plugin's `Content` folder
   (e.g. `build/native/nebula.dll`) loads the texture / water / impulse files, a copy elsewhere uses the built-in
   fallbacks, and the TEX / WTR / SYM / ARP / GRN programs then differ even between two copies of the same build.

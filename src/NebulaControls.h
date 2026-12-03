@@ -35,6 +35,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     vowelMove_ = clamp(pv(kVowelMove) * 0.01f, 0.0f, 1.0f);
     // 1.15 Grain (stage skipped while Grain Mix is 0; values latched on the 128 grid).
     grain_.mixT = clamp(pv(kGrainMix) * 0.01f, 0.0f, 1.0f);
+    grain_.muteG = muteG_[2];   // 1.60 Mute Grain (1 = not muted: the same bits)
     grain_.sizeMsT = clamp(pv(kGrainSize), 20.0f, 500.0f);
     grain_.densT = clamp(pv(kGrainDens), 1.0f, 40.0f);
     grain_.pitchT = clamp(getInt(kGrainPitch), 0, 4);
@@ -141,6 +142,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // 1.18 Strings (stage skipped while Str Mix is 0; values latched on the 128 grid), tuned to
     // the Harmony key just read: Root, Scale, Tuning (Just / Cosmic tonic).
     strings_.mixT = clamp(pv(kStrMix) * 0.01f, 0.0f, 1.0f);
+    strings_.muteG = muteG_[3];   // 1.60 Mute Strings
     strings_.decayT = clamp(pv(kStrDecay), 1.0f, 30.0f);
     strings_.brightT = clamp(pv(kStrBright) * 0.01f, 0.0f, 1.0f);
     strings_.spreadT = clamp(pv(kStrSpread) * 0.01f, 0.0f, 1.0f);
@@ -150,7 +152,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     strings_.rootT = root_; strings_.maskT = scaleMask_; strings_.tuningT = tuning_;
     strings_.centerPcT = centerPc_; strings_.centerCentsT = centerCents_;
     // 1.20 Texture (stage skipped while Tex Mix is 0; values latched on the 32 grid).
-    tex_.mixT = clamp(pv(kTexMix) * 0.01f, 0.0f, 1.0f);
+    tex_.mixT = clamp(pv(kTexMix) * 0.01f, 0.0f, 1.0f) * muteG_[4];   // 1.60 Mute Texture (x 1: the same bits)
     tex_.slotT = clamp(getInt(kTexSlot), 0, TextureBank::kSlots - 1);
     tex_.pitchT = clamp(getInt(kTexPitch), 0, 3);
     tex_.scanT = clamp(pv(kTexScan) * 0.01f, 0.0f, 1.0f);
@@ -162,7 +164,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     tex_.missingSlot = texMissing_.load(std::memory_order_relaxed);
     // 1.22 Water (stage skipped while WATER is off and nothing rings; events on the 32 grid).
     water_.onT = getBool(kWaterOn);
-    water_.levelT = clamp(pv(kWaterLvl) * 0.01f, 0.0f, 1.0f);
+    water_.levelT = clamp(pv(kWaterLvl) * 0.01f, 0.0f, 1.0f) * muteG_[0];   // 1.60 Mute Water
     water_.scene = clamp(getInt(kWaterScene), 0, 4);
     water_.depthT = clamp(pv(kWaterDepth) * 0.01f, 0.0f, 1.0f);
     // 1.52: Drop Source (kDropSrc) is ignored: one drop model (the modal replica) for every scene.
@@ -346,7 +348,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
 
     // Constellation.
     starOn_ = getBool(kStarOn);
-    starLvlT_ = clamp(pv(kStarLvl) * 0.01f, 0.0f, 1.0f) * kStarGain;
+    starLvlT_ = clamp(pv(kStarLvl) * 0.01f, 0.0f, 1.0f) * kStarGain * muteG_[1];   // 1.60 Mute Stars
     starDens_ = clamp(pv(kStarDens) * 0.01f, 0.0f, 1.0f);
     starLen_ = clamp(pv(kStarLen), 0.2f, 12.0f);
     starSync_ = getInt(kStarSync) == 1;
@@ -590,9 +592,9 @@ inline void Nebula::fxTick(const FxMod& m)
 inline void Nebula::applyExtMod()
 {
     const float* m = modCur_;
-    tex_.mixT = clamp(extBase_[3] + 0.6f * m[Move::kTexMix], 0.0f, 1.0f);
+    tex_.mixT = clamp(extBase_[3] + 0.6f * m[Move::kTexMix] * muteG_[4], 0.0f, 1.0f);   // 1.60: the base is muted already
     tex_.scanT = clamp(extBase_[4] + 0.5f * m[Move::kTexScan], 0.0f, 1.0f);
-    water_.levelT = clamp(extBase_[5] + 0.6f * m[Move::kWaterLvl], 0.0f, 1.0f);
+    water_.levelT = clamp(extBase_[5] + 0.6f * m[Move::kWaterLvl] * muteG_[0], 0.0f, 1.0f);
     strumAmtT_ = clamp(extBase_[6] + 0.6f * m[Move::kStrum], 0.0f, 1.0f);
     pulseRing_[(clock_ / (uint64_t)kChunk) & (uint64_t)(kRing - 1)] = 0.6f * m[Move::kPulse];
     if (ext155_) apply155();

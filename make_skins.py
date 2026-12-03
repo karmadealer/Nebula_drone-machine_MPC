@@ -3,12 +3,12 @@
 The MPC has six function keys. 1.47 (UI phase 1, design/ui-phase1-map.md) groups Nebula's 23
 pages on them, at most four per key (pressing the same function key again cycles its sub-tabs,
 docs/ui-reference.md 3.5; Q-Links.json Tab = key, SubTab = sub-tab):
-    1 PLAY    QUICK / HORIZON (the Black Hole + 1.57 XY pad) / LOOPER / MACROS
+    1 PLAY    LIVE (1.60) / QUICK / HORIZON (the Black Hole) / LOOPER / SET LIST (1.60)
     2 SOUND   ENGINE / TEXTURE / FILTER (+ amp envelope) / OSC MOD (+ filter LFO)
-    3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER
+    3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER / MIXER (1.60)
     4 FX      FX / REVERB / RESONATE (Colour + Strings) / MAC B-C
-    5 MOTION  EVOLVE / ORBIT / MUTATE / MOVE
-    6 MOD     LFO / MOD 1-4 / MOD 5-8 / EXPRESS (+ mod sources)
+    5 MOTION  EVOLVE / ORBIT / MUTATE / MOVE / JOURNEY (1.60)
+    6 MOD     MACROS (1.60: from PLAY) / LFO / MOD 1-4 / MOD 5-8 / EXPRESS (+ mod sources)
 and sets the "Program Mode Q-Links" to the 16 performance controls instead of the first 16
 parameters (unchanged since 1.29; 1.47 removed the PERFORM page that mirrored them). A parameter on
 more than one page sits in the same column and row on every page (build(fixed=True) checks it).
@@ -39,8 +39,14 @@ import skin_build  # noqa: E402
 # moved to the free fourth slot of the FX key. 24 pages: every key now holds four.
 # 1.59: HORIZON's column 3 ends with Sparks (how many Hawking sparks) instead of Hold Mode (on QUICK), on the
 # Redshift row.
-GROUPS = [["QUICK", "HORIZON", "LOOPER", "MACROS"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"], ["HARMONY", "STARS", "CLOUD", "WATER"],
-          ["FX", "REVERB", "RESONATE", "MAC B-C"], ["EVOLVE", "ORBIT", "MUTATE", "MOVE"], ["LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
+# 1.60 (live performance): 28 pages (MPC limits: 8 sub-tabs a key, 32 tabs). LIVE opens PLAY (macros, XY pad, the
+# bar-quantized actions, the 8 scene pads); SET LIST (8 favourite programs as pads, Seamless) closes it. MACROS moved to
+# MOD (moods and routes are set-up, not performance), MIXER (layer mutes, Swell / FADE OUT, Safety, pad and CC maps)
+# closes LAYERS, JOURNEY (scene glide, quantize, the 4-leg trip) closes MOTION. HORIZON's column 2 is the macros
+# again (the XY pad moved to LIVE).
+GROUPS = [["LIVE", "QUICK", "HORIZON", "LOOPER", "SET LIST"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
+          ["HARMONY", "STARS", "CLOUD", "WATER", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
+          ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
 
 # Program Mode Q-Links (knob number: parameter name), the PERFORM page of 1.29-1.46 (1.47 keeps them):
 # columns top to bottom = Q-Links 13, 9, 5, 1 / 14, 10, 6, 2 / ...
@@ -58,7 +64,11 @@ PROGRAM_QLINKS = {
 CAP_MAX = 22
 CAPTIONS = {
     "QUICK": ["MOODS · ANY PROGRAM", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
-    "HORIZON": ["BLACK HOLE · FALL IN", "XY PAD · THIS PROGRAM", "HOLD & HAWKING SPARKS", "MOMENT · SAVE & RETURN"],
+    "LIVE": ["ACTION · ON THE BAR", "MACROS · THIS PROGRAM", "SCENES · TAP TO GLIDE", "XY PAD · THIS PROGRAM"],
+    "SET LIST": ["SET LIST · FAVS 1-4", "SET LIST · FAVS 5-8", "PLAY · TAP A FAVOURITE", "MOMENT · SAVE & RETURN"],
+    "MIXER": ["OUT · SWELL & FADE", "MUTE · LAYERS", "MUTE · TEXTURE & TIME", "MIDI · PADS & KNOBS"],
+    "JOURNEY": ["JOURNEY · SLOW TRIP", "LEG TIME · MINUTES", "SCENES 1-4 · THE TRIP", "LEG CURVE · HOW"],
+    "HORIZON": ["BLACK HOLE · FALL IN", "MACROS · THIS PROGRAM", "HOLD & HAWKING SPARKS", "MOMENT · SAVE & RETURN"],
     "LOOPER": ["LOOP · RECORD THE BUS", "PLAY IT BACK", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "MACROS": ["MOODS · ANY PROGRAM", "MACRO · ONE KNOB", "TARGET A · WHAT MOVES", "DEPTH A · HOW FAR"],
     "MAC B-C": ["TARGET B · WHAT MOVES", "DEPTH B · HOW FAR", "TARGET C · WHAT MOVES", "DEPTH C · HOW FAR"],
@@ -87,7 +97,9 @@ for _pg, _caps in CAPTIONS.items():
         if len(_c) > CAP_MAX:
             raise SystemExit("make_skins: caption %r of %s is longer than %d characters" % (_c, _pg, CAP_MAX))
 SUBTITLES = {
-    "QUICK": "Space Drone Machine", "HORIZON": "Black Hole & XY Pad", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
+    "LIVE": "Live: Scenes, Macros & XY", "SET LIST": "Set List & Seamless Change", "MIXER": "Layer Mutes, Swell & Fade",
+    "JOURNEY": "Scenes & Journey",
+    "QUICK": "Space Drone Machine", "HORIZON": "Black Hole & Macros", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
     "MAC B-C": "Macro Routes B & C", "ENGINE": "Engine", "TEXTURE": "Texture", "FILTER": "Filter & Amp Envelope",
     "OSC MOD": "Subs, Cross FM & Filter LFO", "HARMONY": "Harmony & Chords", "STARS": "Constellation",
     "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Tape, Ensemble & Delay", "REVERB": "Shimmer Reverb",
@@ -106,6 +118,9 @@ FLOW = {
     "motion": "MOTION",
     "chain": ["VOICES", "FILTER", "COLOUR", "GRAIN", "STRINGS", "LAYERS", "FX", "REVERB", "OUT"],
     "pages": {
+        "LIVE": ["VOICES", "FILTER", "LAYERS", "FX", "REVERB", "OUT", "MOTION"],
+        "SET LIST": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
+        "MIXER": ["VOICES", "GRAIN", "STRINGS", "LAYERS", "OUT"], "JOURNEY": ["MOTION"],
         "QUICK": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "HORIZON": ["VOICES", "FILTER", "LAYERS", "FX", "REVERB", "MOTION"],
         "LOOPER": ["LAYERS", "GRAIN", "OUT", "MOTION"], "MACROS": ["VOICES", "FILTER", "FX", "REVERB", "MOTION"], "MAC B-C": ["MOTION"],
@@ -118,7 +133,9 @@ FLOW = {
 }
 
 # 1.29 status pads: switches whose value text is a state (NebulaState.h formatValue).
-STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop", "COLLAPSE")
+# 1.60: JOURNEY (where the trip is: "1>3 1:00"), FADE OUT ("Fading 0:12", "Silent") and Safety ("Caught -3 dB").
+STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop", "COLLAPSE",
+          "JOURNEY", "FADE OUT", "Safety")
 
 # Background seeds: 7 + 13 x page index, except where pinned. Pages keep the seed (and the nebula)
 # they had before: QUICK = MAIN's, RESONATE = COLOUR's, CLOUD = GRAIN's; 1.47: FILTER keeps
@@ -126,7 +143,7 @@ STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop
 SEEDS = {"QUICK": 7, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "RESONATE": 72, "OSC MOD": 306, "CLOUD": 241,
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
          "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "MACROS": 345,
-         "MAC B-C": 358, "LOOPER": 384, "HORIZON": 410}
+         "MAC B-C": 358, "LOOPER": 384, "HORIZON": 410, "LIVE": 423, "SET LIST": 436, "MIXER": 449, "JOURNEY": 462}
 
 
 # 1.30: function-key group names (shown before the page subtitle) and the colour the nebula of their
@@ -186,14 +203,27 @@ CALLS = ("WATER", "CONSTELL", "Grain Mix", "Tex Mix", "Str Mix", "Formant Mix", 
 # 1.57 XY pad: HORIZON's column 2 (it repeated QUICK's macros; every function key already holds four
 # pages, so the pad joins the Black Hole page, one press of PLAY from QUICK). Rows 1-2: XY X / XY Y as
 # knobs (Q-Links 2 / 6 of the page); rows 3-4: the XYPad widget bound to both (skin_build.XYPADS).
-XYPADS = {"HORIZON": (1, "XY X", "XY Y")}
+# 1.60: the pad moved to LIVE's column 4 (HORIZON's column 2 is the macros again).
+XYPADS = {"LIVE": (3, "XY X", "XY Y")}
+
+# 1.60 pad rows (skin_build.PADROWS): rows 3-4 of a column hold eight radio pads for a None / 1..8 choice.
+PADROWS = {"LIVE": (2, "Scene", "STORE + TAP: SAVE"), "JOURNEY": (2, "Scene", "STORE + TAP: SAVE"),
+           "SET LIST": (2, "Set List", "TAP: CHANGE PROGRAM")}
+
+# 1.60: switches whose value text is a running state (the dump may catch them as a choice): drawn Off / On.
+BOOLS = ("JOURNEY", "FADE OUT", "Safety", "STORE", "Mute Water", "Mute Stars", "Mute Grain",
+         "Mute Strings", "Mute Texture")
+
+# Lists of the factory programs (the MPC's names and order).
+PROGRAM_LISTS = ("Morph Target",) + tuple("Fav %d" % n for n in range(1, 9))
 
 
 def main():
     names = skin_build.build(HERE, os.path.join(HERE, "skins"), GROUPS, CAPTIONS, SUBTITLES,
                              constellation=("STARS",), blackhole=("HORIZON",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
                              flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS, group_names=GROUP_NAMES,
-                             calls=CALLS, fixed=True, xypads=XYPADS)
+                             calls=CALLS, fixed=True, xypads=XYPADS, padrows=PADROWS, bools=BOOLS,
+                             program_lists=PROGRAM_LISTS)
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 

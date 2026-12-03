@@ -116,6 +116,13 @@ CALLS = set()
 XYPADS = {}
 XY_HINT_H = 24
 
+# 1.60 pad rows (build(padrows=...)): {page: (column, parameter, hint)}. A 9-step choice (None, 1..8: Nebula's
+# Scene / Set List) drawn in rows 3-4 of its column as eight radio pads, 1-4 over 5-8, the same Button
+# type as the segment switches (each pad sets the parameter to its step; the one playing is lit). Row 3
+# is the parameter's own cell in ui.json (its Q-Link: turning it steps through the scenes), row 4 is
+# "empty" there and carries the hint line and pads 5-8. Both halves map Data to the parameter.
+PADROWS = {}
+
 
 def xy_rect(col):
     """(x, y, w, h) of the XYPad widget in column col (rows 3-4, under the hint line)."""
@@ -145,12 +152,19 @@ FAMILIES = {
                "Drop Density", "Waves", "Wave Period", "Pulse", "Pulse Div", "Pulse Shape", "Pulse Width",
                "Strum", "Strum Mode", "Strum Div", "Strum Ring", "Pulse Poly", "Strum Poly", "Water Sync",
                "Chaos Rate", "Walk Rate", "Follow Time", "Follow Gain", "VLFO Rate", "VLFO Shape", "Prog Glide", "Loop Bars", "Loop Speed", "Loop Rev",
-               "COLLAPSE", "Fall Time", "XY X", "XY Y", "Sparks"],
+               "COLLAPSE", "Fall Time", "XY X", "XY Y", "Sparks",
+               # 1.60 live performance: scenes, journey, set list, quantize, MIDI maps
+               "Scene", "STORE", "Scene Glide", "JOURNEY", "Jrny Loop", "Leg1 Time", "Leg2 Time", "Leg3 Time", "Leg4 Time",
+               "Leg1 Curve", "Leg2 Curve", "Leg3 Curve", "Leg4 Curve", "Quantize", "Seamless", "Set List",
+               "Fav 1", "Fav 2", "Fav 3", "Fav 4", "Fav 5", "Fav 6", "Fav 7", "Fav 8", "Pad Notes", "CC Map"],
     "level": ["Master", "Output", "Input", "Dry/Wet", "Osc1 Level", "Osc2 Level", "Sub Level", "Noise Level",
               "Chord Level", "Star Level", "CONSTELL", "Rev Mix", "Dly Mix", "Ens Mix", "Grain Mix", "Str Mix",
               "Tex Mix", "Formant Mix", "Reso Mix", "Amp Attack", "Amp Release", "Amp Decay", "Amp Sustain", "Atk Curve", "Rel Curve", "HOLD", "RELEASE", "Hold Mode",
               "Hold Fade", "WATER", "Water Level", "Bed Level", "Abyss", "Sonar", "Sub1 Level", "Sub2 Level",
-              "Loop", "LOOP REC", "Loop Level", "Loop Grain"],
+              "Loop", "LOOP REC", "Loop Level", "Loop Grain",
+              # 1.60 how much you hear: layer mutes, swell / fade, the output guard
+              "Mute Water", "Mute Stars", "Mute Grain", "Mute Strings", "Mute Texture", "Mute Fade",
+              "Swell In", "FADE OUT", "Fade Time", "Safety"],
     "tone": ["Cutoff", "Resonance", "Low Cut", "Air", "Tape Drive", "Noise Tone", "Osc1 Wave", "Osc2 Wave",
              "Osc1 Morph", "Osc2 Morph", "Unison", "Detune", "Vowel", "Fmt Shift", "Reso Decay", "Reso Bright",
              "Grain Size", "Grain Dens", "Grain Spray", "Reverse", "Grain Freeze", "Str Decay", "Str Bright",
@@ -542,6 +556,9 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
     xy = XYPADS.get(page.name)
     if xy:
         rows[xy[0]] = 4
+    pr = PADROWS.get(page.name)
+    if pr:
+        rows[pr[0]] = 4
     panels = []
     dims = []
     for c, cap in enumerate(captions):
@@ -561,6 +578,20 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
         if ctl.widget == "text":
             children.append(entry("text %d" % i, "Label", label("Text", INK, 26.0, "horizontallyCentred verticallyCentred", ctl.text),
                                   bounds(x, y, art.COL_W, art.CELL_H), "No", "Show", "Always", remap=TEXT_REMAP, invalidating=invalidating))
+            continue
+        if pr and c == pr[0] and ctl.param is not None and ctl.param.name == pr[1]:   # 1.60 pad rows (rows 3-4)
+            if r != 2:
+                raise SystemExit("skin_build: %s on %s must sit in row 3 (pad rows)" % (pr[1], page.name))
+            nch = len(ctl.param.choices) if ctl.param.is_discrete else 9
+            fam = family_of(ctl.param.name)
+            for half in (0, 1):
+                dname = "pads %s %d %s%s" % (ctl.param.name, half, fam, " linked" if ctl.param.name in shared else "")
+                if dname not in defs_used:
+                    defs_used[dname] = {"base": "padRow", "half": half, "n": nch, "family": fam, "hint": pr[2],
+                                        "linked": ctl.param.name in shared}
+                children.append(entry(ctl.param.name if half == 0 else ctl.param.name + " 5-8", dname, obj(("version", 1), ("handleName", "Data")),
+                                      bounds(x, y + half * art.CELL_H, art.COL_W, art.CELL_H), "Yes" if half == 0 else "No", "Hide", "Always",
+                                      remap=[("Data", ctl.param.handle)]))
             continue
         name, spec = def_spec(ctl, c, shared)
         if name not in defs_used:
@@ -623,9 +654,42 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
     return component_definition([], children, "ff05030b"), qb, rows, dims
 
 
+def pad_row_def(half, n, fam, hint, linked):
+    """1.60: one half of an eight-pad row (pad_rows: PADROWS). Half 0 = the parameter's own cell: name,
+    value and pads 1-4 (steps 1-4 of n); half 1 = the hint line and pads 5-8. The pad numbers are Labels
+    drawn under the see-through buttons (earlier siblings, like the segment captions)."""
+    w, xs = seg_positions(4)
+    children = [focus_child()]
+    if half == 0:
+        children += [accent(fam, 6, 8),
+                     entry("name", "Label", label("Name", INK, 21.0, "left verticallyCentred", style="SemiBold"),
+                           bounds(18, 6, 112, 28), "No", "Show", "Always"),
+                     entry("value", "Label", label("Value", STATUS_INK, 21.0, "right verticallyCentred", style="SemiBold"),
+                           bounds(130, 6, 122 if linked else 144, 28), "No", "Show", "Always")]
+        if linked:
+            children.append(link_mark(fam, 258, 9))
+    else:
+        children.append(entry("hint", "Label", label("Text", MUTED, 15.0, "horizontallyCentred verticallyCentred", hint, case="Upper Case"),
+                              bounds(18, 10, 256, 26), "No", "Show", "Always"))
+    on_img, off_img = seg_images(4, False)
+    for k, x in enumerate(xs):
+        step = 1 + 4 * half + k
+        children.append(entry("caption %d" % step, "Label",
+                              label("Text", INK, 24.0, "horizontallyCentred verticallyCentred", str(step), style="SemiBold"),
+                              bounds(x + 2, SEGT_Y, w - 4, art.SEGT_H), "No", "Show", "Always"))
+    for k, x in enumerate(xs):
+        step = 1 + 4 * half + k
+        children.append(entry("pad %d" % step, "Button", gen_ui.button_data(on_img, off_img, step, n),
+                              bounds(x, SEGT_Y, w, art.SEGT_H), "No", "Show", "Always"))
+    acts = control_actions("knob overlay", double_click=False) if half == 0 else []
+    return component_definition(acts, children, "00000000")
+
+
 def build_definition(name, spec):
     if spec["base"] == "listPanel":
         return list_panel_def(spec["choices"], spec["col"], spec["row"])
+    if spec["base"] == "padRow":
+        return pad_row_def(spec["half"], spec["n"], spec["family"], spec["hint"], spec["linked"])
     base, fam, linked = spec["base"], spec["family"], spec["linked"]
     dim, bg, call = spec.get("dim", False), spec.get("bg", ""), spec.get("call", False)
     # 1.22.1: a list's Enter / data-wheel push opens the knob overlay (the MPC's MenuOverlay opens
@@ -646,7 +710,17 @@ def build_definition(name, spec):
 
 
 def program_names(project_dir):
-    """Factory program names in order, from the prog("...") calls in src/NebulaSetup.h."""
+    """Factory program names in the MPC's order. 1.60: from build/params.json ("programs", what the plugin
+    lists since the 1.48 family order); before that (and without it) the prog("...") calls in
+    src/NebulaSetup.h, in source order."""
+    try:
+        import json
+        with open(os.path.join(project_dir, "build", "params.json"), "r", encoding="utf-8") as f:
+            listed = json.load(f).get("programs")
+        if listed:
+            return list(listed)
+    except (OSError, ValueError):
+        pass
     path = os.path.join(project_dir, "src", "NebulaSetup.h")
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -683,7 +757,8 @@ def shared_params(pages):
 
 
 def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None,
-          flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False, blackhole=(), xypads=None):
+          flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False, blackhole=(), xypads=None,
+          padrows=None, bools=(), program_lists=("Morph Target",)):
     """Writes TUI.json, Q-Links.json and the PNGs into out_dir (wiped first).
 
     groups: function keys -> page names (sub-tabs), in ui.json page order.
@@ -697,6 +772,11 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     calls (1.47): module switch parameter names drawn with a golden halo while they are off.
     fixed (1.47): stop if a parameter on more than one page is not in the same cell (Q-Link) everywhere.
     xypads (1.57): {page: (column, x parameter, y parameter)}: an XYPad in rows 3-4 of that column (XYPADS).
+    padrows (1.60): {page: (column, parameter, hint)}: eight radio pads in rows 3-4 of that column (PADROWS).
+    bools (1.60): switches whose value text becomes a state while they run (JOURNEY "1>2 3:10"): Off / On
+        pads whatever the dump saw.
+    program_lists (1.60): parameters whose choices are the factory programs (the MPC's order and names,
+        params.json "programs"; 1.48-1.59 took the prog() calls' order, which 1.48 changed).
     """
     STATUS.clear()
     STATUS.update(status)
@@ -706,6 +786,8 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     ART.clear()
     XYPADS.clear()
     XYPADS.update(xypads or {})
+    PADROWS.clear()
+    PADROWS.update(padrows or {})
     for sw, ctls in (dims or {}).items():
         for cn in ctls:
             if cn in DIM_OF:
@@ -722,9 +804,12 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     # program list in the source (same order as the parameter's choices).
     progs = program_names(project_dir)
     for p in params:
-        if p.name == "Morph Target" and not p.is_discrete and progs:
+        if p.name in program_lists and not p.is_discrete and progs:
             p.kind = "choice"
-            p.choices = progs
+            p.choices = list(progs)
+        if p.name in bools:
+            p.kind = "bool"
+            p.choices = ["Off", "On"]
         # 1.51.2: Loop On reads "Loading" ("Load" before 1.52.1) while the 1.51.1 looper makes its take buffer (a few ms after
         # host_sim's dump turns it on), so the dump sees three texts and calls it "float". It is the
         # Off / On switch of the looper.

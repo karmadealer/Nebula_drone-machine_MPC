@@ -296,7 +296,7 @@ int main(int argc, char** argv)
     // ---- (J) 1.59 Sparks ---------------------------------------------------------------------------
     {
         const int iSpk = P("Sparks");
-        CHECK(iSpk == 297 && numParams() == 298, "Sparks appended after XY Y (297, 298 in all)");
+        CHECK(iSpk == 297 && numParams() >= 298, "Sparks appended after XY Y (297; 1.60 appends the live parameters after it)");
         {
             Inst x;
             CHECK(std::fabs(x.get(iSpk) - 0.5f) < 1e-6f, "Sparks default 50 %");

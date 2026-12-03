@@ -31,6 +31,7 @@ inline uint32_t Nebula::soundHash() const
     uint32_t h = 2166136261u;
     for (int i = 0; i < kNumParams; ++i)
     {
+        if (i >= kLiveFirst) break;   // 1.60 live performance controls: never the sound
         if (i == kHold || i == kReleaseBtn || i == kHoldMode || i == kEvoFreeze
             || i == kCapture || i == kRecall || i == kReEvolve
             || i == kFlyBtn || i == kFlySrc || i == kFlyNote) continue;

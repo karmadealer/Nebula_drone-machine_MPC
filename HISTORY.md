@@ -4,6 +4,68 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.60.0 — live performance (plan 2026-12-03, phase 1)
+
+36 parameters appended after Sparks, schema 43, version 7000.
+- **Parameters 298–333** (`kLiveFirst = kScene`, so `kNumLate` stops at Sparks): Scene (None, 1–8), STORE,
+  Scene Glide (0–60 s, skew 0.5, 0 = *Jump*), JOURNEY, Jrny Loop (Once / Loop, default Loop), Leg1–4 Time (1–20 min,
+  skew 0.6), Leg1–4 Curve (Linear / Smooth / Slow In / Slow Out / Hold), Quantize (Off / 1 / 2 / 4 / 8 Bars),
+  Mute Water / Stars / Grain / Strings / Texture, Mute Fade (log 0.1–10 s), Swell In (0–60 s), FADE OUT, Fade Time
+  (log 5–120 s), Safety, Seamless (0–30 s), Set List (None, 1–8), Fav 1–8 (program lists), Pad Notes, CC Map. None
+  is a program value (programs never write them: `progSet_` excludes them) nor a mod destination.
+  `stagedPreLive_` (schema < 43): every live parameter at its default, no scenes. JOURNEY and FADE OUT never load on.
+- **`src/NebulaLive.h`** (new; out-of-line members of `Nebula`). **Glide engine** shared by scenes, the set list and
+  the seamless change: `scnSet_` = the sound (everything but the Hold system, the performance buttons, MUTATE
+  settings, locks, Morph, Quality / Freeze Mode / CPU Guard, looper, COLLAPSE and the live parameters); moves in the
+  normalised domain; discrete parameters switch at s = 0.5; a routed depth (mod slot depth by its source and
+  destination `rt0_ / rt1_`, Express amount by its destination, macro amount by its destination) whose route
+  changes takes a V through 0 and the route switches at half-way. Writes are "quiet" (`values_` atomics, no
+  `parameterChanged()`) on the absolute 128-sample grid: `processMorph()` splits a block into grid pieces while
+  `liveMoving()`, so a glide is block-size independent. Takeover: a parameter whose value is not the one the glide
+  last wrote (`glLast_`) leaves the glide.
+- **Scenes**: `scn_[8][kNumParams]` atomics + `scnHas_`, stored by STORE + tap (`parameterChanged` of Scene, or a pad),
+  saved in the chunk after the existing state (absent in older chunks = no scenes). `liveEdited()` clears Scene
+  when a sound parameter is touched by hand (not by the program / state runs: `writeRun_`).
+- **Journey**: scenes 1–4 with content, at least two; a first glide in Scene Glide, then legs of Leg n Time on
+  Leg n Curve (Hold = still for the first 1 − `glHoldF_` of the leg, then smoothstep); `jState_ / jLeg_ / jSecs_`
+  feed the value text (*To 1 0:04*, *1>3 2:10*, *Need 2 scenes*, *Done*); stopped by a scene tap, a program change,
+  a state load, JOURNEY off.
+- **Seamless / Set List**: `liveReset(false)` on a program change: when Seamless > 0 the previous values (taken
+  each block, `prevNorm_`) are written back and the glide goes to the program's values; voices, tails and HOLD are
+  untouched. `favGo()` targets `morph_.progNorm` of the favourite and sets `currentProgram_` (the MPC's list
+  follows), with or without Seamless.
+- **Quantize**: `liveBarIn()` from `ctx.transport` (ppq position, N bars × num × 4 / den); a request waits in
+  `pendScene_ / pendFav_ / pendMut_ / colPend_` and fires on the bar line; transport stopped: at once.
+- **Mutes**: `muteG_[5]` one-pole gains (Mute Fade) multiplied into Water level, Star level, Grain mix, Strings mix
+  and Tex mix at their existing control-rate points (× 1.0 when unmuted: the same bits).
+- **Swell In** (`swellMs()`): a note that starts while no voice sounds opens a swell; voices started until it
+  ends stretch their attack to its end. **FADE OUT / Safety** (`liveOutSample()`, only while one of them is on,
+  `liveOut_`): fade gain (1 − u)³ over Fade Time, then `liveOutEnd()` releases the held notes when silent;
+  Safety: a peak envelope (5 ms / 300 ms) against a slow reference (rise 6 s, fall 2 s), threshold
+  max(2 × ref, 0.25), gain 10 ms down / 1.5 s up.
+- **Pad Notes / CC Map** (`livePad()`, `liveCc()`): 28 notes from the base (scenes, favourites, mutes, COLLAPSE,
+  MUTATE, FADE OUT, JOURNEY, STORE, HOLD) are consumed; eight CCs (70 / 20 / 102 + k) to Macro 1–4, XY X / Y,
+  Horizon, Space with soft takeover.
+- **Value texts**: Scene *None* / *Scene 3* / *To 3 40%* / *Scene 3 bar*; Scene Glide *Jump* / s; Leg times *5.0 min*;
+  Swell *Off* / *Swell 10 s*; FADE OUT *Fading 0:12* / *Silent* / *Back 0:02*; Safety *Caught -3 dB*; Seamless
+  *Glide 4.0 s*; Set List *2 Velvet Sky*. Switches read Off / On at rest (the skin dump classifies them as bools).
+  `requestDisplayUpdate()` throttled: 0.1 s after a request, 1 s while something moves.
+- **Skin**: pages LIVE (PLAY 1), SET LIST (PLAY 5), MIXER (LAYERS 5), JOURNEY (MOTION 5); MACROS moved to MOD 1;
+  HORIZON column 2 = Macro 1–4 again; XY pad on LIVE column 4 (28 pages; the MPC allows 8 sub-tabs a key and 32
+  tabs). `skin_build.py`: **pad rows** (`padrows`, `pad_row_def`): a None / 1–8 choice in row 3 of a column drawn as
+  its name / value row plus eight radio pads over rows 3–4 (row 4 empty in ui.json); `bools` (switches whose
+  running state text would make the dump call them a choice); `program_lists` (Morph Target and Fav 1–8 take
+  `params.json` "programs": **fixes Morph Target's list, which since 1.48 had the prog() call order, not the MPC's**);
+  FAMILIES (motion: the scene / journey / set-list / MIDI controls; level: mutes, Swell, FADE OUT, Safety); STATUS
+  + JOURNEY, FADE OUT, Safety; icons journey, fadeout, store, safety, mute (`skin_art.py`). Previews in
+  `design/preview-1.60/`.
+- Tests: **`tests/livetest.cpp`** (new, 56 checks; see tests/README.md); regress vs 1.59.0 PASS (148 programs × 2
+  block sizes bit-identical) and regressq PASS (947 runs bit-identical): with every live control at rest the
+  1.59 path runs; bhtest's layout check now allows parameters after Sparks; the whole suite (43 harnesses) PASS
+  (CPU-ratio checks of bintest / graintest / morphtest / qualtest / texturetest rerun alone: they fail only under
+  the parallel run's load); host_sim PASS (the known evolving-chunk warning, as in 1.59), ui_audit and skin_check
+  PASS. CPU (desktop, livetest): a 60 s scene glide ×1.15 of the still sound.
+
 ## 1.59.0 — Sparks (Hawking spark amount)
 
 One parameter appended, schema 42.

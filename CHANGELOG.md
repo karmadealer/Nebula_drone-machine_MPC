@@ -4,6 +4,30 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.60.0 — live: scenes, journey, set list
+- **A LIVE page** opens Nebula (PLAY, first page; QUICK is one press further): on the left the actions
+  **MUTATE**, **COLLAPSE**, **FADE OUT**, **JOURNEY**; then the four **macros**; then **STORE**, **HOLD** and eight
+  **scene pads**; on the right the **XY pad** (it moved here from HORIZON, whose second column is the macros again).
+- **Scenes**: eight snapshots of the sound per project. STORE on, tap a pad: saved. Tap a pad: the sound glides
+  there in **Scene Glide** (4 s; 0 = Jump). A knob you turn during the glide stays yours. Saved with the project.
+- **JOURNEY** (MOTION, fifth page): a slow trip through scenes 1 → 4 by itself, 1–20 minutes a leg, each leg with
+  its curve (Smooth, Linear, Slow In, Slow Out, Hold), once or in a loop. The value shows where it is: *1>3 2:10*.
+- **Quantize** (JOURNEY page): with the MPC playing, scene taps, MUTATE and COLLAPSE wait for the next 1, 2, 4 or
+  8 bars.
+- **SET LIST** (PLAY, fifth page): eight favourite programs on pads (a ready set, change any). **Seamless**: a
+  program change glides from the sound you hear to the new program in up to 30 s; held notes and tails carry on.
+- **MIXER** (LAYERS, fifth page): **mute** Water, Stars, Grain, Strings, Texture with a fade (no click); **Swell In**
+  (a drone is born slowly after silence); **FADE OUT** (everything, tails too, to silence in 5–120 s); **Safety**
+  (catches a sudden jump in level for a moment, a steady sound passes unchanged).
+- **Pads and knobs from outside**: **Pad Notes** turns 28 notes into the live buttons (scenes, set list, mutes,
+  COLLAPSE, MUTATE, FADE OUT, JOURNEY, STORE, HOLD); **CC Map** *MPK 70-77* puts an MPK mini's eight knobs on the
+  four macros, the XY pad, Horizon and Space (soft takeover: nothing jumps). Both tables are in the README.
+- **MACROS** moved to the MOD key (first page): moods and routes are set-up, not stage.
+- New page icons: JOURNEY (a path), FADE OUT (a fading wedge), STORE (save arrow), Safety (a shield), mutes.
+- Morph Target now lists the programs with their names and in the MPC's order (since 1.48 the names were in
+  the old order).
+- Same sound: with every live control at rest every factory program and your projects play exactly as before.
+
 ## 1.59.0 — Sparks: how many Hawking sparks
 - **A new knob, Sparks**, on the HORIZON page (third column, bottom, on the row of Redshift; Q-Link 3 of the
   page): how many Hawking sparks the Black Hole throws out. **Off** = none; **Sparse** (50 %, the new default)

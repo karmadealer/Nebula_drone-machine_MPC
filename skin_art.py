@@ -664,7 +664,10 @@ def dim_rows(rows):
 ICONS = {"CAPTURE": "capture", "RECALL": "recall", "RE-EVOLVE": "reevolve", "RELEASE": "release",
          "MUT BACK": "back", "MUT FWD": "fwd", "MUTATE": "mutate", "FLYBY": "flyby",
          "LOOP REC": "looprec",   # 1.40: a record dot inside a loop arrow
-         "COLLAPSE": "collapse"}  # 1.53: a spiral falling into a dark core
+         "COLLAPSE": "collapse",  # 1.53: a spiral falling into a dark core
+         # 1.60 live: a trip through three scene stops, a fading wedge, a save arrow, a shield, a speaker
+         "JOURNEY": "journey", "FADE OUT": "fadeout", "STORE": "store", "Safety": "safety",
+         "Mute Water": "mute", "Mute Stars": "mute", "Mute Grain": "mute", "Mute Strings": "mute", "Mute Texture": "mute"}
 
 
 def _arrow_head(cv, x, y, ang, size):
@@ -747,6 +750,36 @@ def draw_icon(cv, name, cx, cy, rgb, alpha=1.0, glow=False):
             seg = cov(sd_segment(cv, hx - s * 0.3, cy + off * 0.55, hx - s * 0.3 - L, cy + off) - (1.8 if k == 0 else 1.2))
             fade = np.clip((cv.x - (hx - s * 0.3 - L)) / L, 0, 1)
             m = np.maximum(m, seg * (0.35 + 0.65 * fade))
+    elif name == "journey":   # 1.60: three scene stops on a wavy path, an arrow at the end
+        pts = []
+        for i in range(41):
+            t = i / 40.0
+            pts.append((cx - s * 1.05 + 2.1 * s * t, cy + s * 0.42 * math.sin(t * 2 * math.pi)))
+        for (x1, y1), (x2, y2) in zip(pts[:-1], pts[1:]):
+            m = np.maximum(m, cov(sd_segment(cv, x1, y1, x2, y2) - 1.4))
+        for i in (0, 20):
+            m = np.maximum(m, cov(sd_circle(cv, pts[i][0], pts[i][1], 4.2)))
+        m = np.maximum(m, _arrow_head(cv, pts[-1][0] + 4.0, pts[-1][1], 0.0, 9.0))
+    elif name == "fadeout":   # 1.60: a decrescendo wedge, loud on the left, silence on the right
+        m = _tri(cv, (cx - s * 0.95, cy - s * 0.78), (cx - s * 0.95, cy + s * 0.78), (cx + s * 0.95, cy + s * 0.78))
+        m = m * np.clip(0.35 + 0.65 * (cx + s * 0.95 - cv.x) / (1.9 * s), 0.35, 1.0)
+    elif name == "store":   # 1.60: an arrow down into a tray (save the scene)
+        m = cov(sd_segment(cv, cx, cy - s * 0.95, cx, cy + s * 0.05) - 1.8)
+        m = np.maximum(m, _arrow_head(cv, cx, cy + s * 0.32, math.pi / 2, 9.0))
+        for x1, y1, x2, y2 in ((cx - s * 0.9, cy + s * 0.2, cx - s * 0.9, cy + s * 0.8),
+                               (cx - s * 0.9, cy + s * 0.8, cx + s * 0.9, cy + s * 0.8),
+                               (cx + s * 0.9, cy + s * 0.8, cx + s * 0.9, cy + s * 0.2)):
+            m = np.maximum(m, cov(sd_segment(cv, x1, y1, x2, y2) - 1.6))
+    elif name == "safety":   # 1.60: a shield (the output guard)
+        top = cov(sd_rrect(cv, cx - s * 0.75, cy - s * 0.85, s * 1.5, s * 0.95, 3.0))
+        m = np.maximum(top, _tri(cv, (cx - s * 0.75, cy + s * 0.02), (cx + s * 0.75, cy + s * 0.02), (cx, cy + s * 0.95)))
+        m = m * (1 - cov(sd_segment(cv, cx, cy - s * 0.55, cx, cy + s * 0.45) - 1.4) * 0.75)
+    elif name == "mute":   # 1.60: a speaker and a cross (the layer is silent)
+        m = cov(sd_rrect(cv, cx - s * 0.95, cy - s * 0.3, s * 0.42, s * 0.6, 1.5))
+        m = np.maximum(m, _tri(cv, (cx - s * 0.6, cy - s * 0.3), (cx - s * 0.6, cy + s * 0.3), (cx - s * 0.05, cy - s * 0.82)) )
+        m = np.maximum(m, _tri(cv, (cx - s * 0.6, cy + s * 0.3), (cx - s * 0.05, cy + s * 0.82), (cx - s * 0.05, cy - s * 0.82)))
+        for d in (1, -1):
+            m = np.maximum(m, cov(sd_segment(cv, cx + s * 0.25, cy - d * s * 0.4, cx + s * 0.95, cy + d * s * 0.4) - 1.6))
     else:
         raise SystemExit("skin_art: no icon %s" % name)
     if glow:
