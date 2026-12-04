@@ -395,7 +395,7 @@ projects and the factory programs exactly as before.
   vowels) or more echo. At 0 every preset sounds exactly as before.
 - **Macros say what they do**: "Bright 40 %", "Shine 0 %", "Layer 70 %", "Water 20 %".
 - Your projects from 1.47 and older load with the same preset and the same Morph Target.
-- A quick start: [the first 5 minutes on the MPC Live III](README.md#the-first-5-minutes-mpc-live-iii)
+- A quick start: [the first 5 minutes on the MPC Live III](README.md#your-first-5-minutes)
   (in Italian in the tutorial and on the printable cheat sheet).
 
 ## 1.47.0 — a new page map

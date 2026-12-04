@@ -983,7 +983,7 @@ usual chunk WARN). skin_check PASS (Nebula, FX).
 ## 1.49.0 — performance (roadmap phase 3)
 
 Every factory program in every Quality mode renders bit for bit as 1.48 (the proof is listed under Tests).
-The before / after CPU table is in the [README](README.md#cpu) (1.49 performance).
+The before / after CPU table is in the [README](docs/MANUAL.md#cpu) (1.49 performance).
 
 - **Multimode filter side by side** (`renderFilterExtSb` / `filterExtRunG`, NebulaVoices.h). Until 1.48 only
   the plain low-pass ran all voices side by side (`VoiceLP::run`, 1.22.2); as soon as a voice used the 1.31
