@@ -1665,7 +1665,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(boolParam  ("mutecosmos","Mute Cosmos",  false));   // live (isLive): never in a program or scene
         // 1.63 Init Layer (live): a tap on a MIXER pad resets that layer's settings to their defaults (its
         // switch / level and its mute stay), then the parameter goes back to None (NebulaLive.h).
-        addParam(choiceParam("initlayer", "Init Layer",   {"None", "Water", "Stars", "Grain", "Strings", "Texture", "Cosmos"}, 0));
+        addParam(choiceParam("initlayer", "Init Layer",   {"None", "Water", "Stars", "Grain", "Strings", "Texture", "Cosmos", "City"}, 0));   // 1.67: + City
     }
     // 1.64 extras (plan 2026-12-03, phase 3b). Mut Dir: a MUTATE setting (never in a program or a scene).
     // Tide / Endless / Satellite: program values (the tail of rhyProg_), every default off: the 1.63 sound.
@@ -1701,6 +1701,20 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(choiceParam("dlymode",   "Dly Mode",     {"Stereo", "Ping-Pong"}, (int)x4Def(kDlyMode)));
         addParam(floatParam ("dlysat",    "Dly Sat",      0.0f, 100.0f, x4Def(kDlySat), "%", 0));
         addParam(choiceParam("ensmode",   "Ens Mode",     {"Normal", "Vintage"}, (int)x4Def(kEnsMode)));
+    }
+    // 1.67 City (plan 2026-12-04, phase 3; NebulaCity.h). Program values (the tail of rhyProg_ goes on), CITY Off:
+    // the 1.66 sound. The flying car is FLYBY, the static Radio Static, rain and thunder WATER: not rebuilt here.
+    {
+        addParam(boolParam  ("city",      "CITY",         false));
+        addParam(floatParam ("citylvl",   "City Level",   0.0f, 100.0f, x4Def(kCityLvl), "%", 0));
+        addParam(choiceParam("cityscene", "City Scene",   {"Traffic", "Crowd", "Wind", "Holo Hum", "Plant", "Neon Buzz", "Rooftop"},
+                             (int)x4Def(kCityScene)));
+        addParam(floatParam ("citytone",  "City Tone",    0.0f, 100.0f, x4Def(kCityTone), "%", 0));
+        addParam(floatParam ("evtrate",   "Event Rate",   0.0f, 100.0f, x4Def(kEvtRate), "%", 0));
+        addParam(floatParam ("evtmix",    "Event Mix",    0.0f, 100.0f, x4Def(kEvtMix), "%", 0));
+        addParam(floatParam ("citydist",  "Distance",     0.0f, 100.0f, x4Def(kCityDist), "%", 0));
+        addParam(floatParam ("citywidth", "City Width",   0.0f, 100.0f, x4Def(kCityWidth), "%", 0));
+        addParam(boolParam  ("mutecity",  "Mute City",    false));   // live (isLive): never in a program or scene
     }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)
@@ -2164,6 +2178,14 @@ inline void Nebula::mutate()
             mutF(n, a, kWaterWidth, 50.0f, 90.0f);
             mutC(n, a, 0.4f, kDropNotes, {1, 2});
         }
+        // 1.67 City (only while it is on; the scene and Event Mix are the player's choice: kept).
+        if (getBool(kCityOn))
+        {
+            mutF(n, a, kCityTone, 30.0f, 70.0f);
+            if (get(kEvtRate) > 0.0f) mutF(n, a, kEvtRate, 10.0f, 60.0f);   // never switches the events on
+            mutF(n, a, kCityDist, 20.0f, 80.0f);
+            mutF(n, a, kCityWidth, 50.0f, 90.0f);
+        }
         if (getBool(kMonoBass)) mutF(n, a, kMonoFreq, 80.0f, 200.0f);
         // 1.55 shimmer extensions, only while in use (Blend above 0, Mode not Normal: never switched on).
         if (get(kShimBlend) > 0.0f) mutF(n, a, kShimBlend, 15.0f, 50.0f);
@@ -2290,7 +2312,7 @@ inline void Nebula::mutLean(uint32_t n, float full, int dir, const float* prev)
         set(i, clamp(v, P.min, P.max));
     };
     const bool tex = get(kTexMix) > 0.0f, str = get(kStrMix) > 0.0f, cosm = getBool(kCosmosOn);
-    const bool wat = getBool(kWaterOn), stars = getBool(kStarOn);
+    const bool wat = getBool(kWaterOn), stars = getBool(kStarOn), city = getBool(kCityOn);   // 1.67: + City
     if (dir == 1 || dir == 2)   // Darker / Brighter
     {
         const bool up = dir == 2;
@@ -2307,6 +2329,7 @@ inline void Nebula::mutLean(uint32_t n, float full, int dir, const float* prev)
             lean(kShimmer, up ? 50.0f : 0.0f);
             if (str) lean(kStrBright, up ? 95.0f : 10.0f);
             if (cosm) lean(kCosTone, up ? 85.0f : 15.0f);
+            if (city) { lean(kCityTone, up ? 85.0f : 15.0f); lean(kCityDist, up ? 10.0f : 85.0f); }   // 1.67: far = darker
         }
         if (!lkOsc)
         {
@@ -2331,6 +2354,7 @@ inline void Nebula::mutLean(uint32_t n, float full, int dir, const float* prev)
             if (str) lean(kStrSpread, 100.0f);
             if (wat) lean(kWaterWidth, 100.0f);
             if (cosm) lean(kCosWidth, 100.0f);
+            if (city) lean(kCityWidth, 100.0f);   // 1.67
             if (stars) lean(kStarWidth, 100.0f);
         }
     }
@@ -2348,6 +2372,7 @@ inline void Nebula::mutLean(uint32_t n, float full, int dir, const float* prev)
             lean(kDlyFb, up ? 60.0f : 10.0f);
             lean(kDrive, up ? 30.0f : 0.0f);
             if (wat) lean(kDropDens, up ? 70.0f : 5.0f);
+            if (city && get(kEvtRate) > 0.0f) lean(kEvtRate, up ? 70.0f : 5.0f);   // 1.67
         }
         if (!lkMod)
         {

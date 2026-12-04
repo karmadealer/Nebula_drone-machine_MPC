@@ -322,6 +322,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreX3_ = v < 46;
     stagedPreX4_ = v < 47;
     stagedPreX5_ = v < 48;
+    stagedPreCity_ = v < 49;
     sceneShown_.store(getInt(kScene), std::memory_order_relaxed);
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
@@ -521,6 +522,10 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
     static constexpr Word kWVDelay[3]  = {{0.3f, "Quick"}, {1.0f, "Late"}, {0.0f, "Later"}};                          // s
     // 1.66 effects
     static constexpr Word kWDlySat[3]  = {{30.0f, "Warm"}, {65.0f, "Thick"}, {0.0f, "Dark"}};
+    // 1.67 City
+    static constexpr Word kWEvRate[4]  = {{25.0f, "Rare"}, {55.0f, "Some"}, {85.0f, "Busy"}, {0.0f, "Riot"}};
+    static constexpr Word kWEvMix[5]   = {{15.0f, "Metal"}, {40.0f, "Sparks"}, {58.0f, "Mixed"}, {80.0f, "Fire"}, {0.0f, "Alarm"}};
+    static constexpr Word kWCityD[4]   = {{20.0f, "Close"}, {50.0f, "Street"}, {75.0f, "Block"}, {0.0f, "Far"}};
     switch (index)
     {
         case kDrone: case kSpace:   // 50 % = the program as it is
@@ -620,6 +625,10 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kKeyTrack:    tell(kWKeyTr, plain, out); break;
         case kVlfoDelay:   tell(kWVDelay, plain, out); break;
         case kDlySat:      tell(kWDlySat, plain, out); break;   // 1.66
+        case kEvtRate:     tell(kWEvRate, plain, out); break;   // 1.67
+        case kEvtMix:      tell(kWEvMix, plain, out); break;
+        case kCityDist:    tell(kWCityD, plain, out); break;
+        case kCityWidth:   tell(kWWidth, plain, out); break;
         // 1.61 rhythm
         case kStepGate:    tell(kWGate, plain, out); break;
         case kDuck:        tell(kWDuck, plain, out); break;
@@ -790,6 +799,7 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         }
         case kWaterOn:    return onOff(plain, "Off", "On: flows", out);
         case kCosmosOn:   return onOff(plain, "Off", "On: listens", out);   // 1.62
+        case kCityOn:     return onOff(plain, "Off", "On: alive", out);     // 1.67
         case kDropSrc:
         {
             static const char* const t[2] = {"Synth: soft", "Real: replica"};
@@ -976,7 +986,18 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         case kCosKey:
             if (std::lround(plain) == 0) { out = "Free"; return true; }
             return withUnit(param(index), plain, out);
-        case kCosTone:
+        // 1.67 City: Level / Event Rate Off at 0, Width Mono at 0, the scene with its place, Tone like Cosmos Tone.
+        case kCityLvl: case kEvtRate:
+            return offAtZero(param(index), plain, out);
+        case kCityWidth:
+            return monoAtZero(param(index), plain, out);
+        case kCityScene:
+        {
+            static const char* const t[7] = {"Traffic: street", "Crowd: market", "Wind: gusts", "Holo Hum: tower",
+                                             "Plant: refinery", "Neon: signs", "Rooftop: above"};
+            return pick(t, plain, out);
+        }
+        case kCosTone: case kCityTone:
         {
             const int v = (int)std::lround(plain);
             if (v == 50) { out = "Flat"; return true; }
@@ -1288,6 +1309,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.66 (schema < 48): Dly Mode Stereo, Dly Sat 0, Ens Mode Normal.
     else if (stagedPreX5_)
         for (int i = kDlyMode; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.67 (schema < 49): every City parameter at its default (CITY Off, not muted).
+    else if (stagedPreCity_)
+        for (int i = kCityOn; i < kNumParams; ++i) set(i, param(i).def);
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
     if (stagedPreOrder_)
     {

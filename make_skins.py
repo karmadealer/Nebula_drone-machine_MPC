@@ -7,7 +7,7 @@ docs/ui-reference.md 3.5; Q-Links.json Tab = key, SubTab = sub-tab):
     2 SOUND   ENGINE / TEXTURE / FILTER (+ amp envelope) / OSC MOD (+ filter LFO)
     3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER / COSMOS (1.62) / MIXER (1.60)
     4 FX      FX / REVERB / RESONATE (Colour + Strings) / MAC B-C
-    5 MOTION  EVOLVE / ORBIT / MUTATE / MOVE / JOURNEY (1.60) / RHYTHM / STEPS / ARP (1.61)
+    5 MOTION  EVOLVE / ORBIT / MUTATE / MOVE / JOURNEY (1.60) / RHYTHM / STEPS / ARP CITY (1.61, City 1.67)
     6 MOD     MACROS (1.60: from PLAY) / LFO / MOD 1-4 / MOD 5-8 / EXPRESS (+ mod sources)
 and sets the "Program Mode Q-Links" to the 16 performance controls instead of the first 16
 parameters (unchanged since 1.29; 1.47 removed the PERFORM page that mirrored them). A parameter on
@@ -62,9 +62,13 @@ import skin_build  # noqa: E402
 # 1.66 (effects): still 32 pages. FX gets a fourth row, each new control under its own module: Ens Mode under Ens Depth
 # (column 1), Dly Sat under Dly Tone (column 2: the feedback's colour), Dly Mode under Dly Time (column 3: how the
 # echoes are placed); column 4 stays empty. Vast is Rev Mode's third choice (REVERB, no slot).
+# 1.67 (City): still 32 pages. ARP is now ARP CITY (8 characters): the City ambience fills its free slots, column 4 the
+# layer (CITY, City Scene, City Level, City Tone), column 2 under Accent the events and the distance (Event Rate, Event
+# Mix, Distance). City Width in COSMOS' last slot (column 4 row 4), Mute City on MIXER under Mute Cosmos; the Init Layer
+# pads gain City.
 GROUPS = [["LIVE", "QUICK", "HORIZON", "LOOPER", "SET LIST"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
-          ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
+          ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP CITY"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
 
 # Program Mode Q-Links (knob number: parameter name), the PERFORM page of 1.29-1.46 (1.47 keeps them):
 # columns top to bottom = Q-Links 13, 9, 5, 1 / 14, 10, 6, 2 / ...
@@ -84,12 +88,12 @@ CAPTIONS = {
     "QUICK": ["MOODS · ANY PROGRAM", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "LIVE": ["ACTION · ON THE BAR", "MACROS · THIS PROGRAM", "SCENES · TAP TO GLIDE", "XY PAD · THIS PROGRAM"],
     "SET LIST": ["SET LIST · FAVS 1-4", "SET LIST · FAVS 5-8", "PLAY · TAP A FAVOURITE", "MOMENT · SAVE & RETURN"],
-    "MIXER": ["OUT · SWELL & FADE", "MUTE · LAYERS", "MUTE · TEX, COSMOS", "MIDI · INIT A LAYER"],
-    "COSMOS": ["COSMOS · SPACE RADIO", "WHISTLERS & CHORUS", "PULSAR · STAR CLOCK", "HISS & STATIC · TONE"],
+    "MIXER": ["OUT · SWELL & FADE", "MUTE · LAYERS", "MUTE · MORE LAYERS", "MIDI · INIT A LAYER"],
+    "COSMOS": ["COSMOS · SPACE RADIO", "WHISTLERS & CHORUS", "PULSAR · STAR CLOCK", "HISS, TONE, CITY WIDTH"],
     "JOURNEY": ["JOURNEY · SLOW TRIP", "LEG TIME · MINUTES", "SCENES 1-4 · THE TRIP", "LEG CURVE · HOW"],
     "RHYTHM": ["GATE · CHOPS THE DRONE", "GRID · STEP & SWING", "EUCLID · HITS IN KEY", "DUCK · BREATHE ON BEAT"],
     "STEPS": ["STEPS 1-4 · LEVEL", "STEPS 5-8 · LEVEL", "STEPS 9-12 · LEVEL", "STEPS 13-16 · LEVEL"],
-    "ARP": ["ARP · ORDER & CHANCE", "ACCENT · BEAT ONE", "STRUM · CHORD STRUMS", ""],
+    "ARP CITY": ["ARP · ORDER & CHANCE", "ACCENT & CITY EVENTS", "STRUM · CHORD STRUMS", "CITY · AMBIENCE LAYER"],
     "HORIZON": ["BLACK HOLE · FALL IN", "MACROS · THIS PROGRAM", "HOLD & HAWKING SPARKS", "MOMENT · SAVE & RETURN"],
     "LOOPER": ["LOOP · RECORD THE BUS", "PLAY IT BACK", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "MACROS": ["MOODS · ANY PROGRAM", "MACRO · ONE KNOB", "TARGET A · WHAT MOVES", "DEPTH A · HOW FAR"],
@@ -121,7 +125,7 @@ for _pg, _caps in CAPTIONS.items():
 SUBTITLES = {
     "LIVE": "Live: Scenes, Macros & XY", "SET LIST": "Set List & Seamless Change", "MIXER": "Layer Mutes, Swell & Fade",
     "JOURNEY": "Scenes & Journey", "RHYTHM": "Step Gate, Euclid & Duck", "STEPS": "16 Steps: Gate & Steps Mod",
-    "ARP": "Arp: Order, Ratchet, Accent", "COSMOS": "Cosmos: Space Radio in Key",
+    "ARP CITY": "Arp & City Ambience", "COSMOS": "Cosmos: Space Radio in Key",
     "QUICK": "Space Drone Machine", "HORIZON": "Black Hole & Macros", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
     "MAC B-C": "Macro Routes B & C", "ENGINE": "Engine", "TEXTURE": "Texture", "FILTER": "Filter & Amp Envelope",
     "OSC MOD": "Subs, Filter Env, FM & LFO", "HARMONY": "Harmony & Chords", "STARS": "Constellation & Satellite",
@@ -144,7 +148,7 @@ FLOW = {
         "LIVE": ["VOICES", "FILTER", "LAYERS", "FX", "REVERB", "OUT", "MOTION"],
         "SET LIST": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "MIXER": ["VOICES", "GRAIN", "STRINGS", "LAYERS", "OUT"], "JOURNEY": ["MOTION"],
-        "RHYTHM": ["VOICES", "LAYERS", "MOTION"], "STEPS": ["VOICES", "MOTION"], "ARP": ["VOICES", "MOTION"],
+        "RHYTHM": ["VOICES", "LAYERS", "MOTION"], "STEPS": ["VOICES", "MOTION"], "ARP CITY": ["VOICES", "LAYERS", "MOTION"],
         "QUICK": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "HORIZON": ["VOICES", "FILTER", "LAYERS", "FX", "REVERB", "MOTION"],
         "LOOPER": ["LAYERS", "GRAIN", "OUT", "MOTION"], "MACROS": ["VOICES", "FILTER", "FX", "REVERB", "MOTION"], "MAC B-C": ["MOTION"],
@@ -169,7 +173,7 @@ SEEDS = {"QUICK": 7, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "RESONATE": 72, 
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
          "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "MACROS": 345,
          "MAC B-C": 358, "LOOPER": 384, "HORIZON": 410, "LIVE": 423, "SET LIST": 436, "MIXER": 449, "JOURNEY": 462,
-         "RHYTHM": 475, "STEPS": 488, "ARP": 501, "COSMOS": 514}
+         "RHYTHM": 475, "STEPS": 488, "ARP CITY": 501, "COSMOS": 514}
 
 
 # 1.30: function-key group names (shown before the page subtitle) and the colour the nebula of their
@@ -202,6 +206,7 @@ DIMS = {
     "COSMOS": ["Cosmos Level", "Cosmos Key", "Cosmos Width", "Whistlers", "Whistle Fall", "Mag Chorus", "Chorus Rise",
                "Pulsar", "Cosmic Hiss", "Radio Static", "Cosmos Tone"],
     "Pulsar": ["Pulsar Rate", "Euc Pulsar", "Pulsar Tone"],
+    "CITY": ["City Level", "City Scene", "City Tone", "Event Rate", "Event Mix", "Distance", "City Width"],   # 1.67
     "Endless": ["Endless Dir", "Endless Time", "Endless Mode"], "Satellite": ["Sat Pace", "Sat Glide", "Sat Range"],   # 1.64
     "Sub1 Level": ["Sub1 Div"], "Sub2 Level": ["Sub2 Div"], "Cross FM": ["XFM Mode", "XFM Tone"],
     "Gravity": ["Grav Period"],
@@ -232,7 +237,7 @@ for _n in range(1, 9):   # a mod slot whose Src is Off
 CALLS = ("WATER", "CONSTELL", "Grain Mix", "Tex Mix", "Str Mix", "Formant Mix", "Reso Mix", "Pulse", "Strum",
          "Sub1 Level", "Sub2 Level", "Cross FM", "Gravity", "Flt2 Mode", "Shimmer", "Drone Voices", "Dly Mix",
          "Ensemble", "Morph", "Chord Prog", "Loop", "Binaural", "Horizon", "Step Gate", "Duck", "COSMOS",
-         "Endless", "Satellite")   # 1.64
+         "Endless", "Satellite", "CITY")   # 1.64, 1.67
 
 
 # 1.57 XY pad: HORIZON's column 2 (it repeated QUICK's macros; every function key already holds four
@@ -245,7 +250,7 @@ XYPADS = {"LIVE": (3, "XY X", "XY Y")}
 # 1.63: MIXER's Init Layer pads (named, one per layer: a tap resets that layer's settings).
 PADROWS = {"LIVE": (2, "Scene", "STORE + TAP: SAVE"), "JOURNEY": (2, "Scene", "STORE + TAP: SAVE"),
            "SET LIST": (2, "Set List", "TAP: CHANGE PROGRAM"),
-           "MIXER": (3, "Init Layer", "TAP: RESET ITS SETTINGS", ("Water", "Stars", "Grain", "Strings", "Texture", "Cosmos"))}
+           "MIXER": (3, "Init Layer", "TAP: RESET ITS SETTINGS", ("Water", "Stars", "Grain", "Strings", "Texture", "Cosmos", "City"))}
 
 # 1.63: tap-only parameters (no Q-Link: a turn would reset a layer at every step).
 NO_QLINK = ("Init Layer",)
@@ -297,7 +302,7 @@ TRY = {
     "JOURNEY": "Try: store scenes 1-4, set the leg times, then JOURNEY: a slow trip on its own.",
     "RHYTHM": "Try: Step Gate up with the MPC playing; Duck on 1/4 makes the drone breathe on the beat.",
     "STEPS": "Try: pull some steps down for a groove; route Steps on MOD to move anything in time.",
-    "ARP": "Try: Strum up, Arp Pattern Converge, a little Ratchet: a slow arpeggio with stutters.",
+    "ARP CITY": "Try: CITY on, City Scene Crowd, Event Rate up: a night market around the drone. Distance: far away.",
     "MACROS": "Try: turn Macro 1 slowly while you play; the routes on the right say what it moves.",
     "LFO": "Try: LFO1 Rate slow, then route LFO 1 to Cutoff on MOD 1-4 for a slow sweep.",
     "MOD 1-4": "Try: Src XY X, Dest Water (or any): the XY pad on LIVE plays it.",
@@ -308,7 +313,7 @@ TRY = {
 
 # 1.60: switches whose value text is a running state (the dump may catch them as a choice): drawn Off / On.
 BOOLS = ("JOURNEY", "FADE OUT", "Safety", "STORE", "Mute Water", "Mute Stars", "Mute Grain",
-         "Mute Strings", "Mute Texture", "Mute Cosmos")
+         "Mute Strings", "Mute Texture", "Mute Cosmos", "Mute City")
 
 # Lists of the factory programs (the MPC's names and order).
 PROGRAM_LISTS = ("Morph Target",) + tuple("Fav %d" % n for n in range(1, 9))

@@ -121,8 +121,8 @@ int main(int argc, char** argv)
     // (1) Layout, defaults, texts.
     {
         Inst a; a.prog(0);
-        CHECK(iShape == iSatRange + 1 && iVDel == iSatRange + 9 && a.e->numParams == iSatRange + 10,
-              "9 parameters appended after Sat Range (Sub Shape .. VLFO Delay), the last ones");
+        CHECK(iShape == iSatRange + 1 && iVDel == iSatRange + 9 && a.e->numParams >= iSatRange + 10,
+              "9 parameters appended after Sat Range (Sub Shape .. VLFO Delay; 1.66 / 1.67 follow them)");
         const bool def = a.get(iShape) == 0.0f && std::fabs(a.get(iAmt) - 0.5f) < 1e-6f
                          && std::fabs(a.get(iAtk) - logN(300.0f, 1.0f, 20000.0f)) < 1e-5f
                          && std::fabs(a.get(iFall) - logN(1500.0f, 10.0f, 20000.0f)) < 1e-5f && std::fabs(a.get(iSus) - 0.6f) < 1e-6f

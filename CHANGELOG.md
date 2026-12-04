@@ -4,6 +4,23 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.67.0 — City: a night city around the drone
+- **CITY** (the ARP page, now called **ARP CITY**, fourth column): a new ambience layer. A street that keeps going
+  under the drone, plus things that happen in it. It plays while you hold notes and fades out a couple of seconds
+  after you let go.
+- **City Scene**: seven streets, each with a little of its neighbours: *Traffic* (rumble, cars passing), *Crowd*
+  (a market: murmur and voices you can't quite make out), *Wind* (gusts between towers), *Holo Hum* (a giant sign
+  humming on your Root), *Plant* (a refinery: pumps, clanks, steam), *Neon Buzz* (signs buzzing and flickering),
+  *Rooftop* (the city far below, a roof fan). Changing scene crossfades, no click.
+- **Event Rate** and **Event Mix** (second column, under Accent): how often something happens and what: struck
+  metal, electric sparks, gas flares, distant sirens. Sirens and metal ring on notes of your scale.
+- **Distance** (under Event Mix): from right next to you to far away: darker, narrower, with echoes off the
+  buildings. **City Level** and **City Tone** (darker … brighter) under City Scene.
+- **City Width** on the COSMOS page (beside Cosmos Width), **Mute City** on MIXER (under Mute Cosmos), and a
+  **City** pad in Init Layer.
+- Flying cars, radio static and rain are already in Nebula: FLYBY, Radio Static and WATER play well with the City.
+- CITY starts off: your projects and every factory program play exactly as before. Nebula FX is unchanged.
+
 ## 1.66.0 — Effects: Ping-Pong, Dly Sat, Vintage ensemble, Vast reverb
 - **Dly Mode** (FX page, bottom row, Q-Link 3): *Ping-Pong* makes the echoes bounce: the first on the left after
   Dly Time, the next on the right one and a half times later, then left again (a 2 : 3 lilt). It works with Dly Sync

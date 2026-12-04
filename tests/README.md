@@ -847,3 +847,22 @@ Keep harnesses here; never put build outputs in this folder.
   normalised, so a scene saved before schema 48 converts it on load (Lush stays Lush; MUTATE never changes Rev
   Mode, so its history holds none); the capture hash reads it as its index. Nebula FX shares `NebulaFx.h`: fxregress against the previous FX build stays
   bit-identical (the new options are never called there and its buffers keep their sizes).
+- **citytest.exe `<new.dll>` [`<1.66 reference dll>`|`-`] [`<scalar dll>`|`-`] [`cpu`] [`wav <folder>`]** (1.67 City,
+  build like efxtest; ~1 min, with `cpu` ~4 min): (1) layout: 9 parameters appended after Ens Mode (409–417: CITY,
+  City Level, City Scene, City Tone, Event Rate, Event Mix, Distance, City Width, Mute City), defaults and value
+  texts, Init Layer ends with City; (2) every City setting with CITY off: bit for bit; (3) each City Scene alone adds
+  sound (> −45 dB re the drone), finite, unclipped, the seven differ (≥ 3 dB in some band), the default within 8 dB
+  of the Water stage, two runs equal; (4) events: Event Rate 0 adds nothing; at 100 every part of Event Mix (Metal,
+  Sparks, Fire, Alarm) adds sound; Event Rate 100 ≥ 3 dB over 30 (Sparks); (5) Holo Hum on the root at Cosmos Key
+  100, on the 50 Hz mains at 0; (6) Distance Far ≥ 10 dB darker than Close, City Tone 100 ≥ 6 dB brighter than 0,
+  City Width 0 mono (side ≥ 25 dB below Width 100: the difference of two renders also carries the tape stage);
+  (7) ≥ 40 dB down 8 s after the release; (8) Mute City fades without click, a scene recalls CITY but not Mute City,
+  Init Layer City resets the City (CITY, City Level kept); (9) program change (Init: Off), project round trip, a 1.66
+  project loads City at its defaults (with the reference), MUTATE Mut Dir Darker leans City Tone only while CITY is
+  on; (10) every scene with events: blocks 128 / 37 / random < −80 dB, the scalar build within −80 dB of the vector
+  one, CITY on / off and a scene change without click; `cpu`: each scene, Traffic + events, Crowd + events Far
+  against plain Init (8 notes, 10 s, best of `BENCH_REPS` = 7 interleaved rounds, pinned to `BENCH_CPU` = 2), ≤ ×1.3
+  on both builds. `wav <folder>`: 12 s of each bed and 30 s of each event alone (the render minus the same render
+  without them), Close / Far, and Init with the City defaults, to listen to.
+- **1.67**: 418 parameters (schema 49). Init Layer has 8 choices (+ City): uitest sets it by index of 8. ARP is now
+  ARP CITY (skins `bg_arpcity.jpg`). efxtest / brasstest check their parameters with `>=` (City follows them).

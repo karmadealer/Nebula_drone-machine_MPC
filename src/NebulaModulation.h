@@ -794,6 +794,20 @@ inline void Nebula::skyTick()
               root_, mul);   // "SKY"
 }
 
+// ---- 1.67 City (NebulaCity.h) ---------------------------------------------------------------
+// Once per chunk after skyTick(), only while CITY is on or the stage still sounds. The key table is the one Cosmos
+// uses (keyTable()); the hum sits on Root; the pitch factor is the Black Hole's redshift and a Parallel
+// progression, like Cosmos.
+inline void Nebula::cityTick()
+{
+    keyTable();
+    float shift = bhCents_;
+    if (progLayT_ != 0.0f) shift += progLayT_;
+    const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
+    city_.tick(Stars::seed(evo_.varSeed) ^ 0x43495459u, (int64_t)(clock_ / (uint64_t)kChunk), keyDrone_, cosHz_, cosGen_,
+               root_, mul);   // "CITY"
+}
+
 // ---- harmony (tables in NebulaHarmony.h) -------------------------------------------
 // Harmony step on the 128-sample grid: the step's random numbers come from the evolution
 // clock (seeded like the lanes), then every sounding voice updates its chord-tone slots.

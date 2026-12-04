@@ -211,6 +211,17 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         cos_.stat = clamp(pv(kCosStatic) * 0.01f, 0.0f, 1.0f);
         cos_.toneT = clamp(pv(kCosTone) * 0.01f, 0.0f, 1.0f);
     }
+    // 1.67 City (NebulaCity.h; the stage and cityTick() are skipped while CITY is off and silent). Cosmos Key sets
+    // how much of the hum sits on the root and how often an event lands on key notes.
+    city_.onT = getBool(kCityOn);
+    city_.levelT = clamp(pv(kCityLvl) * 0.01f, 0.0f, 1.0f) * muteG_[6];   // Mute City
+    city_.scene = clamp(getInt(kCityScene), 0, City::kBeds - 1);
+    city_.toneT = clamp(pv(kCityTone) * 0.01f, 0.0f, 1.0f);
+    city_.rate = clamp(pv(kEvtRate) * 0.01f, 0.0f, 1.0f);
+    city_.mix = clamp(pv(kEvtMix) * 0.01f, 0.0f, 1.0f);
+    city_.distT = clamp(pv(kCityDist) * 0.01f, 0.0f, 1.0f);
+    city_.widthT = clamp(pv(kCityWidth) * 0.01f, 0.0f, 1.0f);
+    city_.keyAmt = clamp(pv(kCosKey) * 0.01f, 0.0f, 1.0f);
     // 1.64 Endless + Satellite (NebulaSky.h; the layers and skyTick() are skipped while both are 0 and silent).
     // Mute Stars mutes the Satellite too (both live on the STARS page).
     sky_.endT = clamp(pv(kEndless) * 0.01f, 0.0f, 1.0f);

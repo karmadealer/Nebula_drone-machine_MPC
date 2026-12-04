@@ -213,7 +213,7 @@
           "prova": "scegli 8 preferiti, Seamless a 4 s, poi tocca i pad: le code continuano."
         },
         "MIXER": {
-          "scopo": "**Mixer dal vivo** (1.60): togli e rimetti gli strati (**Mute** Water, Stars, Grain, Strings, Texture e, dalla 1.62, Cosmos) con una dissolvenza; **Swell In** fa nascere il drone piano; **FADE OUT** sfuma tutto, code comprese, fino al silenzio; **Safety** protegge l'uscita dai salti di volume. In fondo le mappe MIDI per pad e manopole esterne. Dalla 1.63, sotto le mappe MIDI, i pad **Init Layer**: un tocco riporta uno strato alle impostazioni di partenza.",
+          "scopo": "**Mixer dal vivo** (1.60): togli e rimetti gli strati (**Mute** Water, Stars, Grain, Strings, Texture, Cosmos e, dalla 1.67, City) con una dissolvenza; **Swell In** fa nascere il drone piano; **FADE OUT** sfuma tutto, code comprese, fino al silenzio; **Safety** protegge l'uscita dai salti di volume. In fondo le mappe MIDI per pad e manopole esterne. Dalla 1.63, sotto le mappe MIDI, i pad **Init Layer**: un tocco riporta uno strato alle impostazioni di partenza.",
           "nota": "Uno strato mutato suona come il suo livello a 0. Le tabelle di Pad Notes e CC Map sono nel README (Pad map, MPK CC map).",
           "prova": "tocca un Mute per sfumare uno strato; un pad INIT riporta quello strato all'inizio."
         },
@@ -232,10 +232,10 @@
           "nota": "*Rest* = passo muto. Steps (RHYTHM) accorcia il pattern: con 12 passi si usano solo i passi 1–12.",
           "prova": "abbassa qualche passo per un groove; la sorgente Steps in MOD muove qualsiasi cosa a tempo."
         },
-        "ARP": {
-          "scopo": "**L'arpeggio** (1.61): lo Strum diventa un arpeggiatore lento con **ordine** (Arp Pattern), **probabilità** (Arp Chance), **ratchet** (ripetizioni dentro il passo), **accento** sul primo passo e **Human**. A destra lo Strum come su ORBIT.",
-          "nota": "Serve Strum acceso e un accordo in Drone Voices (HARMONY). As Mode segue Strum Mode (Up, Down, Up/Down, Random).",
-          "prova": "Strum su, Arp Pattern Converge, un po' di Ratchet: un arpeggio lento con ripetizioni."
+        "ARP CITY": {
+          "scopo": "**L'arpeggio** (1.61): lo Strum diventa un arpeggiatore lento con **ordine** (Arp Pattern), **probabilità** (Arp Chance), **ratchet** (ripetizioni dentro il passo), **accento** sul primo passo e **Human**; lo Strum come su ORBIT. **La città** (1.67): nella colonna 4 lo strato (**CITY**, **City Scene**, **City Level**, **City Tone**), sotto Accent gli eventi (**Event Rate**, **Event Mix**) e la **Distance**.",
+          "nota": "L'arpeggio vuole Strum acceso e un accordo in Drone Voices (HARMONY); As Mode segue Strum Mode. La città è spenta finché CITY è Off, suona finché il drone ha una nota; il ronzio (Holo Hum, Plant, Neon) segue la Root e Cosmos Key. Auto volanti: FLYBY (MOVE); pioggia e tuoni: WATER.",
+          "prova": "CITY on, City Scene Crowd, Event Rate su: un mercato notturno intorno al drone. Distance: lontano."
         }
       },
       "controls": {
@@ -1303,7 +1303,7 @@
           "consiglio": "MPK 70-77 = le manopole K1–K8 di un MPK mini di fabbrica."
         },
         "Init Layer": {
-          "cosa": "Sei pad con il nome dello strato (Water, Stars, Grain, Strings, Texture, Cosmos): un tocco riporta le sue impostazioni ai valori di partenza (1.63).",
+          "cosa": "Sette pad con il nome dello strato (Water, Stars, Grain, Strings, Texture, Cosmos e, dalla 1.67, City): un tocco riporta le sue impostazioni ai valori di partenza (1.63).",
           "valori": "Tocca uno strato; poi mostra *Water reset*",
           "consiglio": "Restano com'erano l'interruttore e il livello dello strato (continua a suonare o resta spento), il file di Texture e il Mute. Non ha una Q-Link: girarla resetterebbe a ogni scatto."
         },
@@ -1400,6 +1400,43 @@
         "Ens Mode": {
           "cosa": "Carattere dell'ensemble (1.66): Normal, come prima; Vintage, il movimento lento a 0,55 Hz con un tremolio più veloce (6 Hz) e più profondo e un timbro più scuro, come i vecchi ensemble di archi.",
           "valori": "Normal · Vintage"
+        },
+        "CITY": {
+          "cosa": "Accende la città (1.67): un ambiente di strada sotto il drone, un fondo continuo più eventi sparsi, mescolato con gli altri strati prima di nastro, delay e riverbero.",
+          "valori": "Off / On",
+          "consiglio": "Suona finché il drone ha una nota e sfuma in un paio di secondi quando si ferma. Spenta non costa nulla."
+        },
+        "City Level": {
+          "cosa": "Volume della città.",
+          "valori": "Off (0) … 100 %"
+        },
+        "City Scene": {
+          "cosa": "Che strada: Traffic (rombo e auto che passano), Crowd (un mercato: brusio e voci senza parole), Wind (raffiche tra i palazzi, un fischio), Holo Hum (il ronzio di una torre olografica, accordato sulla Root), Plant (una raffineria: pompe, colpi, vapore), Neon Buzz (insegne che friggono e sfarfallano), Rooftop (dall'alto: rombo lontano, ventole, vento).",
+          "consiglio": "Si può cambiare mentre suona: una scena sfuma nell'altra in un secondo e mezzo, senza clic."
+        },
+        "City Tone": {
+          "cosa": "Colore della città: a sinistra più scura, a destra più brillante.",
+          "valori": "Darker … Flat (50 %) … Brighter"
+        },
+        "Event Rate": {
+          "cosa": "Quanto spesso succede qualcosa: scariche, fiammate, sirene, metallo.",
+          "valori": "Off (0) … 100 % (*Rare*, *Some*, *Busy*, *Riot*)"
+        },
+        "Event Mix": {
+          "cosa": "Quali eventi: da Metal (colpi e bulloni che cadono) a Sparks (scariche elettriche), Fire (fiammate) e Alarm (sirene, intonate sulla scala).",
+          "valori": "Metal (0) … Mixed (50 %) … Alarm (100 %)"
+        },
+        "Distance": {
+          "cosa": "Quanto è lontana la città: più lontana è più scura, più stretta e con più eco tra i palazzi.",
+          "valori": "Close … Street … Block … Far"
+        },
+        "City Width": {
+          "cosa": "Larghezza stereo della città (1.67; sulla pagina COSMOS accanto a Cosmos Width).",
+          "valori": "Mono (0) … 100 %"
+        },
+        "Mute City": {
+          "cosa": "Toglie (e rimette) la città con una dissolvenza (1.67). Non ha un pad in Pad Notes: la mappa è piena.",
+          "valori": "Off / On"
         }
       },
       "programs_intro": [

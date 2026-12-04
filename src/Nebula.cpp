@@ -417,6 +417,7 @@
 #include "NebulaRhythm.h"       // 1.61: step gate, ducking, Euclidean layers, Steps source
 #include "NebulaCosmos.h"       // 1.62: Cosmos stage (whistlers, chorus, pulsar, hiss, static)
 #include "NebulaSky.h"          // 1.64: Endless (Shepard-Risset) and Satellite (slow melodic line)
+#include "NebulaCity.h"         // 1.67: City stage (street beds and events)
 #include "NebulaEnv.h"          // 1.35: amp envelope (Decay / Sustain / curves)
 #include "NebulaLoop.h"         // 1.40: looper / resampler
 #include "NebulaBinaural.h"     // 1.41 binaural space (1.44: a shared header)
@@ -953,6 +954,17 @@ public:
         kDlyMode,     // 1.66 Dly Mode: Stereo (the 1.65 delay) / Ping-Pong (L / R at 2 : 3 of Dly Time or Dly Div)
         kDlySat,      // 1.66 Dly Sat: saturation in the delay feedback (0 = clean): the repeats thicken and darken
         kEnsMode,     // 1.66 Ens Mode: Normal (the 1.65 ensemble) / Vintage (0.55 Hz sweep, 6 Hz flutter, darker)
+        // ---- 1.67 City (plan 2026-12-04, phase 3; NebulaCity.h). Sound parameters (program values: the tail of
+        // rhyProg_ goes on), default CITY Off: the 1.66 sound bit for bit. Mute City last (live, like Mute Cosmos). ----
+        kCityOn,      // 1.67 CITY: the City stage plays with the drone (a city at night around it)
+        kCityLvl,     // 1.67 City Level
+        kCityScene,   // 1.67 City Scene: the lead bed (Traffic / Crowd / Wind / Holo Hum / Plant / Neon Buzz / Rooftop)
+        kCityTone,    // 1.67 City Tone: darker .. brighter (50 % = flat)
+        kEvtRate,     // 1.67 Event Rate: how often an event happens (0 = none)
+        kEvtMix,      // 1.67 Event Mix: which events, from calm metal (clinks) over sparks and fire to sirens
+        kCityDist,    // 1.67 Distance: close .. far (low-pass, a little quieter, narrower, a street-canyon echo)
+        kCityWidth,   // 1.67 City Width
+        kMuteCity,    // 1.67 Mute City: a live layer mute (never in a program or scene)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -964,12 +976,13 @@ public:
     static constexpr int kNumCos = kTailEnd - kCosFirst;
     // 1.64: the extras after Mut Dir (Tide, Endless, Satellite) are program values too: the tail continues there.
     static constexpr int kX3First = kTideTime;
-    static constexpr int kNumX3 = kNumParams - kX3First;
+    static constexpr int kX3End = kMuteCity;    // 1.67: the tail stops before Mute City (live)
+    static constexpr int kNumX3 = kX3End - kX3First;
     static constexpr int kNumTail = kTailEnd - kRhyFirst + kNumX3;   // rhyProg_ holds them all (rhythm, Cosmos, 1.64 extras)
     static constexpr int tailParam(int k) { return k < kTailEnd - kRhyFirst ? kRhyFirst + k : kX3First + (k - (kTailEnd - kRhyFirst)); }
-    static constexpr bool isTail(int i) { return (i >= kRhyFirst && i < kTailEnd) || i >= kX3First; }
+    static constexpr bool isTail(int i) { return (i >= kRhyFirst && i < kTailEnd) || (i >= kX3First && i < kX3End); }
     static constexpr int tailIdx(int i) { return i < kTailEnd ? i - kRhyFirst : (kTailEnd - kRhyFirst) + (i - kX3First); }
-    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i == kMuteCosmos || i == kInitLayer; }   // 1.62: + Mute Cosmos (1.63: + Init Layer)
+    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i == kMuteCosmos || i == kInitLayer || i == kMuteCity; }   // 1.62: + Mute Cosmos (1.63: + Init Layer; 1.67: + Mute City)
     static constexpr int kNumLate = kLiveFirst - kLateFirst;   // program values: kLateFirst .. kSparks
     // 1.23: the old-project resets of the 1.15-1.22 stages ("every param from X to the end") stop
     // here, so they never write a later button (a button write is a press, see parameterChanged).
@@ -1026,7 +1039,8 @@ public:
     // v47: same layout; marks the 1.65 brass voice (older: Sub Shape Sine, filter envelope / Vel Bright / Key Track /
     //      VLFO Delay at their defaults, off).
     // v48: same layout; marks the 1.66 effects (older: Dly Mode Stereo, Dly Sat 0, Ens Mode Normal).
-    static constexpr uint32_t kSchemaVersion = 48;
+    // v49: same layout; marks the 1.67 City (older: every City parameter at its default, Off, not muted).
+    static constexpr uint32_t kSchemaVersion = 49;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -1034,7 +1048,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 7600;   // 1.66.0 (1*1000 + 66*100 + 0, monotonic)
+        i.version = 7700;   // 1.67.0 (1*1000 + 67*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1080,6 +1094,7 @@ public:
         rhy_.prepare(sr_);     // 1.61
         cos_.prepare(sr_);     // 1.62
         sky_.prepare(sr_);     // 1.64
+        city_.prepare(sr_);    // 1.67: the echo lines are allocated here (never in process())
         // 1.31 comb filter lines: longest delay = 1 / 30 Hz (+ FM swing), power of two per line.
         {
             int len = 1;
@@ -1183,6 +1198,7 @@ public:
             pulse_.reset();   // 1.26: fades in from 0 (20 ms), phase from the song position
             cos_.reset();   // 1.62: silent, the presence rises again with the next note
             sky_.reset();   // 1.64: likewise
+            city_.reset();  // 1.67: likewise
             tidePh_ = 0.0; tideVal_ = 0.0f;   // 1.64
             rhy_.reset(); rhyFiredK_ = INT64_MIN; rhyFire_ = false; seqK_ = INT64_MIN; seqVal_ = seqT_ = 0.0f;   // 1.61
             strumDue_ = -1; ratN_ = ratDone_ = 1; for (auto& v : voices_) v.strumLast = -1;
@@ -2036,6 +2052,10 @@ private:
     void cosTick();
     bool keyTable();               // 1.64: rebuilds cosHz_ when the key changes (Cosmos, Endless, Satellite); true if it did
     bool keyDrone_ = false;        // 1.64: keyTable(): a note sounds (gate or Hold)
+    // 1.67 City (NebulaCity.h; audio thread). cityTick() once per chunk after skyTick(), only while CITY is on or
+    // the stage still sounds; it shares the key table (keyTable()) and the root.
+    City city_;
+    void cityTick();
     // 1.64 Endless + Satellite (NebulaSky.h; audio thread). skyTick() once per chunk after cosTick(), only
     // while one of them is on or still sounds.
     Sky sky_;
@@ -2073,10 +2093,13 @@ private:
     // 1.65 brass voice defaults (Sub Shape Sine; Flt Env Amt 0, Atk 300 ms, Fall 1.5 s, Sus 60 %, Bite 0; Vel Bright 0,
     // Key Track 0; VLFO Delay 0 s): appended to the same table (the tail goes on after the 1.64 extras).
     // 1.66 effects defaults (Dly Mode Stereo, Dly Sat 0, Ens Mode Normal): appended too.
+    // 1.67 City defaults (CITY Off, Level 70, Scene Traffic, Tone 50, Event Rate 30, Event Mix 50, Distance 40,
+    // Width 70): appended too (Mute City, live, is not in the tail).
     static constexpr float kX3Def[] = {10.0f, 0.0f, 0.0f, 0.0f, 20.0f, 0.0f, 0.0f, 6.0f, 40.0f, 1.0f,
                                        0.0f, 0.0f, 300.0f, 1500.0f, 60.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-                                       0.0f, 0.0f, 0.0f};
-    static_assert(sizeof(kX3Def) / sizeof(kX3Def[0]) == (size_t)kNumX3, "one default per 1.64 extra / 1.65 / 1.66 parameter");
+                                       0.0f, 0.0f, 0.0f,
+                                       0.0f, 70.0f, 0.0f, 50.0f, 30.0f, 50.0f, 40.0f, 70.0f};
+    static_assert(sizeof(kX3Def) / sizeof(kX3Def[0]) == (size_t)kNumX3, "one default per 1.64 extra / 1.65 / 1.66 / 1.67 parameter");
     static constexpr float x4Def(int i) { return kX3Def[i - kX3First]; }   // 1.65: default of a brass-voice parameter (1.66: + effects)
     static float tailDef(int k) { return k < kNumRhy ? kRhyDef[k] : k < kNumRhy + kNumCos ? kCosDef[k - kNumRhy] : kX3Def[k - kNumRhy - kNumCos]; }
     // 1.31 multimode filter (audio thread). A config = filter 1 mode, filter 2 mode, route; a
@@ -2310,6 +2333,7 @@ private:
     bool stagedPreX3_ = false;     // 1.64: Mut Dir and every extra (Tide, Endless, Satellite) at default
     bool stagedPreX4_ = false;     // 1.65: every brass-voice parameter at default (Sub Shape Sine, filter envelope off ...)
     bool stagedPreX5_ = false;     // 1.66: every effects parameter at default (Dly Mode Stereo, Dly Sat 0, Ens Mode Normal)
+    bool stagedPreCity_ = false;   // 1.67: every City parameter at default (CITY Off, not muted)
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient
@@ -2499,9 +2523,10 @@ private:
     float prevNorm_[kNumParams] = {};
     bool prevValid_ = false;
     // Mutes (Water, Stars, Grain, Strings, Texture), Swell In, FADE OUT, Safety.
-    float muteG_[6] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};   // 1.62: [5] = Mute Cosmos
+    static constexpr int kMutes = 7;   // 1.67: Water, Stars, Grain, Strings, Texture, Cosmos, City
+    float muteG_[kMutes] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};   // 1.62: [5] = Mute Cosmos (1.67: [6] = Mute City)
     std::atomic<int> muteSnap_{0}, barSnap_{0}, initShown_{0};   // 1.63 texts: mutes fading (bits), MUTATE / COLLAPSE wait, last Init Layer
-    static int muteParam(int k) { return k < 5 ? kMuteWater + k : kMuteCosmos; }   // 1.62: the six layer mutes
+    static int muteParam(int k) { return k < 5 ? kMuteWater + k : (k == 5 ? kMuteCosmos : kMuteCity); }   // 1.62: the layer mutes (1.67: + City)
     uint64_t muteClock_ = 0, swEnd_ = 0;
     bool muteMoving_ = false;
     int evPos_ = 0;

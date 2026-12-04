@@ -145,8 +145,8 @@ int main(int argc, char** argv)
     // (1) Layout, defaults, texts.
     {
         Inst a; a.prog(0);
-        CHECK(iDMode == iVDel + 1 && iDSat == iVDel + 2 && iEMode == iVDel + 3 && a.e->numParams == iVDel + 4,
-              "3 parameters appended after VLFO Delay (Dly Mode, Dly Sat, Ens Mode), the last ones");
+        CHECK(iDMode == iVDel + 1 && iDSat == iVDel + 2 && iEMode == iVDel + 3 && a.e->numParams >= iVDel + 4,
+              "3 parameters appended after VLFO Delay (Dly Mode, Dly Sat, Ens Mode; 1.67: City follows them)");
         CHECK(a.get(iDMode) == 0.0f && a.get(iDSat) == 0.0f && a.get(iEMode) == 0.0f && a.get(iRevMode) == 0.0f,
               "defaults: Dly Mode Stereo, Dly Sat 0, Ens Mode Normal (Rev Mode Classic)");
         const std::string t0 = a.textNow(iDMode), t1 = a.textNow(iDSat), t2 = a.textNow(iEMode);

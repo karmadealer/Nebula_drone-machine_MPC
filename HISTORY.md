@@ -4,6 +4,57 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.67.0 — city (plan 2026-12-04 "Distopia", phase 3)
+
+Nine parameters appended after Ens Mode (409–417), schema 49, version 7700. A new stage, `src/NebulaCity.h`
+(`struct City`), written from scratch (no outside code; the plan's reference instrument was only an idea of the sound).
+- **Layout**: `kCityOn, kCityLvl, kCityScene, kCityTone, kEvtRate, kEvtMix, kCityDist, kCityWidth` are program values
+  (the tail of `rhyProg_` continues, `kX3Def[]` + 8); `kMuteCity` is live (`isLive`, `scnSet_` 0) and stays outside the
+  tail (`kX3End = kMuteCity`). Schema 49: `stagedPreCity_` → adoptEvoState() puts everything from CITY on to its
+  default for an older project. Init Layer gets an 8th choice *City* (resets kCityScene … kCityWidth, keeps CITY and
+  City Level); the layer mutes become 7 (`kMutes`, `muteParam(6) = kMuteCity`). Mute City has no pad note (the map's
+  28 notes are taken).
+- **Stage**: like Cosmos, a 32-sample chunk tick (`cityTick()` in NebulaModulation.h: key table, Black Hole / program
+  layer pitch multiplier, seed `Stars::seed(varSeed) ^ 'CITY'`) and `render()` into the synth bus after the sky
+  layers, before the Black Hole. Seven beds weighted by `kScene[7][7]` (the lead plus one to three neighbours,
+  0.5 s smoothing; a bed at 0 is skipped and cleared), four events (Zap ×2, Flame ×1, Siren ×1, Clink ×2 voices)
+  spawned at 0.6 × rate^1.6 per second, Event Mix as four triangular weights. Hums on the root in MIDI 31–42 (log
+  glide); Holo / Neon blend root and 50 Hz mains by Cosmos Key; zap, siren and clink pitches on key notes with
+  probability Cosmos Key. Bus: Distance → 12 dB/oct low-pass 16 kHz … 1.1 kHz, gain 1 − 0.35 d, crossed echo 97 /
+  141 ms (fb 0.28) send 0.45 d^1.5, width × (1 − 0.5 d); City Tone tilt at 900 Hz; M/S width; level × CITY (50 ms) ×
+  drone presence (0.5 s in, 1.5 s out) × Mute City. Randomness `hashRnd(seed, lane, chunk)`; ramps by absolute position,
+  so any block size renders the same. `needsRun()` false while the level is 0: CITY off = 1.66 bit for bit.
+- **SIMD**: talkers, cars and clink modes run as 4 lanes (`C4` = `F4`, NEON on arm64 / SSE on the desktop; a scalar
+  struct with the same operations under `-DNEBULA_SCALAR` / arm32). Scalar vs vector < −200 dB.
+- **Memory**: the echo lines, 2 × 8192 floats (64 KB) at 44.1 / 48 kHz, allocated in prepare().
+- **MUTATE**: Lock FX, while CITY is on: City Tone 30–70, Distance 20–80, City Width 50–90, Event Rate 10–60 (only if
+  > 0). Mut Dir: Darker / Brighter → City Tone 15 / 85 and Distance 85 / 10; Wider → City Width 100; Calmer /
+  Livelier → Event Rate 5 / 70 (only if > 0). Not a mod-matrix destination (same deferral as Cosmos).
+- **Skin**: ARP → **ARP CITY** (8 characters; files `bg_arpcity.jpg`, `dim_arpcity_*`, `call_arpcity_*`; the old `*_arp*`
+  files removed). Column 4: CITY, City Scene (menu), City Level, City Tone; column 2 under Accent: Event Rate, Event
+  Mix, Distance; City Width in COSMOS' empty slot 15, Mute City on MIXER slot 14 (under Mute Cosmos, `mute` icon),
+  Init Layer pad *City*. Captions *ACCENT & CITY EVENTS*, *CITY · AMBIENCE LAYER*, *HISS, TONE, CITY WIDTH*, *MUTE ·
+  MORE LAYERS*; subtitle *Arp & City Ambience*; FLOW lights LAYERS on ARP CITY; DIMS / CALLS: CITY; FAMILIES: CITY,
+  City Level, Mute City level, City Scene / City Tone / Event Mix tone, Event Rate motion, Distance / City Width
+  space. Value texts *On: alive*, *Traffic: street* … *Rooftop: above*, *Rare / Some / Busy / Riot*, *Metal / Sparks /
+  Mixed / Fire / Alarm*, *Close / Street / Block / Far*. Still 32 pages. Previews in `design/preview-1.67/`. Italian
+  cheat sheet: the 9 controls, the ARP CITY page, Init Layer and MIXER.
+- **Tests**: new **`tests/citytest.cpp`** (see tests/README.md; `wav <folder>` renders each bed and event to listen
+  to). uitest: Init Layer by index of 8, + the City case; efxtest / brasstest check their layout with `>=`. regress
+  (148 programs × 2 blocks) and regressq (1019 runs) bit-identical vs 1.66.0, and regressq of the `-DNEBULA_SCALAR`
+  builds (1.67 vs 1.66) too; Nebula FX fxregress 875 runs bit-identical; perftest PASS vs 1.66; citytest PASS with
+  the 1.66 DLL and the scalar build; uitest, cosmostest, livetest, skytest, efxtest, brasstest, ordertest, muttest,
+  macrotest, progtest, locktest, undotest, watertest PASS; skin_check, validate PASS, build 0 warnings. host_sim: 418
+  parameters, seed 7 PASS, Nebula FX PASS; seed 1 fails only on STORE saved on and not restored (the 1.60 live-latch
+  design: 1.66 fails the same way on seeds 2, 8, 10–12 with STORE / JOURNEY / FADE OUT).
+- **CPU** (citytest `cpu`, desktop i7-1355U pinned to CPU 2, Init with 8 notes, 10 s, best of 7 interleaved, two runs;
+  vector = the arm64 path, `-DNEBULA_SCALAR` = the arm32 path): plain Init 2.3–2.5 % / 2.5–2.6 % of real time;
+  Traffic ×1.07–1.12 / ×1.12, Crowd ×1.10–1.15 / ×1.13–1.15, Wind ×1.03–1.07 / ×1.04–1.06, Holo Hum ×1.10–1.11 /
+  ×1.10–1.11, Plant ×1.10–1.12 / ×1.10–1.11, Neon Buzz ×1.07–1.10 / ×1.08–1.09, Rooftop ×1.03–1.08 / ×1.02–1.04,
+  Traffic + events ×1.10–1.11 / ×1.09–1.12, Crowd + events Far ×1.14–1.16 / ×1.13–1.15. Defaults: bench vs 1.66.0
+  (both DLL orders, and the scalar builds) ×1.00 ± noise. Not measured on the device: host_sim runs the native build
+  only.
+
 ## 1.66.0 — effects (plan 2026-12-04 "Distopia", phase 2)
 
 Three parameters appended after VLFO Delay (406–408), schema 48, version 7600; Rev Mode gets a third choice. Written

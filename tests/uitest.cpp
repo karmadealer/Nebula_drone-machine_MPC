@@ -30,13 +30,14 @@ int main(int argc, char** argv)
     // (2) Init Layer: each pad resets its layer's settings, keeps the switch / level, touches nothing else.
     {
         struct Case { int k; const char* name; const char* changed; float to; const char* keep1; float keepV1; const char* keep2; float keepV2; };
-        const Case cs[6] = {
+        const Case cs[7] = {   // 1.67: + City (Init Layer has 8 choices)
             {1, "Water",   "Submerge",     0.8f, "WATER",       1.0f,  "Water Level",  0.3f},
             {2, "Stars",   "Star Density", 0.9f, "CONSTELL",    1.0f,  "Star Level",   0.2f},
             {3, "Grain",   "Grain Spray",  0.9f, "Grain Mix",   0.6f,  nullptr,        0.0f},
             {4, "Strings", "Str Detune",   0.9f, "Str Mix",     0.5f,  nullptr,        0.0f},
             {5, "Texture", "Tex Scan",     0.9f, "Tex Mix",     0.5f,  "Texture",      0.25f},
             {6, "Cosmos",  "Whistlers",    0.9f, "COSMOS",      1.0f,  "Cosmos Level", 0.3f},
+            {7, "City",    "Event Rate",   0.9f, "CITY",        1.0f,  "City Level",   0.3f},
         };
         const int iOther = P("Cutoff");
         for (const Case& c : cs)
@@ -50,7 +51,7 @@ int main(int argc, char** argv)
             const int foreign = P(c.k == 1 ? "Star Density" : "Submerge");
             a.set(foreign, 0.77f);
             a.run(B);
-            a.set(iInit, chN(c.k, 7));
+            a.set(iInit, chN(c.k, 8));
             a.run(B);
             const std::string t = a.textNow(iInit);
             char msg[256];
@@ -67,7 +68,7 @@ int main(int argc, char** argv)
         Inst a, b; a.prog(0); b.prog(0); a.chord(); b.chord();
         std::vector<float> L1, R1, L2, R2;
         a.render((int)SR, L1, R1); b.render((int)SR, L2, R2);
-        for (int k = 1; k <= 6; ++k) b.set(iInit, chN(k, 7));
+        for (int k = 1; k <= 7; ++k) b.set(iInit, chN(k, 8));
         a.render((int)(SR * 2), L1, R1); b.render((int)(SR * 2), L2, R2);
         CHECK(L1 == L2 && R1 == R2, "Init Layer on layers at their defaults: bit-identical output");
         // Not in the program: a program change keeps None.

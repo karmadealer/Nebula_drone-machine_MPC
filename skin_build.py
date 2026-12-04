@@ -159,7 +159,8 @@ FAMILIES = {
               "Grain Spread", "Str Spread", "Tex Width", "Water Depth", "Submerge", "Water Width",
               "Mono Bass", "Mono Freq", "Shim Blend", "Shim Mode", "Binaural", "3D Depth", "Horizon",
               "Cosmos Width",   # 1.62
-              "Dly Mode", "Ens Mode"],   # 1.66: where the echoes go, how the ensemble moves
+              "Dly Mode", "Ens Mode",   # 1.66: where the echoes go, how the ensemble moves
+              "Distance", "City Width"],   # 1.67 City: how far away the street is, how wide
     "motion": ["Evo Speed", "Evo Depth", "Randomness", "Stability", "Movement", "Variation", "Evo Freeze", "Orbit",
                "Orbit Len", "Orbit Sync", "Orbit Div", "Evo Sync", "Evo Div", "Evo Grain", "CAPTURE", "RECALL",
                "RE-EVOLVE", "MUTATE", "Mutate Amt", "MUT BACK", "MUT FWD", "Lock Osc", "Lock Filter", "Lock FX", "Lock Mod", "LFO Rate", "LFO Depth", "Gravity", "Grav Period", "FLYBY",
@@ -182,7 +183,8 @@ FAMILIES = {
                "Whistle Fall", "Chorus Rise", "Pulsar Rate", "Euc Pulsar",
                # 1.64 extras: which way MUTATE leans, the long tide, how Endless and the Satellite move
                "Mut Dir", "Tide Time", "Tide Bars", "Endless Dir", "Endless Time", "Sat Pace", "Sat Glide",
-               "VLFO Delay"],   # 1.65: how long the vibrato waits after a note
+               "VLFO Delay",   # 1.65: how long the vibrato waits after a note
+               "Event Rate"],   # 1.67 City: how often something happens in the street
     "level": ["Master", "Output", "Input", "Dry/Wet", "Osc1 Level", "Osc2 Level", "Sub Level", "Noise Level",
               "Chord Level", "Star Level", "CONSTELL", "Rev Mix", "Dly Mix", "Ens Mix", "Grain Mix", "Str Mix",
               "Tex Mix", "Formant Mix", "Reso Mix", "Amp Attack", "Amp Release", "Amp Decay", "Amp Sustain", "Atk Curve", "Rel Curve", "HOLD", "RELEASE", "Hold Mode",
@@ -194,7 +196,8 @@ FAMILIES = {
               # 1.62 Cosmos: the stage and its layers
               "COSMOS", "Cosmos Level", "Whistlers", "Mag Chorus", "Pulsar", "Cosmic Hiss", "Radio Static", "Mute Cosmos",
               "Init Layer",
-              "Endless", "Satellite"],   # 1.64: the Shepard-Risset layer and the slow melodic line
+              "Endless", "Satellite",   # 1.64: the Shepard-Risset layer and the slow melodic line
+              "CITY", "City Level", "Mute City"],   # 1.67: the city ambience layer
     "tone": ["Cutoff", "Resonance", "Low Cut", "Air", "Tape Drive", "Noise Tone", "Osc1 Wave", "Osc2 Wave",
              "Osc1 Morph", "Osc2 Morph", "Unison", "Detune", "Vowel", "Fmt Shift", "Reso Decay", "Reso Bright",
              "Grain Size", "Grain Dens", "Grain Spray", "Reverse", "Grain Freeze", "Str Decay", "Str Bright",
@@ -205,7 +208,8 @@ FAMILIES = {
              "Pulsar Tone", "Cosmos Tone",   # 1.62
              # 1.65 brass voice: the sub's wave and the per-voice filter envelope and offsets
              "Sub Shape", "Flt Env Amt", "Flt Env Atk", "Flt Env Fall", "Flt Env Sus", "Env Bite", "Vel Bright", "Key Track",
-             "Dly Sat"],   # 1.66: the colour of the repeats (like Tape Drive)
+             "Dly Sat",   # 1.66: the colour of the repeats (like Tape Drive)
+             "City Scene", "City Tone", "Event Mix"],   # 1.67 City: which street, its colour, which events
 }
 FAMILY_PATTERNS = [("motion", ("LFO", "Mod", "Press ", "Wheel ", "Macro ", "Mac1 ", "Mac2 ", "Mac3 ", "Mac4 "))]   # LFO1 Rate, Mod3 Dest, Press Dest 1, ...
 

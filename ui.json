@@ -289,7 +289,7 @@
         {"param": "Cosmos Width", "widget": "knob"},
         {"param": "Chorus Rise", "widget": "knob"},
         {"param": "Pulsar Tone", "widget": "knob"},
-        "empty"
+        {"param": "City Width", "widget": "knob"}
       ]
     },
     {
@@ -309,7 +309,7 @@
         {"param": "Init Layer", "widget": "knob"},
         {"param": "Safety", "widget": "switch"},
         {"param": "Mute Strings", "widget": "switch"},
-        "empty",
+        {"param": "Mute City", "widget": "switch"},
         "empty"
       ]
     },
@@ -534,23 +534,24 @@
       ]
     },
     {
-      "name": "ARP",
+      "name": "ARP CITY",
       "controls": [
         {"param": "Arp Pattern", "widget": "knob", "overlay": "menu"},
         {"param": "Accent", "widget": "knob"},
         {"param": "Strum", "widget": "knob"},
-        "empty",
+        {"param": "CITY", "widget": "switch"},
         {"param": "Arp Chance", "widget": "knob"},
-        "empty",
+        {"param": "Event Rate", "widget": "knob"},
         {"param": "Strum Mode", "widget": "knob", "overlay": "menu"},
-        "empty",
+        {"param": "City Scene", "widget": "knob", "overlay": "menu"},
         {"param": "Ratchet", "widget": "knob"},
-        "empty",
+        {"param": "Event Mix", "widget": "knob"},
         {"param": "Strum Div", "widget": "knob", "overlay": "menu"},
-        "empty",
+        {"param": "City Level", "widget": "knob"},
         {"param": "Human", "widget": "knob"},
-        "empty",
-        {"param": "Strum Ring", "widget": "knob"}
+        {"param": "Distance", "widget": "knob"},
+        {"param": "Strum Ring", "widget": "knob"},
+        {"param": "City Tone", "widget": "knob"}
       ]
     },
     {
