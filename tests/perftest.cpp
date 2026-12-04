@@ -8,7 +8,7 @@
 //   (3) the shimmer: SHM Init with Rev Mode Classic / Lush, Shim Mode Normal / Reverse / Swell / Both,
 //       Shim Blend, Shim Intvl moved while playing, Normal / High, random blocks.
 //   (4) CPU Guard On but never over its budget (the README worst case, Guard 25 %): = 1.48.
-//   (5) CPU Guard: last parameter, Off by default, choice and value texts, kept on a program change,
+//   (5) CPU Guard: id 290 (1.62: later parameters follow it), Off by default, choice and value texts, kept on a program change,
 //       a 1.48 project loads with Guard Off and sounds as in 1.48, a 1.49 project keeps it.
 //   (6) CPU new / 1.48 of FLT Init (U7 x 8), SHM Undertow, Start Here High, worst case High (best of 5,
 //       interleaved; BENCH_CPU=<n> pins the run): printed, and no case may be slower than 1.04 x.
@@ -267,7 +267,7 @@ int main(int argc, char** argv)
     {
         Inst a(nw);
         const int g = a.P("CPU Guard");
-        CHECK(g == a.e->numParams - 1, "CPU Guard is the last parameter (%d of %d)", g, a.e->numParams);
+        CHECK(g == 290, "CPU Guard keeps its id 290 (appended in 1.49; later parameters follow it) (%d of %d)", g, a.e->numParams);
         CHECK(a.e->getParameter(a.e, g) == 0.0f && a.display(g) == "Off: never thins", "default Off (\"%s\")", a.display(g).c_str());
         const char* want[4] = {"Off: never thins", "60 %: thins late", "40 %: thins", "25 %: thins early"};
         bool ok = true;

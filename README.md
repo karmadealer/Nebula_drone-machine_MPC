@@ -2,7 +2,7 @@
 
 An ambient drone machine for Akai MPC standalone hardware, by KD.
 
-**Status: version 1.61.0** — 1.61.0: **rhythm**: three new pages at the end of MOTION: **RHYTHM** (a 16-step **Step Gate** with Swing, Step Chance and Human; **Euclid** layers that put the stars, the water drops and the Hawking sparks on even patterns, in key; **Duck**, the drone breathing on the beat), **STEPS** (the 16 step levels, also a new mod source *Steps* with Seq Glide) and **ARP** (Strum with patterns, Arp Chance, Ratchet, Accent); 35 parameters appended (334–368), all at rest = 1.60 bit for bit. 1.60.0: **live performance**: a **LIVE** page (PLAY, first page: MUTATE / COLLAPSE / FADE OUT / JOURNEY, the four macros, eight **scene** pads with STORE, the XY pad), scenes that glide (Scene Glide), a **JOURNEY** through four scenes over minutes (MOTION, fifth page), bar-quantized scenes / MUTATE / COLLAPSE, a **SET LIST** of eight favourite programs with a **Seamless** program change (PLAY, fifth page), a **MIXER** page with five layer mutes, Swell In, FADE OUT, a Safety guard, a pad-note map and an MPK knob CC map (LAYERS, fifth page); MACROS moved to the MOD key, HORIZON's second column is the macros again; 36 parameters appended (298–333), all at rest = 1.59 bit for bit. 1.59.0: a **Sparks** knob (HORIZON page, parameter 297) sets how many Hawking sparks the Black Hole throws out: *Off* / *Sparse* (50 %, the new default: from Horizon 60 %, at most ~1 a second) / *Shower* (100 % = the 1.58 density), and the sparks have a warmer 2:1 FM voice (celesta-like, chosen by ear); every factory program is Sparse except BHL Hawking Sparks (100 %), older projects load Sparse; Horizon 0 plays bit for bit as 1.58. 1.58.0: the Black Hole's **Hawking sparks** are quieter (half the level, and they follow the drone's envelope) and softer (a gentle swell, less metal, a twinkling tremolo), so they sit inside the darkened drone instead of over it; Horizon 0 and every factory program at rest play bit for bit as 1.57. 1.57.0: the **XY pad**: one finger moves two things at once on the HORIZON page (PLAY, second page, second column); two new parameters **XY X / XY Y** (295, 296) that are new mod-matrix sources, and every factory program routes them (BHL: X pulls the Black Hole's Horizon like Macro 1; the others: X brightness, Y space); at rest (0 %) every program and project plays as before; 1.56.0: **chords move the whole key**: with Chord Prog in Prog Mode Parallel the Constellation stars, Water's tuned drops, the sympathetic Strings and the Hawking sparks follow the chord with the drone (ringing stars and strings glide in Prog Glide, new drops start on the chord); every factory program and project plays as before (no factory program combines Chord Prog with those layers); 1.55.0: **more to move**: 14 new mod-matrix / macro / Express destinations (Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode) and MUTATE also moves Cross FM, the subharmonics, the filter modes / filter 2 / Flt FM, Shim Blend / Mode and the envelope's shape (each only while in use); same sound for every program and project; 1.54.0: the **BHL** family, 8 factory programs that play the Black Hole (BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity), each resting in tune with Macro 1 on Horizon; every other program unchanged; 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
+**Status: version 1.62.0** — 1.62.0: **Cosmos**: a new stage like Water, for space (**COSMOS** page, LAYERS, fifth page): **whistlers** that fall onto the key's notes, the magnetosphere's rising **chorus**, a **pulsar** that clicks at a steady rate (CP 1919, Vela, Crab …) or on an Euclidean pattern of the rhythm grid (**Euc Pulsar**), the **cosmic hiss** (tuned to the key by **Cosmos Key**) and **radio static**; a **Mute Cosmos** pad on MIXER (pad note +21); six **CSM** factory programs (156–161); 16 parameters appended (369–384), COSMOS Off = 1.61 bit for bit; 32 pages (the MPC maximum). 1.61.0: **rhythm**: three new pages at the end of MOTION: **RHYTHM** (a 16-step **Step Gate** with Swing, Step Chance and Human; **Euclid** layers that put the stars, the water drops and the Hawking sparks on even patterns, in key; **Duck**, the drone breathing on the beat), **STEPS** (the 16 step levels, also a new mod source *Steps* with Seq Glide) and **ARP** (Strum with patterns, Arp Chance, Ratchet, Accent); 35 parameters appended (334–368), all at rest = 1.60 bit for bit. 1.60.0: **live performance**: a **LIVE** page (PLAY, first page: MUTATE / COLLAPSE / FADE OUT / JOURNEY, the four macros, eight **scene** pads with STORE, the XY pad), scenes that glide (Scene Glide), a **JOURNEY** through four scenes over minutes (MOTION, fifth page), bar-quantized scenes / MUTATE / COLLAPSE, a **SET LIST** of eight favourite programs with a **Seamless** program change (PLAY, fifth page), a **MIXER** page with five layer mutes, Swell In, FADE OUT, a Safety guard, a pad-note map and an MPK knob CC map (LAYERS, fifth page); MACROS moved to the MOD key, HORIZON's second column is the macros again; 36 parameters appended (298–333), all at rest = 1.59 bit for bit. 1.59.0: a **Sparks** knob (HORIZON page, parameter 297) sets how many Hawking sparks the Black Hole throws out: *Off* / *Sparse* (50 %, the new default: from Horizon 60 %, at most ~1 a second) / *Shower* (100 % = the 1.58 density), and the sparks have a warmer 2:1 FM voice (celesta-like, chosen by ear); every factory program is Sparse except BHL Hawking Sparks (100 %), older projects load Sparse; Horizon 0 plays bit for bit as 1.58. 1.58.0: the Black Hole's **Hawking sparks** are quieter (half the level, and they follow the drone's envelope) and softer (a gentle swell, less metal, a twinkling tremolo), so they sit inside the darkened drone instead of over it; Horizon 0 and every factory program at rest play bit for bit as 1.57. 1.57.0: the **XY pad**: one finger moves two things at once on the HORIZON page (PLAY, second page, second column); two new parameters **XY X / XY Y** (295, 296) that are new mod-matrix sources, and every factory program routes them (BHL: X pulls the Black Hole's Horizon like Macro 1; the others: X brightness, Y space); at rest (0 %) every program and project plays as before; 1.56.0: **chords move the whole key**: with Chord Prog in Prog Mode Parallel the Constellation stars, Water's tuned drops, the sympathetic Strings and the Hawking sparks follow the chord with the drone (ringing stars and strings glide in Prog Glide, new drops start on the chord); every factory program and project plays as before (no factory program combines Chord Prog with those layers); 1.55.0: **more to move**: 14 new mod-matrix / macro / Express destinations (Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode) and MUTATE also moves Cross FM, the subharmonics, the filter modes / filter 2 / Flt FM, Shim Blend / Mode and the envelope's shape (each only while in use); same sound for every program and project; 1.54.0: the **BHL** family, 8 factory programs that play the Black Hole (BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity), each resting in tune with Macro 1 on Horizon; every other program unchanged; 1.53.0: the **Black Hole**: a HORIZON page (PLAY, second page) where
 **Horizon** pulls the drone towards a black hole (time slows, the pitch falls, an accretion disk orbits
 your head, Hawking sparks, the reverb freezes at the event horizon), **COLLAPSE** falls in over Fall Time
 and bounces back out as a white hole, **Redshift** sets how far the pitch falls; Horizon is a mod
@@ -504,7 +504,7 @@ notes no longer play the drone: they press Nebula's live buttons. Notes outside 
 | +0 … +7 | Scene 1–8 (with STORE on: store it) |
 | +8 … +15 | Set List 1–8 |
 | +16 … +20 | Mute Water, Stars, Grain, Strings, Texture (on / off) |
-| +21 | – (free) |
+| +21 | Mute Cosmos (on / off; 1.62) |
 | +22 | COLLAPSE (on / off) |
 | +23 | MUTATE |
 | +24 | FADE OUT (on / off) |
@@ -1227,6 +1227,43 @@ ship in `Content/Water/`: the "Water" bed and, since 1.52, the rain of the Rain 
   BigSoundBank (sound 1290), CC0 (see Credits). `make_water.py` regenerates all three from
   `design/water/`.
 
+## Cosmos (COSMOS page, function key 3, fifth page; 1.62)
+A stage like Water, for space: the sounds radio receivers and radio telescopes hear, made musical and tuned to the
+drone's key. Mixed into the synth bus after Water (so the tape, ensemble, delay, reverb and the Black Hole act on
+it). Everything is synthesised (no recordings).
+- **COSMOS** switches it on (off by default: with it off the sound is bit-identical to 1.61, and projects saved
+  before 1.62 load with it off). **Cosmos Level** sets its volume. Like Water it plays while the drone has a note
+  on (pad held or Hold): it rises in ~0.25 s and fades ~1.2 s after the notes stop.
+- **Whistlers**: a lightning stroke's radio burst, stretched by the magnetosphere into a falling whistle. Each one
+  starts high (G6–G7) and falls about three octaves onto a note of the key (G3–G4), fast at first, slow at the
+  end, so you hear where it lands. The knob = how often (*Rare* … *Storm*, about one a second at 100 %);
+  **Whistle Fall** = how long a fall takes (0.5–6 s, ± 25 %).
+- **Mag Chorus**: the magnetosphere's "dawn chorus", short rising chirps like birds, from a key note (C5–E6) up a
+  fourth to an octave onto another key note, in slow storms (an 11 s swell). **Chorus Rise**: *Slow* (long rises)
+  … *Chirps* (short, steep).
+- **Pulsar**: a neutron star's clock: a click that rings a key note. **Pulsar Rate**: 0.25 / 0.5 Hz, **CP 1919**
+  (the first pulsar found, one click every 1.337 s, the default), 1 / 2 / 4 Hz, **Vela** (11.2 Hz), **Crab**
+  (29.9 Hz, a buzz). **Euc Pulsar** (Off, 1–16 hits) puts the clicks on an Euclidean pattern of the rhythm grid
+  instead (RHYTHM page: Step Div, Steps, Swing, Step Chance, Human, Euc Rotate; on the MPC's tempo when it
+  plays). **Pulsar Tone**: *Thump* (a low key note, C2) … *Tick* … *Glass* (C6). Each click is a little louder or
+  softer than the last (70–100 %). The pulsar is off by default (0).
+- **Cosmic Hiss**: the background of the sky, a soft band of noise that breathes (a 17 s swell). **Radio Static**:
+  crackle, a distant station fading in and out, and a heterodyne whistle that glides between notes of the key.
+- **Cosmos Key**: how much of it is in the key: the chance that a whistler / chirp / static whistle lands on key
+  notes (otherwise a free pitch) and how much of the hiss rings on three key notes (a tuned wind). *Free* at 0,
+  *In key* at 80 % (default) and up. The key is Root + Scale (Scale Free: the notes you hold), tuned like the drone
+  (Just / Cosmic); the Black Hole's redshift and a Parallel chord progression move new events with the drone.
+- **Cosmos Tone**: darker … brighter (*Flat* at 50 %). **Cosmos Width**: stereo width (*Mono* at 0).
+- **Mute Cosmos** (MIXER page, third column; pad note +21 with Pad Notes): fades the stage out and in over Mute
+  Fade, like the 1.60 layer mutes; a live control, not part of a program or a scene.
+- Deterministic: every choice (when, which note, how loud, where) is a hash of the evolution seed (RE-EVOLVE gives
+  a new sky) and the 32-sample tick; bit-identical at any block size (`tests/cosmostest.cpp`). CPU: every layer at
+  full adds ~15 % to the plain drone on the desktop; nothing runs while COSMOS is off or the drone is silent.
+- Programs set Cosmos (a program without it switches it off); scenes and Program Morph include it (the continuous
+  controls morph; COSMOS, Pulsar Rate and Euc Pulsar stay A). Not in MUTATE, not a mod-matrix destination.
+- **CSM programs** (156–161): CSM Init (Start Here + COSMOS), Whistler Night, Dawn Chorus, Pulsar Clock (Euc Pulsar
+  5 of 16), Deep Field, Shortwave Ghosts (see Programs).
+
 ## Texture source (CLOUD page, function key 3, third page, last two columns; 1.20)
 A WAV file played by every voice as a slowly scanned, looped, pitched layer: a choir, glass,
 wind, an organ, bells, or your own recordings. Off by default (Tex Mix 0: nothing runs and the
@@ -1331,7 +1368,7 @@ Six function keys, one group each; press a key again for its next page (sub-tabs
 laid out in columns of four, one Q-Link column each. 1.29 reorganised the 23 pages into 20; 1.33–1.40
 added pages up to 27 (six presses of LAYERS to reach LOOPER). **1.47 (UI phase 1,
 `design/ui-phase1-map.md`)** regroups them into 23, **at most four per key**, with the live
-pages first (QUICK, LOOPER, HARMONY with the chords); 1.53 adds HORIZON (the Black Hole) as PLAY's second page and moves MAC B-C to the FX key (24 pages, four per key); 1.57 puts the XY pad in HORIZON's second column. **1.60** adds LIVE (PLAY, first page; the XY pad moves there and HORIZON's second column is the macros again), SET LIST (PLAY, fifth), MIXER (LAYERS, fifth) and JOURNEY (MOTION, fifth), and MACROS moves to the front of MOD: 28 pages, up to five per key (the MPC allows eight sub-tabs a key, 32 tabs). **1.61** adds RHYTHM, STEPS and ARP at the end of MOTION (31 pages; MOTION holds eight). Every parameter, its id and its order are
+pages first (QUICK, LOOPER, HARMONY with the chords); 1.53 adds HORIZON (the Black Hole) as PLAY's second page and moves MAC B-C to the FX key (24 pages, four per key); 1.57 puts the XY pad in HORIZON's second column. **1.60** adds LIVE (PLAY, first page; the XY pad moves there and HORIZON's second column is the macros again), SET LIST (PLAY, fifth), MIXER (LAYERS, fifth) and JOURNEY (MOTION, fifth), and MACROS moves to the front of MOD: 28 pages, up to five per key (the MPC allows eight sub-tabs a key, 32 tabs). **1.61** adds RHYTHM, STEPS and ARP at the end of MOTION (31 pages; MOTION holds eight). **1.62** adds COSMOS on LAYERS after WATER (32 pages, the MPC maximum; MIXER is LAYERS' sixth page). Every parameter, its id and its order are
 unchanged, and so are the programs, the Program Mode Q-Links and the sound (bit for bit), so
 projects and automation are not affected.
 
@@ -1339,7 +1376,7 @@ projects and automation are not affected.
 |---|---|---|---|
 | 1 | PLAY | LIVE / QUICK / HORIZON / LOOPER / SET LIST | LIVE (1.60): ACTION MUTATE, COLLAPSE, FADE OUT, JOURNEY · MACROS Macro 1–4 · SCENES STORE, HOLD, Scene + 8 pads · XY PAD XY X, XY Y, then the pad over rows 3–4. SET LIST (1.60): Fav 1–4 · Fav 5–8 · Seamless, HOLD, Set List + 8 pads · MOMENT. HORIZON (1.53, the Black Hole): BLACK HOLE Horizon, COLLAPSE, Fall Time, Redshift · MACROS Macro 1–4 (1.57–1.59: the XY pad) · HOLD & HAWKING SPARKS Master, HOLD, RELEASE, Sparks (1.59; Hold Mode is on QUICK) · MOMENT (as on QUICK). QUICK: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode · MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE. LOOPER: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD · MOMENT (as on QUICK) |
 | 2 | SOUND | ENGINE / TEXTURE / FILTER / OSC MOD | ENGINE: OSC 1 Wave, Morph, Level, Pan · OSC 1 PITCH Oct, Semi, Fine, Sub Level · OSC 2 · OSC 2 PITCH. TEXTURE: VOICES Voices, Unison, Detune, Quality · ANALOG Drift, Wow, Noise Level, Noise Tone · AIR & WIDTH Air, Low Cut, Spread · CPU CPU Guard (1.49). FILTER: FILTER 1 Cutoff, Resonance, Flt Mode, Flt FM · FILTER 2 Flt2 Mode, Flt2 Offset, Flt2 Reso, Flt Route · ENVELOPE Amp Attack, Decay, Sustain, Release · CURVES & FADE Atk Curve, Rel Curve, Hold Fade. OSC MOD: SUB 1 Sub1 Level, Sub1 Div · SUB 2 · CROSS FM Cross FM, XFM Mode, XFM Tone · FILTER LFO LFO Depth, LFO Rate |
-| 3 | LAYERS | HARMONY / STARS / CLOUD / WATER / MIXER | MIXER (1.60): OUT Swell In, Fade Time, FADE OUT, Safety · MUTE Water, Stars, Grain, Strings · Mute Texture, Mute Fade · MIDI Pad Notes, CC Map. HARMONY: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability · CHORD Drone Voices, Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode. STARS: STARS CONSTELL, Star Level, Star Tone, Star Width · RHYTHM Star Sync, Star Div (Sync), Star Rate (Free), Star Density · NOTES Star Notes, Star Range, Star Oct, Star Length. CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width. WATER: WATER, Water Level, Water Scene, Water Depth · Drop Density, Drop Notes, Scene Amt (1.52: Drop Source gone, fourth knob free) · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
+| 3 | LAYERS | HARMONY / STARS / CLOUD / WATER / COSMOS / MIXER | COSMOS (1.62): COSMOS COSMOS, Cosmos Level, Cosmos Key, Cosmos Width · WHISTLERS & CHORUS Whistlers, Whistle Fall, Mag Chorus, Chorus Rise · PULSAR Pulsar, Pulsar Rate, Euc Pulsar, Pulsar Tone · HISS & STATIC Cosmic Hiss, Radio Static, Cosmos Tone. MIXER (1.60): OUT Swell In, Fade Time, FADE OUT, Safety · MUTE Water, Stars, Grain, Strings · Mute Texture, Mute Fade, Mute Cosmos (1.62) · MIDI Pad Notes, CC Map. HARMONY: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability · CHORD Drone Voices, Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode. STARS: STARS CONSTELL, Star Level, Star Tone, Star Width · RHYTHM Star Sync, Star Div (Sync), Star Rate (Free), Star Density · NOTES Star Notes, Star Range, Star Oct, Star Length. CLOUD: Grain Size, Grain Dens, Grain Spray, Grain Mix · Grain Pitch, Reverse, Grain Spread, Grain Freeze · Texture, Tex Pitch, Tex Pos, Tex Mix · Tex Scan, Tex Grain, Tex Tone, Tex Width. WATER: WATER, Water Level, Water Scene, Water Depth · Drop Density, Drop Notes, Scene Amt (1.52: Drop Source gone, fourth knob free) · Bed, Bed Level, Waves, Wave Period · Abyss, Sonar, Submerge, Water Width |
 | 4 | FX | FX / REVERB / RESONATE / MAC B-C | MAC B-C (1.53: moved here from PLAY): TARGET B · DEPTH B · TARGET C · DEPTH C. FX: TAPE & ENSEMBLE Tape Drive, Ensemble, Ens Depth · DELAY Dly Mix, Dly Feedbk, Dly Tone · DELAY TIME Dly Sync, Dly Div (On) or Dly Time (Off). REVERB: ROOM Rev Size, Damping, Pre-Delay, Rev Mode · SHIMMER Shimmer, Shim Intvl, Shim Blend, Shim Mode · BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Mono Bass, Mono Freq (On). RESONATE: Vowel, Vowel Move, Fmt Shift, Formant Mix · Reso Mix, Reso Decay, Reso Bright · Str Range, Str Decay, Str Bright, Str Mix · Str Spread, Str Detune |
 | 5 | MOTION | EVOLVE / ORBIT / MUTATE / MOVE / JOURNEY / RHYTHM / STEPS / ARP | RHYTHM (1.61): GATE Step Gate, Step Shape, Step Chance, Human · GRID Step Div, Steps, Swing, Seq Glide · EUCLID Euc Stars, Euc Drops, Euc Sparks, Euc Rotate · DUCK Duck, Duck Div, Duck Shape. STEPS (1.61): Step 1–4 · 5–8 · 9–12 · 13–16. ARP (1.61): Arp Pattern, Arp Chance, Ratchet, Human · Accent · STRUM (as on ORBIT). JOURNEY (1.60): Scene Glide, Quantize, Jrny Loop, JOURNEY · Leg1–4 Time · STORE, HOLD, Scene + 8 pads · Leg1–4 Curve. EVOLVE: EVOLUTION Evo Speed, Evo Depth, Movement, Randomness · STEADY Evo Freeze, Stability · MOMENT (as on QUICK). ORBIT: ORBIT Orbit, Orbit Len (On), Orbit Sync, Orbit Div (Sync On) · PULSE Pulse, Pulse Div, Pulse Shape, Pulse Width · STRUM Strum, Strum Mode, Strum Div, Strum Ring · POLY & WATER Pulse Poly, Strum Poly, Water Sync. MUTATE: MUTATE, MUT BACK, MUT FWD, Mutate Amt · Lock Osc, Lock Filter, Lock FX, Lock Mod · Mutate Harm · Morph, Morph Target. MOVE: Gravity, Grav Period, Binaural, 3D Depth · FLYBY, Fly Source · Fly Speed, Fly Dist · Fly Dir, Fly Note |
 | 6 | MOD | MACROS / LFO / MOD 1-4 / MOD 5-8 / EXPRESS | MACROS (on PLAY until 1.59), one row per macro: MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A. One column per LFO (Shape, Sync, Rate (Sync Off) or Div (Sync On)); one column per slot (Src, Dest, Depth); EXPRESS: PRESSURE Press Dest 1, Press Amt 1, Press Dest 2, Press Amt 2 · WHEEL (the same for the wheel) · FREE SOURCES Chaos Rate, Walk Rate, VLFO Rate, VLFO Shape · RESPONSE Press Glide, Press Curve, Follow Time, Follow Gain |
@@ -1677,6 +1714,11 @@ parameters stay reserved (ids are permanent).
 | 346–348 | Duck / Duck Div / Duck Shape | 0–100 % · 1/2, 1/4, 1/8, 1/16 · Soft, Pump, Breath | Off, 1/4, Soft |
 | 349–352 | Arp Pattern / Ratchet / Arp Chance / Accent | As Mode, Converge, Diverge, Thumb, Pinky, Skip · 0–100 % · 0–100 % · 0–100 % | As Mode, Off, Always, Off |
 | 353–368 | Step 1 … Step 16 | 0 (Rest)–100 % | the groove in *Rhythm* |
+| 369–372 | COSMOS / Cosmos Level / Cosmos Key / Cosmos Width (1.62) | Off/On · 0–100 % · 0 (Free)–100 % · 0 (Mono)–100 % | Off, 70 %, 80 %, 70 % |
+| 373–376 | Whistlers / Whistle Fall / Mag Chorus / Chorus Rise | 0–100 % · 0.5–6 s · 0–100 % · 0–100 % | 40 %, 2 s, 30 %, 50 % |
+| 377–380 | Pulsar / Pulsar Rate / Euc Pulsar / Pulsar Tone | 0–100 % · 0.25 Hz, 0.5 Hz, CP 1919, 1 Hz, 2 Hz, 4 Hz, Vela, Crab · Off, 1–16 hits · 0–100 % | Off, CP 1919, Off, 50 % |
+| 381–383 | Cosmic Hiss / Radio Static / Cosmos Tone | 0–100 % · 0–100 % · 0–100 % (Flat at 50) | 25 %, Off, Flat |
+| 384 | Mute Cosmos (live: never in a program or scene) | Off/On | Off |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -1685,7 +1727,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
 Every saved preset / project stores Nebula's state with a data-schema version (currently 38);
-older ones load with the newer features neutral. (Schema 40 since 1.53.)
+older ones load with the newer features neutral. (Schema 40 since 1.53; 45 since 1.62.)
 
 **1.48: the list goes by sound family.** **Start Here** first, then the core families (NEB, the moods DRM / COS /
 MEL / FRZ / ABY, MOV movement, EXP expression: Start Here is their Init), then one family per module, each opened
@@ -1733,6 +1775,7 @@ The MAC programs keep their own designed macros.
 | 138–144 | PRG Init, Pop Drone, Minor Saga, Circle Bells, Diatonic Keys, Diatonic Minor, Diatonic Circle | Chord progressions (1.39, 1.42): play one chord, Nebula walks the progression |
 | 145–147 | LOOP Init, Half Cloud, Reverse Tide | Looper (1.40): press LOOP REC or turn Loop on |
 | 148–155 | BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity | Black Hole (1.54): each plays at its own Horizon; Macro 1 moves Horizon, COLLAPSE falls in (see below) |
+| 156–161 | CSM Init, Whistler Night, Dawn Chorus, Pulsar Clock, Deep Field, Shortwave Ghosts | Cosmos (1.62): the space-radio stage over each drone (see below) |
 
 **Loudness (1.51).** Every factory program plays at −19.8 LUFS ±1 LU (integrated, ITU-R BS.1770, a 3-note chord
 held 30 s with the transport running; measured by `tests/loudtest.cpp`, table in
@@ -1760,6 +1803,19 @@ Horizon**; the other three are designed per program.
 | BHL Spaghetti | 44.42 % / −12 / 20 s | Wide detuned saw stack a fourth down; the unison stretches apart towards the horizon | Horizon +56 (octave down) · Stretch (Detune, Width) · Bright · Reverb |
 | BHL Event Horizon | 86 % / 0 / 30 s | Deep F Phrygian subharmonic drone hovering just outside the horizon | Horizon +14 (over the edge: frozen) · Bright · Spread · Reverb (Rev Send, Echo) |
 | BHL Singularity | 100 % / −12 / 40 s | Inside: an octave down, time stopped, the reverb frozen, sympathetic strings ringing | Horizon −100 (pulls you out: back to pitch, +6 dB) · Strings (Mix, Bright) · Wide · Bright |
+
+**CSM, the Cosmos family (1.62).** Six programs (156–161, after BHL; every older number unchanged) that play the
+Cosmos stage (see Cosmos) over their own drone, levelled like the others (−19.8 LUFS). Macro 1 opens the space
+(Rev Send, Width) in every one.
+
+| Program | Cosmos | Sound | Macros 1 · 2 · 3 · 4 |
+|---|---|---|---|
+| CSM Init | the defaults | Start Here with the Cosmos stage on (whistlers, chorus, hiss) | Space · Bright · Layer · Shine |
+| CSM Whistler Night | Whistlers 65 %, Fall 3 s, Hiss 30 %, Key 90 % | Dark D Phrygian pad; whistlers fall onto its notes | Space · Bright · Spread · Shine / Echo |
+| CSM Dawn Chorus | Chorus 70 % (Rise 65 %), Whistlers 20 %, Key 100 % | Bright G Lydian shimmer with rising chirps in slow storms | Space · Shine · Dark · Echo |
+| CSM Pulsar Clock | Pulsar 70 % on Euc Pulsar 5 of 16, Tone 35 % | Deep A minor drone keeping time with a pulsar (the MPC tempo) | Space · Bright · Echo · Shine |
+| CSM Deep Field | Hiss 70 % at Key 100 %, Width 100 %, a few whistlers and chirps | Wide still E chord in the tuned background hiss of the sky | Space · Bright / Shine · Layer · Shine / Echo |
+| CSM Shortwave Ghosts | Static 60 %, Whistlers 30 %, Tone 35 % | Worn tape choir between stations: static, a heterodyne whistle | Space · Bright · Spread · Echo |
 
 Program change keeps HOLD and the drone and glides to the new sound. Stardust Pluck is a fast
 attack on the sustained engine (kept as in 1.34); since 1.35 the amp envelope has Decay / Sustain
@@ -2263,7 +2319,8 @@ performance core, Normal: Init 0.95 → 0.83 %, program 25 1.57 → 1.45 %, prog
 worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 
 ## Not implemented yet
-1.61 rhythm: one grid (Step Div / Steps / Swing) for the gate, the Euclid layers and the Steps source (no separate length per layer); Euclid has no Cosmos pulsar layer yet (Cosmos is a later phase); no factory programs use the rhythm yet; the Duck follows the grid, not an external sidechain input (an instrument has none); Arp Pattern orders the chord tones of one voice (each held note arpeggiates its own chord); not yet tested on the MPC Live III.
+1.62 Cosmos: not a mod-matrix / macro / XY destination yet (the CSM macros move the drone and the space); not in MUTATE; the hiss resonances are three fixed key notes (D5–D7), not a chord that follows the progression; the stage is synthesised (no recorded VLF sounds); not yet tested on the MPC Live III.
+1.61 rhythm: one grid (Step Div / Steps / Swing) for the gate, the Euclid layers (1.62: and Euc Pulsar) and the Steps source (no separate length per layer); no factory programs use the rhythm yet; the Duck follows the grid, not an external sidechain input (an instrument has none); Arp Pattern orders the chord tones of one voice (each held note arpeggiates its own chord); not yet tested on the MPC Live III.
 1.60 live performance: eight scenes per project (no scene library across projects); the journey runs
 through scenes 1–4 only (5–8 are for pads); Quantize needs the MPC's transport playing (stopped: at once)
 and counts bars from the song's start; the set list holds factory programs only (not your own MPC presets,

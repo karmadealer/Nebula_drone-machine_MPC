@@ -690,6 +690,53 @@ inline void Nebula::rhythmTick()
     }
 }
 
+// ---- 1.62 Cosmos (NebulaCosmos.h) ------------------------------------------------------
+// Once per chunk after waterTick(), only while COSMOS is on or the stage still sounds. The key: the scale's
+// pitch classes (or, with Scale Free, the sounding notes' ones), tuned like the drone (Just / Cosmic: the
+// same cents as the voices); its table of note frequencies is rebuilt only when it changes. New events take
+// the Black Hole's redshift and a Parallel progression (like the water's tuned events). Euc Pulsar: the
+// clicks on the hits of the rhythm grid's Euclidean pattern (rhythmTick()).
+inline void Nebula::cosTick()
+{
+    uint16_t mask = 0;
+    bool drone = false;
+    for (const auto& v : voices_)
+        if (v.env.isActive() && v.note >= 0)
+        {
+            if (v.gate || v.held) drone = true;
+            if (scaleMask_ == 0) mask |= (uint16_t)(1u << Harmony::pc(progPc(v.note)));
+        }
+    if (scaleMask_ != 0)
+    {
+        mask = 0;
+        for (int p = 0; p < 12; ++p)
+            if (Harmony::inScale(scaleMask_, root_, p)) mask |= (uint16_t)(1u << p);
+    }
+    if (mask == 0) mask = (uint16_t)(1u << root_);
+    uint32_t cb;
+    std::memcpy(&cb, &centerCents_, 4);
+    const uint64_t sig = (uint64_t)mask | ((uint64_t)(root_ & 15) << 12) | ((uint64_t)(tuning_ & 15) << 16)
+                       | ((uint64_t)(centerPc_ & 15) << 20) | ((uint64_t)cb << 32);
+    if (sig != cosSig_)
+    {
+        cosSig_ = sig;
+        ++cosGen_;
+        for (int n = 0; n < 128; ++n)
+        {
+            if (!((mask >> Harmony::pc(n)) & 1u)) { cosHz_[n] = 0.0f; continue; }
+            const float cents = tuning_ != 0 ? centerCents_ + Harmony::justDev(n - centerPc_) : 0.0f;
+            cosHz_[n] = 440.0f * std::exp2(((float)(n - 69) * 100.0f + cents) / 1200.0f);
+        }
+    }
+    float shift = bhCents_;
+    if (progLayT_ != 0.0f) shift += progLayT_;
+    const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
+    const bool euc = eucPulsar_ != 0;
+    const bool hit = euc && rhyFire_ && Rhythm::euclid(rhyK_, eucPulsar_, rhy_.steps, eucRot_);
+    cos_.tick(Stars::seed(evo_.varSeed) ^ 0x434F534Du, (int64_t)(clock_ / (uint64_t)kChunk), drone, cosHz_, cosGen_,
+              mul, euc, hit, rhyFireLvl_);   // "COSM"
+}
+
 // ---- harmony (tables in NebulaHarmony.h) -------------------------------------------
 // Harmony step on the 128-sample grid: the step's random numbers come from the evolution
 // clock (seeded like the lanes), then every sounding voice updates its chord-tone slots.

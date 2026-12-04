@@ -4,6 +4,28 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.62.0 — Cosmos: space radio in key
+- **A new page, COSMOS** (LAYERS, function key 3, fifth page, after WATER; MIXER is now the sixth): a stage like
+  Water, for space. Switch **COSMOS** on and play: radio sounds from space, tuned to the drone's key, that come
+  with the drone and fade when you let go.
+- **Whistlers**: falling whistles that land on a note of your key (*Rare* … *Storm*); **Whistle Fall** sets how
+  long they fall (0.5–6 s).
+- **Mag Chorus**: the magnetosphere's "dawn chorus", rising chirps like birds, in slow storms; **Chorus Rise**
+  from slow rises to short chirps.
+- **Pulsar**: the clock of a neutron star, a click that rings a key note. **Pulsar Rate**: slow (0.25 Hz) …
+  **CP 1919** (the first pulsar ever found) … **Vela** … **Crab** (a buzz). **Euc Pulsar** puts the clicks on an
+  Euclidean pattern in time with the MPC (the RHYTHM page's grid). **Pulsar Tone**: *Thump* … *Glass*. Off by
+  default.
+- **Cosmic Hiss** (the background of the sky, it breathes) and **Radio Static** (crackle, a fading station, a
+  whistle between notes).
+- **Cosmos Key**: how much of it sits in your key (*Free* … *In key*; the hiss then rings on key notes);
+  **Cosmos Tone** (darker / brighter), **Cosmos Width**, **Cosmos Level**.
+- **Mute Cosmos** on the MIXER page (third column) and on pad note +21 (Pad Notes): fades it out and back.
+- **Six CSM programs** after the BHL family: CSM Init, Whistler Night, Dawn Chorus, Pulsar Clock (keeps time with
+  the MPC), Deep Field, Shortwave Ghosts. Every older program keeps its number.
+- Same sound: with COSMOS off every factory program and your projects play exactly as before; projects saved before
+  1.62 load with COSMOS off.
+
 ## 1.61.0 — rhythm: step gate, Euclid, Duck, arp
 - **Three new pages** at the end of MOTION (function key 5, pages 6–8): **RHYTHM**, **STEPS**, **ARP**.
 - **Step Gate** (RHYTHM, first knob): a 16-step gate chops the drone in time with the MPC; each step has its own

@@ -938,6 +938,7 @@ inline void Nebula::controlTick()
     if (extMod_) applyExtMod();   // 1.36: routes to Texture / Water / Strum / Pulse
     starTick();
     waterTick();   // 1.22: touches no audio (the stage renders only while it runs)
+    if (cos_.onT || cos_.needsRun()) cosTick();   // 1.62 Cosmos: not called at all while off and silent
     evolveTick(true);
     if ((clock_ % kFxTick) == 0)
     {
@@ -1389,6 +1390,8 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         // 1.22 Water: surface layers into the bus, Submerge on the bus, deep layers. Skipped
         // entirely while WATER is off and nothing rings (default): the legacy path is untouched.
         if (water_.needsRun()) water_.render(outL, outR, from, n, phase);
+        // 1.62 Cosmos (NebulaCosmos.h): skipped entirely while COSMOS is off and silent (the 1.61 path).
+        if (cos_.needsRun()) cos_.render(outL, outR, from, n, phase);
         // 1.53 Black Hole layers: darkening low-pass, accretion disk, Hawking sparks (NebulaBlackHole.h).
         // Skipped entirely while Horizon is 0 and they have faded out: the 1.52 path is untouched.
         if (bh_.needsRun()) bh_.render(outL, outR, from, n, phase);

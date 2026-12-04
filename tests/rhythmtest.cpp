@@ -85,8 +85,8 @@ int main(int argc, char** argv)
     // (1) Layout, defaults, texts.
     {
         Inst a; a.prog(0);
-        CHECK(iGate == iCc + 1 && iAcc == iCc + 19 && iStep1 == iCc + 20 && P("Step 16") == iCc + 35 && a.e->numParams == iCc + 36,
-              "35 rhythm parameters appended after CC Map (Step Gate .. Step 16)");
+        CHECK(iGate == iCc + 1 && iAcc == iCc + 19 && iStep1 == iCc + 20 && P("Step 16") == iCc + 35 && a.e->numParams >= iCc + 36,
+              "35 rhythm parameters appended after CC Map (Step Gate .. Step 16; 1.62: Cosmos after them)");
         const bool def = a.get(iGate) == 0.0f && a.get(iDuck) == 0.0f && a.get(iEucSt) == 0.0f && a.get(iEucDr) == 0.0f
                          && a.get(iEucSp) == 0.0f && a.get(iHuman) == 0.0f && a.get(iRatch) == 0.0f && a.get(iAcc) == 0.0f
                          && a.get(iArp) == 0.0f && a.get(iChance) == 1.0f && a.get(iArpCh) == 1.0f && a.get(iSteps) == 1.0f

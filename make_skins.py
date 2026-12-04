@@ -5,7 +5,7 @@ pages on them, at most four per key (pressing the same function key again cycles
 docs/ui-reference.md 3.5; Q-Links.json Tab = key, SubTab = sub-tab):
     1 PLAY    LIVE (1.60) / QUICK / HORIZON (the Black Hole) / LOOPER / SET LIST (1.60)
     2 SOUND   ENGINE / TEXTURE / FILTER (+ amp envelope) / OSC MOD (+ filter LFO)
-    3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER / MIXER (1.60)
+    3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER / COSMOS (1.62) / MIXER (1.60)
     4 FX      FX / REVERB / RESONATE (Colour + Strings) / MAC B-C
     5 MOTION  EVOLVE / ORBIT / MUTATE / MOVE / JOURNEY (1.60) / RHYTHM / STEPS / ARP (1.61)
     6 MOD     MACROS (1.60: from PLAY) / LFO / MOD 1-4 / MOD 5-8 / EXPRESS (+ mod sources)
@@ -47,8 +47,11 @@ import skin_build  # noqa: E402
 # 1.61 (rhythm): 31 pages. MOTION ends with RHYTHM (step gate, grid, Euclid layers, Duck), STEPS (the 16 step
 # levels, column = four steps) and ARP (the Strum upgrades; its Strum column sits where ORBIT has it, Human where
 # RHYTHM has it). One tab is left for Cosmos (MPC limit 32).
+# 1.62 (Cosmos): 32 pages, the MPC limit. COSMOS (the space-radio stage) follows WATER on LAYERS (MIXER, the layer
+# mutes, still closes it); its columns: the stage (switch, level, key, width), whistlers & chorus, the pulsar,
+# hiss & static & tone. Mute Cosmos sits on MIXER under Mute Texture / Mute Fade.
 GROUPS = [["LIVE", "QUICK", "HORIZON", "LOOPER", "SET LIST"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
-          ["HARMONY", "STARS", "CLOUD", "WATER", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
+          ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
 
 # Program Mode Q-Links (knob number: parameter name), the PERFORM page of 1.29-1.46 (1.47 keeps them):
@@ -69,7 +72,8 @@ CAPTIONS = {
     "QUICK": ["MOODS · ANY PROGRAM", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "LIVE": ["ACTION · ON THE BAR", "MACROS · THIS PROGRAM", "SCENES · TAP TO GLIDE", "XY PAD · THIS PROGRAM"],
     "SET LIST": ["SET LIST · FAVS 1-4", "SET LIST · FAVS 5-8", "PLAY · TAP A FAVOURITE", "MOMENT · SAVE & RETURN"],
-    "MIXER": ["OUT · SWELL & FADE", "MUTE · LAYERS", "MUTE · TEXTURE & TIME", "MIDI · PADS & KNOBS"],
+    "MIXER": ["OUT · SWELL & FADE", "MUTE · LAYERS", "MUTE · TEX, COSMOS", "MIDI · PADS & KNOBS"],
+    "COSMOS": ["COSMOS · SPACE RADIO", "WHISTLERS & CHORUS", "PULSAR · STAR CLOCK", "HISS & STATIC · TONE"],
     "JOURNEY": ["JOURNEY · SLOW TRIP", "LEG TIME · MINUTES", "SCENES 1-4 · THE TRIP", "LEG CURVE · HOW"],
     "RHYTHM": ["GATE · CHOPS THE DRONE", "GRID · STEP & SWING", "EUCLID · HITS IN KEY", "DUCK · BREATHE ON BEAT"],
     "STEPS": ["STEPS 1-4 · LEVEL", "STEPS 5-8 · LEVEL", "STEPS 9-12 · LEVEL", "STEPS 13-16 · LEVEL"],
@@ -105,7 +109,7 @@ for _pg, _caps in CAPTIONS.items():
 SUBTITLES = {
     "LIVE": "Live: Scenes, Macros & XY", "SET LIST": "Set List & Seamless Change", "MIXER": "Layer Mutes, Swell & Fade",
     "JOURNEY": "Scenes & Journey", "RHYTHM": "Step Gate, Euclid & Duck", "STEPS": "16 Steps: Gate & Steps Mod",
-    "ARP": "Arp: Order, Ratchet, Accent",
+    "ARP": "Arp: Order, Ratchet, Accent", "COSMOS": "Cosmos: Space Radio in Key",
     "QUICK": "Space Drone Machine", "HORIZON": "Black Hole & Macros", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
     "MAC B-C": "Macro Routes B & C", "ENGINE": "Engine", "TEXTURE": "Texture", "FILTER": "Filter & Amp Envelope",
     "OSC MOD": "Subs, Cross FM & Filter LFO", "HARMONY": "Harmony & Chords", "STARS": "Constellation",
@@ -118,7 +122,7 @@ SUBTITLES = {
 # 1.29 signal flow (top right of every page): the audio chain of src/Nebula.cpp ("Signal flow") and
 # the stages each page works on. VOICES = oscillators, sub, noise, harmony tones, texture source
 # (per voice); FILTER = voice filter + amp envelope, Low Cut, Air; COLOUR / GRAIN / STRINGS = the bus
-# stages; LAYERS = stars and water, mixed in before the FX; FX = tape, ensemble, delay; REVERB =
+# stages; LAYERS = stars, water and (1.62) cosmos, mixed in before the FX; FX = tape, ensemble, delay; REVERB =
 # shimmer reverb and Freeze; OUT = Master, Mono Bass, limiter. MOTION = evolution, Orbit, MUTATE,
 # Morph, movement, LFOs, mod matrix, macros and Express, which act on every stage.
 FLOW = {
@@ -134,6 +138,7 @@ FLOW = {
         "LOOPER": ["LAYERS", "GRAIN", "OUT", "MOTION"], "MACROS": ["VOICES", "FILTER", "FX", "REVERB", "MOTION"], "MAC B-C": ["MOTION"],
         "ENGINE": ["VOICES"], "TEXTURE": ["VOICES", "FILTER"], "FILTER": ["FILTER"], "OSC MOD": ["VOICES", "FILTER"],
         "HARMONY": ["VOICES", "LAYERS"], "STARS": ["LAYERS"], "CLOUD": ["VOICES", "GRAIN"], "WATER": ["LAYERS"],
+        "COSMOS": ["LAYERS"],
         "FX": ["FX"], "REVERB": ["REVERB", "OUT"], "RESONATE": ["COLOUR", "STRINGS"],
         "EVOLVE": ["MOTION"], "ORBIT": ["MOTION", "LAYERS"], "MUTATE": ["MOTION"], "MOVE": ["MOTION"],
         "LFO": ["MOTION"], "MOD 1-4": ["MOTION"], "MOD 5-8": ["MOTION"], "EXPRESS": ["MOTION"],
@@ -152,7 +157,7 @@ SEEDS = {"QUICK": 7, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "RESONATE": 72, 
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
          "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "MACROS": 345,
          "MAC B-C": 358, "LOOPER": 384, "HORIZON": 410, "LIVE": 423, "SET LIST": 436, "MIXER": 449, "JOURNEY": 462,
-         "RHYTHM": 475, "STEPS": 488, "ARP": 501}
+         "RHYTHM": 475, "STEPS": 488, "ARP": 501, "COSMOS": 514}
 
 
 # 1.30: function-key group names (shown before the page subtitle) and the colour the nebula of their
@@ -181,6 +186,10 @@ DIMS = {
     "Strum": ["Strum Mode", "Strum Div", "Strum Ring", "Strum Poly",
               "Arp Pattern", "Arp Chance", "Ratchet", "Accent"],   # 1.61: the Arp upgrades act on the strum
     "Step Gate": ["Step Shape"], "Duck": ["Duck Div", "Duck Shape"],   # 1.61
+    # 1.62 Cosmos: the stage switch dims the page; the pulsar (off by default) dims its own settings.
+    "COSMOS": ["Cosmos Level", "Cosmos Key", "Cosmos Width", "Whistlers", "Whistle Fall", "Mag Chorus", "Chorus Rise",
+               "Pulsar", "Cosmic Hiss", "Radio Static", "Cosmos Tone"],
+    "Pulsar": ["Pulsar Rate", "Euc Pulsar", "Pulsar Tone"],
     "Sub1 Level": ["Sub1 Div"], "Sub2 Level": ["Sub2 Div"], "Cross FM": ["XFM Mode", "XFM Tone"],
     "Gravity": ["Grav Period"],
     "Flt2 Mode": ["Flt2 Offset", "Flt2 Reso", "Flt Route"],
@@ -208,7 +217,7 @@ for _n in range(1, 9):   # a mod slot whose Src is Off
 # mod-matrix / macro / Express route (those would light 8-12 cells on a page).
 CALLS = ("WATER", "CONSTELL", "Grain Mix", "Tex Mix", "Str Mix", "Formant Mix", "Reso Mix", "Pulse", "Strum",
          "Sub1 Level", "Sub2 Level", "Cross FM", "Gravity", "Flt2 Mode", "Shimmer", "Drone Voices", "Dly Mix",
-         "Ensemble", "Morph", "Chord Prog", "Loop", "Binaural", "Horizon", "Step Gate", "Duck")
+         "Ensemble", "Morph", "Chord Prog", "Loop", "Binaural", "Horizon", "Step Gate", "Duck", "COSMOS")
 
 
 # 1.57 XY pad: HORIZON's column 2 (it repeated QUICK's macros; every function key already holds four
@@ -223,7 +232,7 @@ PADROWS = {"LIVE": (2, "Scene", "STORE + TAP: SAVE"), "JOURNEY": (2, "Scene", "S
 
 # 1.60: switches whose value text is a running state (the dump may catch them as a choice): drawn Off / On.
 BOOLS = ("JOURNEY", "FADE OUT", "Safety", "STORE", "Mute Water", "Mute Stars", "Mute Grain",
-         "Mute Strings", "Mute Texture")
+         "Mute Strings", "Mute Texture", "Mute Cosmos")
 
 # Lists of the factory programs (the MPC's names and order).
 PROGRAM_LISTS = ("Morph Target",) + tuple("Fav %d" % n for n in range(1, 9))

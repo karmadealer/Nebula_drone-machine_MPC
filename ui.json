@@ -265,6 +265,27 @@
       ]
     },
     {
+      "name": "COSMOS",
+      "controls": [
+        {"param": "COSMOS", "widget": "switch"},
+        {"param": "Whistlers", "widget": "knob"},
+        {"param": "Pulsar", "widget": "knob"},
+        {"param": "Cosmic Hiss", "widget": "knob"},
+        {"param": "Cosmos Level", "widget": "knob"},
+        {"param": "Whistle Fall", "widget": "knob"},
+        {"param": "Pulsar Rate", "widget": "knob", "overlay": "menu"},
+        {"param": "Radio Static", "widget": "knob"},
+        {"param": "Cosmos Key", "widget": "knob"},
+        {"param": "Mag Chorus", "widget": "knob"},
+        {"param": "Euc Pulsar", "widget": "knob", "overlay": "menu"},
+        {"param": "Cosmos Tone", "widget": "knob"},
+        {"param": "Cosmos Width", "widget": "knob"},
+        {"param": "Chorus Rise", "widget": "knob"},
+        {"param": "Pulsar Tone", "widget": "knob"},
+        "empty"
+      ]
+    },
+    {
       "name": "MIXER",
       "controls": [
         {"param": "Swell In", "widget": "knob"},
@@ -277,7 +298,7 @@
         {"param": "CC Map", "widget": "knob", "overlay": "menu"},
         {"param": "FADE OUT", "widget": "switch"},
         {"param": "Mute Grain", "widget": "switch"},
-        "empty",
+        {"param": "Mute Cosmos", "widget": "switch"},
         "empty",
         {"param": "Safety", "widget": "switch"},
         {"param": "Mute Strings", "widget": "switch"},

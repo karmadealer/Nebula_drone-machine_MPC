@@ -667,7 +667,8 @@ ICONS = {"CAPTURE": "capture", "RECALL": "recall", "RE-EVOLVE": "reevolve", "REL
          "COLLAPSE": "collapse",  # 1.53: a spiral falling into a dark core
          # 1.60 live: a trip through three scene stops, a fading wedge, a save arrow, a shield, a speaker
          "JOURNEY": "journey", "FADE OUT": "fadeout", "STORE": "store", "Safety": "safety",
-         "Mute Water": "mute", "Mute Stars": "mute", "Mute Grain": "mute", "Mute Strings": "mute", "Mute Texture": "mute"}
+         "Mute Water": "mute", "Mute Stars": "mute", "Mute Grain": "mute", "Mute Strings": "mute", "Mute Texture": "mute",
+         "Mute Cosmos": "mute"}   # 1.62
 
 
 def _arrow_head(cv, x, y, ang, size):

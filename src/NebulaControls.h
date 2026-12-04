@@ -186,6 +186,24 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     water_.sonarT = clamp(pv(kSonar) * 0.01f, 0.0f, 1.0f);
     water_.submergeT = clamp(pv(kSubmerge) * 0.01f, 0.0f, 1.0f);
     water_.widthT = clamp(pv(kWaterWidth) * 0.01f, 0.0f, 1.0f);
+    // 1.62 Cosmos (NebulaCosmos.h; the stage and cosTick() are skipped while COSMOS is off and silent).
+    {
+        static const float kPulsarHz[8] = {0.25f, 0.5f, 0.748f, 1.0f, 2.0f, 4.0f, 11.19f, 29.95f};   // CP 1919, Vela, Crab
+        cos_.onT = getBool(kCosmosOn);
+        cos_.levelT = clamp(pv(kCosLvl) * 0.01f, 0.0f, 1.0f) * muteG_[5];   // Mute Cosmos
+        cos_.keyAmt = clamp(pv(kCosKey) * 0.01f, 0.0f, 1.0f);
+        cos_.widthT = clamp(pv(kCosWidth) * 0.01f, 0.0f, 1.0f);
+        cos_.whis = clamp(pv(kWhistlers) * 0.01f, 0.0f, 1.0f);
+        cos_.fallSec = clamp(pv(kWhisFall), 0.5f, 6.0f);
+        cos_.chorus = clamp(pv(kMagChorus) * 0.01f, 0.0f, 1.0f);
+        cos_.rise = clamp(pv(kChorusRise) * 0.01f, 0.0f, 1.0f);
+        cos_.pulsar = clamp(pv(kPulsar) * 0.01f, 0.0f, 1.0f);
+        cos_.pulsarHz = kPulsarHz[clamp(getInt(kPulsarRate), 0, 7)];
+        cos_.pTone = clamp(pv(kPulsarTone) * 0.01f, 0.0f, 1.0f);
+        cos_.hiss = clamp(pv(kCosHiss) * 0.01f, 0.0f, 1.0f);
+        cos_.stat = clamp(pv(kCosStatic) * 0.01f, 0.0f, 1.0f);
+        cos_.toneT = clamp(pv(kCosTone) * 0.01f, 0.0f, 1.0f);
+    }
 
     applyMacros(ctx ? ctx->numFrames : 0);
 
@@ -261,7 +279,8 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         if (!sq) { seqVal_ = seqT_ = 0.0f; seqK_ = INT64_MIN; }
         seqOn_ = sq;
         seqGlide_ = clamp(pv(kSeqGlide) * 0.01f, 0.0f, 1.0f);
-        rhyTickOn_ = eucStars_ != 0 || eucDrops_ != 0 || eucSparks_ != 0 || sq;
+        eucPulsar_ = getBool(kCosmosOn) && pv(kPulsar) > 0.0f ? clamp(getInt(kEucPulsar), 0, 16) : 0;   // 1.62
+        rhyTickOn_ = eucStars_ != 0 || eucDrops_ != 0 || eucSparks_ != 0 || eucPulsar_ != 0 || sq;
         if (!rhyTickOn_) rhyFire_ = false;
         arpPat_ = clamp(getInt(kArpPat), 0, 5);
         ratchet_ = clamp(pv(kRatchet) * 0.01f, 0.0f, 1.0f);

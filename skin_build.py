@@ -138,12 +138,14 @@ FAMILIES = {
     "key": ["Root", "Scale", "Tuning", "Planet", "Drone Voices", "Voicing", "Chord Oct", "Harm Drift",
             "Osc1 Oct", "Osc1 Semi", "Osc1 Fine", "Osc2 Oct", "Osc2 Semi", "Osc2 Fine", "Star Notes", "Star Range",
             "Star Oct", "Str Range", "Tex Pitch", "Grain Pitch", "Shim Intvl", "Fly Note", "Mutate Harm", "Drop Notes",
-            "Sub1 Div", "Sub2 Div", "Chord Prog", "Prog Bars", "Prog Mode", "Redshift"],
+            "Sub1 Div", "Sub2 Div", "Chord Prog", "Prog Bars", "Prog Mode", "Redshift",
+            "Cosmos Key"],   # 1.62: how much of the Cosmos lands on key notes
     "space": ["Space", "Dream", "Rev Size", "Size", "Pre-Delay", "Rev Pre", "Damping", "Rev Damp", "Bloom", "Shimmer",
               "Freeze", "Freeze Mode", "Rev Mode", "Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Fdbk",
               "Dly Tone", "Ensemble", "Ens Depth", "Spread", "Width", "Osc1 Pan", "Osc2 Pan", "Star Width",
               "Grain Spread", "Str Spread", "Tex Width", "Water Depth", "Submerge", "Water Width",
-              "Mono Bass", "Mono Freq", "Shim Blend", "Shim Mode", "Binaural", "3D Depth", "Horizon"],
+              "Mono Bass", "Mono Freq", "Shim Blend", "Shim Mode", "Binaural", "3D Depth", "Horizon",
+              "Cosmos Width"],   # 1.62
     "motion": ["Evo Speed", "Evo Depth", "Randomness", "Stability", "Movement", "Variation", "Evo Freeze", "Orbit",
                "Orbit Len", "Orbit Sync", "Orbit Div", "Evo Sync", "Evo Div", "Evo Grain", "CAPTURE", "RECALL",
                "RE-EVOLVE", "MUTATE", "Mutate Amt", "MUT BACK", "MUT FWD", "Lock Osc", "Lock Filter", "Lock FX", "Lock Mod", "LFO Rate", "LFO Depth", "Gravity", "Grav Period", "FLYBY",
@@ -161,7 +163,9 @@ FAMILIES = {
                "Step Gate", "Step Div", "Steps", "Step Shape", "Swing", "Step Chance", "Human", "Seq Glide",
                "Euc Stars", "Euc Drops", "Euc Sparks", "Euc Rotate", "Duck", "Duck Div", "Duck Shape",
                "Arp Pattern", "Ratchet", "Arp Chance", "Accent",
-               "Step 1", "Step 2", "Step 3", "Step 4", "Step 5", "Step 6", "Step 7", "Step 8", "Step 9", "Step 10", "Step 11", "Step 12", "Step 13", "Step 14", "Step 15", "Step 16"],
+               "Step 1", "Step 2", "Step 3", "Step 4", "Step 5", "Step 6", "Step 7", "Step 8", "Step 9", "Step 10", "Step 11", "Step 12", "Step 13", "Step 14", "Step 15", "Step 16",
+               # 1.62 Cosmos: how the space radio moves
+               "Whistle Fall", "Chorus Rise", "Pulsar Rate", "Euc Pulsar"],
     "level": ["Master", "Output", "Input", "Dry/Wet", "Osc1 Level", "Osc2 Level", "Sub Level", "Noise Level",
               "Chord Level", "Star Level", "CONSTELL", "Rev Mix", "Dly Mix", "Ens Mix", "Grain Mix", "Str Mix",
               "Tex Mix", "Formant Mix", "Reso Mix", "Amp Attack", "Amp Release", "Amp Decay", "Amp Sustain", "Atk Curve", "Rel Curve", "HOLD", "RELEASE", "Hold Mode",
@@ -169,14 +173,17 @@ FAMILIES = {
               "Loop", "LOOP REC", "Loop Level", "Loop Grain",
               # 1.60 how much you hear: layer mutes, swell / fade, the output guard
               "Mute Water", "Mute Stars", "Mute Grain", "Mute Strings", "Mute Texture", "Mute Fade",
-              "Swell In", "FADE OUT", "Fade Time", "Safety"],
+              "Swell In", "FADE OUT", "Fade Time", "Safety",
+              # 1.62 Cosmos: the stage and its layers
+              "COSMOS", "Cosmos Level", "Whistlers", "Mag Chorus", "Pulsar", "Cosmic Hiss", "Radio Static", "Mute Cosmos"],
     "tone": ["Cutoff", "Resonance", "Low Cut", "Air", "Tape Drive", "Noise Tone", "Osc1 Wave", "Osc2 Wave",
              "Osc1 Morph", "Osc2 Morph", "Unison", "Detune", "Vowel", "Fmt Shift", "Reso Decay", "Reso Bright",
              "Grain Size", "Grain Dens", "Grain Spray", "Reverse", "Grain Freeze", "Str Decay", "Str Bright",
              "Str Detune", "Texture", "Tex Scan", "Tex Pos", "Tex Grain", "Tex Tone", "Star Tone", "Star Length",
              "Memory", "Drone", "Quality", "CPU Guard", "Voices", "Water Scene", "Scene Amt", "Bed",
              "Flt Mode", "Flt2 Mode", "Flt2 Offset", "Flt2 Reso", "Flt Route", "Flt FM",
-             "Cross FM", "XFM Mode", "XFM Tone"],
+             "Cross FM", "XFM Mode", "XFM Tone",
+             "Pulsar Tone", "Cosmos Tone"],   # 1.62
 }
 FAMILY_PATTERNS = [("motion", ("LFO", "Mod", "Press ", "Wheel ", "Macro ", "Mac1 ", "Mac2 ", "Mac3 ", "Mac4 "))]   # LFO1 Rate, Mod3 Dest, Press Dest 1, ...
 

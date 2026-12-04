@@ -1294,6 +1294,70 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {mac(2, 0), Move::kWidth}, {mac(2, 0) + 1, 60}, {mac(2, 1), Move::kDetune}, {mac(2, 1) + 1, 40},
                           {mac(3, 0), Move::kCutoff}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kShimmer}, {mac(3, 1) + 1, 40}});
 
+    // ---- 1.62: the CSM family (Cosmos). Every program plays the Cosmos stage (LAYERS > COSMOS) over its
+    // own drone; Macro 1 always opens the space (Rev Send, Width). Appended after BHL: numbers 156-161.
+    prog("CSM Init", {{kMaster, -6.1f}, {kCosmosOn, 1}});
+    // Whistler Night: a dark D Phrygian pad; whistlers fall onto its notes, a faint tuned hiss under them.
+    prog("CSM Whistler Night", {{kMaster, -9.3f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Fine, 7},
+                          {kOsc2Level, 35}, {kSubLevel, 25}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80},
+                          {kCutoff, 1600}, {kReso, 20}, {kAttack, 4000}, {kRelease, 14000}, {kDroneVox, 3},
+                          {kChordLvl, 40}, {kRoot, 2}, {kScale, 3}, {kStability, 90},
+                          {kRevSize, 92}, {kRevMix, 50}, {kBloom, 70}, {kEvoDepth, 30}, {kVoices, 6},
+                          {kCosmosOn, 1}, {kCosLvl, 80}, {kWhistlers, 65}, {kWhisFall, 3.0f}, {kMagChorus, 0},
+                          {kCosHiss, 30}, {kCosKey, 90},
+                          {mac(0, 0), Move::kRevSend}, {mac(0, 0) + 1, 40}, {mac(0, 1), Move::kWidth}, {mac(0, 1) + 1, 40},
+                          {mac(1, 0), Move::kCutoff}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kReso}, {mac(1, 1) + 1, 20},
+                          {mac(2, 0), Move::kDetune}, {mac(2, 0) + 1, 40}, {mac(2, 1), Move::kLayer}, {mac(2, 1) + 1, 40},
+                          {mac(3, 0), Move::kShimmer}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kDlyFb}, {mac(3, 1) + 1, 30}});
+    // Dawn Chorus: a bright Lydian shimmer; the magnetosphere's rising chirps in slow storms.
+    prog("CSM Dawn Chorus", {{kMaster, -11.1f}, {kOsc1Wave, 0}, {kOsc1Morph, 60}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 30}, {kUnison, 3}, {kDetune, 8}, {kSpread, 85}, {kCutoff, 3200}, {kAir, 30},
+                          {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 1}, {kChordLvl, 35}, {kRoot, 7}, {kScale, 4},
+                          {kStability, 95}, {kRevMode, 1}, {kRevSize, 90}, {kRevMix, 52}, {kBloom, 75}, {kShimmer, 25},
+                          {kEvoDepth, 20}, {kDream, 30}, {kVoices, 6},
+                          {kCosmosOn, 1}, {kCosLvl, 75}, {kWhistlers, 20}, {kMagChorus, 70}, {kChorusRise, 65},
+                          {kCosHiss, 15}, {kCosKey, 100}, {kCosTone, 60},
+                          {mac(0, 0), Move::kRevSend}, {mac(0, 0) + 1, 40}, {mac(0, 1), Move::kWidth}, {mac(0, 1) + 1, 40},
+                          {mac(1, 0), Move::kShimmer}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kRevSend}, {mac(1, 1) + 1, 20},
+                          {mac(2, 0), Move::kCutoff}, {mac(2, 0) + 1, -40}, {mac(2, 1), Move::kDetune}, {mac(2, 1) + 1, 30},
+                          {mac(3, 0), Move::kDlyFb}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kWidth}, {mac(3, 1) + 1, 30}});
+    // Pulsar Clock: a deep minor drone keeping time with a pulsar on a Euclidean 5 of 16 (the MPC tempo).
+    prog("CSM Pulsar Clock", {{kMaster, -10.1f}, {kOsc1Wave, 2}, {kOsc1Morph, 30}, {kOsc2Wave, 1}, {kOsc2Oct, -1},
+                          {kOsc2Level, 40}, {kSubLevel, 30}, {kUnison, 3}, {kDetune, 10}, {kSpread, 75},
+                          {kCutoff, 1400}, {kReso, 25}, {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 3},
+                          {kChordLvl, 40}, {kRoot, 9}, {kScale, 1}, {kStability, 90}, {kDlyDiv, 13}, {kDlyFb, 35},
+                          {kDlyMix, 15}, {kRevSize, 85}, {kRevMix, 45}, {kBloom, 60}, {kEvoDepth, 25}, {kVoices, 6},
+                          {kCosmosOn, 1}, {kCosLvl, 75}, {kWhistlers, 15}, {kMagChorus, 0}, {kPulsar, 70},
+                          {kEucPulsar, 5}, {kPulsarTone, 35}, {kCosHiss, 20}, {kCosKey, 90},
+                          {mac(0, 0), Move::kRevSend}, {mac(0, 0) + 1, 40}, {mac(0, 1), Move::kWidth}, {mac(0, 1) + 1, 40},
+                          {mac(1, 0), Move::kCutoff}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kReso}, {mac(1, 1) + 1, 20},
+                          {mac(2, 0), Move::kDlyFb}, {mac(2, 0) + 1, 50}, {mac(2, 1), Move::kDetune}, {mac(2, 1) + 1, 30},
+                          {mac(3, 0), Move::kShimmer}, {mac(3, 0) + 1, 40}, {mac(3, 1), Move::kRevSend}, {mac(3, 1) + 1, 20}});
+    // Deep Field: a wide still chord in the background hiss of the sky, tuned to the key.
+    prog("CSM Deep Field", {{kMaster, -11.7f}, {kOsc1Wave, 1}, {kOsc1Morph, 50}, {kOsc2Wave, 2}, {kOsc2Fine, 6},
+                          {kOsc2Level, 30}, {kUnison, 5}, {kDetune, 12}, {kSpread, 90}, {kCutoff, 2200},
+                          {kAttack, 5000}, {kRelease, 16000}, {kDroneVox, 4}, {kVoicing, 2}, {kChordLvl, 45},
+                          {kRoot, 4}, {kScale, 2}, {kStability, 100}, {kRevSize, 95}, {kRevMix, 55}, {kBloom, 80},
+                          {kEvoDepth, 20}, {kDream, 40}, {kVoices, 6},
+                          {kCosmosOn, 1}, {kCosLvl, 70}, {kWhistlers, 10}, {kMagChorus, 10}, {kCosHiss, 70},
+                          {kCosKey, 100}, {kCosWidth, 100}, {kCosTone, 40},
+                          {mac(0, 0), Move::kRevSend}, {mac(0, 0) + 1, 40}, {mac(0, 1), Move::kWidth}, {mac(0, 1) + 1, 40},
+                          {mac(1, 0), Move::kCutoff}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kShimmer}, {mac(1, 1) + 1, 30},
+                          {mac(2, 0), Move::kDetune}, {mac(2, 0) + 1, 40}, {mac(2, 1), Move::kLayer}, {mac(2, 1) + 1, 30},
+                          {mac(3, 0), Move::kShimmer}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kDlyFb}, {mac(3, 1) + 1, 30}});
+    // Shortwave Ghosts: a worn tape choir between stations: static, a heterodyne whistle, distant whistlers.
+    prog("CSM Shortwave Ghosts", {{kMaster, -9.8f}, {kOsc1Wave, 1}, {kOsc1Morph, 35}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 35}, {kUnison, 4}, {kDetune, 14}, {kSpread, 70}, {kCutoff, 1800}, {kReso, 20},
+                          {kDrive, 25}, {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 2}, {kChordLvl, 40},
+                          {kRoot, 0}, {kScale, 1}, {kStability, 85}, {kMemory, 40}, {kRevSize, 85}, {kRevMix, 45},
+                          {kBloom, 60}, {kEvoDepth, 35}, {kVoices, 6},
+                          {kCosmosOn, 1}, {kCosLvl, 70}, {kWhistlers, 30}, {kMagChorus, 15}, {kCosHiss, 25},
+                          {kCosStatic, 60}, {kCosKey, 80}, {kCosTone, 35},
+                          {mac(0, 0), Move::kRevSend}, {mac(0, 0) + 1, 40}, {mac(0, 1), Move::kWidth}, {mac(0, 1) + 1, 40},
+                          {mac(1, 0), Move::kCutoff}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kReso}, {mac(1, 1) + 1, 20},
+                          {mac(2, 0), Move::kDetune}, {mac(2, 0) + 1, 40}, {mac(2, 1), Move::kWidth}, {mac(2, 1) + 1, 30},
+                          {mac(3, 0), Move::kDlyFb}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kShimmer}, {mac(3, 1) + 1, 30}});
+
     // 1.48: the MPC's preset list in sound families (kProgOrder below); old projects are mapped.
     orderPrograms();
 
@@ -1524,6 +1588,27 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
             addParam(floatParam(("step" + std::to_string(k + 1)).c_str(), ("Step " + std::to_string(k + 1)).c_str(),
                                 0.0f, 100.0f, kRhyDef[kStepLvl1 - kRhyFirst + k], "%", 0));
     }
+    // 1.62 Cosmos (appended; NebulaCosmos.h). Program values (the tail of rhyProg_), COSMOS Off: the 1.61 sound.
+    {
+        std::vector<std::string> hits = {"Off"};
+        for (int k = 1; k <= 16; ++k) hits.push_back(std::to_string(k));
+        addParam(boolParam  ("cosmos",    "COSMOS",       false));
+        addParam(floatParam ("coslvl",    "Cosmos Level", 0.0f, 100.0f, kCosDef[1], "%", 0));
+        addParam(floatParam ("coskey",    "Cosmos Key",   0.0f, 100.0f, kCosDef[2], "%", 0));
+        addParam(floatParam ("coswidth",  "Cosmos Width", 0.0f, 100.0f, kCosDef[3], "%", 0));
+        addParam(floatParam ("whistlers", "Whistlers",    0.0f, 100.0f, kCosDef[4], "%", 0));
+        addParam(floatParam ("whisfall",  "Whistle Fall", 0.5f, 6.0f, kCosDef[5], "s", 1));
+        addParam(floatParam ("magchorus", "Mag Chorus",   0.0f, 100.0f, kCosDef[6], "%", 0));
+        addParam(floatParam ("chorusrise","Chorus Rise",  0.0f, 100.0f, kCosDef[7], "%", 0));
+        addParam(floatParam ("pulsar",    "Pulsar",       0.0f, 100.0f, kCosDef[8], "%", 0));
+        addParam(choiceParam("pulsarrate","Pulsar Rate",  {"0.25 Hz", "0.5 Hz", "CP 1919", "1 Hz", "2 Hz", "4 Hz", "Vela", "Crab"}, 2));
+        addParam(choiceParam("eucpulsar", "Euc Pulsar",   hits, 0));
+        addParam(floatParam ("pulsartone","Pulsar Tone",  0.0f, 100.0f, kCosDef[11], "%", 0));
+        addParam(floatParam ("coshiss",   "Cosmic Hiss",  0.0f, 100.0f, kCosDef[12], "%", 0));
+        addParam(floatParam ("cosstatic", "Radio Static", 0.0f, 100.0f, kCosDef[13], "%", 0));
+        addParam(floatParam ("costone",   "Cosmos Tone",  0.0f, 100.0f, kCosDef[14], "%", 0));
+        addParam(boolParam  ("mutecosmos","Mute Cosmos",  false));   // live (isLive): never in a program or scene
+    }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)
 
@@ -1548,7 +1633,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         for (int k = 0; k < kNumLate; ++k)
             if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec && kLateFirst + k != kCpuGuard && kLateFirst + k != kCollapse)   // 1.40: performance, kept; 1.49: a setting
                 morph_.setValue(*this, g, kLateFirst + k, lateProg_[(size_t)g][(size_t)k]);
-        for (int k = 0; k < kNumRhy; ++k) morph_.setValue(*this, g, kRhyFirst + k, rhyProg_[(size_t)g][(size_t)k]);   // 1.61
+        for (int k = 0; k < kNumTail; ++k) morph_.setValue(*this, g, kRhyFirst + k, rhyProg_[(size_t)g][(size_t)k]);   // 1.61 (1.62: + Cosmos)
     }
     // 1.15: the continuous Grain params morph too (Grain Pitch / Grain Freeze are discrete: stay A).
     // 1.18: so do the continuous Strings params (Str Range is discrete: stays A).
@@ -1557,7 +1642,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.25: and the late ones (Mono Freq, Pulse, Pulse Width, Strum, Strum Ring; Mono Bass, Pulse Div / Shape,
     // Strum Mode / Div: stay A).
     for (int i = 0; i < kNumParams; ++i)
-        if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || (i >= kGrainMix && i < kLiveFirst) || i >= kRhyFirst)   // 1.61: + rhythm
+        if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || (i >= kGrainMix && i < kLiveFirst) || (i >= kRhyFirst && i < kTailEnd))   // 1.61: + rhythm (1.62: + Cosmos)
             && param(i).kind == mpc::Param::Kind::Float)
             morph_.morphParam(i);
     for (int s = 0; s < Move::kSlots; ++s) morph_.route(*this, kM1Src + 3 * s + 2, kM1Src + 3 * s, kM1Src + 3 * s + 1);
@@ -1629,6 +1714,9 @@ static const struct ProgOrder { const char* from; const char* to; } kProgOrder[]
     // 1.54: the Black Hole family, after the existing 148 (their numbers unchanged).
     {"BHL Init", nullptr}, {"BHL Slow Fall", nullptr}, {"BHL Accretion Disk", nullptr}, {"BHL Hawking Sparks", nullptr},
     {"BHL White Hole", nullptr}, {"BHL Spaghetti", nullptr}, {"BHL Event Horizon", nullptr}, {"BHL Singularity", nullptr},
+    // 1.62: the Cosmos family, after the existing 156 (their numbers unchanged).
+    {"CSM Init", nullptr}, {"CSM Whistler Night", nullptr}, {"CSM Dawn Chorus", nullptr}, {"CSM Pulsar Clock", nullptr},
+    {"CSM Deep Field", nullptr}, {"CSM Shortwave Ghosts", nullptr},
 };
 
 inline void Nebula::orderPrograms()
@@ -1685,8 +1773,8 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     std::vector<float> late((size_t)kNumLate);
     for (int k = 0; k < kNumLate; ++k) late[(size_t)k] = kLateDef[k];
     // 1.61: rhythm values (defaults from kRhyDef: every rhythm feature off).
-    std::vector<float> rhy((size_t)kNumRhy);
-    for (int k = 0; k < kNumRhy; ++k) rhy[(size_t)k] = kRhyDef[k];
+    std::vector<float> rhy((size_t)kNumTail);
+    for (int k = 0; k < kNumTail; ++k) rhy[(size_t)k] = tailDef(k);   // 1.62: + the Cosmos defaults
     // 1.7 Express, same in every factory program (a program may override them):
     // press harder = brighter and wetter; wheel up = more shimmer and width.
     v[(size_t)kPrsAmt1] = 35.0f;   // -> Cutoff
@@ -1702,7 +1790,7 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
         else if (p.first >= kTexMix && p.first < kTexMix + kNumTex) tex[(size_t)(p.first - kTexMix)] = p.second;
         else if (p.first >= kWaterOn && p.first < kWaterOn + kNumWater) wat[(size_t)(p.first - kWaterOn)] = p.second;
         else if (p.first >= kLateFirst && p.first < kLiveFirst) late[(size_t)(p.first - kLateFirst)] = p.second;
-        else if (p.first >= kRhyFirst) rhy[(size_t)(p.first - kRhyFirst)] = p.second;
+        else if (p.first >= kRhyFirst && p.first < kTailEnd) rhy[(size_t)(p.first - kRhyFirst)] = p.second;   // 1.62: + Cosmos
     }
     // 1.48: every program plays its four macros (QUICK is a complete hub). A program that sets no
     // macro route gets the standard set, read from its own values; the macros start at 0, where a

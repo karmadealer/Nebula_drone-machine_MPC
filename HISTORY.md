@@ -4,6 +4,66 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.62.0 — Cosmos (plan 2026-12-03, phase 2)
+
+16 parameters appended after Step 16, schema 45, version 7200. Night runner session (phase 2).
+- **Parameters 369–384**: COSMOS (bool), Cosmos Level (70), Cosmos Key (80), Cosmos Width (70), Whistlers (40),
+  Whistle Fall (0.5–6 s, 2), Mag Chorus (30), Chorus Rise (50), Pulsar (0), Pulsar Rate (choice: 0.25 Hz, 0.5 Hz,
+  CP 1919 = 0.748 Hz, 1, 2, 4 Hz, Vela 11.19 Hz, Crab 29.95 Hz; default CP 1919), Euc Pulsar (Off, 1–16 hits),
+  Pulsar Tone (50), Cosmic Hiss (25), Radio Static (0), Cosmos Tone (50 = flat), then **Mute Cosmos** (live).
+  `kCosFirst = kCosmosOn`, `kTailEnd = kMuteCosmos`: the program values after the live block are now the *tail*
+  `kRhyFirst..kTailEnd` (rhythm + Cosmos): `rhyProg_` holds `kNumTail` values (`tailDef(k)` = `kRhyDef`, then
+  `kCosDef`), so prog(), orderPrograms(), the program change, morph targets / morph params, progSet_ and scnSet_ take
+  Cosmos with no new vector. `isLive(i)` = the 1.60 block **or `kMuteCosmos`** (scnSet_ 0, liveText, never in a
+  program; soundHash skips it). `stagedPreCos_` (schema < 45): every parameter from kCosFirst at its default.
+- **`src/NebulaCosmos.h`** (new): `Cosmos`, rendered per chunk piece after Water and before the Black Hole layers
+  (`NebulaVoices.h`), ticked by `Nebula::cosTick()` after `waterTick()` (NebulaModulation.h) only while COSMOS is on
+  or the stage still sounds. Five layers: whistlers (4 sine sweeps falling ~3 octaves onto key notes G3–G4 on the
+  dispersion curve log f = end + (start − end)(1 − x)²), magnetosphere chorus (6 rising chirps, key note C5–E6 up
+  5–12 st onto a key note, density on an 11 s swell), pulsar (a 1.5 ms noise burst into a TPT band-pass on the key
+  note nearest C2 + 48 st × Tone, Q 12–30; free clock with sample-accurate onset inside the chunk, or Euc Pulsar on
+  `rhyFire_ && Rhythm::euclid(rhyK_, eucPulsar_, steps, rotate)`), cosmic hiss (150 Hz–6 kHz noise band breathing on
+  17 s, plus three Q-45 band-passes on key notes in D5–D7, share = Cosmos Key), radio static (crackle 40/s at full,
+  a 1.8 kHz noise band gated by 0.6 s station segments, a heterodyne sine gliding 0.4 s to a key note G5–C7 every
+  2.5 s). Tone = tilt around a 900 Hz one-pole (2 × Tone: 50 % = flat), Width = M/S. Gain = Cosmos Level × Mute
+  Cosmos (`muteG_[5]`) × COSMOS (50 ms) × presence (drone gate / Hold: 0.25 s in, 1.2 s out); 0 → `clear()` and
+  `needsRun()` false. Every choice = `EvoLanes::hashRnd(seed ^ "COSM", lane, chunk)`; sweeps / gains / increments
+  ramp by absolute chunk position; the pulsar's run flag is decided per chunk from the state at its start and its
+  burst snaps to 0 per sample (a per-piece snap made blocks 128 / 37 differ at −80 dB in the first draft).
+  The key table `cosHz_[128]` (mask from Scale, or the held notes' pitch classes with Scale Free; Just / Cosmic cents
+  like bhSpark) is rebuilt only when its signature changes; new events × 2^(cents/1200) of the redshift + Parallel
+  progression (like the water's tuned events).
+- **Euc Pulsar** joins the rhythm grid: `eucPulsar_` (0 unless COSMOS on and Pulsar > 0) is part of `rhyTickOn_`.
+- **Mute Cosmos**: `muteG_[6]`, `muteParam(k)` (k < 5: kMuteWater + k, 5: kMuteCosmos); the mute fade loops run over
+  six layers; pad note +21 (was reserved) toggles it; liveText "On" / "Off".
+- **Texts**: COSMOS *On: listens*; Cosmos Key *Free* / *Loose* / *In key*; Whistlers *Rare* … *Storm*; Whistle Fall
+  *Fast* / *Falling* / *Slow*; Mag Chorus *Distant* / *Dawn* / *Storm*; Chorus Rise *Slow* / *Rising* / *Chirps*;
+  Pulsar Tone *Thump* / *Tick* / *Glass*; Hiss / Static *Faint* …; Pulsar Rate *Vela 11 Hz*, *Crab 30 Hz*; Cosmos
+  Tone *Darker 40 %* / *Flat* / *Brighter 40 %*; Width *Mono* at 0.
+- **Programs**: CSM Init, Whistler Night, Dawn Chorus, Pulsar Clock (Euc Pulsar 5/16), Deep Field, Shortwave Ghosts,
+  appended after BHL (`kProgOrder`): numbers 156–161, every older number unchanged. Macros explicit (Macro 1 = Rev
+  Send + Width). Levels (`loudtest prog=156-161`; first pass at the guessed Masters −16.1 … −19.7 LUFS):
+  −19.78 … −19.82 LUFS, true peaks −8.2 … −9.9 dBFS. Masters: Init −6.1, Whistler Night −9.3, Dawn Chorus −11.1,
+  Pulsar Clock −10.1, Deep Field −11.7, Shortwave Ghosts −9.8.
+- **Skin**: COSMOS after WATER on LAYERS (32 pages = the MPC limit; MIXER LAYERS' sixth page). Columns: stage
+  (COSMOS, Level, Key, Width), whistlers & chorus, pulsar (Rate / Euc as menus), hiss & static & tone (row 4 empty).
+  Mute Cosmos = MIXER column 3 row 3 (caption *MUTE · TEX, COSMOS*). FAMILIES (level: COSMOS, Level, the five layer
+  amounts, Mute Cosmos; key: Cosmos Key; space: Cosmos Width; motion: Whistle Fall, Chorus Rise, Pulsar Rate, Euc
+  Pulsar; tone: Pulsar Tone, Cosmos Tone), DIMS (COSMOS dims the page; Pulsar dims Rate / Euc / Tone), CALLS +
+  COSMOS, BOOLS + Mute Cosmos, icon *mute*, FLOW LAYERS, seed 514. Previews in `design/preview-1.62/` (+ COSMOS /
+  MIXER `_on`). Italian cheat sheet: page, 15 controls, Mute Cosmos, the six CSM programs.
+- **Tests**: new **`tests/cosmostest.cpp`** (see tests/README.md). regress vs 1.61.0 PASS (148 programs × 2 block
+  sizes bit-identical), regressq PASS (947 runs; the reference has 156 programs, so both compare the unchanged
+  ones). rhythmtest's layout check accepts parameters after Step 16; ordertest expects 162 programs; perftest's
+  "CPU Guard is the last parameter" (stale since 1.53, failed on 1.61 too) now checks its permanent id 290. Whole
+  suite PASS (45 harnesses; looptest / stringtest failed only their CPU-ratio checks while make_skins ran beside
+  them, PASS alone; ordertest / rhythmtest / perftest rerun after the updates above), soaktest quick PASS, ui_audit,
+  skin_check, validate PASS, build 0 warnings. CPU (desktop, cosmostest): every layer at full
+  ×1.14–1.16 of the plain drone. Mute Cosmos: once faded the stage is silent, but the bus stages that heard it
+  (reverb-free, Rev / Dly Mix 0) keep a −84 dB re drone trace for a few seconds (checked < −75 dB).
+- **host_sim**: as 1.61 — every check PASS except the state round trip at the default seed 1234 (JOURNEY saved on,
+  by design never restored on); seeds 7 and 99 PASS.
+
 ## 1.61.0 — rhythm (plan 2026-12-03, phase 1b)
 
 35 parameters appended after CC Map, schema 44, version 7100.

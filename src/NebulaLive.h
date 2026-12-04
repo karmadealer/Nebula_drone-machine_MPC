@@ -35,6 +35,7 @@ inline void Nebula::liveInit()
         scnSet_[i] = 0;
     for (int i = kLockOsc; i <= kLockMod; ++i) scnSet_[i] = 0;
     for (int i = kLiveFirst; i < kRhyFirst; ++i) scnSet_[i] = 0;   // 1.61: the rhythm parameters after them are sound
+    scnSet_[kMuteCosmos] = 0;   // 1.62: a live mute (the Cosmos parameters before it are sound)
     // What a program change writes (parameterChanged): its values before Quality, Colour, the Sync
     // parameters (to their defaults), Grain / Strings / Texture / Water, the late values.
     for (int i = 0; i < kQuality; ++i) progSet_[i] = 1;
@@ -313,16 +314,16 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
 
     // Layer mutes: each gain moves to 0 / 1 in Mute Fade (on the grid clock).
     {
-        float t[5];
+        float t[6];
         bool need = false;
-        for (int k = 0; k < 5; ++k) { t[k] = getBool(kMuteWater + k) ? 0.0f : 1.0f; need = need || muteG_[k] != t[k]; }
+        for (int k = 0; k < 6; ++k) { t[k] = getBool(muteParam(k)) ? 0.0f : 1.0f; need = need || muteG_[k] != t[k]; }   // 1.62: + Cosmos
         const double dt = (double)(gc - muteClock_);
         muteClock_ = gc;
         bool moving = false;
         if (need)
         {
             const float step = (float)(dt / ((double)clamp(get(kMuteFade), 0.1f, 10.0f) * (double)sr_));
-            for (int k = 0; k < 5; ++k)
+            for (int k = 0; k < 6; ++k)
             {
                 float& g = muteG_[k];
                 if (g < t[k]) g = std::min(t[k], g + step);
@@ -410,7 +411,7 @@ inline void Nebula::liveReset(bool fresh)
         safetyOn_ = false; liveOut_ = false;
         pendScene_ = pendFav_ = 0; pendMut_ = colPend_ = pendWait_ = false;
         sceneReq_.store(0, std::memory_order_relaxed); favReq_.store(0, std::memory_order_relaxed);
-        for (int k = 0; k < 5; ++k) muteG_[k] = getBool(kMuteWater + k) ? 0.0f : 1.0f;
+        for (int k = 0; k < 6; ++k) muteG_[k] = getBool(muteParam(k)) ? 0.0f : 1.0f;
         muteClock_ = gc; muteMoving_ = false;
         swEnd_ = 0;
         prevValid_ = false;
@@ -485,7 +486,7 @@ inline void Nebula::liveEdited(int index)
 // ---- MIDI (audio thread) -------------------------------------------------------------------------------
 // Pad Notes: from the base note, 28 notes (MPK mini pads, base C1 = 36: bank A = scenes, bank B = set list):
 //   +0..+7 scenes 1..8, +8..+15 favourites 1..8, +16..+20 mutes Water / Stars / Grain / Strings / Texture,
-//   +21 (reserved), +22 COLLAPSE, +23 MUTATE, +24 FADE OUT, +25 JOURNEY, +26 STORE, +27 HOLD.
+//   +21 Mute Cosmos (1.62; was reserved), +22 COLLAPSE, +23 MUTATE, +24 FADE OUT, +25 JOURNEY, +26 STORE, +27 HOLD.
 // Note on = the action (toggles flip), note off = nothing. These notes do not play.
 inline bool Nebula::livePad(const mpc::MidiEvent& ev)
 {
@@ -505,6 +506,7 @@ inline bool Nebula::livePad(const mpc::MidiEvent& ev)
     }
     else if (k < 16) { quiet(kSetList, (float)(k - 7)); favReq_.store(k - 7, std::memory_order_release); }
     else if (k < 21) flip(kMuteWater + (k - 16));
+    else if (k == 21) flip(kMuteCosmos);   // 1.62 (was reserved)
     else if (k == 22) flip(kCollapse);
     else if (k == 23) mutReq_.store(true, std::memory_order_release);
     else if (k == 24) flip(kFadeOut);
@@ -627,7 +629,7 @@ inline bool Nebula::liveText(int index, float plain, std::string& out)
         case kJrnyLoop: out = plain >= 0.5f ? "Loop" : "Once"; return true;
         case kLeg1Time: case kLeg2Time: case kLeg3Time: case kLeg4Time:
             std::snprintf(b, sizeof b, plain < 9.95f ? "%.1f min" : "%.0f min", plain); out = b; return true;
-        case kMuteWater: case kMuteStars: case kMuteGrain: case kMuteStr: case kMuteTex:
+        case kMuteWater: case kMuteStars: case kMuteGrain: case kMuteStr: case kMuteTex: case kMuteCosmos:
             out = plain >= 0.5f ? "On" : "Off"; return true;   // a pad: "Mute Water On"
         case kMuteFade: out = secs(plain); return true;
         case kSwellIn: out = plain <= 0.0f ? "Off" : "Swell " + secs(plain); return true;

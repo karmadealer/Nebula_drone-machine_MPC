@@ -415,6 +415,7 @@
 #include "NebulaMono.h"         // 1.25: Mono Bass
 #include "NebulaPulse.h"        // 1.26: Pulse
 #include "NebulaRhythm.h"       // 1.61: step gate, ducking, Euclidean layers, Steps source
+#include "NebulaCosmos.h"       // 1.62: Cosmos stage (whistlers, chorus, pulsar, hiss, static)
 #include "NebulaEnv.h"          // 1.35: amp envelope (Decay / Sustain / curves)
 #include "NebulaLoop.h"         // 1.40: looper / resampler
 #include "NebulaBinaural.h"     // 1.41 binaural space (1.44: a shared header)
@@ -902,13 +903,35 @@ public:
         kAccent,      // 1.61 Accent: the first step of every beat louder than the others
         kStepLvl1,    // 1.61 Step 1 .. Step 16: level of each step (gate and the Steps mod source)
         kStepLvlLast = kStepLvl1 + 15,
+        // ---- 1.62 Cosmos (NebulaCosmos.h). Sound parameters (program values in the tail, rhyProg_), default
+        // COSMOS Off: the 1.61 sound bit for bit. ----
+        kCosmosOn,    // 1.62 COSMOS: the Cosmos stage plays with the drone (space radio in the key)
+        kCosLvl,      // 1.62 Cosmos Level
+        kCosKey,      // 1.62 Cosmos Key: how much of it lands on key notes (0 = free pitches)
+        kCosWidth,    // 1.62 Cosmos Width
+        kWhistlers,   // 1.62 Whistlers: how often a falling whistler tone passes (0 = none)
+        kWhisFall,    // 1.62 Whistle Fall: how long a whistler falls (s)
+        kMagChorus,   // 1.62 Mag Chorus: the magnetosphere's rising chirps (0 = none)
+        kChorusRise,  // 1.62 Chorus Rise: slow rises .. steep chirps
+        kPulsar,      // 1.62 Pulsar: level of the pulsar clicks (0 = none)
+        kPulsarRate,  // 1.62 Pulsar Rate: 0.25 Hz .. Crab (29.9 Hz)
+        kEucPulsar,   // 1.62 Euc Pulsar: Off / 1..16 hits: the clicks on the rhythm grid's Euclidean pattern
+        kPulsarTone,  // 1.62 Pulsar Tone: a low thump .. a glassy tick (the click rings a key note)
+        kCosHiss,     // 1.62 Cosmic Hiss: the background noise (part of it tuned by Cosmos Key)
+        kCosStatic,   // 1.62 Radio Static: crackle, a fading station, a heterodyne whistle
+        kCosTone,     // 1.62 Cosmos Tone: darker .. brighter (50 % = flat)
+        kMuteCosmos,  // 1.62 Mute Cosmos: a live layer mute (like the 1.60 mutes; never in a program or scene)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
     static constexpr int kLiveFirst = kScene;   // 1.60: the live parameters (never in a program, see above)
     static constexpr int kRhyFirst = kStepGate; // 1.61: the rhythm parameters (program values again, rhyProg_)
-    static constexpr int kNumRhy = kNumParams - kRhyFirst;
-    static bool isLive(int i) { return i >= kLiveFirst && i < kRhyFirst; }
+    static constexpr int kCosFirst = kCosmosOn; // 1.62: the Cosmos parameters (program values, after the rhythm)
+    static constexpr int kTailEnd = kMuteCosmos; // 1.62: rhythm + Cosmos = the program values after the live block
+    static constexpr int kNumRhy = kCosFirst - kRhyFirst;
+    static constexpr int kNumCos = kTailEnd - kCosFirst;
+    static constexpr int kNumTail = kTailEnd - kRhyFirst;   // rhyProg_ holds them all (rhythm, then Cosmos)
+    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i == kMuteCosmos; }   // 1.62: + Mute Cosmos
     static constexpr int kNumLate = kLiveFirst - kLateFirst;   // program values: kLateFirst .. kSparks
     // 1.23: the old-project resets of the 1.15-1.22 stages ("every param from X to the end") stop
     // here, so they never write a later button (a button write is a press, see parameterChanged).
@@ -960,7 +983,8 @@ public:
     // v43: + u8 1, u8 8, u16 parameter count, 8 x {u8 stored, [count x f32 normalised]}: the 1.60 scenes
     //      (older: no scenes, every live parameter at its default).
     // v44: same layout; marks the 1.61 rhythm parameters (older: every rhythm parameter at its default, off).
-    static constexpr uint32_t kSchemaVersion = 44;
+    // v45: same layout; marks the 1.62 Cosmos parameters (older: every Cosmos parameter at its default, Off).
+    static constexpr uint32_t kSchemaVersion = 45;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -968,7 +992,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 7100;   // 1.61.0 (1*1000 + 61*100 + 0, monotonic)
+        i.version = 7200;   // 1.62.0 (1*1000 + 62*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1012,6 +1036,7 @@ public:
         mono_.prepare(sr_);    // 1.25
         pulse_.prepare(sr_);   // 1.26
         rhy_.prepare(sr_);     // 1.61
+        cos_.prepare(sr_);     // 1.62
         // 1.31 comb filter lines: longest delay = 1 / 30 Hz (+ FM swing), power of two per line.
         {
             int len = 1;
@@ -1113,6 +1138,7 @@ public:
             subStep_ = f1Step_ = f2Step_ = shStep_ = 0;   // 1.55 (the next control tick sets them from the routes)
             std::fill(combBuf_.begin(), combBuf_.end(), 0.0f); combOn_ = false;
             pulse_.reset();   // 1.26: fades in from 0 (20 ms), phase from the song position
+            cos_.reset();   // 1.62: silent, the presence rises again with the next note
             rhy_.reset(); rhyFiredK_ = INT64_MIN; rhyFire_ = false; seqK_ = INT64_MIN; seqVal_ = seqT_ = 0.0f;   // 1.61
             strumDue_ = -1; ratN_ = ratDone_ = 1; for (auto& v : voices_) v.strumLast = -1;
             spec_.reset();
@@ -1927,6 +1953,15 @@ private:
     int64_t seqK_ = INT64_MIN;
     float seqT_ = 0.0f;
     void rhythmTick();
+    // 1.62 Cosmos (NebulaCosmos.h; audio thread). cosTick() once per chunk after waterTick(), only while
+    // COSMOS is on or the stage still sounds; cosHz_ = Hz of the key's notes (0 = not in the key), rebuilt
+    // when the key changes (cosSig_), cosGen_ counts the rebuilds.
+    Cosmos cos_;
+    float cosHz_[128] = {};
+    uint64_t cosSig_ = ~0ull;
+    int cosGen_ = 0;
+    int eucPulsar_ = 0;
+    void cosTick();
     // 1.61 Strum upgrades (Arp Pattern, Ratchet, Arp Chance, Accent, Human); at their defaults the
     // 1.60 strum runs unchanged.
     int arpPat_ = 0;
@@ -1936,7 +1971,7 @@ private:
     float strumDueAt_ = 0.0f;
     int ratN_ = 1, ratDone_ = 1;       // the current step's ratchet count and hits played
     float ratLvl_ = 1.0f;
-    std::vector<std::vector<float>> rhyProg_;              // 1.61: rhythm values of each factory program
+    std::vector<std::vector<float>> rhyProg_;              // 1.61: rhythm values of each factory program (1.62: + Cosmos)
     // Rhythm defaults (Step Gate 0, 1/16, 16 steps, Soft, Swing 50, Chance 100, Human 0, Seq Glide 20,
     // Euclid Off x3, Rotate 0, Duck 0, 1/4, Soft, Arp As Mode, Ratchet 0, Arp Chance 100, Accent 0,
     // Step 1..16 levels: an accented two-bar groove).
@@ -1946,6 +1981,13 @@ private:
                                         100.0f, 0.0f, 60.0f, 0.0f, 100.0f, 0.0f, 60.0f, 30.0f,
                                         100.0f, 0.0f, 60.0f, 0.0f, 100.0f, 40.0f, 80.0f, 20.0f};
     static_assert(sizeof(kRhyDef) / sizeof(kRhyDef[0]) == (size_t)kNumRhy, "one default per rhythm parameter");
+    // 1.62 Cosmos defaults (COSMOS Off, Level 70, Key 80, Width 70, Whistlers 40, Whistle Fall 2 s, Mag Chorus 30,
+    // Chorus Rise 50, Pulsar 0, Pulsar Rate CP 1919, Euc Pulsar Off, Pulsar Tone 50, Hiss 25, Static 0, Tone 50).
+    // rhyProg_ holds the tail: kRhyDef, then these.
+    static constexpr float kCosDef[] = {0.0f, 70.0f, 80.0f, 70.0f, 40.0f, 2.0f, 30.0f, 50.0f,
+                                        0.0f, 2.0f, 0.0f, 50.0f, 25.0f, 0.0f, 50.0f};
+    static_assert(sizeof(kCosDef) / sizeof(kCosDef[0]) == (size_t)kNumCos, "one default per Cosmos parameter");
+    static float tailDef(int k) { return k < kNumRhy ? kRhyDef[k] : kCosDef[k - kNumRhy]; }
     // 1.31 multimode filter (audio thread). A config = filter 1 mode, filter 2 mode, route; a
     // change crossfades from the previous config (15 ms). fltExt_ = this chunk needs the extended
     // voice filter (anything but the plain low-pass): else the 1.30 render runs untouched.
@@ -2173,6 +2215,7 @@ private:
     bool stagedPreSparks_ = false; // 1.59: Sparks at default
     bool stagedPreLive_ = false;   // 1.60: every live control at default, no scenes
     bool stagedPreRhy_ = false;    // 1.61: every rhythm parameter at default (off)
+    bool stagedPreCos_ = false;    // 1.62: every Cosmos parameter at default (COSMOS Off)
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient
@@ -2359,7 +2402,8 @@ private:
     float prevNorm_[kNumParams] = {};
     bool prevValid_ = false;
     // Mutes (Water, Stars, Grain, Strings, Texture), Swell In, FADE OUT, Safety.
-    float muteG_[5] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+    float muteG_[6] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};   // 1.62: [5] = Mute Cosmos
+    static int muteParam(int k) { return k < 5 ? kMuteWater + k : kMuteCosmos; }   // 1.62: the six layer mutes
     uint64_t muteClock_ = 0, swEnd_ = 0;
     bool muteMoving_ = false;
     int evPos_ = 0;

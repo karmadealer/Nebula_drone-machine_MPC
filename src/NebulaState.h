@@ -310,6 +310,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreSparks_ = v < 42;
     stagedPreLive_ = v < 43;
     stagedPreRhy_ = v < 44;
+    stagedPreCos_ = v < 45;
     sceneShown_.store(getInt(kScene), std::memory_order_relaxed);
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
@@ -421,7 +422,7 @@ inline void Nebula::parameterChanged(int index, float plain)
                 && kLateFirst + k != kCollapse)   // 1.53: a performance button (a program is never a press)
                 set(kLateFirst + k, lateProg_[(size_t)pr][(size_t)k]);
         // 1.61: rhythm values of the program (default = every rhythm feature off), likewise.
-        for (int k = 0; k < kNumRhy; ++k) set(kRhyFirst + k, rhyProg_[(size_t)pr][(size_t)k]);
+        for (int k = 0; k < kNumTail; ++k) set(kRhyFirst + k, rhyProg_[(size_t)pr][(size_t)k]);   // 1.62: + Cosmos
     }
     // 1.13: every program is free-running (its LFO Rates and Evo Speed are the sound): Sync Off.
     // A state load writes its own Sync values later in the run, so they win.
@@ -484,6 +485,15 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
     static constexpr Word kWSeqGl[3]   = {{30.0f, "Soft"}, {70.0f, "Glide"}, {0.0f, "Smooth"}};
     static constexpr Word kWAccent[3]  = {{30.0f, "Light"}, {70.0f, "Accent"}, {0.0f, "Strong"}};
     static constexpr Word kWStep[3]    = {{35.0f, "Soft"}, {75.0f, "Mid"}, {0.0f, "Full"}};
+    // 1.62 Cosmos
+    static constexpr Word kWCosKey[3]  = {{30.0f, "Free"}, {75.0f, "Loose"}, {0.0f, "In key"}};
+    static constexpr Word kWWhis[4]    = {{25.0f, "Rare"}, {55.0f, "Some"}, {80.0f, "Often"}, {0.0f, "Storm"}};
+    static constexpr Word kWWhFall[3]  = {{1.2f, "Fast"}, {3.0f, "Falling"}, {0.0f, "Slow"}};
+    static constexpr Word kWChorus[3]  = {{30.0f, "Distant"}, {65.0f, "Dawn"}, {0.0f, "Storm"}};
+    static constexpr Word kWRise[3]    = {{30.0f, "Slow"}, {70.0f, "Rising"}, {0.0f, "Chirps"}};
+    static constexpr Word kWPTone[3]   = {{30.0f, "Thump"}, {70.0f, "Tick"}, {0.0f, "Glass"}};
+    static constexpr Word kWHiss[3]    = {{30.0f, "Faint"}, {65.0f, "Hiss"}, {0.0f, "Wash"}};
+    static constexpr Word kWStatic[3]  = {{30.0f, "Faint"}, {65.0f, "Static"}, {0.0f, "Storm"}};
     switch (index)
     {
         case kDrone: case kSpace:   // 50 % = the program as it is
@@ -556,6 +566,17 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kRedshift:    tell(kWRedsh, plain, out); break;
         case kFallTime:    tell(kWFall, plain, out); break;
         case kSparks:      tell(kWSparks, plain, out); break;   // 1.59
+        // 1.62 Cosmos
+        case kCosKey:      tell(kWCosKey, plain, out); break;
+        case kWhistlers:   tell(kWWhis, plain, out); break;
+        case kWhisFall:    tell(kWWhFall, plain, out); break;
+        case kMagChorus:   tell(kWChorus, plain, out); break;
+        case kChorusRise:  tell(kWRise, plain, out); break;
+        case kPulsar:      tell(kWAmount, plain, out); break;
+        case kPulsarTone:  tell(kWPTone, plain, out); break;
+        case kCosHiss:     tell(kWHiss, plain, out); break;
+        case kCosStatic:   tell(kWStatic, plain, out); break;
+        case kCosWidth:    tell(kWWidth, plain, out); break;
         // 1.61 rhythm
         case kStepGate:    tell(kWGate, plain, out); break;
         case kDuck:        tell(kWDuck, plain, out); break;
@@ -720,6 +741,7 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
             return pick(t, plain, out);
         }
         case kWaterOn:    return onOff(plain, "Off", "On: flows", out);
+        case kCosmosOn:   return onOff(plain, "Off", "On: listens", out);   // 1.62
         case kDropSrc:
         {
             static const char* const t[2] = {"Synth: soft", "Real: replica"};
@@ -860,7 +882,27 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         case kChordLvl: case kFltFm: case kShimBlend: case kSubh1Lvl: case kSubh2Lvl: case kXfmAmt:
             return offAtZero(param(index), plain, out);
         case kSpread: case kStarWidth: case kGrainSprd: case kStrSpread: case kTexWidth: case kWaterWidth:
+        case kCosWidth:   // 1.62
             return monoAtZero(param(index), plain, out);
+        // 1.62 Cosmos: Off at 0; Cosmos Key "Free" at 0; Cosmos Tone Darker / Flat / Brighter.
+        case kWhistlers: case kMagChorus: case kPulsar: case kCosHiss: case kCosStatic: case kCosLvl:
+            return offAtZero(param(index), plain, out);
+        case kCosKey:
+            if (std::lround(plain) == 0) { out = "Free"; return true; }
+            return withUnit(param(index), plain, out);
+        case kCosTone:
+        {
+            const int v = (int)std::lround(plain);
+            if (v == 50) { out = "Flat"; return true; }
+            out = (v < 50 ? "Darker " : "Brighter ") + std::to_string(std::abs(v - 50) * 2) + " %";
+            return true;
+        }
+        case kPulsarRate:
+        {
+            static const char* kTx[8] = {"0.25 Hz", "0.5 Hz", "CP 1919", "1 Hz", "2 Hz", "4 Hz", "Vela 11 Hz", "Crab 30 Hz"};
+            out = kTx[clamp((int)std::lround(plain), 0, 7)];
+            return true;
+        }
         default: break;
     }
     if (index >= kStepLvl1 && index <= kStepLvlLast && std::lround(plain) == 0) { out = "Rest"; return true; }   // 1.61
@@ -1147,6 +1189,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.61 (schema < 44): every rhythm parameter at its default (off).
     else if (stagedPreRhy_)
         for (int i = kRhyFirst; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.62 (schema < 45): every Cosmos parameter at its default (COSMOS Off, not muted).
+    else if (stagedPreCos_)
+        for (int i = kCosFirst; i < kNumParams; ++i) set(i, param(i).def);
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
     if (stagedPreOrder_)
     {

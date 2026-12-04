@@ -758,3 +758,17 @@ Keep harnesses here; never put build outputs in this folder.
   (e.g. `build/native/nebula.dll`) loads the texture / water / impulse files, a copy elsewhere uses the built-in
   fallbacks, and the TEX / WTR / SYM / ARP / GRN programs then differ even between two copies of the same build.
   Copy the new DLL next to the reference (both in `<tmp>`).
+- **cosmostest.exe `<new.dll>` [`<1.61 reference dll>`|`-`]** (1.62, build like flttest with `-Iframework
+  -Iplugins/Nebula/src`; ~10 s): (1) layout: 15 Cosmos parameters appended after Step 16 (369–383), Mute Cosmos
+  (384), defaults (COSMOS Off) and value texts; (2) COSMOS Off: every Cosmos setting and Mute Cosmos change nothing,
+  bit for bit; (3) each layer alone (Whistlers, Mag Chorus, Pulsar, Cosmic Hiss, Radio Static) adds sound, finite,
+  unclipped; the default mix within 8 dB of the Water stage's; two runs equal; (4) Cosmos Key 100: the hiss rings on
+  the key notes (C minor pentatonic: Eb5, Eb6, C7 ≥ 8 dB over the semitone above, band energies); (5) Pulsar Rate
+  4 Hz = 16 clicks in 4 s; Euc Pulsar 4/16 on the song grid: hit steps ≥ 10 dB over the others; (6) after the
+  release the stage fades (≥ 40 dB in 6 s); (7) Mute Cosmos fades (no click) to < −60 dB re the drone 1 s after
+  Mute Fade (what remains, < −75 dB, is the bus stages' memory of it), pad note +21 toggles it, a scene recalls
+  COSMOS but not the mute; (8) the CSM programs 156–161 after BHL, each plays COSMOS, finite, unclipped; a program
+  change sets Cosmos; project round trip; a 1.61 project loads every Cosmos parameter at default; (9) blocks 128 /
+  37 / random bit-identical (< −80 dB), COSMOS on / off without click, CPU every layer ≤ ×1.25 (desktop).
+- **1.62**: 385 parameters (schema 45), 162 programs (ordertest: + 6 CSM). rhythmtest's layout check accepts
+  parameters after Step 16.

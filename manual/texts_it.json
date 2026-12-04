@@ -134,6 +134,10 @@
           "scopo": "Acqua accordata sulla tonalità del drone: gocce, pioggia, grotta, bolle, ghiaccio, onde del mare e l'abisso, tutto sintetizzato.",
           "nota": "Spento finché WATER è Off."
         },
+        "COSMOS": {
+          "scopo": "**Il cosmo** (1.62): una radio dallo spazio, accordata sulla tonalità del drone. **Whistlers** (fischi che cadono su una nota della scala), **Mag Chorus** (il «coro dell'alba» della magnetosfera, cinguettii che salgono), **Pulsar** (il clic regolare di una stella di neutroni, anche su pattern euclideo), **Cosmic Hiss** (il fruscio di fondo del cielo) e **Radio Static** (scariche, una stazione lontana, un fischio tra le note).",
+          "nota": "Spento finché COSMOS è Off. Suona finché il drone ha una nota e sfuma in ~1 s quando si ferma. Cosmos Key a 0 = altezze libere; Euc Pulsar usa la griglia della pagina RHYTHM."
+        },
         "FX": {
           "scopo": "La catena di effetti prima del riverbero: saturazione a nastro e chorus (ensemble), poi il delay e il suo tempo (a tempo dell'MPC o libero)."
         },
@@ -181,7 +185,7 @@
           "nota": "Con Seamless Off il cambio è come sempre (le code e le note tenute continuano). HOLD e MOMENT sono gli stessi di QUICK."
         },
         "MIXER": {
-          "scopo": "**Mixer dal vivo** (1.60): togli e rimetti gli strati (**Mute** Water, Stars, Grain, Strings, Texture) con una dissolvenza; **Swell In** fa nascere il drone piano; **FADE OUT** sfuma tutto, code comprese, fino al silenzio; **Safety** protegge l'uscita dai salti di volume. In fondo le mappe MIDI per pad e manopole esterne.",
+          "scopo": "**Mixer dal vivo** (1.60): togli e rimetti gli strati (**Mute** Water, Stars, Grain, Strings, Texture e, dalla 1.62, Cosmos) con una dissolvenza; **Swell In** fa nascere il drone piano; **FADE OUT** sfuma tutto, code comprese, fino al silenzio; **Safety** protegge l'uscita dai salti di volume. In fondo le mappe MIDI per pad e manopole esterne.",
           "nota": "Uno strato mutato suona come il suo livello a 0. Le tabelle di Pad Notes e CC Map sono nel README (Pad map, MPK CC map)."
         },
         "JOURNEY": {
@@ -275,6 +279,66 @@
         "Accent": {
           "cosa": "Il primo passo di ogni battito (o battuta) più forte degli altri.",
           "valori": "Off … 100 % (*Light*, *Accent*, *Strong*)"
+        },
+        "COSMOS": {
+          "cosa": "Accende il cosmo: suoni radio dallo spazio nella tonalità del drone, dentro tape, delay e riverbero.",
+          "consiglio": "Prova CSM Init, poi alza Whistlers o Pulsar."
+        },
+        "Cosmos Level": {
+          "cosa": "Volume del cosmo."
+        },
+        "Cosmos Key": {
+          "cosa": "Quanto il cosmo sta nella tonalità: fischi e cinguettii atterrano su note della scala, il fruscio suona su tre note.",
+          "valori": "Free (0) … 100 % (*Loose*, *In key*)"
+        },
+        "Cosmos Width": {
+          "cosa": "Larghezza stereo del cosmo.",
+          "valori": "Mono (0) … 100 %"
+        },
+        "Whistlers": {
+          "cosa": "Quanto spesso passa un whistler: un fischio che cade di tre ottave su una nota della scala.",
+          "valori": "Off … 100 % (*Rare*, *Some*, *Often*, *Storm*)"
+        },
+        "Whistle Fall": {
+          "cosa": "Quanto dura la caduta di un whistler.",
+          "valori": "0.5 … 6 s (*Fast*, *Falling*, *Slow*)"
+        },
+        "Mag Chorus": {
+          "cosa": "Il coro della magnetosfera: cinguettii che salgono da una nota della scala a un'altra, a ondate.",
+          "valori": "Off … 100 % (*Distant*, *Dawn*, *Storm*)"
+        },
+        "Chorus Rise": {
+          "cosa": "Forma dei cinguettii: salite lente … cinguettii brevi e ripidi.",
+          "valori": "0 … 100 % (*Slow*, *Rising*, *Chirps*)"
+        },
+        "Pulsar": {
+          "cosa": "Volume dei clic della pulsar (ognuno fa suonare una nota della scala).",
+          "valori": "Off … 100 %"
+        },
+        "Pulsar Rate": {
+          "cosa": "Velocità della pulsar.",
+          "valori": "0.25 Hz, 0.5 Hz, CP 1919 (la prima pulsar scoperta, 1 clic ogni 1,3 s), 1 / 2 / 4 Hz, Vela (11 Hz), Crab (30 Hz)"
+        },
+        "Euc Pulsar": {
+          "cosa": "I clic della pulsar su un pattern euclideo a tempo con l'MPC (griglia della pagina RHYTHM), invece di Pulsar Rate.",
+          "valori": "Off, 1–16 colpi",
+          "consiglio": "5 su 16 come in CSM Pulsar Clock."
+        },
+        "Pulsar Tone": {
+          "cosa": "Colore del clic: un tonfo grave … un tic … vetro (C2 … C6).",
+          "valori": "0 … 100 % (*Thump*, *Tick*, *Glass*)"
+        },
+        "Cosmic Hiss": {
+          "cosa": "Il fruscio di fondo del cielo, che respira lentamente (con Cosmos Key suona su note della scala).",
+          "valori": "Off … 100 % (*Faint*, *Hiss*, *Wash*)"
+        },
+        "Radio Static": {
+          "cosa": "Scariche radio: crepitii, una stazione lontana che va e viene, un fischio che scivola tra le note.",
+          "valori": "Off … 100 % (*Faint*, *Static*, *Storm*)"
+        },
+        "Cosmos Tone": {
+          "cosa": "Più scuro o più brillante.",
+          "valori": "Darker … Flat (50 %) … Brighter"
         },
         "Step #": {
           "cosa": "Livello del passo (Step Gate e sorgente Steps).",
@@ -1158,6 +1222,10 @@
           "cosa": "Toglie (e rimette) la Texture WAV con una dissolvenza.",
           "valori": "Off / On"
         },
+        "Mute Cosmos": {
+          "cosa": "Toglie (e rimette) lo strato Cosmos con una dissolvenza (1.62; anche pad +21 con Pad Notes).",
+          "valori": "Off / On"
+        },
         "Mute Fade": {
           "cosa": "Durata della dissolvenza dei Mute.",
           "valori": "0.1 … 10 s"
@@ -1362,7 +1430,13 @@
         "BHL White Hole": "Coro luminoso fuori dal buco (Horizon 0): COLLAPSE cade di un'ottava in 8 s, la seconda pressione rimbalza fuori.",
         "BHL Spaghetti": "Saw larghe e stonate che riposano una quarta sotto; verso l'orizzonte l'unisono si stira sempre di più.",
         "BHL Event Horizon": "Drone subarmonico profondo appena fuori dall'orizzonte (86 %): Macro 1 lo spinge oltre e il riverbero si congela.",
-        "BHL Singularity": "Dentro il buco (Horizon 100): un'ottava sotto, tempo fermo, corde simpatiche nel buio. Macro 1 ti tira fuori."
+        "BHL Singularity": "Dentro il buco (Horizon 100): un'ottava sotto, tempo fermo, corde simpatiche nel buio. Macro 1 ti tira fuori.",
+        "CSM Init": "Start Here con il cosmo acceso (whistlers, coro, fruscio). Macro 1 = spazio.",
+        "CSM Whistler Night": "Pad scuro in Re frigio: i whistlers cadono sulle sue note, un fruscio accordato sotto.",
+        "CSM Dawn Chorus": "Shimmer luminoso in Sol lidio con i cinguettii della magnetosfera a ondate lente.",
+        "CSM Pulsar Clock": "Drone profondo in La minore che tiene il tempo con una pulsar su 5 colpi di 16 (tempo dell'MPC).",
+        "CSM Deep Field": "Accordo largo e fermo dentro il fruscio del cielo, accordato sulla tonalità.",
+        "CSM Shortwave Ghosts": "Coro da nastro consumato tra due stazioni: scariche, un fischio che scivola, whistlers lontani."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",
