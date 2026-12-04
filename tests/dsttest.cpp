@@ -80,7 +80,7 @@ static void writeWav(const std::string& path, const std::vector<float>& L, const
     std::fclose(f);
 }
 
-static const int kNDst = 49;   // destination choices (1.68)
+static const int kNDst = 56;   // destination choices (1.68: 49; 1.69: 56)
 static const char* kNew[8] = {"POWER", "Amp Atk", "Amp Rel", "FEnv Atk", "Drive", "City Lvl", "Evt Rate", "Distance"};
 static const char* kDstNames[12] = {"DST Colony Brass", "DST Neon Tower", "DST Pyramid Hall", "DST Last Sunrise", "DST Skyline",
                                     "DST Deep Sector", "DST Acid Sky", "DST Rooftop Rain", "DST Frozen Rain", "DST Night Flyby",
@@ -176,7 +176,7 @@ int main(int argc, char** argv)
         }
         a.set(iM1Dst, dN(40)); a.set(iPrsDst1, dN(40));
         ok = ok && a.textNow(iM1Dst) == "Shm Mode" && a.textNow(iPrsDst1) == "Shm Mode";
-        CHECK(ok, "Mod / Mac / Press / Wheel Dest: 49 choices, Shm Mode 40, POWER 41, then Amp Atk .. Distance");
+        CHECK(ok, "Mod / Mac / Press / Wheel Dest: Shm Mode 40, POWER 41, then Amp Atk .. Distance (56 choices since 1.69)");
         bool names = a.numPrograms() >= 180 && a.progName(167) == "TOUR Step Cloud";
         for (int k = 0; k < 12; ++k) names = names && a.progName(168 + k) == kDstNames[k];
         CHECK(names && g_dst0 == 168, "the 12 DST programs right after TOUR (168-179)");

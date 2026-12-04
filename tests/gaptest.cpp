@@ -48,7 +48,7 @@ int main(int argc, char** argv)
     const int iSync = P("Water Sync"), iRel = P("Rel Curve");
     const int iM1S = P("Mod1 Src"), iM1D = P("Mod1 Dest"), iM1A = P("Mod1 Depth");
     const int iMut = P("MUTATE"), iAmt = P("Mutate Amt");
-    const int nDst = 49;   // 1.53: + Horizon; 1.55: + 14 (Cross FM .. Shm Mode); 1.68: + 8 (POWER .. Distance)
+    const int nDst = 56;   // 1.53: + Horizon; 1.55: + 14 (Cross FM .. Shm Mode); 1.68: + 8 (POWER .. Distance); 1.69: + 7 (Cos Lvl .. Cos Tone)
 
     // (1) Appended parameter and the destination list.
     {

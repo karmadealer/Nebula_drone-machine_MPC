@@ -1050,7 +1050,9 @@ public:
     // v49: same layout; marks the 1.67 City (older: every City parameter at its default, Off, not muted).
     // v50: same layout; marks the 1.68 destination lists (49 choices; older scenes / MUTATE history store the
     //      destinations normalised over 41, Express over 42: loadExtraState() maps them).
-    static constexpr uint32_t kSchemaVersion = 50;
+    // v51: same layout; marks the 1.69 destination lists (56 choices; older scenes / MUTATE history store the
+    //      destinations normalised over 49 (schema 50) or 41 / 42 (older): loadExtraState() maps them).
+    static constexpr uint32_t kSchemaVersion = 51;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -1058,7 +1060,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 7800;   // 1.68.0 (1*1000 + 68*100 + 0, monotonic)
+        i.version = 7900;   // 1.69.0 (1*1000 + 69*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -2420,6 +2422,14 @@ private:
     bool ext168_ = false;
     Base168 b168_;
     void apply168();
+    // 1.69 routes to the Cosmos (Move::kCosLvlD .. kCosToneD): the values readParams() read (bases).
+    struct Base169
+    {
+        float lvl = 0, whis = 0, chorus = 0, pulsar = 0, hiss = 0, stat = 0, tone = 0.5f;
+    };
+    bool ext169_ = false;
+    Base169 b169_;
+    void apply169();
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

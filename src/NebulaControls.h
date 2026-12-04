@@ -435,13 +435,15 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // the stages, which latch their targets on the 32 / 128 grid, see the same values whatever the
     // block size). No route = nothing touched (bit-exact 1.35). A route to a mix opens its stage at 0.
     {
-        bool ext = false, pl = false, col = false, e155 = false, e168 = false;
+        bool ext = false, pl = false, col = false, e155 = false, e168 = false, e169 = false, pul = false;
         auto see = [&](int d)
         {
             if (d == Move::kPower) return;   // 1.68: POWER is played in modTick() / above, never here
             ext = true; pl = pl || d == Move::kPulse; col = col || d <= Move::kResoMix;
-            e155 = e155 || (d >= Move::kFirst155Dest && d < Move::kPower);   // 1.55
-            e168 = e168 || d >= Move::kFirst168Dest;                          // 1.68
+            e155 = e155 || (d >= Move::kFirst155Dest && d < Move::kPower);          // 1.55
+            e168 = e168 || (d >= Move::kFirst168Dest && d < Move::kFirst169Dest);   // 1.68
+            e169 = e169 || d >= Move::kFirst169Dest;                                 // 1.69
+            pul = pul || d == Move::kPulsarD;
         };
         for (int s = 0; s < Move::kSlots; ++s)
             if (slotSrc_[s] != 0 && slotAmt_[s] != 0.0f && slotDst_[s] >= Move::kFirstExtDest) see(slotDst_[s]);
@@ -453,6 +455,13 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         extMod_ = ext; pulseExt_ = pl; colour_.modOn = col;
         ext155_ = e155;
         ext168_ = e168;
+        ext169_ = e169;
+        // 1.69: a Pulsar route plays the Euc Pulsar pattern even while the Pulsar knob is at 0 (as the knob would).
+        if (pul && eucPulsar_ == 0 && getBool(kCosmosOn))
+        {
+            eucPulsar_ = clamp(getInt(kEucPulsar), 0, 16);
+            rhyTickOn_ = rhyTickOn_ || eucPulsar_ != 0;
+        }
         if (ext)
         {
             extBase_[3] = tex_.mixT; extBase_[4] = tex_.scanT; extBase_[5] = water_.levelT; extBase_[6] = strumAmtT_;
@@ -470,6 +479,12 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
                 Base168& b = b168_;
                 b.atk = ampAtk_; b.rel = ampRel_; b.fatk = clamp(pv(kFenvAtk), 1.0f, 20000.0f);
                 b.drive = drive_; b.city = city_.levelT; b.rate = city_.rate; b.dist = city_.distT;
+            }
+            if (e169)   // 1.69: the Cosmos values just read (Cosmos Level already muted), as the bases of apply169()
+            {
+                Base169& b = b169_;
+                b.lvl = cos_.levelT; b.whis = cos_.whis; b.chorus = cos_.chorus; b.pulsar = cos_.pulsar;
+                b.hiss = cos_.hiss; b.stat = cos_.stat; b.tone = cos_.toneT;
             }
             applyExtMod();
         }
@@ -733,6 +748,26 @@ inline void Nebula::applyExtMod()
     pulseRing_[(clock_ / (uint64_t)kChunk) & (uint64_t)(kRing - 1)] = 0.6f * m[Move::kPulse];
     if (ext155_) apply155();
     if (ext168_) apply168();
+    if (ext169_) apply169();
+}
+
+// 1.69: routes to the Cosmos (Cosmos Level, Whistlers, Mag Chorus, Pulsar, Cosmic Hiss, Radio Static, Cosmos Tone),
+// on the control grid like apply168(). Only while a route uses one (ext169_): no route = every value exactly as
+// readParams() read it (bit-exact 1.68). Each is the knob + 0.6 x the slewed route, clamped 0..1. The stage glides
+// its levels and the tone (20 ms) and whistlers / chirps are spawn rates, so nothing steps audibly. A route never
+// switches COSMOS on: with COSMOS off the stage is not ticked at all (no cost).
+inline void Nebula::apply169()
+{
+    const float* m = modCur_;
+    const Base169& b = b169_;
+    auto add = [](float base, float x) { return x == 0.0f ? base : clamp(base + 0.6f * x, 0.0f, 1.0f); };
+    cos_.levelT = add(b.lvl, m[Move::kCosLvlD] * muteG_[5]);   // the base is muted already
+    cos_.whis = add(b.whis, m[Move::kWhisD]);
+    cos_.chorus = add(b.chorus, m[Move::kChorusD]);
+    cos_.pulsar = add(b.pulsar, m[Move::kPulsarD]);
+    cos_.hiss = add(b.hiss, m[Move::kHissD]);
+    cos_.stat = add(b.stat, m[Move::kStaticD]);
+    cos_.toneT = add(b.tone, m[Move::kCosToneD]);
 }
 
 // 1.68: routes to Amp Atk, Amp Rel, FEnv Atk, Drive, City Lvl, Evt Rate and Distance, on the control grid (from

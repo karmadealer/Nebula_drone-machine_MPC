@@ -136,7 +136,10 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                                            "F2 Ofs", "Flt FM", "Shm Blnd", "Shm Mode",
                                            // 1.68: appended (Move::kPower ...; POWER was already 41 in Express)
                                            "POWER", "Amp Atk", "Amp Rel", "FEnv Atk", "Drive",
-                                           "City Lvl", "Evt Rate", "Distance"};
+                                           "City Lvl", "Evt Rate", "Distance",
+                                           // 1.69: appended (Move::kCosLvlD ...): the Cosmos
+                                           "Cos Lvl", "Whistler", "Mag Chor", "Pulsar", "Cos Hiss",
+                                           "Static", "Cos Tone"};
     for (int i = 0; i < Move::kSlots; ++i)
     {
         const std::string n = std::to_string(i + 1);
@@ -2069,6 +2072,7 @@ inline void Nebula::prog(const char* name, const std::vector<std::pair<int, floa
             const float pulse = late[(size_t)(kPulseAmt - kLateFirst)], strum = late[(size_t)(kStrumAmt - kLateFirst)];
             const float fmt = col[(size_t)(kFmtMix - kVowel)], rso = col[(size_t)(kResoMix - kVowel)];
             const bool water = wat[0] >= 0.5f, grain = grn[0] > 0.0f, texOn = tex[0] > 0.0f, strings = str[0] > 0.0f;
+            const bool cosOn = rhy[(size_t)tailIdx(kCosmosOn)] >= 0.5f;   // 1.69
             auto own = [&]()   // TOUR (and the stage rule): the program's own stage, like Macro 4
             {
                 if (water) { xd = Move::kWaterLvl; xa = 60.0f; }
@@ -2077,6 +2081,7 @@ inline void Nebula::prog(const char* name, const std::vector<std::pair<int, floa
                 else if (strings) { xd = Move::kStrBright; xa = 50.0f; yd = Move::kStrDecay; ya = 40.0f; }
                 else if (pulse > 0.0f) { xd = Move::kPulse; xa = 40.0f; }
                 else if (strum > 0.0f) { xd = Move::kStrum; xa = 40.0f; }
+                else if (cosOn) { xd = Move::kCosToneD; xa = 60.0f; }   // 1.69: TOUR Cosmos Radio: the sky brightens
             };
             if (fam == "WTR" && water) { xd = Move::kWaterLvl; xa = 60.0f; }
             else if (fam == "GRN" && grain) { xd = Move::kGrainDens; xa = 50.0f; yd = Move::kGrainSpray; ya = 50.0f; }
@@ -2090,6 +2095,25 @@ inline void Nebula::prog(const char* name, const std::vector<std::pair<int, floa
             else if (fam == "FLT") { yd = Move::kReso; ya = 30.0f; }
             else if (fam == "MOV") { yd = Move::kWidth; ya = 60.0f; }
             else if (fam == "TOUR") own();
+            // 1.69 CSM: X plays the sky. More events: the chirps where they lead (the strongest Cosmos layer at 50 % or
+            // more: Mag Chor +50 %), else the whistlers (Whistler +50 %: they come about twice as often or more; Whistler
+            // Night, Pulsar Clock, CSM Init). Where a noise layer leads (hiss, static) X brightens the sky instead (Cos
+            // Tone +60 %): on noise the tone is what the ear follows, and a level near its top has no room left. Y stays
+            // space (Rev Send). Until 1.68 X was the drone's brightness (Cutoff), which the macros still play.
+            else if (fam == "CSM" && cosOn)
+            {
+                static const int kLay[5] = {kWhistlers, kMagChorus, kPulsar, kCosHiss, kCosStatic};
+                int lead = -1;
+                float best = 0.0f;
+                for (int l = 0; l < 5; ++l)
+                {
+                    const float x = rhy[(size_t)tailIdx(kLay[l])];
+                    if (x >= 50.0f && x > best) { best = x; lead = l; }
+                }
+                if (lead == 1) { xd = Move::kChorusD; xa = 50.0f; }
+                else if (lead >= 3) { xd = Move::kCosToneD; xa = 60.0f; }
+                else { xd = Move::kWhisD; xa = 50.0f; }
+            }
             // 1.68 DST: X = the swell (Amp Atk, FEnv Atk, Amp Rel longer, as Macro 1), Y = the rain (Water Level, as
             // Macro 2). The lowest of the four slots holds Amp Atk, so XY X's value text says "Swell".
             if (fam == "DST" && water && fs[3] >= 0)

@@ -10,7 +10,7 @@ The full reference for every control of Nebula. New to Nebula? Start with the [R
 - **[Harmony](#harmony)**: [Harmony & tuning](#harmony--tuning) · [Chord progressions](#chord-progressions)
 - **[Layers](#layers)**: [Constellation](#constellation) · [Satellite](#satellite) · [Water](#water) · [Cosmos](#cosmos) · [City](#city) · [Grain](#grain) · [Colour](#colour) · [Sympathetic strings](#sympathetic-strings)
 - **[Effects and space](#effects-and-space)**: [Delay, ensemble and the Vast reverb](#delay-ensemble-and-the-vast-reverb) · [Reverb modes](#reverb-modes) · [Shimmer voices](#shimmer-voices) · [Spectral Freeze](#spectral-freeze) · [Mono Bass](#mono-bass) · [Binaural space](#binaural-space)
-- **[Motion](#motion)**: [Evolution](#evolution) · [Endless and the Tide](#endless-and-the-tide) · [Movement](#movement) · [Mod sources](#mod-sources) · [More targets for MUTATE and the mod matrix](#more-targets-for-mutate-and-the-mod-matrix) · [Brass and city destinations](#brass-and-city-destinations) · [Rhythm](#rhythm) · [Pulse](#pulse) · [Strum](#strum) · [Program Morph](#program-morph)
+- **[Motion](#motion)**: [Evolution](#evolution) · [Endless and the Tide](#endless-and-the-tide) · [Movement](#movement) · [Mod sources](#mod-sources) · [More targets for MUTATE and the mod matrix](#more-targets-for-mutate-and-the-mod-matrix) · [Brass and city destinations](#brass-and-city-destinations) · [Cosmos destinations](#cosmos-destinations) · [Rhythm](#rhythm) · [Pulse](#pulse) · [Strum](#strum) · [Program Morph](#program-morph)
 - **[Reference](#reference)**: [Parameters](#parameters) · [Programs](#programs) · [DST programs](#dst-programs) · [Safety](#safety) · [CPU](#cpu) · [Small gaps closed](#small-gaps-closed) · [Not implemented yet](#not-implemented-yet) · [Build](#build) · [Printing the drone](#printing-the-drone) · [Credits and licences](#credits-and-licences)
 
 ## Getting around
@@ -452,8 +452,9 @@ Four performance knobs, each driving three destinations at once: one turn opens 
 the filter, brings in the grains.
 - **Macro 1–4** (0–100 %, default 0 = no effect): the second column of QUICK and of MACROS (1.47; the first
   row of MACROS / MACRO AMT in 1.38–1.46). A macro without a route A is drawn dimmed.
-- **Mac1–4 Dest A / B / C**: any of the 49 mod destinations (Pitch … Strum, Horizon since 1.53, Cross FM … Shm Mode
-  since 1.55, POWER … Distance since 1.68, see [Brass and city destinations](#brass-and-city-destinations); Off = unused).
+- **Mac1–4 Dest A / B / C**: any of the 56 mod destinations (Pitch … Strum, Horizon since 1.53, Cross FM … Shm Mode
+  since 1.55, POWER … Distance since 1.68, see [Brass and city destinations](#brass-and-city-destinations), Cos Lvl …
+  Cos Tone since 1.69, see [Cosmos destinations](#cosmos-destinations); Off = unused).
   **Mac1–4 Amt A / B / C** (±100 %): depth of each route; Macro 100 % × Amt 100 % = one full unit of
   the destination, as a mod slot at 100 % depth.
 - The routes add to the matrix like Express (slewed ~10 ms: no click when a macro jumps); a route to
@@ -490,10 +491,15 @@ and can change the routes like any other:
   texture, grain (+ Y spray), strings (+ Y decay), pulse or strum).
 - **DST programs** (1.68): X swells the brass (Amp Atk +60 %, FEnv Atk +60 %, Amp Rel +50 %, like Macro 1; the
   value says *Swell*), Y brings the rain (Wtr Lvl +100 %).
+- **CSM programs** (1.69) play the sky: X brings more events, the chirps on Dawn Chorus (Mag Chor +50 %, *Chirps*),
+  the whistlers on CSM Init, Whistler Night and Pulsar Clock (Whistler +50 %, *Whistle*); on Deep Field and
+  Shortwave Ghosts, where hiss or static lead, and on TOUR Cosmos Radio, X brightens the sky (Cos Tone +60 %,
+  *Glow*). Y stays Rev Send. Until 1.68 X was Cutoff
+  there (the macros still play it); a project saved with 1.68 or earlier keeps its own routes.
 - **Every other program**: XY X → **Cutoff** (+40 %, brighter; −40 %, darker, for a bright program, like the
   standard Macro 1), XY Y → **Rev Send** +50 % (more space). At rest (0 %) none of these routes changes the
   sound: every program plays as in 1.62 bit for bit.
-Route XY X / XY Y anywhere else (any of the 49 destinations, ±100 %) for your own gestures: diagonal = both.
+Route XY X / XY Y anywhere else (any of the 56 destinations, ±100 %) for your own gestures: diagonal = both.
 Their value texts say what they move, from the first slot routed from them: *Horizon 40 %*, *Bright 40 %*,
 *Dark 40 %*, *Reverb 40 %* (no route: *40 %*). Saved with the project; a program change brings the pad back
 to rest (both 0 %, like the macros); MUTATE never moves them nor their routes, and never puts a route in
@@ -512,9 +518,10 @@ Pad pressure and the mod wheel shape the drone while you play.
   transport stop / All Notes Off clears all pressure, so nothing stays stuck.
 - **Mod wheel** = MIDI CC 1. It keeps its last value (like a real wheel).
 - Each source has two routes: **Press Dest 1/2** + **Press Amt 1/2**, **Wheel Dest 1/2** +
-  **Wheel Amt 1/2** (±100 %). The destinations are the mod-matrix ones (since 1.68 one list of 49 for mod
-  slots, macros, pressure and wheel: Pitch … Shm Mode, then POWER, Amp Atk, Amp Rel, FEnv Atk, Drive, City Lvl,
-  Evt Rate, Distance), with the same scaling and safety limits as a matrix slot at the same depth; they add to
+  **Wheel Amt 1/2** (±100 %). The destinations are the mod-matrix ones (since 1.68 one list for mod slots,
+  macros, pressure and wheel, 56 choices since 1.69: Pitch … Shm Mode, then POWER, Amp Atk, Amp Rel, FEnv Atk,
+  Drive, City Lvl, Evt Rate, Distance, then the Cosmos: Cos Lvl … Cos Tone), with the same scaling and safety
+  limits as a matrix slot at the same depth; they add to
   the matrix, Gravity and Flyby. **POWER** (1.65) is the brass swell in one gesture (see Brass voice).
 - **Press Glide** (10 ms–3 s) smooths both sources: short = direct, long = the sound "breathes"
   in and out. **Press Curve**: Soft (responds to light touch), Linear, Hard (needs a firm press).
@@ -1263,9 +1270,11 @@ it). Everything is synthesised (no recordings).
   a new sky) and the 32-sample tick; bit-identical at any block size (`tests/cosmostest.cpp`). CPU: every layer at
   full adds ~15 % to the plain drone on the desktop; nothing runs while COSMOS is off or the drone is silent.
 - Programs set Cosmos (a program without it switches it off); scenes and Program Morph include it (the continuous
-  controls morph; COSMOS, Pulsar Rate and Euc Pulsar stay A). Not in MUTATE, not a mod-matrix destination.
+  controls morph; COSMOS, Pulsar Rate and Euc Pulsar stay A). Not in MUTATE. Since 1.69 an LFO, a macro, the XY
+  pad, pressure or the wheel can move Cosmos Level, Whistlers, Mag Chorus, Pulsar, Cosmic Hiss, Radio Static and
+  Cosmos Tone (see [Cosmos destinations](#cosmos-destinations)).
 - **CSM programs** (156–161): CSM Init (Start Here + COSMOS), Whistler Night, Dawn Chorus, Pulsar Clock (Euc Pulsar
-  5 of 16), Deep Field, Shortwave Ghosts (see Programs).
+  5 of 16), Deep Field, Shortwave Ghosts (see Programs). Since 1.69 their XY pad plays the sky (see [XY pad](#xy-pad)).
 
 [↑ Contents](#contents)
 
@@ -1854,7 +1863,7 @@ Follow has no state of its own (it follows the bus: it replays when the sound do
 Five modules that came after the mod matrix (1.31–1.35) can now be moved by an LFO, a planet, a macro,
 pad pressure or the wheel, and MUTATE varies them.
 - **14 destinations appended** to every Dest list (Mod1–8, Mac1–4 A / B / C, Press 1–2, Wheel 1–2;
-  41 choices then, 49 since 1.68; every older one keeps its place, so saved routes keep their meaning):
+  41 choices then, 49 since 1.68, 56 since 1.69; every older one keeps its place, so saved routes keep their meaning):
   **Cross FM** (+0.6 per unit of the 0–100 % range), **XFM Tone** (+0.5), **Sub1 Lvl** / **Sub2 Lvl**
   (+0.6 of the level range), **Sub Div** (stepped: both subharmonics move along / 2 / 3 / 4 / 6 / 8 / 12 / 16,
   ±3 steps from the knob's division), **Amp Sus** (+0.6 of the range; a route never takes Sustain under
@@ -1889,7 +1898,7 @@ pad pressure or the wheel, and MUTATE varies them.
 > 📍 MOD 1-4, MOD 5-8, MACROS, MAC B-C, EXPRESS · since 1.68
 Eight more things an LFO, a macro, the XY pad, pad pressure or the wheel can move: the brass swell and the City.
 They sit at the end of every destination list, and the mod slots, macros, pressure and wheel now share one list
-of 49.
+(49 choices; 56 since 1.69, with the [Cosmos destinations](#cosmos-destinations) after them).
 - **POWER**: the brass gesture of 1.65 (brighter, louder, wider and warmer at once, see
   [Brass voice](#brass-voice)), until now only on pressure and the wheel; now from any mod slot or macro too.
 - **Amp Atk** and **Amp Rel**: the amp envelope's attack and release, longer (positive) or shorter (negative). A
@@ -1906,6 +1915,28 @@ of 49.
   and nothing extra runs.
 - The DST programs use them all: Macro 1 Swell, Macro 3 Power, Macro 4 City, XY X the swell (see
   [DST programs](#dst-programs)).
+
+[↑ Contents](#contents)
+
+### Cosmos destinations
+
+> 📍 MOD 1-4, MOD 5-8, MACROS, MAC B-C, EXPRESS, LIVE (XY pad) · since 1.69
+Seven controls of the [Cosmos](#cosmos) that an LFO, a macro, the XY pad, pad pressure or the wheel can move. They
+sit at the end of every destination list, after Distance (56 choices now).
+- **Cos Lvl**: Cosmos Level, the whole sky louder or softer.
+- **Whistler** and **Mag Chor**: how often the whistlers fall and how often the chorus chirps come.
+- **Pulsar**, **Cos Hiss**, **Static**: the level of the pulsar clicks, the hiss and the radio static.
+- **Cos Tone**: the sky darker or brighter.
+- At full depth a route moves its knob by up to 60 % of the range, either way, inside 0–100 %. Everything glides:
+  a macro that jumps never clicks. A route can bring in a layer whose knob is at 0 (a Pulsar route plays the Euc
+  Pulsar pattern too, if one is set). A route never switches COSMOS on: with COSMOS off they do nothing and cost
+  nothing.
+- A macro's value says what it does: *Cosmos*, *Whistle*, *Chirps*, *Pulsar*, *Hiss*, *Static*, *Glow* (*Dim*
+  when negative).
+- The CSM programs use them on the XY pad: X brings more whistlers or chirps, or brightens the sky (see
+  [XY pad](#xy-pad)).
+- Saved projects, scenes and the MUTATE history keep their routes exactly. With no route to them nothing changes
+  and nothing extra runs. MUTATE does not vary the Cosmos yet.
 
 [↑ Contents](#contents)
 
@@ -2080,7 +2111,7 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 73–74 | Drone / Space | 0–100 % (50 % = as programmed) | 50 %, 50 % |
 | 75–76 | Dream / Memory | 0–100 % | 0 %, 0 % |
 | 77–84 | LFO1–4 Shape / Rate (pairs) | Sine/Triangle/Saw/Square/S&H/Smooth, 0.002–5 Hz | Sine 0.1 Hz, Triangle 0.03 Hz, Smooth 0.008 Hz, Sine 0.25 Hz |
-| 85–108 | Mod1–8 Src / Dest / Depth (triples) | Off, LFO 1–4, Grav 1–3, (1.37) Chaos, Walk, Follow, Vox LFO, (1.57) XY X, XY Y · Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, (1.19) Grn Mix, Grn Size, Grn Dens, Grn Spry, Str Mix, Str Dcy, Str Brt, (1.36) Vowel, Fmt Mix, Reso Mix, Tex Mix, Tex Scan, Wtr Lvl, Pulse, Strum, (1.53) Horizon, (1.55) Cross FM, XFM Tone, Sub1 Lvl, Sub2 Lvl, Sub Div, Amp Sus, Atk Crv, Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode, (1.68) POWER, Amp Atk, Amp Rel, FEnv Atk, Drive, City Lvl, Evt Rate, Distance · ±100 % | Off, Off, 0 % |
+| 85–108 | Mod1–8 Src / Dest / Depth (triples) | Off, LFO 1–4, Grav 1–3, (1.37) Chaos, Walk, Follow, Vox LFO, (1.57) XY X, XY Y · Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, (1.19) Grn Mix, Grn Size, Grn Dens, Grn Spry, Str Mix, Str Dcy, Str Brt, (1.36) Vowel, Fmt Mix, Reso Mix, Tex Mix, Tex Scan, Wtr Lvl, Pulse, Strum, (1.53) Horizon, (1.55) Cross FM, XFM Tone, Sub1 Lvl, Sub2 Lvl, Sub Div, Amp Sus, Atk Crv, Rel Crv, Flt Mode, F2 Mode, F2 Ofs, Flt FM, Shm Blnd, Shm Mode, (1.68) POWER, Amp Atk, Amp Rel, FEnv Atk, Drive, City Lvl, Evt Rate, Distance, (1.69) Cos Lvl, Whistler, Mag Chor, Pulsar, Cos Hiss, Static, Cos Tone · ±100 % | Off, Off, 0 % |
 | 109–110 | Gravity / Grav Period | 0–100 %, 5–300 s | 0 %, 40 s |
 | 111 | FLYBY | press | - |
 | 112–116 | Fly Speed / Fly Dist / Fly Dir / Fly Source / Fly Note | 0–100 %, 0–100 %, L>R/R>L/Altern/Random, Button/Note/Both, MIDI 0–127 | 40 %, 40 %, L>R, Button, C1 (36) |
@@ -2125,7 +2156,7 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 242 | Water Sync | Off / 1/4 / 1/8 / 1/16 / 1/8T | Off |
 | 243–248 | Chaos Rate / Walk Rate / Follow Time / Follow Gain / VLFO Rate / VLFO Shape | 0.01–5, 0.01–5 Hz, 10 ms–3 s, 0–100 %, 0.02–10 Hz, Sine / Triangle | 0.2, 0.2 Hz, 300 ms, 50 %, 0.8 Hz, Sine |
 | 249–252 | Macro 1–4 | 0–100 % | 0 % |
-| 253–276 | Mac1–4 Dest A / Amt A / Dest B / Amt B / Dest C / Amt C | the 49 mod destinations (1.53: + Horizon; 1.55: + Cross FM … Shm Mode; 1.68: + POWER … Distance), ±100 % | Off, 0 % |
+| 253–276 | Mac1–4 Dest A / Amt A / Dest B / Amt B / Dest C / Amt C | the 56 mod destinations (1.53: + Horizon; 1.55: + Cross FM … Shm Mode; 1.68: + POWER … Distance; 1.69: + Cos Lvl … Cos Tone), ±100 % | Off, 0 % |
 | 277–279 | Chord Prog / Prog Bars / Prog Glide | Off, I-IV, I-V, I-vi-IV-V, I-IV-vi-V, i-VI-III-VII, ii-V-I, Circle, Drift · 1 / 2 / 4 / 8 bars · 10 ms–8 s | Off, 2 bars, 1.5 s |
 | 280–286 | Loop / LOOP REC / Loop Bars / Loop Speed / Loop Rev / Loop Level / Loop Grain | Off/On, press, 1–16 bars, 25–200 %, Off/On, 0–100 %, 0–100 % | Off, -, 4 bars, 100 %, Off, 70 %, 0 % |
 | 287–288 | Binaural / 3D Depth | Off/On, 0–100 % | Off, 70 % |
@@ -2151,6 +2182,11 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 377–380 | Pulsar / Pulsar Rate / Euc Pulsar / Pulsar Tone | 0–100 % · 0.25 Hz, 0.5 Hz, CP 1919, 1 Hz, 2 Hz, 4 Hz, Vela, Crab · Off, 1–16 hits · 0–100 % | Off, CP 1919, Off, 50 % |
 | 381–383 | Cosmic Hiss / Radio Static / Cosmos Tone | 0–100 % · 0–100 % · 0–100 % (Flat at 50) | 25 %, Off, Flat |
 | 384 | Mute Cosmos (live: never in a program or scene) | Off/On | Off |
+| 385 | Init Layer (1.63: a pad row on MIXER; a tap resets one layer) | None / Water / Stars / Grain / Strings / Texture / Cosmos / City (1.67) | None |
+| 386 | Mut Dir (1.64) | Random / Darker / Brighter / Wider / Calmer / Livelier | Random |
+| 387–388 | Tide Time / Tide Bars (1.64) | 1–60 min · Free, 8 … 256 Bars | 10 min, Free |
+| 389–392 | Endless / Endless Dir / Endless Time / Endless Mode (1.64) | 0 (Off)–100 % · Rise / Fall · 4–120 s · Glide / Scale | Off, Rise, 20 s, Glide |
+| 393–396 | Satellite / Sat Pace / Sat Glide / Sat Range (1.64) | 0 (Off)–100 % · 1–30 s · 0–100 % · 1 / 2 / 3 Oct | Off, 6 s, 40 %, 2 Oct |
 | 397 | Sub Shape (1.65) | Sine / Parabola | Sine |
 | 398–401 | Flt Env Amt / Flt Env Atk / Flt Env Fall / Flt Env Sus | −5…+5 oct · 1 ms–20 s · 10 ms–20 s · 0–100 % | Off (0), 300 ms, 1.5 s, 60 % |
 | 402–404 | Env Bite / Vel Bright / Key Track | 0–100 % · 0–100 % · 0–100 % | Off, Off, Off |
@@ -2323,494 +2359,12 @@ notes held the output stays below 0 dBFS and does not grow.
 [↑ Contents](#contents)
 
 ### CPU
-**1.53 Black Hole** (`tests/bhtest.cpp cpu`: Start Here, 3-note chord, 10 s at block 128 after 1 s, best of 5,
-desktop i7-1355U, % of real time on one core): Horizon 0 **0.85 %** (nothing of it runs: the 1.52 path), Horizon 50 %
-**0.94 %** (×1.10: the bus low-pass, the accretion disk, retuning), Horizon 100 % **1.08 %** (×1.27: + the Spectral
-Freeze of the event horizon, its FFT resynthesis, and the Hawking sparks); inside a COLLAPSE the same ×1.27.
-The control part (time dilation, redshift, spaghettification) runs once per 32 samples and costs nothing
-measurable; the strings, when on, retune every 128 samples while the redshift moves. Expect the same ratios
-on the MPC (+10 % at mid Horizon, about +25-30 % of a program at the horizon).
-
-**1.49 performance (roadmap phase 3): less CPU, every program and Quality mode bit for bit as 1.48.**
-`tests/bench.cpp`, `BENCH_PROGS=all` (all 148 programs + the worst case, 3-note chord, 8 s at block 128 after
-1 s, best of 3, 1.48 and 1.49 timed interleaved), pinned to a performance core (CPU 2) and an efficiency core
-(CPU 6: narrower, closer to the Live III's ARM cores) of the desktop's i7-1355U; % of real time on one core:
-
-| Case | P core 1.48 | P core 1.49 | E core 1.48 | E core 1.49 | change |
-|---|---|---|---|---|---|
-| Mean of the 148 programs, Eco | 1.02 % | 1.01 % | 1.68 % | 1.67 % | −1 % |
-| Mean of the 148 programs, Normal | 1.09 % | 1.08 % | 1.79 % | 1.78 % | −1 % |
-| Mean of the 148 programs, High | 1.29 % | 1.17 % | 2.15 % | 1.94 % | −10 % |
-| FLT programs (5), Normal | 1.18 % | 1.06 % | 1.74 % | 1.55 % | −10 / −11 % |
-| FLT programs (5), High | 1.38 % | 1.15 % | 2.05 % | 1.69 % | −17 % |
-| SHM programs (5), High | 1.27 % | 1.14 % | 2.28 % | 2.05 % | −10 % |
-| Start Here, Normal | 0.84 % | 0.85 % | 1.53 % | 1.54 % | = |
-| Start Here, High | 1.05 % | 0.94 % | 1.92 % | 1.72 % | −10 % |
-| Worst case, Normal | 2.73 % | 2.76 % | 4.09 % | 4.08 % | = |
-| Worst case, High | 2.94 % | 2.84 % | 4.41 % | 4.25 % | −3 / −4 % |
-
-Best single cases: FLT FM Growl High ×0.79, FLT Init High ×0.80; with 8 voices × Unison 7 the FLT Init program
-costs ×0.83 (`tests/perftest.cpp`). Programs that use none of the changed paths measure ×0.98–1.02 (timing noise;
-every output is the same bit for bit). What changed: the multimode filter runs all
-voices side by side (NEON on arm64, as the low-pass already did), High runs the oversampled tape 128 samples at a
-time (High's extra cost over Normal halves: Start Here +0.21 → +0.10 % on the P core), the shimmer's two-head
-shifters and Lush heads skip clamps they never need (3–6 % of the reverb with Blend / Reverse,
-`tests/shimbench.cpp`). Not measured on the MPC yet: the in-order Cortex-A55-class cores of the Live III should
-gain at least as much (the side-by-side code exists for them). The **CPU Guard** (Quality and CPU, above) is the
-safety net on top.
-
-Host-sim on a desktop CPU: about 1.1–1.5 % of a 128-frame block with a 4-note chord at the
-default settings (unison 3); the evolution engine runs every 32 samples and costs well under
-0.1 %. A 4-note chord with min9 Drone Voices (16 extra tones) and Harm Drift: about 2.5 % (vs 1.6 % with Drone Voices Off, same run). The reverb is about a third of that, the voices most of the rest.
-On the MPC Live III this should be a few percent of a core per instance. On older MPCs
-(Cortex-A17) expect roughly 15–25× the desktop figure: lower Voices and Unison there.
-Not yet measured on hardware. Phase 4 measurements (desktop, same run, this machine ~3× slower
-than the figures above): Init 4.4 %, the heaviest factory program 6.7 % (MEL Faded Postcard);
-Dream + Memory at 100 % with a min9 chord 1.7× Init. The mood macros themselves cost nothing
-measurable; the Memory dust layer is a few multiplies per sample while notes sound.
-Phase 5: the mod matrix, Gravity and Flyby run every 32 samples and cost almost nothing (all 8
-slots + Gravity + Flyby measure ~1.0× Init in the same run; the heaviest program with the full
-matrix 1.4× Init).
-Phase 6: Constellation costs about 7 % on top of a program (STR Constellation 1.78 % → 1.91 % of
-real time on this desktop with 4 stars ringing all the time); with CONSTELL off nothing runs per
-sample.
-1.22: Water costs little: the six WTR programs run at 0.9–1.3 % of real time on the desktop
-(`tests/watertest.cpp`, 3-note chord, 24 s), about the same as the TEX programs; with WATER off
-nothing runs per sample. The heaviest layers are the Rain patter (up to ~30 short sines) and
-two waves overlapping (four filters + foam). 1.50.2: up to three waves overlap, the foam has four
-2-pole filters and the fizz a few short sines: WTR Shoreline 1.02 → 1.08 % on the desktop.
-1.22.2: less CPU, same sound (see the 1.22.2 note below): about 5 % less (each program 2–9 %) on
-the desktop (mean of the 59 programs, Normal: 1.02 → 0.97 %; worst case Normal 2.62 → 2.48 %),
-more expected on the in-order Cortex-A55 of the Live III (not yet measured on hardware). Colour,
-Grain and Strings switched off cost exactly what they cost before they were ever on (measured:
-ratio 1.00), and a dying tail (reverb, Lush, Classic / Spectral Freeze released, resonators,
-strings, grain, delay feedback) keeps the CPU flat until it is silent (`tests/offtest.cpp`).
-1.8: Rev Mode Lush costs 1.11–1.12× Classic on the heaviest factory program (8 s render, best
-of 3); Classic runs exactly the 1.7 code.
-
-1.9 profile (`tests/qualtest.cpp`: 3-note chord, 8 s render after 1 s settling, best of 3,
-desktop timing; Cortex-A17 estimate = 15–25× the desktop figure, see SDK notes):
-
-| Case | Normal | Eco | High |
-|---|---|---|---|
-| Init Nebula | 1.15 % → A17 17–29 % | 1.15 % → 17–29 % | 1.37 % → 21–34 % |
-| Heaviest program (21 MOV Tidal Pulse) | 1.92 % → 29–48 % | 1.79 % → 27–45 % | 2.12 % → 32–53 % |
-| Worst case (8 notes × unison 7, min9 chord voices, Lush, 8 mod slots, Gravity, Flyby, CONSTELL max density) | 5.28 % → 79–132 % | 3.35 % → 50–84 % | 5.59 % → 84–140 % |
-
-Percentages are of one core per instance (% of real time). The worst case does not fit one A17
-core in Normal or High: on older MPCs use Eco and fewer Voices for heavy patches. **Goal: two
-instances of the heaviest factory program in Normal on an MPC Live III** (its cores are much
-faster than the A17; to be confirmed on hardware).
-
-1.10 Colour (`tests/coltest.cpp`, same method): formant + resonator both at 100 % add about
-+0.15 % of a desktop core in Normal (Init 1.20 → 1.35 %, A17 ≈ +2–4 %), +0.09 % in Eco (2
-formants, 4 resonators), +0.18 % on the heaviest program (1.98 → 2.17 %). With both mixes at 0
-nothing runs per sample.
-
-1.11: MUTATE costs nothing on the audio thread (it only writes parameters, once per press);
-a mutated sound costs what its settings cost (it never raises Unison, Voices or Quality and
-adds at most 3 mod routes, so typically within ±0.3 % desktop of the sound it came from). The
-1.11 programs measure 1.3–2.2 % desktop in Normal (A17 ≈ 20–56 %; the heaviest, EXP Pressure
-Glow and DRM Velvet Sky, about the level of program 21).
-
-1.12.2: same sound, less CPU. Every Quality mode renders bit-identical output to 1.12.1 (all 40
-programs and the worst case, Eco / Normal / High, blocks 128 / 37 / 512, also checked in a build
-with fused multiply-add as on the ARM64 MPCs; `tests/regressq.cpp`). What changed: each voice
-renders its oscillators chunk by chunk (phases of four oscillators advanced side by side, then
-branch-free shape loops the compiler vectorises for NEON, the rare PolyBLEP samples next to a
-step patched with the original formula), the voice filter coefficients are computed once per
-control tick for all voices, coefficients and envelope rates are recomputed only when their
-input changes, and the reverb input diffusers and the High-mode oversampling filters run left
-and right side by side. `tests/bench.cpp`, desktop, best of 5, 1.12.1 → 1.12.2 (Live III
-estimate = ×15–25):
-
-| Case | Normal | Eco | High |
-|---|---|---|---|
-| Init Nebula | 1.07 → 0.87 % (Live III 13–22 %) | 1.07 → 0.87 % | 1.29 → 1.04 % |
-| Program 21 MOV Tidal Pulse | 1.79 → 1.08 % (16–27 %) | 1.66 → 1.04 % | 2.01 → 1.25 % |
-| Program 39 (heaviest in 1.12.1) | 2.06 → 1.32 % (20–33 %) | 1.54 → 1.00 % | 2.27 → 1.53 % |
-| Program 25 COL (heaviest now: Colour stage) | 2.02 → 1.54 % (23–39 %) | 1.51 → 1.17 % | 2.28 → 1.71 % |
-| Worst case (above) | 5.12 → 2.80 % (42–70 %) | 3.21 → 2.07 % (31–52 %) | 5.42 → 3.00 % (45–75 %) |
-
-The worst case drops by 45 %, a heavy program by 35–40 %, Init by about 20 % (there the fixed
-cost of the FX bus dominates). Most of the work removed is serial dependency chains, which
-cost the in-order Cortex-A55 more than a desktop core, so the gain on the MPC should be at
-least as large: to be confirmed on the Live III.
-
-1.12.3: lighter skin, same look and layout. The touch-screen images went from about 20 MB to
-6.9 MB: knob and fader strips have 65 frames instead of 101 (frame 32 is still the exact centre
-of the bipolar knobs) and are stored near-lossless, page backgrounds are JPEG, small images
-are lossless PNG. Sound and parameters are unchanged.
-
-1.12.4: source code split into several files (see Build), no change at all: same sound in every
-program and Quality mode, same parameters, projects and presets.
-
-1.13.0: tempo sync. LFO1–4 Sync / Div (LFO page) and Orbit Sync / Div (new ORBIT page, key 5).
-All Sync Off (default, every factory program, projects saved before 1.13) = exactly the 1.12.4
-sound. With a synced LFO the result is the same for any block size to within −100 dB (the song
-position is sampled per block), not bit for bit.
-
-1.13.1: fix found by the endurance test (Phase 18): saving the project (or a preset) right
-after loading one, before the next audio block, saved the previous evolution / capture / HOLD
-notes instead of the loaded ones (an MPC that does not process an idle track could hit this).
-The loaded state is now saved back unchanged until the audio thread applies it, as Nebula FX
-already did. No change to the sound: every program and Quality mode bit-identical to 1.13.0.
-
-1.13.2: second endurance-test fix: a jump of Dly Mix, Ensemble or Rev Mix (fast knob turn,
-program change, automation) stepped the mix at a block boundary (a small click); a jump larger
-than 5 % now ramps over 128 samples (3 ms). Slower moves are applied as before, so every
-factory program and Quality mode is still bit-identical to 1.13.0 / 1.13.1.
-
-1.13.3: audio polish. The same jump ramp now covers Air (> 0.4 dB), Low Cut (> 1/6 octave),
-Tape Drive (> 5 %) and Ens Depth (> 5 %): a fast knob turn or a program change glides over
-128 samples instead of stepping (Air and Tape Drive jumps clicked faintly before). Slower moves
-are applied as before: every factory program and Quality mode bit-identical to 1.13.2.
-Known, by design: a Space macro jump still moves the reverb mix in per-block steps of up to 5 %
-while the macro glides (~60 ms). Freeze note: a frozen tail is held losslessly, but its level
-can swell and dip slowly by a dB or two (a beat between the frozen reverb's resonances, most
-audible on ABY Sunken Choir with its −12 shimmer), and a very hot loop is trimmed by the
-feedback safety limiter in the first seconds.
-
-1.14.0: Program Morph (see "Program Morph"): Morph Target + Morph appended at 164–165, extra
-state schema 14 (older projects load Morph 0). Morph 0 renders every program and Quality mode
-bit-identically to 1.13.3 (regressq 251 runs plain + FMA, regress 25 × 2).
-
-1.15.0: Grain (see "Grain"): Grain Mix, Size, Dens, Pitch, Spray, Spread, Reverse, Freeze
-appended at 166–173, extra state schema 15 (older projects load Grain off), programs 40–43
-(GRN). Grain Mix 0 renders every program and Quality mode bit-identically to 1.14.0 (regressq
-251 runs plain + FMA, regress 25 × 2). Morph Target lists 44 programs now: a saved Morph Target
-keeps its program (stored as a plain index); a Morph Target automation lane recorded with 1.14
-(normalised values) may point one program off.
-CPU (`tests/graintest.cpp`: heaviest factory program 25 COL Cosmic Choir, 3-note chord, 6 s
-after 1 s settling, best of 5, desktop % of real time; Live III ≈ 15–25× per core), worst-case
-Grain = Mix 100, Size 500 ms, Dens 40 /s, Random pitch, Spray / Spread 100, Reverse 50 (~20–25
-grains sounding):
-
-| Quality | Grain off | worst-case Grain on | added |
-|---|---|---|---|
-| Eco (pool 12) | 1.18 % | 1.27 % | +0.09 (+7 %) |
-| Normal (pool 32) | 1.44 % | 1.58 % | +0.15 (+10 %; budget ≤ +25 %) |
-| High (pool 48) | 1.61 % | 1.75 % | +0.14 (+9 %) |
-
-GRN programs (Normal, 3-note chord, 30 s): 0.90–1.18 % vs Init 0.89 %. With Grain Mix 0 nothing
-runs per sample (bit-exact 1.14).
-
-1.16.0: Spectral Freeze (see "Spectral Freeze"): Freeze Mode appended at 174, extra state schema
-16 (older projects load Classic). Classic renders every program and Quality mode bit-identically
-to 1.15.0 (regressq 275 runs plain + FMA, regress 25 × 2). Measured (`tests/spectest.cpp`, 60 s
-frozen, Rev Mix 100, Evo Freeze on in both modes): Spectral short-term level (3 s windows) within
-±0.33 dB on programs 0 / 21 / 25 / 31 and Eco / High / 48 / 96 kHz (Classic on 31 ABY Sunken
-Choir: +1.49 / −1.13 dB); power-envelope spectrum without lines (largest peak 10–12 dB over its
-±1.5 Hz neighbourhood, Classic 30–38 dB); no click at Freeze on / off / on again in the tail /
-mode or Quality switches; release decays to silence; blocks 128 / 37 / 512 bit-identical; CPU
-per 128-sample block flat (max 1.3× the average). CPU (heaviest program 25, chord held, desktop
-% of real time, best of 5; Live III ≈ 15–25× per core):
-
-| Quality | Freeze off | Spectral frozen | ratio |
-|---|---|---|---|
-| Eco (FFT 4096) | 1.33 % | 1.42 % | ×1.07 |
-| Normal (FFT 8192) | 1.63 % | 1.70 % | ×1.05 (budget ≤ ×1.20) |
-| High (FFT 8192) | 1.78 % | 1.88 % | ×1.06 |
-
-1.18.0: Sympathetic strings (see "Sympathetic strings"): Str Mix, Decay, Bright, Spread, Range,
-Detune appended at 175–180, extra state schema 17 (older projects load the strings off), programs
-44–46 (SYM). Str Mix 0 renders every program and Quality mode bit-identically to 1.16.0 (regressq
-275 runs plain + FMA, regress 25 × 2). Morph Target lists 47 programs now: a saved Morph Target
-keeps its program (stored as a plain index); a Morph Target automation lane recorded with 1.16
-(normalised values) may point to a neighbouring program. CPU (`tests/stringtest.cpp`: heaviest
-factory program 25 COL Cosmic Choir, 3-note chord, best of 5, desktop % of real time; Live III ≈
-15–25× per core), worst-case strings = Str Mix 100, Decay 30 s, Range 3 Oct, Detune 100:
-
-| Quality | Strings off | worst-case strings on | added |
-|---|---|---|---|
-| Eco (6 strings) | 1.19 % | 1.29 % | +0.10 (+9 %) |
-| Normal (12 strings) | 1.44 % | 1.62 % | +0.17 (+12 %; budget ≤ +20 %) |
-| High (16 strings) | 1.62 % | 1.78 % | +0.16 (+10 %) |
-
-SYM programs (Normal, 3-note chord, 30 s): 1.12–1.17 % vs Init 0.88 %. With Str Mix 0 nothing runs per
-sample (bit-exact 1.16).
-
-1.20.0: Texture source (see "Texture source"): Tex Mix, Texture, Tex Pitch, Tex Scan, Tex Pos,
-Tex Grain, Tex Tone, Tex Width appended at 181–188, extra state schema 18 (+ the texture's file
-name; older projects load Texture off), programs 50–52 (TEX), 5 factory textures in
-`Content/Textures/` (rendered by `make_textures.py`). Tex Mix 0 renders every program and Quality
-mode bit-identically to 1.19.1 (regressq 311 runs plain + FMA, regress 25 × 2). Morph Target lists
-53 programs now: a saved Morph Target keeps its program (plain index); a Morph Target automation
-lane recorded with 1.19 (normalised values) may point to a neighbouring program. CPU
-(`tests/texturetest.cpp`, desktop % of real time, off / on interleaved, best of 5; Live III ≈
-15–25× per core), the worst case (8 voices × unison 7, chords, Lush, Constellation …) with the
-texture on every voice (Tex Mix 100, Grain 80 ms, Scan 50 %, Width 100 %):
-
-| Quality | Texture off | texture on | ratio |
-|---|---|---|---|
-| Eco | 2.00 % | 2.24 % | ×1.12 |
-| Normal | 2.76 % | 3.09 % | ×1.12 (budget ≤ ×1.20) |
-| High | 4.15 % | 4.51 % | ×1.09 |
-
-Heaviest program 25 with the texture on: ×1.10. TEX programs (Normal, 3-note chord, 30 s): 1.2–1.4 %
-desktop (Init ≈ 0.9 %). Memory: 5.3 MB per instance for the factory textures (44.1 kHz).
-
-1.22.2: same sound, less CPU (aimed at the MPC Live III, arm64). Every program and Quality mode
-renders bit-identical output to 1.22.1 (`tests/regressq.cpp` 365 runs, also in a fused
-multiply-add build as on arm64 and with the vector code switched off; `regress` 25 × 2); build
-flags, parameters, ids, order, ranges and defaults unchanged. What changed (`src/NebulaSimd.h`):
-- the phase accumulators of the oscillators (unison Osc 1 / Osc 2, the chord-tone pairs and the
-  sub) run four per NEON register with several registers side by side (the same add / compare /
-  subtract per lane as the scalar loop);
-- the voices' low-pass filters run after the voice loop, two voices (L + R) per register and two
-  registers side by side, instead of one voice at a time (one voice's filter is a chain of
-  dependent multiply-adds that waits on its own latency on an in-order core);
-- a voice in its Sustain stage computes its envelope gain once per 32-sample chunk.
-The 32-bit MPCs (arm32) run the 1.22.1 scalar code unchanged. Checked and left as they are:
-Colour, Grain and Strings already skip all per-sample work at mix 0 and stop 0.3 s / 3 ms after
-their mix reaches 0 (`tests/offtest.cpp`, section A); denormals: the framework sets flush-to-zero
-around every process() call on arm64, arm32 and x86, and with it every tail decays to exact
-silence at flat CPU (section B). Without flush-to-zero (process() called directly on x86, a case
-that does not happen on the MPC) a released Freeze ends in a subnormal limit cycle in the shimmer /
-FDN loop at about 3× the CPU, so Nebula relies on the framework's flush there; a per-sample flush
-in the loop would cost CPU on the MPC for nothing.
-CPU, desktop, % of real time, 1.22.1 → 1.22.2 interleaved, best of 3 (`tests/bench.cpp`; MPC core
-≈ ×15–25):
-
-| Case | performance core, Normal | efficiency core: Normal | Eco | High |
-|---|---|---|---|---|
-| Init | 0.78 → 0.75 % | 1.45 → 1.38 % | 1.45 → 1.38 % | 1.76 → 1.69 % |
-| Prog 21 | 1.05 → 0.98 % | 1.82 → 1.70 % | 1.73 → 1.62 % | 2.13 → 2.01 % |
-| Prog 25 | 1.38 → 1.32 % | 2.44 → 2.30 % | 1.94 → 1.84 % | 2.66 → 2.53 % |
-| Prog 39 | 1.17 → 1.10 % | 2.08 → 1.94 % | 1.66 → 1.55 % | 2.38 → 2.25 % |
-| Worst case | 2.62 → 2.48 % | 4.49 → 4.17 % | 3.38 → 3.08 % | 4.80 → 4.46 % |
-
-Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High −4.3 % (every program
-between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
-the in-order A55 should; the arm64 gain is to be measured on the Live III.
-
-1.47.0: UI & navigation (phase 1 of the 1.47+ plan, `design/ui-phase1-map.md`). 27 pages → 23,
-at most four per function key (was up to six presses: LOOPER was the sixth page of LAYERS): PLAY
-QUICK / LOOPER / MACROS / MAC B-C, SOUND ENGINE / TEXTURE / FILTER / OSC MOD, LAYERS HARMONY / STARS
-/ CLOUD / WATER, FX (was SPACE) FX / REVERB / RESONATE, MOTION EVOLVE / ORBIT / MUTATE / MOVE, MOD LFO
-/ MOD 1-4 / MOD 5-8 / EXPRESS. PERFORM removed (the Program Mode Q-Links are unchanged); AMP joined
-FILTER, CHORDS joined HARMONY, SOURCES joined EXPRESS, the Filter LFO OSC MOD, Low Cut TEXTURE;
-MACROS by rows (macro, its Target A and Depth A side by side), MAC B-C for routes B and C. QUICK =
-Moods + Macros + HOLD + MOMENT (HOLD and MOMENT in the same cells as in 1.46). A parameter on several
-pages is on the same Q-Link everywhere (checked by the skin build), a module that is off shows a
-golden halo on its switch, a macro without route A is dimmed. Skin only: parameters (ids, order,
-ranges, defaults), programs and state unchanged; `tests/regress.cpp` 50 runs and `tests/regressq.cpp`
-899 runs bit-identical to 1.46. `skin_preview.py` now draws the components' background images (the
-dim / call twins' cell crops). Page previews in `design/preview-1.47/`. Old → new page table in
-"Pages and Q-Links".
-
-1.46.0: housekeeping. `TUTORIAL.md` (Italian) gains sections 6n–6t for 1.35–1.45 (amp envelope, the gaps
-closed, mod sources, macros, chord progressions with Prog Mode, looper, binaural front / back), the page
-table and the sub-tab counts shifted by AMP / CHORDS, and Nebula FX 1.10. The four harnesses that had
-failed since before 1.35 on checks written for older versions (graintest / stringtest defaults,
-texturetest, watertest) test what they meant to again (tests/README.md, 1.46), and the whole suite passes.
-PRG Diatonic Minor (146) is re-trimmed −2.2 dB after the 10–30 s level table measured +2.4 dB: the only
-difference from 1.45 (`tests/regressq.cpp`: 6 of 899 runs, all program 146). CPU unchanged.
-CPU 1.41.0 → 1.46.0 with every new feature off (`tests/bench.cpp`, best of 5, interleaved, % of one
-desktop core per instance, Normal): Init 0.86 → 0.86 %, program 21 1.07 → 1.08 %, program 25 1.45 →
-1.46 %, program 39 1.23 → 1.22 %, worst case 2.65 → 2.66 % (all cases and Quality modes ×0.99–1.04, the
-bench's own noise). With the features on: Diatonic ×1.00 (diatest), the looper ×1.00 (looptest), the rear
-cue ×1.015 (reartest); Nebula FX 1.10 ×1.02 with everything off, ×1.06 with 4 routes, 4 macros and
-Binaural (fxbench / fxmodtest).
-
-1.45.0: binaural front / back (see Binaural space): no new parameter, schema 37. Every factory program
-bit-identical to 1.44 except 143–144, the two binaural programs (`tests/regressq.cpp`: 12 of 899 runs
-differ: their orbit / flybys now pass behind the head); Binaural Off, 3D Depth 0 and pan routes alone bit
-for bit (`tests/reartest.cpp`). CPU: one multiply-add per sample while behind, one exp per 32 samples:
-×1.015 on MOV Binaural Orbit at its fastest orbit; bench ×0.96–1.05 (noise) elsewhere. Nebula FX output
-unchanged (875 runs bit-identical to FX 1.10.0).
-
-1.44.0: Chaos / Walk / Vox LFO in CAPTURE / RECALL (see Mod sources): no new parameter; extra state v37
-(schema 37: + the sources live and captured, 88 bytes); publish words 44–66. Every factory program
-bit-identical to 1.43 (`tests/regressq.cpp`, 899 runs); never captured, and CAPTURE / RECALL without
-source routes, bit for bit; a 1.43 project loads and recalls bit for bit as in 1.43. CPU: a copy of 7
-values at a press (×1.00).
-
-1.43.0: the looper's take in 16 bits (see Looper / resampler): 64 s in the same memory, no new
-parameter, schema 36. Every factory program bit-identical to 1.42 (`tests/regressq.cpp`: no take);
-recording and playing cost the same (×1.00, `tests/looptest.cpp`: int16 ↔ float conversions replace
-float loads).
-
-1.42.0: diatonic progressions (see Chord progressions): Prog Mode appended after 3D Depth (289), on the
-CHORDS page (PROGRESSION column; Harm Drift joins the VOICES column), 3 programs (145–147); schema 36.
-Every factory program bit-identical to 1.41 (`tests/regressq.cpp`, 881 runs); Parallel touches nothing
-new. Diatonic: a few integer steps per voice every 128 samples and two extra glides per tone per
-32-sample chunk while they move: ×1.00 (`tests/diatest.cpp`).
-
-1.41.0: binaural space (see Binaural space): Binaural / 3D Depth appended after Loop Grain (287–288),
-on the MOVE page (GRAVITY & 3D column), 2 programs (143–144); schema 35. Every factory program
-bit-identical to 1.40 (`tests/regressq.cpp`); Off runs the old movement stage unchanged. Also: four
-programs added tonight were re-trimmed after graintest / stringtest measured them over 10–30 s (MOV
-Wandering Choir −1.5 dB, MAC Dawn Ritual −0.4, MAC Storm Front −1.9, PRG Minor Saga −1.2): the only
-differences from 1.40.
-
-1.40.0: looper / resampler (see Looper / resampler): seven parameters appended after Prog Glide
-(280–286; Loop and LOOP REC are performance controls a program change keeps), NebulaLoop.h (32 s stereo
-buffer allocated in prepare()), the LOOPER page (LAYERS key, sixth page: 27 pages; new LOOP REC icon),
-3 LOOP programs (140–142); schema 34. Every factory program bit-identical to 1.39 (`tests/regressq.cpp`).
-
-1.39.0: chord progressions (see Chord progressions): Chord Prog / Prog Bars / Prog Glide appended
-after Mac4 Amt C (277–279), the CHORDS page (LAYERS key, second page: 26 pages), 4 PRG programs
-(136–139); schema 33. Every factory program bit-identical to 1.38 (`tests/regressq.cpp`); Off adds
-nothing per sample.
-
-1.38.0: macros (see Macros): Macro 1–4 and 24 route parameters appended after VLFO Shape (249–276),
-MACROS and MACRO AMT pages (PLAY key, third and fourth page: 25 pages), 3 MAC programs (133–135);
-schema 32. Every factory program bit-identical to 1.37 (`tests/regressq.cpp`); routes at Macro 0 too.
-
-1.37.0: mod sources (see Mod sources): six late parameters appended after Water Sync (243–248), 4
-sources appended to the Src lists (8 → 12 choices; the capture hash keeps the 1.36 normalisation, so
-old captures stay Exact), the SOURCES page (MOD key, fifth page: 23 pages), 4 MOV programs (129–132);
-schema 31. Every factory program bit-identical to 1.36 (`tests/regressq.cpp`); each source costs one
-small update per 32 samples only while routed (Chaos: 2 Heun steps of the Lorenz system; Follow: a
-multiply-add per sample on the bus while routed).
-
-1.36.0: the gaps closed (see The gaps closed): Water Sync appended after Rel Curve (242), 8 mod
-destinations appended (Dest lists 18 → 26 choices), the water clock in CAPTURE / RECALL and the project
-(schema 30), MUTATE over Texture / Water / Mono / Pulse / Strum while on, 4 programs (125–128), Water
-Sync on the ORBIT page. Every factory program bit-identical to 1.35 (`tests/regressq.cpp`), MUTATE on
-modules that are off = 1.35 (`tests/gaptest.cpp`); the new work runs only while Water Sync is on or a
-route uses a new destination (one clamp per stage per chunk).
-
-1.35.0: amp envelope (see Amp envelope): four late parameters appended after XFM Tone (238–241), the
-AMP page (SOUND key, fourth page: 22 pages), 5 ENV programs (120–124); data schema 29. Defaults = the
-1.34 sound bit for bit (`tests/regressq.cpp` 731 runs vs 1.34.0, `tests/envtest.cpp` 18 renders);
-`tests/bench.cpp` 1.35 vs 1.34 interleaved, pinned: ×0.99–1.02 (no cost).
-
-1.34.0: Cross FM (see Cross FM): three late parameters appended after Strum Poly (235–237), the
-CROSS FM column of the OSC MOD page, 5 XFM programs (115–119); data schema 28. Cross FM 0 = the same
-sound bit for bit (`tests/regressq.cpp` vs 1.33.0, `tests/xfmtest.cpp` 18 renders vs 1.33.0); the
-per-chunk work (voice map by pitch, modulator buffers) and the per-sample phase offsets run only
-while Cross FM is up: 8 voices Pairs ×1.17, Self ×1.29 (desktop, program 0). Phase A as a whole
-(1.31–1.34) with every new feature off: `tests/bench.cpp` 1.34.0 vs 1.30.0 interleaved, pinned
-(performance core): ×0.98–1.01 on Init, programs 21 / 25 / 39 and the worst case in Eco / Normal /
-High, i.e. no cost while off. Skin previews of the changed pages (FILTER, REVERB, OSC MOD, ORBIT) by
-`skin_preview.py`; the Italian cheat sheet (`manual/`) covers the 1.31–1.34 controls and programs.
-
-1.33.0: subharmonics and polyrhythms (see Subharmonics and polyrhythms): six late parameters
-appended after Shim Mode (229–234), new OSC MOD page (SOUND key, fifth page: 21 pages), Pulse Poly
-/ Strum Poly in the ORBIT page's first column, 5 SBH / PLY programs (110–114); data schema 27.
-Levels 0 / 1:1 = the same sound bit for bit (`tests/regressq.cpp` vs 1.32.0, `tests/subtest.cpp`
-20 renders vs 1.32.0). Both subharmonics on 8 voices: ×1.07 (desktop, program 0).
-
-1.32.0: shimmer voices (see Shimmer voices): Shim Blend / Shim Mode appended after Flt FM
-(227–228), Shim Intvl drives the Classic shimmer, SHIMMER column on the REVERB page, 5 SHM
-programs (105–109); data schema 26 (1.31 projects with Classic load Shim Intvl +12). Defaults =
-the same sound bit for bit (`tests/regressq.cpp` 641 runs vs 1.31.0, `tests/shimtest.cpp`);
-Nebula FX shares the reverb code and is bit-identical to FX 1.9.0 (`fxregress` 775 runs). The
-1.31 path runs while Blend / Reverse / Swell are off; Blend ×1.05–1.08, Reverse + Blend
-×1.15–1.30 of the whole plugin on program 0 (desktop, Classic / Lush).
-
-1.31.0: multimode filter (see Multimode filter): six late parameters appended after Strum Ring
-(221–226), FILTER page rearranged (FILTER 1 / FILTER 2 / FILTER LFO / AMP), 5 FLT programs
-(100–104); data schema 25. LP + Flt2 Off + Flt FM 0 = the same sound bit for bit
-(`tests/regressq.cpp` 611 runs vs 1.30.0, `tests/flttest.cpp` 18 renders vs 1.30.0). The plain
-low-pass keeps the 1.22.2 NEON path (unchanged CPU); the extended filter runs per voice in scalar
-code: desktop, 8 voices, program 0: BP + filter 2 + Flt FM ×1.59, Comb ×1.19 of the plain
-low-pass render (whole plugin). Flt FM costs one division per sample per voice.
-
-1.30.0: a more telling touch screen, skin and value texts only (see "A more telling screen" under
-Pages and Q-Links): knob arcs and fader fills in the family colour, icons on the momentary pads,
-choice names inside taller segment buttons, % / cents / names in the value texts (`NebulaText.h`,
-`formatValue`), dimmed copies of a module's controls while it is off, a nebula colour per
-function-key group and the group name in the subtitle. Parameters, ids, order, ranges, defaults,
-programs and Q-Links (screen and Program Mode) unchanged; params.json differs only in the display
-texts (and "int" -> "float" for the parameters that now carry "%", which nothing reads); the sound
-is the same bit for bit (`tests/regress.cpp` 25 x 2, `tests/regressq.cpp` 611 runs vs 1.29.0). The
-skin grows from 11.4 to 15 MB (one planet strip per family plus a dimmed one, 87 cell backgrounds
-for the dimmed copies). `skin_build.py` gained `dims=`, `tints=`, `group_names=`; `skin_check.py`
-the two exceptions above. Nebula FX 1.9.0 uses all of it.
-
-1.29.0: clearer touch screen, skin only (see Pages and Q-Links). The 23 pages become 20 in six
-groups on the function keys (PLAY / SOUND / LAYERS / SPACE / MOTION / MOD): MAIN becomes QUICK
-(the eight controls that shape the drone, then HOLD and the MOMENT buttons), COLOUR + STRINGS =
-RESONATE, GRAIN + SAMPLE = CLOUD, MORPH moves into MUTATE; EXPRESS moves to key 6, MOVE to key 5.
-Every page shows the signal flow with its own stages lit; HOLD, CAPTURE, RECALL, RE-EVOLVE and MUT
-BACK / FWD show their state big beside their name. Parameters, ids, order, defaults, programs and
-Program Mode Q-Links unchanged; the engine is the 1.28.0 code (only the version number changes), so
-the sound is the same bit for bit (`tests/regress.cpp`, `tests/regressq.cpp` vs 1.28.0). The
-skin build gained `flow=` and `status=` in `skin_build.py` (Nebula FX does not use them and its
-skin is unchanged).
-
-1.28.0: 41 more programs (59 → 100; see Programs): an Init per family (GRN, SYM, TEX, WTR, COL,
-STR, PLS, ARP, SUB), the new PLS (Pulse), ARP (Strum) and SUB (Mono Bass) families and twelve mood
-programs that use them. Programs 0–58 are unchanged (`tests/regressq.cpp` 365 runs bit-identical
-vs 1.22.2). The new ones are level-matched to Init Nebula within 0.1 dB and run 30 s finite and
-unclipped (`tests/graintest.cpp levels`); the level tables of `graintest` / `stringtest` now allow
-TEX Organ Memory and WTR 53–58 their known offsets (−2 … +5 dB) and keep ±1.5 dB for all others.
-Morph Target lists 100 programs: the skin build takes the names from the source (host_sim's dump
-only recognises up to 64 choices) and draws lists longer than 60 entries with compact rows
-(7 columns). No code change in the engine.
-
-1.27.0: Strum (see Strum): four late parameters appended after Pulse Width (217–220; nothing
-else changed), fourth column of the ORBIT page (now "Tempo, Pulse & Strum"); data schema 24
-(older projects load with Strum 0). Strum 0 = the same sound bit for bit (`tests/strumtest.cpp`:
-6 programs with a chord x stopped / playing x 3 s vs 1.26.0, settings moved while 0;
-`tests/regressq.cpp` 365 runs vs 1.22.2). `tests/strumtest.cpp` also checks the tone order of
-every mode (loudest tone 21–38 dB above the others), that the drone's own note is untouched
-(< 0.1 dB), the free clock when stopped, clicks (none), programs, projects and 1.26 projects.
-CPU: `tests/bench.cpp` vs 1.26.0 ×0.97–1.02 (noise); Strum on: unchanged (chunk-rate gains).
-
-1.26.0: Pulse (see Pulse): four late parameters appended after Mono Freq (213–216; nothing else
-changed), third column of the ORBIT page; data schema 23 (older projects load with Pulse 0).
-Pulse 0 = the same sound bit for bit (`tests/pulsetest.cpp`: 5 programs x stopped / playing x
-3 s vs 1.25.0, with Div / Shape / Width moved; `tests/regressq.cpp` 365 runs vs 1.22.2).
-`tests/pulsetest.cpp` also checks the song-position lock (97 / 120 BPM, offset start), the free
-clock when stopped (host tempo and 120 BPM without one), depth (50 % ≈ −6 dB), every shape,
-clicks (none), programs, projects and 1.25 projects. CPU with Pulse 0: `tests/bench.cpp` vs
-1.25.0 ×0.98–1.02 (noise); on, about +5 % of the instance (desktop).
-
-1.25.0: Mono Bass (see Mono Bass): two parameters appended after Lock Mod (211–212; nothing
-else changed), on the REVERB page (fourth column, SPACE & MONO); data schema 22 (older projects
-load with Mono Bass Off). They are the first "late" sound parameters: every program sets them
-(factory: Off, 120 Hz). Off = the same sound bit for bit (`tests/monotest.cpp`: 7 programs x 3 s
-vs 1.24.0; `tests/regressq.cpp` 365 runs vs 1.22.2). `tests/monotest.cpp` also measures On at
-80 / 120 / 250 Hz (side below Mono Freq / 2 down 23–32 dB, side above 4 x Mono Freq within
-0.1 dB, mid changed by less than −60 dB), clicks at On / Off / Freq jumps (none), program change,
-project round trip and 1.24 projects. CPU with Mono Bass Off: `tests/bench.cpp` vs 1.24.0
-×0.97–1.04 (noise); On: about +5 % of the instance (desktop).
-
-1.24.0: MUTATE locks (see MUTATE locks): four switches appended after MUT FWD (parameters
-207–210; nothing else changed), in the free column of the MUTATE page; data schema 21 (marks that
-the project has them; older projects load with every lock off). With every lock off MUTATE gives
-the 1.23 parameters bit for bit (`tests/locktest.cpp`, 28 runs x 12 presses vs 1.23.0) and the
-sound is the same bit for bit (`tests/regressq.cpp` 365 runs vs 1.22.2). `tests/locktest.cpp`
-also checks that each lock keeps its family at every press while the other parameters get what an
-unlocked press gives, that MUTATE writes nothing outside the families, BACK / FWD, program change,
-project round trip, CAPTURE and 1.23 projects. No audio-path work (`tests/bench.cpp` vs 1.23.0:
-×1.000–1.021, i.e. noise).
-
-1.23.0: MUTATE undo / redo (see MUT BACK / MUT FWD): two buttons appended after Water Width
-(parameters 205–206; ids, order, ranges and defaults of every other parameter unchanged), a new
-MUTATE page (function key 5, fourth page), data schema 20 (the history is saved with the project).
-Same sound bit for bit while the buttons are not pressed (`tests/regressq.cpp` 365 runs vs 1.22.2);
-`tests/undotest.cpp` checks the undo / redo walk, the 8-step limit, the new branch after BACK,
-determinism, project round trip, old projects, program change, CAPTURE status and clicks. No
-work in the audio path (the history lives on the UI thread; the audio thread copies two
-integers per block for the value texts; `tests/bench.cpp` vs 1.22.2: ×0.995–1.009, i.e. unchanged). The skin build now also runs with SDK 1.1's `gen_ui`.
-
-1.21.0: clearer controls, skin and value texts only (see Pages and Q-Links, Reading the skin): a
-family colour bar beside every control's name, a linked mark on the 29 controls that appear on more
-than one page, talking values on 18 switches / choices and units on times, frequencies and levels,
-column captions above the panels and segment captions inside their control (touch check
-`skin_check.py`, run by every skin build). Same sound as 1.20.2 bit for bit (`regressq` and
-`regress` vs the 1.20.2 DLL); parameters, ids, order, ranges and defaults unchanged.
-
-1.20.2: touch fix, skin only. Pads (bool switches) and segment switches (2-4 choices) on every page
-respond to touch and mouse again: their name, value and choice captions no longer lie on the
-button (they sat on top of it and took the touch since the 1.11.1 skin). Same sound as 1.20.1 bit
-for bit; parameters, ids and order unchanged.
-
-1.20.1: same sound, less CPU (Phase 29, aimed at the in-order Cortex-A55 of the Live III). Every
-program and Quality mode renders bit-identical output to 1.20.0 (`tests/regressq.cpp`, 329 runs, also
-in a fused multiply-add build as on arm64); build flags unchanged. Bus EQ filters and the voice
-envelope / filter loops keep their state in registers, the sound hash and plain parameter values
-are cached, sub-oscillator phases, sympathetic strings and the reverb input diffusers run side by
-side or stage by stage, the Colour stage runs filter by filter and comb by comb. Mean of the 53
-programs (`tests/bench.cpp`, `BENCH_PROGS=all`, desktop, pinned): performance core Eco −12 %,
-Normal −11 %, High −9 %; efficiency core (narrower, closer to the A55) −14 / −13 / −12 %. Examples,
-performance core, Normal: Init 0.95 → 0.83 %, program 25 1.57 → 1.45 %, program 44 1.39 → 1.16 %,
-worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
+Nebula runs on one core of the MPC. What costs most: Voices and Unison (every note is a stack of oscillators),
+Quality High, the Lush and Vast reverbs, the layers you switch on (Grain, Strings, Texture, Water, Cosmos, City)
+and the Black Hole near the horizon. A layer that is off costs nothing, and so does a macro or a route that is not
+used. To save CPU: Quality Eco, fewer Voices or less Unison, switch off what you don't hear, or set CPU Guard
+(TEXTURE page) so Nebula thins itself out before the MPC runs short (see [Quality and CPU](#quality-and-cpu)).
+The measurements, version by version, are in [HISTORY](../HISTORY.md#cpu-measurements-from-the-manual).
 
 [↑ Contents](#contents)
 
@@ -2852,10 +2406,11 @@ worst case 3.40 → 3.17 % (MPC core ≈ ×15–25). Full table in PROGRESS.md.
 [↑ Contents](#contents)
 
 ### Not implemented yet
+1.69 Cosmos destinations: Cosmos Key, Width, Whistle Fall, Chorus Rise, Pulsar Rate / Tone and Euc Pulsar are not destinations (seven controls are); MUTATE does not vary the Cosmos yet; the City's scene, tone, width and event mix, Dly Mode, Dly Sat, Ens Mode and Rev Mode are still not destinations; not yet tested on the MPC Live III.
 1.68 DST: the family has no Init; the City's other controls (scene, tone, width, event mix), Cosmos, Dly Mode, Dly Sat, Ens Mode and Rev Mode are still not mod-matrix / macro destinations; not yet tested on the MPC Live III.
 1.67 City: one street at a time (a scene brings a little of its neighbours, but two scenes cannot be chosen); Mute City has no pad note (the pad map's 28 notes are taken); the City is synthesised (no recordings); not yet tested on the MPC Live III.
 1.66 effects: Ping-Pong's ratio is fixed at 2 : 3 (no 1 : 1 or free right time); Dly Sat, Dly Mode, Ens Mode and Rev Mode Vast are not mod-matrix / macro / MUTATE destinations (Rev Mode was a choice MUTATE leaves alone already); the longest reverb tail stays about 30 s (Vast lengthens the smaller sizes, not the maximum); Nebula FX does not expose the new options yet; not yet tested on the MPC Live III.
-1.62 Cosmos: not a mod-matrix / macro / XY destination yet (the CSM macros move the drone and the space); not in MUTATE; the hiss resonances are three fixed key notes (D5–D7), not a chord that follows the progression; the stage is synthesised (no recorded VLF sounds); not yet tested on the MPC Live III.
+1.62 Cosmos: not a mod-matrix / macro / XY destination yet (1.69: seven controls are; the CSM macros move the drone and the space); not in MUTATE; the hiss resonances are three fixed key notes (D5–D7), not a chord that follows the progression; the stage is synthesised (no recorded VLF sounds); not yet tested on the MPC Live III.
 1.61 rhythm: one grid (Step Div / Steps / Swing) for the gate, the Euclid layers (1.62: and Euc Pulsar) and the Steps source (no separate length per layer); only the TOUR programs use the rhythm; the Duck follows the grid, not an external sidechain input (an instrument has none); Arp Pattern orders the chord tones of one voice (each held note arpeggiates its own chord); not yet tested on the MPC Live III.
 1.60 live performance: eight scenes per project (no scene library across projects); the journey runs
 through scenes 1–4 only (5–8 are for pads); Quantize needs the MPC's transport playing (stopped: at once)

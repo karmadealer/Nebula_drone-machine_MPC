@@ -123,11 +123,14 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     // certain: older entries are read as before).
     auto oldDest = [&](int i, float o) -> float
     {
-        if (v >= 50) return o;
+        // 1.69: 49 -> 56 choices (every list): one saved at schema 50 is read through the 49-choice list.
+        if (v >= 51) return o;
         int n = 0;
-        if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1) n = Move::kDest167;
-        else if (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 0) n = Move::kDest167;
-        else if (i >= kPrsDst1 && i < kPrsDst1 + 8 && ((i - kPrsDst1) & 1) == 0) n = Move::kDest167 + (v >= 47 ? 1 : 0);
+        const int mod = v >= 50 ? Move::kDest168 : Move::kDest167;
+        const int ex = v >= 50 ? Move::kDest168 : Move::kDest167 + (v >= 47 ? 1 : 0);
+        if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1) n = mod;
+        else if (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 0) n = mod;
+        else if (i >= kPrsDst1 && i < kPrsDst1 + 8 && ((i - kPrsDst1) & 1) == 0) n = ex;
         if (n == 0) return o;
         const int idx = clamp((int)std::lround(clamp(o, 0.0f, 1.0f) * (float)(n - 1)), 0, n - 1);
         return param(i).toNormalised((float)idx);
@@ -282,7 +285,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                                 scn_[s][kRevMode].store(param(kRevMode).toNormalised(o >= 0.5f ? 1.0f : 0.0f),
                                                                         std::memory_order_relaxed);
                                             }
-                                            if (v < 50)   // 1.68: the destinations, through their 41- / 42-choice lists
+                                            if (v < 51)   // 1.68 / 1.69: the destinations, through their 41- / 42- / 49-choice lists
                                                 for (int i = 0; i < kNumParams && i < np; ++i)
                                                 {
                                                     const float o = scn_[s][i].load(std::memory_order_relaxed);
@@ -772,10 +775,12 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
             "Horizon",   // 1.53
             "Cross FM", "Tone", "Sub", "Sub", "Sub Div", "Sustain", "Attack", "Release",   // 1.55
             "Filter", "Filter 2", "Filter 2", "Flt FM", "Shimmer", "Shimmer",
-            "Power", "Swell", "Tail", "Swell", "Drive", "City", "Events", "Far"};   // 1.68
+            "Power", "Swell", "Tail", "Swell", "Drive", "City", "Events", "Far",   // 1.68
+            "Cosmos", "Whistle", "Chirps", "Pulsar", "Hiss", "Static", "Glow"};   // 1.69
         out = (d == Move::kCutoff && a < 0.0f) ? "Dark" : w[d];
         if (d == Move::kAmpAtk && a < 0.0f) out = "Snap";        // 1.68: shorter attacks
         if (d == Move::kCityDistD && a < 0.0f) out = "Near";     // 1.68: the City comes closer
+        if (d == Move::kCosToneD && a < 0.0f) out = "Dim";       // 1.69: a darker sky
         out += " "; out += std::to_string(pct); out += " %";
         return true;
     }

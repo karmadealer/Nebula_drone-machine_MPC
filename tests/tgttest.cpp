@@ -6,7 +6,7 @@
 // Build: zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/tgttest.cpp -o <tmp>/tgttest.exe
 #include "nebharness.h"
 
-static const int nDst = 49;   // 1.68: + POWER .. Distance (41-48)
+static const int nDst = 56;   // 1.68: + POWER .. Distance (41-48); 1.69: + Cos Lvl .. Cos Tone (49-55)
 static const char* kNames[14] = {"Cross FM", "XFM Tone", "Sub1 Lvl", "Sub2 Lvl", "Sub Div", "Amp Sus", "Atk Crv",
                                  "Rel Crv", "Flt Mode", "F2 Mode", "F2 Ofs", "Flt FM", "Shm Blnd", "Shm Mode"};
 
@@ -61,7 +61,7 @@ int main(int argc, char** argv)
         }
         a.set(iDst, chN(40, nDst));
         ok = ok && a.text(iDst) == "Shm Mode";
-        CHECK(ok, "Mod Dest: Horizon 26, Cross FM .. Shm Mode 27-40 appended (49 choices since 1.68)");
+        CHECK(ok, "Mod Dest: Horizon 26, Cross FM .. Shm Mode 27-40 appended (56 choices since 1.69)");
         a.set(P("Macro 1"), 0.5f); a.set(P("Mac1 Dest A"), chN(27, nDst)); a.set(P("Mac1 Amt A"), 0.8f);
         const std::string mt = a.text(P("Macro 1"));
         printf("      Macro 1 -> Cross FM: '%s'\n", mt.c_str());

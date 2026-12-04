@@ -13,7 +13,7 @@ static int progByName(const char* n)
     printf("program %s not found\n", n); std::exit(2);
 }
 
-static const int nSrc = 16, nDst = 49;   // 1.53: + Horizon; 1.55: + 14 (Cross FM .. Shm Mode); 1.57: + XY X / XY Y; 1.61: + Steps; 1.64: + Tide; 1.68: + POWER .. Distance
+static const int nSrc = 16, nDst = 56;   // 1.69: + Cos Lvl .. Cos Tone; 1.53: + Horizon; 1.55: + 14 (Cross FM .. Shm Mode); 1.57: + XY X / XY Y; 1.61: + Steps; 1.64: + Tide; 1.68: + POWER .. Distance
 
 // Render Init with one route src -> dst at depth d (normalised), a chord, secs seconds.
 static void routed(Inst& a, int src, int dst, float d, int secs, std::vector<float>& L, std::vector<float>& R, int bs = B)

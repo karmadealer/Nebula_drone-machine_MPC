@@ -7,7 +7,7 @@ shape it with a few knobs. It runs on the MPC itself (standalone), no computer n
 
 ![Nebula on the MPC](docs/screenshot.png)
 
-**Version 1.68.0** · [What's new](CHANGELOG.md) · [Full manual](docs/MANUAL.md) ·
+**Version 1.69.0** · [What's new](CHANGELOG.md) · [Full manual](docs/MANUAL.md) ·
 [Italian tutorial](TUTORIAL.md) · [Printable cheat sheet](manual/Nebula-scheda.pdf) ·
 [Download](https://github.com/karmadealer/Nebula_drone-machine_MPC/releases)
 

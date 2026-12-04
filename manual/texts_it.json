@@ -149,7 +149,7 @@
         },
         "COSMOS": {
           "scopo": "**Il cosmo** (1.62): una radio dallo spazio, accordata sulla tonalità del drone. **Whistlers** (fischi che cadono su una nota della scala), **Mag Chorus** (il «coro dell'alba» della magnetosfera, cinguettii che salgono), **Pulsar** (il clic regolare di una stella di neutroni, anche su pattern euclideo), **Cosmic Hiss** (il fruscio di fondo del cielo) e **Radio Static** (scariche, una stazione lontana, un fischio tra le note).",
-          "nota": "Spento finché COSMOS è Off. Suona finché il drone ha una nota e sfuma in ~1 s quando si ferma. Cosmos Key a 0 = altezze libere; Euc Pulsar usa la griglia della pagina RHYTHM.",
+          "nota": "Spento finché COSMOS è Off. Suona finché il drone ha una nota e sfuma in ~1 s quando si ferma. Cosmos Key a 0 = altezze libere; Euc Pulsar usa la griglia della pagina RHYTHM. Dalla 1.69 Macro, slot MOD, pressione, wheel e pad XY possono muovere Cos Lvl, Whistler, Mag Chor, Pulsar, Cos Hiss, Static e Cos Tone (in fondo a ogni lista Dest).",
           "prova": "COSMOS on, Whistlers su, poi Pulsar con Euc Pulsar 5: una stella tiene il tempo."
         },
         "FX": {
@@ -832,7 +832,7 @@
         },
         "Press Dest #": {
           "cosa": "Cosa muove la pressione dei pad (aftertouch), destinazione 1 o 2.",
-          "valori": "le stesse destinazioni di MOD (Pitch, Cutoff, Rev Send, Grn Mix, Str Mix…), con POWER (1.65) e, dalla 1.68, Amp Atk … Distance"
+          "valori": "le stesse destinazioni di MOD (Pitch, Cutoff, Rev Send, Grn Mix, Str Mix…), con POWER (1.65), dalla 1.68 Amp Atk … Distance e dalla 1.69 il cosmo (Cos Lvl … Cos Tone)"
         },
         "Press Amt #": {
           "cosa": "Quanto e in che verso la pressione muove la sua destinazione.",
@@ -840,7 +840,7 @@
         },
         "Wheel Dest #": {
           "cosa": "Cosa muove la mod wheel (CC 1), destinazione 1 o 2.",
-          "valori": "le stesse destinazioni di MOD, con POWER (1.65) e, dalla 1.68, Amp Atk … Distance"
+          "valori": "le stesse destinazioni di MOD, con POWER (1.65), dalla 1.68 Amp Atk … Distance e dalla 1.69 il cosmo (Cos Lvl … Cos Tone)"
         },
         "Wheel Amt #": {
           "cosa": "Quanto e in che verso la mod wheel muove la sua destinazione."
@@ -896,7 +896,7 @@
         },
         "Mod# Dest": {
           "cosa": "Cosa viene mosso.",
-          "valori": "Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, Grn Mix/Size/Dens/Spry, Str Mix/Dcy/Brt, Vowel, Fmt Mix, Reso Mix, Tex Mix/Scan, Wtr Lvl, Pulse, Strum, Horizon, Cross FM … Shm Mode (1.55); 1.68: POWER, Amp Atk (attacco), Amp Rel (coda), FEnv Atk (attacco dell'inviluppo filtro), Drive, City Lvl, Evt Rate, Distance"
+          "valori": "Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, Grn Mix/Size/Dens/Spry, Str Mix/Dcy/Brt, Vowel, Fmt Mix, Reso Mix, Tex Mix/Scan, Wtr Lvl, Pulse, Strum, Horizon, Cross FM … Shm Mode (1.55); 1.68: POWER, Amp Atk (attacco), Amp Rel (coda), FEnv Atk (attacco dell'inviluppo filtro), Drive, City Lvl, Evt Rate, Distance; 1.69 il cosmo: Cos Lvl (volume), Whistler e Mag Chor (quanto spesso), Pulsar, Cos Hiss, Static (volume dei tre strati), Cos Tone (cielo più scuro o più chiaro)"
         },
         "Mod# Depth": {
           "cosa": "Quanto e in che verso (100 % su Pitch = ±2 semitoni, su Cutoff = ±3 ottave).",
@@ -1040,7 +1040,7 @@
           "consiglio": "0 % = il suono del preset. Dalla 1.48 ogni preset le imposta tutte e quattro."
         },
         "Mac# Dest A": {
-          "cosa": "Prima destinazione della macro: una di quelle della matrice MOD (dalla 1.68 anche POWER, Amp Atk, Amp Rel, FEnv Atk, Drive, City Lvl, Evt Rate, Distance)."
+          "cosa": "Prima destinazione della macro: una di quelle della matrice MOD (dalla 1.68 anche POWER, Amp Atk, Amp Rel, FEnv Atk, Drive, City Lvl, Evt Rate, Distance; dalla 1.69 il cosmo, da Cos Lvl a Cos Tone)."
         },
         "Mac# Dest B": {
           "cosa": "Seconda destinazione della macro."
@@ -1191,7 +1191,7 @@
           "valori": "Off / Rare / Sparse / Often / Shower %"
         },
         "XY X": {
-          "cosa": "Posizione orizzontale del pad XY: dalla 1.63 muove il modulo della famiglia del preset (WTR acqua, GRN densità dei grani, TEX scansione, SYM corde, PLS Pulse, ARP Strum, SHM shimmer, COL vocale o risonatore, BHL Horizon; gli altri: più brillante o più scuro).",
+          "cosa": "Posizione orizzontale del pad XY: dalla 1.63 muove il modulo della famiglia del preset (WTR acqua, GRN densità dei grani, TEX scansione, SYM corde, PLS Pulse, ARP Strum, SHM shimmer, COL vocale o risonatore, BHL Horizon; dalla 1.69 CSM il cielo: più whistlers, più cinguettii o un cielo più chiaro; gli altri: più brillante o più scuro).",
           "consiglio": "È una sorgente della matrice (slot 8): cambia la destinazione nella pagina MOD 5-8. MUTATE non la tocca; un cambio preset la riporta a riposo.",
           "valori": "0 … 100 % (0 = riposo)"
         },
@@ -1443,6 +1443,7 @@
         "**Dalla 1.48 i preset sono in ordine di famiglia.** Si comincia da **Start Here**; poi le famiglie base, che usano solo il motore principale (Start Here è il loro Init): **NEB** i classici, **DRM** sognanti, **COS** cosmici, **MEL** malinconici, **FRZ** glaciali, **ABY** abissi scuri, **MOV** movimento, **EXP** da suonare con pressione e mod wheel. Poi una famiglia per modulo, ognuna aperta dal suo **Init** (Start Here con acceso solo quel modulo): **SHM** shimmer, **COL** colore, **GRN** granulari, **SYM** corde simpatiche, **TEX** texture WAV, **WTR** acqua, **STR** stelle, **ARP** Strum, **PLS** Pulse (anche i poliritmi), **SUB** Mono Bass, **SBH** subarmoniche, **FLT** filtro multimodo, **XFM** Cross FM, **ENV** inviluppo, **MAC** macro disegnate a mano, **PRG** progressioni di accordi, **LOOP** looper, **BHL** buco nero.",
         "**Ogni preset ha le sue quattro Macro** (pagina QUICK, seconda colonna), a 0 = il suono del preset: **Macro 1** Bright (Dark su un preset brillante), **Macro 2** Shine, **Macro 3** Layer o Wide, **Macro 4** il modulo del preset (Water, Texture, Grain, Strings, Pulse, Strum, Vowel, Ring) oppure Echo / Reverb. Cambiare preset tiene HOLD e il drone: il suono scivola verso quello nuovo. Quality, Morph e Freeze Mode non cambiano con i preset. I progetti della 1.47 e precedenti si riaprono con lo stesso preset.",
         "**TOUR** (1.63, sei preset in fondo alla lista): ognuno è una visita guidata a una parte dello strumento, già accesa: il nome dice la pagina da aprire (ritmo, Euclid, Cosmos, ARP, Buco Nero, Steps). Dalla 1.63 il **pad XY** di ogni preset suona il modulo della sua famiglia (WTR acqua, GRN grani, ARP Strum, BHL Horizon …); a riposo (0 %) ogni preset suona come prima.",
+        "**CSM** (1.62): dalla 1.69 il **pad XY** suona il cielo: X porta più whistlers (CSM Init, Whistler Night, Pulsar Clock) o più cinguettii (Dawn Chorus); in Deep Field, Shortwave Ghosts e TOUR Cosmos Radio X schiarisce il cielo (Cos Tone). Y resta lo spazio.",
         "**DST** (1.68, dodici preset dopo TOUR): una città di notte, ottoni caldi sotto la pioggia. Tutti usano la voce ottoni (Sub Parabola, LP24 Warm, inviluppo del filtro con Bite), Ping-Pong, Ens Vintage, Rev Vast, la città (CITY) e un po' di pioggia (WATER). La **pressione** suona POWER. Macro: **1 Swell** (attacco e coda più lunghi), **2 Water** (più pioggia), **3 Power** (più brillante, forte e saturo), **4 City** (la città più forte, più eventi, più vicina). **XY**: X gonfia gli ottoni, Y porta la pioggia."
       ],
       "programs": {

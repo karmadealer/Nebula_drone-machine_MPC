@@ -4,6 +4,17 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.69.0 — Cosmos in the mod
+- **The Cosmos can move now.** Macros, mod slots, the XY pad, pad pressure and the wheel can reach **Cos Lvl**,
+  **Whistler**, **Mag Chor**, **Pulsar**, **Cos Hiss**, **Static** and **Cos Tone** (at the end of every
+  destination list). Turn a macro and the whistlers come thicker, the hiss swells, the sky darkens. Everything
+  glides, no clicks; with COSMOS off they do nothing.
+- **CSM programs: the XY pad plays the sky.** X brings more whistlers (*CSM Init*, *Whistler Night*, *Pulsar
+  Clock*) or more chirps (*Dawn Chorus*); on *Deep Field*, *Shortwave Ghosts* and *TOUR Cosmos Radio* X brightens
+  the sky. Y is still space.
+- Your projects, scenes and the programs at rest play exactly as before (a project saved earlier keeps its own XY
+  pad). Nebula FX is unchanged.
+
 ## 1.68.0 — DST: brass in the rain
 - **12 new factory programs**, the **DST** family, at the end of the list: a city at night, big warm brass in the
   rain. *Colony Brass*, *Neon Tower*, *Pyramid Hall*, *Last Sunrise*, *Skyline*, *Deep Sector*, *Acid Sky*,

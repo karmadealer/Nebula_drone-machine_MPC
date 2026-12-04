@@ -48,7 +48,7 @@ static double bright(const std::vector<float>& L, const std::vector<float>& R, s
 static int iShape, iAmt, iAtk, iFall, iSus, iBite, iVel, iKey, iVDel, iSatRange;
 static int iRevMix, iDlyMix, iEns, iDrive, iShim, iBloom, iCut, iReso, iMode, iO1L, iO2L, iSubL, iDrift, iWow, iChord;
 static int iEvoD, iMove, iAir, iRel, iAtkA, iUni, iPrs1, iPrsA1, iWhl1, iWhlA1, iVRate;
-static const int nDst = 49;   // 1.68: one destination list for mod slots, macros, Press / Wheel (POWER at 41)
+static const int nDst = 56;   // 1.68: one destination list for mod slots, macros, Press / Wheel (POWER at 41); 1.69: + 7 Cosmos
 
 static float fN(float v) { return linN(v, -5.0f, 5.0f); }   // Flt Env Amt
 

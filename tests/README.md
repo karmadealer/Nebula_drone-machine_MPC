@@ -886,3 +886,23 @@ Keep harnesses here; never put build outputs in this folder.
   still 41) and there are 180 programs. gaptest, macrotest, srctest, srccaptest, xytest, ordertest, bintest, reartest,
   bhtest, tgttest and brasstest count 49 choices; ordertest 180 programs (DST, like TOUR, has no Init); uitest: 12 DST
   after the six TOUR; xytest: DST's X is Swell (Amp Atk / Amp Rel / FEnv Atk), Y Water.
+- **cosdtest.exe `<new.dll>` [`<1.68 reference dll>`|`-`] [`<scalar dll>`|`-`] [`cpu`]** (1.69 Cosmos destinations,
+  build like dsttest; ~3 min, with `cpu` ~6 min): (1) layout: still 418 parameters; Mod / Mac / Press / Wheel Dest have
+  56 choices, Distance 48, then Cos Lvl, Whistler, Mag Chor, Pulsar, Cos Hiss, Static, Cos Tone (49–55), POWER still 41;
+  (2) at rest bit for bit: a macro at 0 and an XY X route (pad at rest) to each new destination, and with COSMOS off a
+  macro at 100 to each; with the reference: the six CSM programs and TOUR Cosmos Radio (new XY routes) render the 1.68
+  output; (3) each destination works, measured on the Cosmos part (the render minus the same render with COSMOS off):
+  Cos Lvl 30 → 90 % ≥ +7 dB, each layer from a knob at 0 ≥ 20 dB over the knob alone, a Pulsar route plays the Euc
+  Pulsar pattern, a negative Cos Hiss route ≥ 10 dB down, Cos Tone +100 ≥ 2 × the high-pass energy share of −100;
+  macro value texts (Cosmos / Whistle / Chirps / Pulsar / Hiss / Static / Glow, Dim); (4) smoothing: Macro 1 → Cos Lvl
+  jumped 0 → 100 % with the reverb, echo and ensemble off: the gain (2 ms windows, the jump render over the render
+  without it) climbs ≤ 1 dB per window and reaches +8 dB within 0.3 s; a Cos Tone route jumped −100 → +100 %: largest
+  sample step ≤ 1.5 × the second before; (5) XY texts of the CSM programs and TOUR Cosmos Radio (*Whistle*, *Chirps*,
+  else *Glow*; Y *Reverb*), XY X 100 % changes each; (6) blocks 128 / 37 / random < −80 dB with Cosmos routes
+  moving; (7) project round trip; with the reference: a 1.68 scene (normalised over 49) recalls Distance / City Lvl /
+  POWER, a 1.68 project keeps its routes and a 1.68 CSM project its own XY (*Bright*); (8) the scalar build within
+  −80 dB. `cpu`: Start Here with an LFO → Cos Lvl route while COSMOS is off (≤ ×1.03) and CSM Pulsar Clock with every
+  Cosmos destination modulated (≤ ×1.10), vector and scalar builds.
+- **1.69**: still 418 parameters (schema 51); the destination lists have 56 choices. gaptest, macrotest, srctest,
+  srccaptest, xytest, ordertest, bintest, reartest, bhtest, tgttest, brasstest and dsttest count 56; xytest: the CSM
+  programs and TOUR Cosmos Radio route X to Whistler, Mag Chor or Cos Tone.

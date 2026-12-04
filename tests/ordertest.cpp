@@ -99,7 +99,7 @@ int main(int argc, char** argv)
             probe.prog(p);
             for (int m = 0; m < 4; ++m)
             {
-                const bool ok = probe.get(kM1 + m) == 0.0f && idx(probe, kD1 + 6 * m, 49) != 0
+                const bool ok = probe.get(kM1 + m) == 0.0f && idx(probe, kD1 + 6 * m, 56) != 0
                                 && std::fabs(probe.get(kD1 + 6 * m + 1) - 0.5f) > 1e-4f;
                 if (!ok) { if (bad < 8) printf("      %s: Macro %d not routed\n", names[(size_t)p].c_str(), m + 1); ++bad; }
             }
