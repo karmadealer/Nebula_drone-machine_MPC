@@ -4,6 +4,59 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.63.0 — UI pack (plan 2026-12-03, phase 3a)
+
+One parameter appended after Mute Cosmos, schema still 45 (Init Layer holds no state: it always rests at None, an
+older project simply has it at its default), version 7300. Night runner session (phase 3a).
+- **Parameter 385 Init Layer** (`kInitLayer`, choice None / Water / Stars / Grain / Strings / Texture / Cosmos,
+  live): `isLive(i)` is now `kLiveFirst <= i < kRhyFirst || i >= kMuteCosmos`; `scnSet_[kInitLayer] = 0` (so not in
+  progSet_ either), never in a program (it is after `kTailEnd`). `liveParamChanged()` → `initLayer(k)` on the
+  thread that wrote it (the MPC's UI thread, like MUTATE): `set(i, param(i).def)` for every parameter of the layer
+  that is not already at its default (a hand edit: parameterChanged → liveEdited, the MPC shows the values), except
+  the kept ones (Water: WATER, Water Level; Stars: CONSTELL, Star Level; Grain Mix; Str Mix; Tex Mix and the Texture
+  slot; Cosmos: COSMOS, Cosmos Level; the mutes are other parameters). Ranges: `kWaterOn + kNumWater`, `kStarOn ..
+  kStarWidth`, `kGrainMix + kNumGrain`, `kStrMix + kNumStr`, `kTexMix + kNumTex`, `kCosFirst .. kTailEnd`. Then
+  `quiet(kInitLayer, 0)` + `requestDisplayUpdate()` (the same pad acts again) and `initShown_` for the text
+  (*Water reset*; at rest *Tap a layer*). Layers at their defaults: nothing written, bit-identical output (uitest).
+- **Live texts**: `muteSnap_` (bit k = mute k still fading, set in liveTick() after the mute ramp; a change sets
+  `dispReq_`): the mute pads read *Fading* (on, fading out) / *Back in* (off, fading in), else *On* / *Off*.
+  `barSnap_` (bit 0 = MUTATE, bit 1 = COLLAPSE waiting for the Quantize bar line, from `pendMut_` / `colPend_` and
+  `pendWait_`): formatPlain() answers *Next bar* for them before their own texts. Atomics only; nothing per sample.
+- **XY per family** (`prog()`, NebulaSetup.h): the two XY routes in the last free mod slots now depend on the name's
+  family prefix, always to a stage the program already runs (else the 1.57 pair): WTR X → Wtr Lvl +60; GRN X →
+  Grain Dens +50, Y → Grain Spray +50; TEX X → Tex Scan +60; SYM X → Str Bright +50, Y → Str Decay +40; PLS X →
+  Pulse +40; ARP X → Strum +40; SHM X → Shimmer +60; COL X → Vowel ±35 (formant on) or Reso Mix +40; FLT Y → Reso
+  +30; MOV Y → Width +60; TOUR X → its own stage in the Macro 4 order (water, texture, grain + Y spray, strings +
+  Y decay, pulse, strum). BHL's Macro 1 → Horizon rule still comes first (TOUR Black Hole uses it). At rest (XY 0 %)
+  a route adds exactly 0: **regress vs 1.62.0 PASS (148 programs × 2 block sizes) and regressq PASS (983 runs, all
+  162 programs of 1.62)**, i.e. the changed routes are inaudible until the pad moves. (A first draft also routed
+  TEX Y → Tex Mix: XY X and Y both read *Texture*, dropped for Rev Send.)
+- **TOUR programs** 162–167 after CSM (`kProgOrder`): TOUR Gate and Duck, Euclid Sky, Cosmos Radio, Arp Steps,
+  Black Hole (Sparks 70 %, Euc Sparks 5, explicit macros with Macro 1 → Horizon 30), Step Cloud (slot 1 Steps →
+  Cutoff 35, Seq Glide 40); the others take the standard macros. Levels (`loudtest prog=162-167`; first pass at
+  guessed Masters −27.9 … −18.9 LUFS): −19.80 … −19.85 LUFS, true peaks −7.8 … −8.8 dBFS. Masters: Gate and Duck
+  +0.1, Euclid Sky −9.9, Cosmos Radio −7.5, Arp Steps −5.3, Black Hole −8.6, Step Cloud −7.9. ("&" avoided in names.)
+  Closes the 1.61 deferral "factory programs using the rhythm".
+- **Skin**: CLOUD columns 1 / 3 and RESONATE columns 1 / 3 reordered so the module Mix is row 1 (the rest of each
+  column one row down; same parameters, so only those Q-Link numbers moved). `make_skins.check_mix_top()` fails the
+  build if a CALLS switch is not row 1 (exceptions: FX Ensemble under Tape Drive, MOVE Binaural under Gravity).
+  `TRY` (make_skins) → `skin_build.TRIES`: a Text label (TEXT_REMAP: Data → Parameter 0, so the Live III draws it)
+  at y 604–626 across the four columns, 15 px muted, ≤ 110 characters; every page must have one. MIXER column 4
+  rows 3–4: pad row for Init Layer with **named pads** (PADROWS 4th element; pads past the names not drawn,
+  13 px upper-case captions); caption *MIDI · INIT A LAYER*. `NO_QLINK` (skin_build `no_qlink`): Init Layer's
+  Q-Link entry is −1 on every page (a turn would reset at every step). FAMILIES: Init Layer = level. Previews in
+  `design/preview-1.63/` (+ MIXER `_on`: *Water reset*, Mute Water *Fading*). Italian cheat sheet: Init Layer,
+  XY X / Y per family, MIXER / CLOUD / RESONATE notes, a *Prova:* line per page (make_cheatsheet renders the new
+  `prova` key), the six TOUR programs and a TOUR paragraph.
+- **Tests**: new **`tests/uitest.cpp`** (see tests/README.md). bhtest's Sparks check allows TOUR Black Hole 70 %;
+  xytest accepts the family destinations (X: Cutoff / Horizon / the family module, Y: Rev Send / Grain Spray / Str
+  Decay / Reso / Width) and checks every program's texts against its routes; ordertest expects 168 programs and lets
+  TOUR open without an Init. Whole suite PASS (47 harnesses incl. uitest, soaktest quick; regress / regressq /
+  perftest vs 1.62.0 built in place), ui_audit (Init Layer allowed without a Q-Link: `TAP_ONLY`), skin_check,
+  validate PASS, build 0 warnings.
+- **host_sim**: as 1.62 — seeds 7 and 99 PASS (386 parameters restored); the default seed 1234 fails only on STORE /
+  FADE OUT saved on and, by design, never restored on.
+
 ## 1.62.0 — Cosmos (plan 2026-12-03, phase 2)
 
 16 parameters appended after Step 16, schema 45, version 7200. Night runner session (phase 2).

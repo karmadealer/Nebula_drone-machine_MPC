@@ -36,6 +36,7 @@ inline void Nebula::liveInit()
     for (int i = kLockOsc; i <= kLockMod; ++i) scnSet_[i] = 0;
     for (int i = kLiveFirst; i < kRhyFirst; ++i) scnSet_[i] = 0;   // 1.61: the rhythm parameters after them are sound
     scnSet_[kMuteCosmos] = 0;   // 1.62: a live mute (the Cosmos parameters before it are sound)
+    scnSet_[kInitLayer] = 0;    // 1.63: a live pad row (a tap, never a value of the sound)
     // What a program change writes (parameterChanged): its values before Quality, Colour, the Sync
     // parameters (to their defaults), Grain / Strings / Texture / Water, the late values.
     for (int i = 0; i < kQuality; ++i) progSet_[i] = 1;
@@ -332,6 +333,10 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
             }
         }
         muteMoving_ = moving;
+        // 1.63: which mutes are fading (their pad texts); a change asks the MPC to redraw.
+        int ms = 0;
+        for (int k = 0; k < 6; ++k) if (muteG_[k] != t[k]) ms |= 1 << k;
+        if (ms != muteSnap_.load(std::memory_order_relaxed)) { muteSnap_.store(ms, std::memory_order_relaxed); dispReq_ = true; }
     }
 
     // FADE OUT: switched on = fade to silence in Fade Time; off = back in max(Swell In, 2 s).
@@ -364,6 +369,10 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
 
     // Value texts (UI thread) and the MPC's redraw: the knobs move with a glide, the texts count down.
     sceneSnap_.store((glActive_ && !jRun_ ? 1000 + (int)(glP_ * 100.0f) : 0) + (pendScene_ && pendWait_ ? 2000 : 0), std::memory_order_relaxed);
+    {   // 1.63: MUTATE / COLLAPSE waiting for the bar line (their texts say "Next bar")
+        const int w = (pendWait_ && pendMut_ ? 1 : 0) | (pendWait_ && colPend_ ? 2 : 0);
+        if (w != barSnap_.load(std::memory_order_relaxed)) { barSnap_.store(w, std::memory_order_relaxed); dispReq_ = true; }
+    }
     if (jRun_)
     {
         const double left = glActive_ ? std::max(0.0, glLen_ * (1.0 - (double)glP_)) / (double)sr_ : 0.0;
@@ -472,6 +481,32 @@ inline void Nebula::liveParamChanged(int index, float plain, bool inRun)
         const int f = (int)std::lround(plain);
         if (f >= 1 && f <= 8) favReq_.store(f, std::memory_order_release);
     }
+    if (index == kInitLayer) initLayer((int)std::lround(plain));
+}
+
+// 1.63 Init Layer: a tap on a MIXER pad (UI thread) puts one layer's settings back to their defaults, as
+// if turned by hand (set(): the MPC shows the new values, a scene that played is left). What stays: the
+// layer's switch and level (it keeps playing, or stays off), its source (Texture), its mute; then the pad
+// row goes back to None (the next tap on the same pad acts again) and its text says what was reset.
+inline void Nebula::initLayer(int k)
+{
+    if (k < 1 || k > 6) return;
+    int a = 0, b = 0;            // the range [a, b) to reset
+    int keep0 = -1, keep1 = -1;  // kept inside it
+    switch (k)
+    {
+        case 1: a = kWaterOn; b = kWaterOn + kNumWater; keep0 = kWaterOn; keep1 = kWaterLvl; break;
+        case 2: a = kStarOn; b = kStarWidth + 1; keep0 = kStarOn; keep1 = kStarOn + 1; break;   // CONSTELL, Star Level
+        case 3: a = kGrainMix; b = kGrainMix + kNumGrain; keep0 = kGrainMix; break;
+        case 4: a = kStrMix; b = kStrMix + kNumStr; keep0 = kStrMix; break;
+        case 5: a = kTexMix; b = kTexMix + kNumTex; keep0 = kTexMix; keep1 = kTexSlot; break;
+        default: a = kCosFirst; b = kTailEnd; keep0 = kCosmosOn; keep1 = kCosLvl; break;
+    }
+    for (int i = a; i < b; ++i)
+        if (i != keep0 && i != keep1 && get(i) != param(i).def) set(i, param(i).def);
+    initShown_.store(k, std::memory_order_relaxed);
+    quiet(kInitLayer, 0.0f);
+    requestDisplayUpdate();
 }
 
 // A sound parameter written by hand (knob, Q-Link, MUTATE): the sound is no longer the scene.
@@ -630,7 +665,20 @@ inline bool Nebula::liveText(int index, float plain, std::string& out)
         case kLeg1Time: case kLeg2Time: case kLeg3Time: case kLeg4Time:
             std::snprintf(b, sizeof b, plain < 9.95f ? "%.1f min" : "%.0f min", plain); out = b; return true;
         case kMuteWater: case kMuteStars: case kMuteGrain: case kMuteStr: case kMuteTex: case kMuteCosmos:
-            out = plain >= 0.5f ? "On" : "Off"; return true;   // a pad: "Mute Water On"
+        {   // a pad: "Mute Water On"; 1.63: while its fade runs, which way ("Fading" / "Back in")
+            const int k = index == kMuteCosmos ? 5 : index - kMuteWater;
+            const bool fading = (muteSnap_.load(std::memory_order_relaxed) >> k) & 1;
+            out = fading ? (plain >= 0.5f ? "Fading" : "Back in") : (plain >= 0.5f ? "On" : "Off");
+            return true;
+        }
+        case kInitLayer:
+        {   // 1.63: the pads say what the last tap reset ("Water reset"), else what they do
+            static const char* const kName[7] = {"", "Water", "Stars", "Grain", "Strings", "Texture", "Cosmos"};
+            const int k = initShown_.load(std::memory_order_relaxed);
+            if (iv >= 1 && iv <= 6) out = kName[iv];
+            else out = k >= 1 && k <= 6 ? std::string(kName[k]) + " reset" : std::string("Tap a layer");
+            return true;
+        }
         case kMuteFade: out = secs(plain); return true;
         case kSwellIn: out = plain <= 0.0f ? "Off" : "Swell " + secs(plain); return true;
         case kFadeOut:

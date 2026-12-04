@@ -772,3 +772,16 @@ Keep harnesses here; never put build outputs in this folder.
   37 / random bit-identical (< −80 dB), COSMOS on / off without click, CPU every layer ≤ ×1.25 (desktop).
 - **1.62**: 385 parameters (schema 45), 162 programs (ordertest: + 6 CSM). rhythmtest's layout check accepts
   parameters after Step 16.
+- **uitest.exe `<new.dll>`** (1.63 UI pack, build like flttest with `-Iframework -Iplugins/Nebula/src`; ~40 s):
+  (1) Init Layer appended after Mute Cosmos (the last parameter, 385), default None, *Tap a layer*; (2) each of the
+  six pads puts a changed setting of its layer back to the default and keeps the layer's switch / level (Texture:
+  the file too), another layer's setting and Cutoff untouched, the pad row back to None, *Water reset* …; taps on
+  layers at their defaults = bit-identical output; a program change leaves it at None; (3) live texts: Mute Water
+  *Fading* → *On*, *Back in* → *Off* (Mute Fade 2 s); MUTATE / COLLAPSE pressed mid-bar with Quantize 1 Bar while
+  playing say *Next bar*, then their own texts; (4) XY per family: XY X / XY Y texts of 15 programs (COS, WTR, GRN,
+  TEX, SYM, PLS, ARP, SHM, FLT, MOV, BHL, four TOUR) name the expected destinations; TOUR Euclid Sky with XY X
+  100 % sounds different; (5) six TOUR programs right after CSM Shortwave Ghosts (162–167, the last ones), each 6 s
+  with the transport running: finite, peak < 0.95, level > −45 dB.
+- **1.63**: 386 parameters (schema 45), 168 programs (ordertest: + 6 TOUR). bhtest: TOUR Black Hole plays Sparks
+  70 %. The whole-suite loop of this night run passes `-` to every harness with `[<ref> | -]` in its usage plus
+  ordertest, the DLL alone to the others, the 1.62 reference to regress / regressq / perftest, `quick` to soaktest.

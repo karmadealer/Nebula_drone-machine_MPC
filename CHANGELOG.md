@@ -4,6 +4,28 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.63.0 — UI pack: Init pads, try lines, XY per family, TOUR programs
+- **Init Layer** (MIXER, fourth column, under Pad Notes / CC Map): six named pads, WATER, STARS, GRAIN, STRINGS,
+  TEXTURE, COSMOS. A tap puts that layer's settings back to where they start; the layer's switch and level stay
+  (it keeps playing, or stays off), so do Texture's file and the mute. The pad text says what was reset (*Water
+  reset*). It has no Q-Link (turning one would reset at every step).
+- **The Mix is always on top**: a module's switch or Mix is now the first Q-Link of its column on every page.
+  CLOUD: **Grain Mix** and **Tex Mix** moved from the bottom row to the top; RESONATE: **Formant Mix** and **Str Mix**
+  likewise (the other controls of those columns move one row down). Every other page was already that way.
+- **A "Try:" line on every page**, under the panels: one first thing to try there ("Try: COSMOS on, Whistlers up,
+  then Pulsar with Euc Pulsar 5 …"). In Italian on the cheat sheet (*Prova:*).
+- **Live status texts**: a mute pad says *Fading* / *Back in* while its fade runs; MUTATE and COLLAPSE pressed
+  while the MPC plays with Quantize on say *Next bar* until the bar line.
+- **The XY pad plays the family**: in every factory program the pad on LIVE now moves what its family is about:
+  WTR the water, GRN the grain density (Y: spray), TEX the texture scan, SYM the strings (Y: their ring), PLS the
+  pulse, ARP the strum, SHM the shimmer, COL the vowel or the resonator, FLT (Y: resonance), MOV (Y: width); BHL
+  keeps Horizon, the others brightness and space as before. The XY X / XY Y texts name it (*Water 50 %*). With the
+  pad at rest (0 %, as every program loads) every program sounds exactly as before.
+- **Six TOUR programs** at the end of the list (162–167), each a guided tour of one part already switched on, the
+  page to open in its name: TOUR Gate and Duck (RHYTHM / STEPS: play with the MPC running), Euclid Sky, Cosmos Radio,
+  Arp Steps, Black Hole, Step Cloud. Levels like the other families. Every older program keeps its number.
+- Same sound: your projects and every factory program play exactly as before.
+
 ## 1.62.0 — Cosmos: space radio in key
 - **A new page, COSMOS** (LAYERS, function key 3, fifth page, after WATER; MIXER is now the sixth): a stage like
   Water, for space. Switch **COSMOS** on and play: radio sounds from space, tuned to the drone's key, that come

@@ -598,6 +598,11 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
     if (isLive(index)) return liveText(index, plain, out);   // 1.60 (NebulaLive.h)
     // 1.12 reserved parameters (former output meter): no value to show.
     if (index == kOutL || index == kOutR) { out = "-"; return true; }
+    // 1.63: a MUTATE / COLLAPSE press made while the MPC plays waits for the bar line (Quantize): say so.
+    {
+        const int w = barSnap_.load(std::memory_order_relaxed);
+        if ((index == kMutate && (w & 1)) || (index == kCollapse && (w & 2))) { out = "Next bar"; return true; }
+    }
     // 1.20: the project's texture file is not in Content/Textures (the built-in texture plays).
     if (index == kTexSlot && (int)std::lround(plain) == texMissing_.load(std::memory_order_relaxed)) { out = "Missing"; return true; }
     // 1.23: how many steps MUT BACK / MUT FWD can still go, once there is a history (before

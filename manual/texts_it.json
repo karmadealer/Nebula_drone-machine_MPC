@@ -88,121 +88,153 @@
       "pages": {
         "QUICK": {
           "scopo": "La pagina per suonare (seconda di PLAY dalla 1.60, dopo LIVE): i 4 **Moods** (Drone, Space, Dream, Memory: cambiano carattere a ogni programma), le 4 **Macro** del programma, poi Hold e i pulsanti per fotografare e cambiare l'evoluzione.",
-          "nota": "Una Macro senza destinazione A (Mac Dest A Off, pagina MACROS) appare grigia: funziona lo stesso, ma in quel programma non muove ancora nulla. HOLD, CAPTURE, RECALL e RE-EVOLVE mostrano il loro stato in grande accanto al nome (Held 2, Exact, Ready, Gen 14). Le colonne HOLD e MOMENT stanno nella stessa posizione anche su LOOPER ed EVOLVE."
+          "nota": "Una Macro senza destinazione A (Mac Dest A Off, pagina MACROS) appare grigia: funziona lo stesso, ma in quel programma non muove ancora nulla. HOLD, CAPTURE, RECALL e RE-EVOLVE mostrano il loro stato in grande accanto al nome (Held 2, Exact, Ready, Gen 14). Le colonne HOLD e MOMENT stanno nella stessa posizione anche su LOOPER ed EVOLVE.",
+          "prova": "tieni un accordo, premi HOLD, poi gira piano Space e Dream."
         },
         "LOOPER": {
           "scopo": "Looper / resampler: registra 1–16 battute del bus (fino a 64 s) e le risuona sotto quello che suoni (non si salva col progetto). A destra HOLD e MOMENT, come su QUICK.",
-          "nota": "Spento finché Loop è Off: l'interruttore spento ha l'alone dorato."
+          "nota": "Spento finché Loop è Off: l'interruttore spento ha l'alone dorato.",
+          "prova": "Loop on, LOOP REC per qualche battuta, poi riascolta la ripresa al contrario a metà velocità."
         },
         "HORIZON": {
           "scopo": "Il **buco nero** (1.53, prima colonna): avvicinati con Horizon, cadici dentro con COLLAPSE; le 4 **Macro** del preset (1.60: il pad XY è passato su LIVE); poi HOLD con **Sparks** (1.59, quante scintille di Hawking) e MOMENT come su QUICK. Si arriva premendo PLAY tre volte.",
-          "nota": "A Horizon 0 il buco nero è spento (alone dorato) e Nebula suona come prima. COLLAPSE funziona anche da 0. Hold Mode qui non c'è: è su QUICK, stesso posto."
+          "nota": "A Horizon 0 il buco nero è spento (alone dorato) e Nebula suona come prima. COLLAPSE funziona anche da 0. Hold Mode qui non c'è: è su QUICK, stesso posto.",
+          "prova": "premi COLLAPSE e ascolta il drone cadere; premi di nuovo per rimbalzare fuori."
         },
         "MACROS": {
-          "scopo": "Una riga per macro: Mood, Macro, la sua destinazione A e quanto la muove (Macro 1 → Cutoff +60 %). Destinazione e quantità stanno sempre una accanto all'altra. Dalla 1.60 è la prima pagina del tasto MOD."
+          "scopo": "Una riga per macro: Mood, Macro, la sua destinazione A e quanto la muove (Macro 1 → Cutoff +60 %). Destinazione e quantità stanno sempre una accanto all'altra. Dalla 1.60 è la prima pagina del tasto MOD.",
+          "prova": "gira piano la Macro 1 mentre suoni; a destra le destinazioni dicono cosa muove."
         },
         "MAC B-C": {
-          "scopo": "Le destinazioni B e C delle 4 macro, con la loro quantità: una riga per macro, come MACROS."
+          "scopo": "Le destinazioni B e C delle 4 macro, con la loro quantità: una riga per macro, come MACROS.",
+          "prova": "dai alla Macro 2 un secondo bersaglio qui, poi girala su LIVE."
         },
         "ENGINE": {
-          "scopo": "I due oscillatori e il sub: forma d'onda, intonazione, volume e posizione stereo."
+          "scopo": "I due oscillatori e il sub: forma d'onda, intonazione, volume e posizione stereo.",
+          "prova": "gira piano Osc1 Morph; poi Osc2 Semi a +7 per una quinta aperta."
         },
         "TEXTURE": {
-          "scopo": "Spessore e vita del suono: voci, unisono, detune e Quality (CPU); l'instabilità analogica (Drift, Wow, rumore); i due estremi dello spettro (Air, Low Cut) e la larghezza. In alto a destra il CPU Guard (1.49), che protegge l'MPC dai sovraccarichi."
+          "scopo": "Spessore e vita del suono: voci, unisono, detune e Quality (CPU); l'instabilità analogica (Drift, Wow, rumore); i due estremi dello spettro (Air, Low Cut) e la larghezza. In alto a destra il CPU Guard (1.49), che protegge l'MPC dai sovraccarichi.",
+          "prova": "alza Drift e un po' di Wow per un nastro consumato; Spread per allargare."
         },
         "FILTER": {
           "scopo": "Il filtro della voce (5 modi, FM del filtro), un secondo filtro in serie o parallelo, l'inviluppo del volume (Attack, Decay, Sustain, Release) con le sue curve e la dissolvenza dell'Hold: la pagina classica di un synth.",
-          "nota": "Il filtro 2 è spento finché Flt2 Mode è Off (alone dorato). L'LFO del filtro è nella pagina OSC MOD, Low Cut in TEXTURE, Hold Mode in QUICK."
+          "nota": "Il filtro 2 è spento finché Flt2 Mode è Off (alone dorato). L'LFO del filtro è nella pagina OSC MOD, Low Cut in TEXTURE, Hold Mode in QUICK.",
+          "prova": "Amp Attack lungo (4 s o più) e Cutoff basso: il drone si apre mentre cresce."
         },
         "OSC MOD": {
           "scopo": "Modulazioni interne alla voce: le subarmoniche dei due oscillatori, la Cross FM (le voci che si modulano tra loro) e l'LFO lento del filtro.",
-          "nota": "Sub1 / Sub2 Level e Cross FM a 0 = spenti (alone dorato)."
+          "nota": "Sub1 / Sub2 Level e Cross FM a 0 = spenti (alone dorato).",
+          "prova": "Sub1 Level per dare peso; un po' di Cross FM per un bordo che suona."
         },
         "HARMONY": {
           "scopo": "Tonalità, scala e accordatura (anche 'cosmica'), quanto l'armonia deriva, gli accordi aggiunti a ogni nota (Drone Voices) e la progressione a tempo (Chord Prog: il drone si sposta sui gradi della scala ogni N battute).",
-          "nota": "Prog Mode Diatonic: ogni nota resta nella scala e l'accordo cambia qualità (maggiore, minore) col grado. Stability è anche su EVOLVE, nella stessa cella."
+          "nota": "Prog Mode Diatonic: ogni nota resta nella scala e l'accordo cambia qualità (maggiore, minore) col grado. Stability è anche su EVOLVE, nella stessa cella.",
+          "prova": "cambia Scale, poi accendi Chord Prog: l'accordo si muove ogni poche battute."
         },
         "STARS": {
           "scopo": "Constellation: note rade e lente come campanelli ('stelle') nella tonalità del drone, suonate da Nebula stesso.",
-          "nota": "Le stelle suonano solo mentre il drone ha almeno una nota accesa (pad tenuto o HOLD). Nebula non può mandare MIDI alle altre tracce."
+          "nota": "Le stelle suonano solo mentre il drone ha almeno una nota accesa (pad tenuto o HOLD). Nebula non può mandare MIDI alle altre tracce.",
+          "prova": "CONSTELL on, Star Density su, Star Notes su Chord: le stelle suonano le note del drone."
         },
         "CLOUD": {
           "scopo": "Due sorgenti di grana: la nuvola granulare fatta dal drone stesso (Grain, prime due colonne) e un file WAV suonato con ogni nota (Texture, ultime due colonne).",
-          "nota": "Spenti finché Grain Mix e Tex Mix sono a 0. I tuoi WAV vanno in VST2 Plugins/KD - VST - Nebula/Content/Textures (massimo 8, 20 s ciascuno); un aggiornamento del plugin li cancella: tienine una copia."
+          "nota": "Dalla 1.63 **Grain Mix** e **Tex Mix** sono in cima alle loro colonne (prima Q-Link), come l'interruttore di ogni modulo. Spenti finché Grain Mix e Tex Mix sono a 0. I tuoi WAV vanno in VST2 Plugins/KD - VST - Nebula/Content/Textures (massimo 8, 20 s ciascuno); un aggiornamento del plugin li cancella: tienine una copia.",
+          "prova": "Grain Mix su, poi Grain Size piccolo e Grain Dens alto per una nuvola scintillante."
         },
         "WATER": {
           "scopo": "Acqua accordata sulla tonalità del drone: gocce, pioggia, grotta, bolle, ghiaccio, onde del mare e l'abisso, tutto sintetizzato.",
-          "nota": "Spento finché WATER è Off."
+          "nota": "Spento finché WATER è Off.",
+          "prova": "WATER on, scegli una Water Scene, poi Submerge: il suono va sott'acqua."
         },
         "COSMOS": {
           "scopo": "**Il cosmo** (1.62): una radio dallo spazio, accordata sulla tonalità del drone. **Whistlers** (fischi che cadono su una nota della scala), **Mag Chorus** (il «coro dell'alba» della magnetosfera, cinguettii che salgono), **Pulsar** (il clic regolare di una stella di neutroni, anche su pattern euclideo), **Cosmic Hiss** (il fruscio di fondo del cielo) e **Radio Static** (scariche, una stazione lontana, un fischio tra le note).",
-          "nota": "Spento finché COSMOS è Off. Suona finché il drone ha una nota e sfuma in ~1 s quando si ferma. Cosmos Key a 0 = altezze libere; Euc Pulsar usa la griglia della pagina RHYTHM."
+          "nota": "Spento finché COSMOS è Off. Suona finché il drone ha una nota e sfuma in ~1 s quando si ferma. Cosmos Key a 0 = altezze libere; Euc Pulsar usa la griglia della pagina RHYTHM.",
+          "prova": "COSMOS on, Whistlers su, poi Pulsar con Euc Pulsar 5: una stella tiene il tempo."
         },
         "FX": {
-          "scopo": "La catena di effetti prima del riverbero: saturazione a nastro e chorus (ensemble), poi il delay e il suo tempo (a tempo dell'MPC o libero)."
+          "scopo": "La catena di effetti prima del riverbero: saturazione a nastro e chorus (ensemble), poi il delay e il suo tempo (a tempo dell'MPC o libero).",
+          "prova": "Dly Mix su con Dly Sync a 1/4D, poi Dly Feedbk alto per echi lunghi."
         },
         "REVERB": {
-          "scopo": "Il riverbero shimmer: dimensione, intervallo e modi dello shimmer, quanto 'sboccia', la coda congelabile, il mono dei bassi."
+          "scopo": "Il riverbero shimmer: dimensione, intervallo e modi dello shimmer, quanto 'sboccia', la coda congelabile, il mono dei bassi.",
+          "prova": "Shimmer su con Rev Size grande, poi Freeze per tenere la coda."
         },
         "RESONATE": {
           "scopo": "Tutto ciò che risuona: il filtro a vocali (A–E–I–O–U) e i risonatori sulle note suonate (Colour), poi le corde simpatiche accordate sulla scala che il drone fa vibrare (Strings).",
-          "nota": "Spenti finché Formant Mix, Reso Mix e Str Mix sono a 0. Le corde seguono Root / Scale / Tuning della pagina HARMONY."
+          "nota": "Dalla 1.63 **Formant Mix** e **Str Mix** sono in cima alle loro colonne (prima Q-Link). Spenti finché Formant Mix, Reso Mix e Str Mix sono a 0. Le corde seguono Root / Scale / Tuning della pagina HARMONY.",
+          "prova": "Str Mix su per corde che vibrano col drone; Formant Mix per una vocale."
         },
         "EVOLVE": {
           "scopo": "Il motore che fa cambiare il suono da solo (velocità, profondità, movimento, caso), il blocco Evo Freeze e, a destra, i pulsanti per fotografarlo (MOMENT, come su QUICK).",
-          "nota": "Con Orbit Sync Off il ritmo dell'Orbit è Evo Speed. MUTATE ha la sua pagina (tasto MOTION, 3ª pressione)."
+          "nota": "Con Orbit Sync Off il ritmo dell'Orbit è Evo Speed. MUTATE ha la sua pagina (tasto MOTION, 3ª pressione).",
+          "prova": "Evo Depth su ed Evo Speed lenta: il suono cambia da solo; CAPTURE quello che ti piace."
         },
         "ORBIT": {
-          "scopo": "Aggancia l'evoluzione al tempo dell'MPC; Pulse e Strum a tempo, anche in poliritmo; Water Sync mette l'acqua a tempo."
+          "scopo": "Aggancia l'evoluzione al tempo dell'MPC; Pulse e Strum a tempo, anche in poliritmo; Water Sync mette l'acqua a tempo.",
+          "prova": "Pulse su per un gate a tempo; Strum su per suonare l'accordo una nota alla volta."
         },
         "MUTATE": {
           "scopo": "Variazioni istantanee (MUTATE) con la cronologia delle ultime 8 (MUT BACK / MUT FWD), i blocchi che tengono fuori una famiglia (Lock) e il Morph verso un altro preset (quarta colonna).",
-          "nota": "MUT BACK / MUT FWD dicono quanti passi restano (3 steps / None). Morph non riscrive i parametri: le manopole mostrano sempre il tuo suono."
+          "nota": "MUT BACK / MUT FWD dicono quanti passi restano (3 steps / None). Morph non riscrive i parametri: le manopole mostrano sempre il tuo suono.",
+          "prova": "premi MUTATE qualche volta; MUT BACK torna indietro. I Lock tengono ciò che ti piace."
         },
         "MOVE": {
-          "scopo": "Movimento lento e 'spaziale': tre pianeti (Gravity) e il passaggio di una cometa (Flyby, effetto Doppler)."
+          "scopo": "Movimento lento e 'spaziale': tre pianeti (Gravity) e il passaggio di una cometa (Flyby, effetto Doppler).",
+          "prova": "Gravity su per un'oscillazione lenta; FLYBY ti fa passare accanto un suono (in cuffia: Binaural on)."
         },
         "LFO": {
           "scopo": "Quattro LFO lenti, sorgenti per la matrice di modulazione: una colonna per LFO.",
-          "nota": "Gli LFO non fanno nulla da soli: vanno collegati a una destinazione nelle pagine MOD."
+          "nota": "Gli LFO non fanno nulla da soli: vanno collegati a una destinazione nelle pagine MOD.",
+          "prova": "LFO1 Rate lento, poi in MOD 1-4 manda LFO 1 su Cutoff per una spazzata lenta."
         },
         "MOD 1-4": {
-          "scopo": "Matrice di modulazione, slot 1–4: in ogni colonna scegli chi muove (Src), cosa (Dest) e quanto (Depth)."
+          "scopo": "Matrice di modulazione, slot 1–4: in ogni colonna scegli chi muove (Src), cosa (Dest) e quanto (Depth).",
+          "prova": "Src XY X, Dest Water (o altro): il pad XY di LIVE lo suona."
         },
         "MOD 5-8": {
-          "scopo": "Matrice di modulazione, slot 5–8: come MOD 1-4. Più slot sulla stessa destinazione si sommano."
+          "scopo": "Matrice di modulazione, slot 5–8: come MOD 1-4. Più slot sulla stessa destinazione si sommano.",
+          "prova": "Src Steps, Dest Cutoff: il filtro segue i 16 passi di STEPS."
         },
         "EXPRESS": {
           "scopo": "Fa suonare il drone con le dita: la pressione dei pad e la mod wheel muovono due destinazioni ciascuna; poi le sorgenti libere Chaos, Walk e Vox LFO (si scelgono in Mod Src) e la risposta di pressione e Follow.",
-          "nota": "Chaos, Walk e Vox LFO entrano in CAPTURE / RECALL."
+          "nota": "Chaos, Walk e Vox LFO entrano in CAPTURE / RECALL.",
+          "prova": "Press Dest 1 su Cutoff, poi premi i pad più forte mentre suoni."
         },
         "LIVE": {
           "scopo": "**La pagina da palco** (1.60; Nebula si apre qui, QUICK è una pressione di PLAY più avanti). A sinistra le azioni **MUTATE, COLLAPSE, FADE OUT, JOURNEY**; poi le 4 **Macro**; poi **STORE**, HOLD e gli **8 pad delle scene**; a destra il **pad XY** (spostato qui da HORIZON).",
-          "nota": "Per salvare una scena: STORE acceso, poi tocca un pad (STORE si spegne da solo). Per suonarla: tocca il pad, il suono ci scivola in Scene Glide (pagina JOURNEY). Con Quantize acceso (pagina JOURNEY) e l'MPC in play, scene, MUTATE e COLLAPSE partono sulla battuta."
+          "nota": "Per salvare una scena: STORE acceso, poi tocca un pad (STORE si spegne da solo). Per suonarla: tocca il pad, il suono ci scivola in Scene Glide (pagina JOURNEY). Con Quantize acceso (pagina JOURNEY) e l'MPC in play, scene, MUTATE e COLLAPSE partono sulla battuta.",
+          "prova": "salva una scena (STORE, poi un pad), cambia il suono, tocca il pad: torna scivolando."
         },
         "SET LIST": {
           "scopo": "**La scaletta** (1.60): 8 preset preferiti (**Fav 1–8**, una serie pronta che puoi cambiare) e 8 pad: un tocco e Nebula passa a quel preset (anche la lista dell'MPC lo segue). **Seamless** fa scivolare ogni cambio preset dal suono che senti al nuovo.",
-          "nota": "Con Seamless Off il cambio è come sempre (le code e le note tenute continuano). HOLD e MOMENT sono gli stessi di QUICK."
+          "nota": "Con Seamless Off il cambio è come sempre (le code e le note tenute continuano). HOLD e MOMENT sono gli stessi di QUICK.",
+          "prova": "scegli 8 preferiti, Seamless a 4 s, poi tocca i pad: le code continuano."
         },
         "MIXER": {
-          "scopo": "**Mixer dal vivo** (1.60): togli e rimetti gli strati (**Mute** Water, Stars, Grain, Strings, Texture e, dalla 1.62, Cosmos) con una dissolvenza; **Swell In** fa nascere il drone piano; **FADE OUT** sfuma tutto, code comprese, fino al silenzio; **Safety** protegge l'uscita dai salti di volume. In fondo le mappe MIDI per pad e manopole esterne.",
-          "nota": "Uno strato mutato suona come il suo livello a 0. Le tabelle di Pad Notes e CC Map sono nel README (Pad map, MPK CC map)."
+          "scopo": "**Mixer dal vivo** (1.60): togli e rimetti gli strati (**Mute** Water, Stars, Grain, Strings, Texture e, dalla 1.62, Cosmos) con una dissolvenza; **Swell In** fa nascere il drone piano; **FADE OUT** sfuma tutto, code comprese, fino al silenzio; **Safety** protegge l'uscita dai salti di volume. In fondo le mappe MIDI per pad e manopole esterne. Dalla 1.63, sotto le mappe MIDI, i pad **Init Layer**: un tocco riporta uno strato alle impostazioni di partenza.",
+          "nota": "Uno strato mutato suona come il suo livello a 0. Le tabelle di Pad Notes e CC Map sono nel README (Pad map, MPK CC map).",
+          "prova": "tocca un Mute per sfumare uno strato; un pad INIT riporta quello strato all'inizio."
         },
         "JOURNEY": {
           "scopo": "**Il viaggio** (1.60): Nebula attraversa da solo le scene 1 → 2 → 3 → 4, ogni tappa in 1–20 minuti con la sua curva. A sinistra Scene Glide (quanto dura il passaggio a una scena toccata), Quantize, Jrny Loop e JOURNEY; al centro le scene come su LIVE.",
-          "nota": "Servono almeno due scene salvate (le vuote si saltano). Il valore di JOURNEY dice dove sei: *1>3 2:10* = dalla scena 1 alla 3, mancano 2 min 10 s. Si ferma toccando una scena, cambiando preset o spegnendolo."
+          "nota": "Servono almeno due scene salvate (le vuote si saltano). Il valore di JOURNEY dice dove sei: *1>3 2:10* = dalla scena 1 alla 3, mancano 2 min 10 s. Si ferma toccando una scena, cambiando preset o spegnendolo.",
+          "prova": "salva le scene 1-4, imposta i tempi delle tappe, poi JOURNEY: un viaggio lento da solo."
         },
         "RHYTHM": {
           "scopo": "**Il ritmo** (1.61): **Step Gate** taglia il drone su 16 passi (livello per passo nella pagina STEPS), **Swing** e **Human** lo rendono umano; i layer **Euclid** mettono stelle, gocce d'acqua e scintille di Hawking su pattern euclidei, sempre in tonalità; **Duck** fa respirare il drone sul battito.",
-          "nota": "Tutto a tempo con l'MPC (in stop gira da solo a 120 BPM). Step Div e Steps valgono per gate, Euclid e la sorgente Steps. Con tutto a 0 / Off il suono è quello della 1.60."
+          "nota": "Tutto a tempo con l'MPC (in stop gira da solo a 120 BPM). Step Div e Steps valgono per gate, Euclid e la sorgente Steps. Con tutto a 0 / Off il suono è quello della 1.60.",
+          "prova": "Step Gate su con l'MPC in play; Duck a 1/4 fa respirare il drone sul beat."
         },
         "STEPS": {
           "scopo": "**I 16 passi** (1.61): il livello di ogni passo, in colonne da quattro. Lo usano lo Step Gate (RHYTHM) e la sorgente di modulazione **Steps** (MOD 1-4 / 5-8).",
-          "nota": "*Rest* = passo muto. Steps (RHYTHM) accorcia il pattern: con 12 passi si usano solo i passi 1–12."
+          "nota": "*Rest* = passo muto. Steps (RHYTHM) accorcia il pattern: con 12 passi si usano solo i passi 1–12.",
+          "prova": "abbassa qualche passo per un groove; la sorgente Steps in MOD muove qualsiasi cosa a tempo."
         },
         "ARP": {
           "scopo": "**L'arpeggio** (1.61): lo Strum diventa un arpeggiatore lento con **ordine** (Arp Pattern), **probabilità** (Arp Chance), **ratchet** (ripetizioni dentro il passo), **accento** sul primo passo e **Human**. A destra lo Strum come su ORBIT.",
-          "nota": "Serve Strum acceso e un accordo in Drone Voices (HARMONY). As Mode segue Strum Mode (Up, Down, Up/Down, Random)."
+          "nota": "Serve Strum acceso e un accordo in Drone Voices (HARMONY). As Mode segue Strum Mode (Up, Down, Up/Down, Random).",
+          "prova": "Strum su, Arp Pattern Converge, un po' di Ratchet: un arpeggio lento con ripetizioni."
         }
       },
       "controls": {
@@ -1158,12 +1190,12 @@
           "valori": "Off / Rare / Sparse / Often / Shower %"
         },
         "XY X": {
-          "cosa": "Posizione orizzontale del pad XY: muove quello che il preset ha scelto (BHL: Horizon; gli altri: più brillante o più scuro).",
+          "cosa": "Posizione orizzontale del pad XY: dalla 1.63 muove il modulo della famiglia del preset (WTR acqua, GRN densità dei grani, TEX scansione, SYM corde, PLS Pulse, ARP Strum, SHM shimmer, COL vocale o risonatore, BHL Horizon; gli altri: più brillante o più scuro).",
           "consiglio": "È una sorgente della matrice (slot 8): cambia la destinazione nella pagina MOD 5-8. MUTATE non la tocca; un cambio preset la riporta a riposo.",
           "valori": "0 … 100 % (0 = riposo)"
         },
         "XY Y": {
-          "cosa": "Posizione verticale del pad XY: di solito più spazio (riverbero).",
+          "cosa": "Posizione verticale del pad XY: di solito più spazio (riverbero); GRN lo sparpagliamento dei grani, SYM la durata delle corde, FLT la risonanza, MOV l'ampiezza stereo (1.63).",
           "consiglio": "Sorgente della matrice (slot 7). Il pad scivola in ~80 ms: un salto del dito non fa click.",
           "valori": "0 … 100 % (0 = riposo)"
         },
@@ -1268,11 +1300,17 @@
           "cosa": "8 manopole esterne (CC) su Macro 1–4, XY X, XY Y, Horizon, Space, con aggancio morbido (nulla salta).",
           "valori": "Off / MPK 70-77 / CC 20-27 / CC 102-109",
           "consiglio": "MPK 70-77 = le manopole K1–K8 di un MPK mini di fabbrica."
+        },
+        "Init Layer": {
+          "cosa": "Sei pad con il nome dello strato (Water, Stars, Grain, Strings, Texture, Cosmos): un tocco riporta le sue impostazioni ai valori di partenza (1.63).",
+          "valori": "Tocca uno strato; poi mostra *Water reset*",
+          "consiglio": "Restano com'erano l'interruttore e il livello dello strato (continua a suonare o resta spento), il file di Texture e il Mute. Non ha una Q-Link: girarla resetterebbe a ogni scatto."
         }
       },
       "programs_intro": [
         "**Dalla 1.48 i preset sono in ordine di famiglia.** Si comincia da **Start Here**; poi le famiglie base, che usano solo il motore principale (Start Here è il loro Init): **NEB** i classici, **DRM** sognanti, **COS** cosmici, **MEL** malinconici, **FRZ** glaciali, **ABY** abissi scuri, **MOV** movimento, **EXP** da suonare con pressione e mod wheel. Poi una famiglia per modulo, ognuna aperta dal suo **Init** (Start Here con acceso solo quel modulo): **SHM** shimmer, **COL** colore, **GRN** granulari, **SYM** corde simpatiche, **TEX** texture WAV, **WTR** acqua, **STR** stelle, **ARP** Strum, **PLS** Pulse (anche i poliritmi), **SUB** Mono Bass, **SBH** subarmoniche, **FLT** filtro multimodo, **XFM** Cross FM, **ENV** inviluppo, **MAC** macro disegnate a mano, **PRG** progressioni di accordi, **LOOP** looper, **BHL** buco nero.",
-        "**Ogni preset ha le sue quattro Macro** (pagina QUICK, seconda colonna), a 0 = il suono del preset: **Macro 1** Bright (Dark su un preset brillante), **Macro 2** Shine, **Macro 3** Layer o Wide, **Macro 4** il modulo del preset (Water, Texture, Grain, Strings, Pulse, Strum, Vowel, Ring) oppure Echo / Reverb. Cambiare preset tiene HOLD e il drone: il suono scivola verso quello nuovo. Quality, Morph e Freeze Mode non cambiano con i preset. I progetti della 1.47 e precedenti si riaprono con lo stesso preset."
+        "**Ogni preset ha le sue quattro Macro** (pagina QUICK, seconda colonna), a 0 = il suono del preset: **Macro 1** Bright (Dark su un preset brillante), **Macro 2** Shine, **Macro 3** Layer o Wide, **Macro 4** il modulo del preset (Water, Texture, Grain, Strings, Pulse, Strum, Vowel, Ring) oppure Echo / Reverb. Cambiare preset tiene HOLD e il drone: il suono scivola verso quello nuovo. Quality, Morph e Freeze Mode non cambiano con i preset. I progetti della 1.47 e precedenti si riaprono con lo stesso preset.",
+        "**TOUR** (1.63, sei preset in fondo alla lista): ognuno è una visita guidata a una parte dello strumento, già accesa: il nome dice la pagina da aprire (ritmo, Euclid, Cosmos, ARP, Buco Nero, Steps). Dalla 1.63 il **pad XY** di ogni preset suona il modulo della sua famiglia (WTR acqua, GRN grani, ARP Strum, BHL Horizon …); a riposo (0 %) ogni preset suona come prima."
       ],
       "programs": {
         "Start Here": "**Comincia da qui.** Il pad classico di Nebula (fino alla 1.47 *Init Nebula*): saw e triangolo una quinta sopra, filtro morbido, riverbero ampio. È anche l'Init delle famiglie base.",
@@ -1436,7 +1474,13 @@
         "CSM Dawn Chorus": "Shimmer luminoso in Sol lidio con i cinguettii della magnetosfera a ondate lente.",
         "CSM Pulsar Clock": "Drone profondo in La minore che tiene il tempo con una pulsar su 5 colpi di 16 (tempo dell'MPC).",
         "CSM Deep Field": "Accordo largo e fermo dentro il fruscio del cielo, accordato sulla tonalità.",
-        "CSM Shortwave Ghosts": "Coro da nastro consumato tra due stazioni: scariche, un fischio che scivola, whistlers lontani."
+        "CSM Shortwave Ghosts": "Coro da nastro consumato tra due stazioni: scariche, un fischio che scivola, whistlers lontani.",
+        "TOUR Gate and Duck": "**Tour del ritmo** (1.63): accordo caldo tagliato dal gate a 16 passi (pagine RHYTHM / STEPS, con l'MPC in play) che respira sui quarti con Duck.",
+        "TOUR Euclid Sky": "**Tour Euclid**: stelle e gocce d'acqua intonate su due pattern euclidei a tempo (RHYTHM, terza colonna). Il pad XY X alza l'acqua.",
+        "TOUR Cosmos Radio": "**Tour Cosmos**: un po' di ogni strato (whistler, dawn chorus, pulsar su 7 di 16, statica) sopra un drone in Fa minore (pagina COSMOS).",
+        "TOUR Arp Steps": "**Tour ARP**: l'accordo come arpeggio lento, ordine Converge, ratchet e accenti (pagina ARP). XY X = Strum.",
+        "TOUR Black Hole": "**Tour del Buco Nero**: drone vicino all'orizzonte (pagina HORIZON); Macro 1 e XY X lo tirano dentro, scintille su 5 di 16.",
+        "TOUR Step Cloud": "**Tour Steps**: nuvola di grani la cui brillantezza segue i 16 passi (sorgente Steps nello slot 1 di MOD 1-4). XY X densità, XY Y sparpagliamento."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

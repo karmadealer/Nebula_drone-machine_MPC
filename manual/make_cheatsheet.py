@@ -643,6 +643,9 @@ class Sheet:
         if ptx.get("nota"):
             parts.append(Paragraph(md(ptx["nota"]), st["small"]))
             parts.append(Spacer(1, 3))
+        if ptx.get("prova"):   # 1.63: the page's "try this" line (the skin shows it in English under the panels)
+            parts.append(Paragraph(md("**Prova:** " + ptx["prova"]), st["small"]))
+            parts.append(Spacer(1, 3))
         # A section that fits on one page is never split (CondPageBreak of its own height); a longer
         # one starts with at least its header, grid and a few rows, and the table continues on the next
         # page with its header row repeated.

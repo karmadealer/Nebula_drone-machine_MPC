@@ -122,6 +122,18 @@ XY_HINT_H = 24
 # is the parameter's own cell in ui.json (its Q-Link: turning it steps through the scenes), row 4 is
 # "empty" there and carries the hint line and pads 5-8. Both halves map Data to the parameter.
 PADROWS = {}
+# 1.63: a pad row may name its pads (a 4th element: the names of steps 1..n-1, n <= 8): Init Layer's
+# WATER / STARS / ... pads. Pads past the last name are not drawn.
+
+# 1.63 tap-only parameters (build(no_qlink=...)): no Q-Link turns them (a turn would act at every step:
+# Init Layer resets a layer); their cells are still touched as pads.
+NO_QLINK = set()
+
+# 1.63 "try this" line (build(tries=...)): {page: text}. One line under the panels (y 604..626, the strip the
+# panels leave free), centred, muted: a first thing to try on the page. A fixed Text label bound to
+# parameter 0 like the captions (TEXT_REMAP). At most TRY_MAX characters (one line at 15 px).
+TRY_Y, TRY_H, TRY_MAX = 604, 22, 110
+TRIES = {}
 
 
 def xy_rect(col):
@@ -175,7 +187,8 @@ FAMILIES = {
               "Mute Water", "Mute Stars", "Mute Grain", "Mute Strings", "Mute Texture", "Mute Fade",
               "Swell In", "FADE OUT", "Fade Time", "Safety",
               # 1.62 Cosmos: the stage and its layers
-              "COSMOS", "Cosmos Level", "Whistlers", "Mag Chorus", "Pulsar", "Cosmic Hiss", "Radio Static", "Mute Cosmos"],
+              "COSMOS", "Cosmos Level", "Whistlers", "Mag Chorus", "Pulsar", "Cosmic Hiss", "Radio Static", "Mute Cosmos",
+              "Init Layer"],
     "tone": ["Cutoff", "Resonance", "Low Cut", "Air", "Tape Drive", "Noise Tone", "Osc1 Wave", "Osc2 Wave",
              "Osc1 Morph", "Osc2 Morph", "Unison", "Detune", "Vowel", "Fmt Shift", "Reso Decay", "Reso Bright",
              "Grain Size", "Grain Dens", "Grain Spray", "Reverse", "Grain Freeze", "Str Decay", "Str Bright",
@@ -594,13 +607,14 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
         if pr and c == pr[0] and ctl.param is not None and ctl.param.name == pr[1]:   # 1.60 pad rows (rows 3-4)
             if r != 2:
                 raise SystemExit("skin_build: %s on %s must sit in row 3 (pad rows)" % (pr[1], page.name))
-            nch = len(ctl.param.choices) if ctl.param.is_discrete else 9
+            pnames = tuple(pr[3]) if len(pr) > 3 else None   # 1.63: named pads
+            nch = len(pnames) + 1 if pnames else (len(ctl.param.choices) if ctl.param.is_discrete else 9)
             fam = family_of(ctl.param.name)
             for half in (0, 1):
                 dname = "pads %s %d %s%s" % (ctl.param.name, half, fam, " linked" if ctl.param.name in shared else "")
                 if dname not in defs_used:
                     defs_used[dname] = {"base": "padRow", "half": half, "n": nch, "family": fam, "hint": pr[2],
-                                        "linked": ctl.param.name in shared}
+                                        "linked": ctl.param.name in shared, "names": pnames}
                 children.append(entry(ctl.param.name if half == 0 else ctl.param.name + " 5-8", dname, obj(("version", 1), ("handleName", "Data")),
                                       bounds(x, y + half * art.CELL_H, art.COL_W, art.CELL_H), "Yes" if half == 0 else "No", "Hide", "Always",
                                       remap=[("Data", ctl.param.handle)]))
@@ -661,15 +675,21 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
         children.append(entry("xy pad", "XYPad", obj(("version", 1), ("xPositionHandle", px.handle), ("yPositionHandle", py.handle),
                                                      ("image", need("xy_puck.png", art.render_xy_puck))),
                               bounds(x, y, w, h), "No", "Hide", "Always"))
+    tip = TRIES.get(page.name)
+    if tip:   # 1.63: the "try this" line under the panels
+        children.append(entry("try", "Label", label("Text", MUTED, 15.0, "horizontallyCentred verticallyCentred", tip),
+                              bounds(art.COL_X[0], TRY_Y, art.COL_X[3] + art.COL_W - art.COL_X[0], TRY_H), "No", "Show", "Always",
+                              remap=TEXT_REMAP))
     children += panels   # 1.22.1: last, so an open list panel is drawn over (and takes the touches of) the cells
     qb = [bounds(art.COL_X[c], art.PANEL_Y, art.COL_W, rows[c] * art.CELL_H) for c in range(4) if rows[c]]
     return component_definition([], children, "ff05030b"), qb, rows, dims
 
 
-def pad_row_def(half, n, fam, hint, linked):
+def pad_row_def(half, n, fam, hint, linked, names=None):
     """1.60: one half of an eight-pad row (pad_rows: PADROWS). Half 0 = the parameter's own cell: name,
     value and pads 1-4 (steps 1-4 of n); half 1 = the hint line and pads 5-8. The pad numbers are Labels
-    drawn under the see-through buttons (earlier siblings, like the segment captions)."""
+    drawn under the see-through buttons (earlier siblings, like the segment captions). 1.63: names = the
+    pads' names (steps 1..n-1) instead of numbers; steps past n-1 have no pad."""
     w, xs = seg_positions(4)
     children = [focus_child()]
     if half == 0:
@@ -686,11 +706,17 @@ def pad_row_def(half, n, fam, hint, linked):
     on_img, off_img = seg_images(4, False)
     for k, x in enumerate(xs):
         step = 1 + 4 * half + k
-        children.append(entry("caption %d" % step, "Label",
-                              label("Text", INK, 24.0, "horizontallyCentred verticallyCentred", str(step), style="SemiBold"),
-                              bounds(x + 2, SEGT_Y, w - 4, art.SEGT_H), "No", "Show", "Always"))
+        if step >= n:
+            continue
+        if names:
+            cap = label("Text", INK, 13.0, "horizontallyCentred verticallyCentred", names[step - 1], style="SemiBold", case="Upper Case")
+        else:
+            cap = label("Text", INK, 24.0, "horizontallyCentred verticallyCentred", str(step), style="SemiBold")
+        children.append(entry("caption %d" % step, "Label", cap, bounds(x + 2, SEGT_Y, w - 4, art.SEGT_H), "No", "Show", "Always"))
     for k, x in enumerate(xs):
         step = 1 + 4 * half + k
+        if step >= n:
+            continue
         children.append(entry("pad %d" % step, "Button", gen_ui.button_data(on_img, off_img, step, n),
                               bounds(x, SEGT_Y, w, art.SEGT_H), "No", "Show", "Always"))
     acts = control_actions("knob overlay", double_click=False) if half == 0 else []
@@ -701,7 +727,7 @@ def build_definition(name, spec):
     if spec["base"] == "listPanel":
         return list_panel_def(spec["choices"], spec["col"], spec["row"])
     if spec["base"] == "padRow":
-        return pad_row_def(spec["half"], spec["n"], spec["family"], spec["hint"], spec["linked"])
+        return pad_row_def(spec["half"], spec["n"], spec["family"], spec["hint"], spec["linked"], spec.get("names"))
     base, fam, linked = spec["base"], spec["family"], spec["linked"]
     dim, bg, call = spec.get("dim", False), spec.get("bg", ""), spec.get("call", False)
     # 1.22.1: a list's Enter / data-wheel push opens the knob overlay (the MPC's MenuOverlay opens
@@ -770,7 +796,7 @@ def shared_params(pages):
 
 def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None,
           flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False, blackhole=(), xypads=None,
-          padrows=None, bools=(), program_lists=("Morph Target",)):
+          padrows=None, bools=(), program_lists=("Morph Target",), no_qlink=(), tries=None):
     """Writes TUI.json, Q-Links.json and the PNGs into out_dir (wiped first).
 
     groups: function keys -> page names (sub-tabs), in ui.json page order.
@@ -800,6 +826,13 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     XYPADS.update(xypads or {})
     PADROWS.clear()
     PADROWS.update(padrows or {})
+    NO_QLINK.clear()
+    NO_QLINK.update(no_qlink)
+    TRIES.clear()
+    for pg, tip in (tries or {}).items():
+        if len(tip) > TRY_MAX:
+            raise SystemExit("skin_build: the try line of %s is longer than %d characters" % (pg, TRY_MAX))
+        TRIES[pg] = tip
     for sw, ctls in (dims or {}).items():
         for cn in ctls:
             if cn in DIM_OF:
@@ -933,6 +966,14 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         key, sub = slot[n]
         set_key(e, "Tab", key + 1)
         set_key(e, "SubTab", sub + 1)
+    if NO_QLINK:   # 1.63: tap-only parameters get no Q-Link
+        drop = {p.index for p in params if p.name in NO_QLINK}
+        for e in entries:
+            for key_, qm in e:
+                if key_ == "Q-Links":
+                    for j, (kq, v) in enumerate(qm):
+                        if v in drop:
+                            qm[j] = (kq, -1)
     if program_qlinks:
         by_name = {p.name: p.index for p in params}
         set_key(qlinks, "Program Mode Q-Links", Obj(("Q-Link %d" % q, by_name[program_qlinks[q]]) for q in range(1, 17)))

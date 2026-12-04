@@ -311,12 +311,12 @@ int main(int argc, char** argv)
                 const std::string n = x.progName(p);
                 if (n.empty()) break;
                 x.prog(p);
-                const float want = n == "BHL Hawking Sparks" ? 1.0f : 0.5f;
+                const float want = n == "BHL Hawking Sparks" ? 1.0f : n == "TOUR Black Hole" ? 0.7f : 0.5f;   // 1.63: TOUR Black Hole 70 %
                 if (n == "BHL Hawking Sparks") hawk = p;
                 if (std::fabs(x.get(iSpk) - want) > 1e-6f) { ++bad; printf("  %s: Sparks %.2f\n", n.c_str(), x.get(iSpk)); }
             }
         }
-        CHECK(hawk >= 0 && bad == 0, "every program Sparks 50 %, BHL Hawking Sparks 100 %");
+        CHECK(hawk >= 0 && bad == 0, "every program Sparks 50 %, BHL Hawking Sparks 100 % (1.63: TOUR Black Hole 70 %)");
         // Spark energy over 20 s at Horizon 100 (Start Here), a COLLAPSE / bounce at the end.
         auto sparks = [&](MainFn fn, float s, float hor, std::vector<float>& L, std::vector<float>& R, bool bounce) {
             Inst x(fn);

@@ -5,7 +5,7 @@
 //
 // (1) layout: XY X / XY Y appended at the end (default 0 %), the source lists end in XY X / XY Y;
 // (2) every factory program routes XY X and XY Y from two free mod slots (BHL: X -> Horizon at its
-//     Macro 1 amount; others X -> Cutoff, Y -> Rev Send); the value texts say what they move;
+//     Macro 1 amount; others X -> Cutoff, Y -> Rev Send; 1.63: or the family's module); the value texts say what they move;
 // (3) at rest the routes are bit-neutral (the program with its XY slots cleared renders the same);
 // (4) X / Y move the sound, glide without a click and are block-size independent;
 // (5) saved with the project, a program change brings them back to rest, MUTATE leaves them alone;
@@ -68,19 +68,30 @@ int main(int argc, char** argv)
                 const float m1 = a.get(P("Mac1 Amt A")) * 200.0f - 100.0f;
                 if (mx >= 0 && dstOf(a, mx) == kHorizon && std::fabs(amtOf(a, mx) - m1) < 0.6f) ++bhlOk;
             }
-            else if (mx >= 0 && dstOf(a, mx) != kCutoff) missing += " (X not Cutoff: " + a.progName(p) + ")";
-            if (my >= 0 && dstOf(a, my) != kRevSend) missing += " (Y not Rev Send: " + a.progName(p) + ")";
+            // 1.63 XY per family: X = Cutoff or the family's own module, Y = Rev Send or the family's second one
+            // (uitest checks which family gets which); the texts name them.
+            static const char* const kWord[27] = {"", "Pitch", "Detune", "Bright", "Reso", "Layer", "Pan", "Wide", "Reverb",
+                "Echo", "Shine", "Grain", "Size", "Grain", "Spray", "Strings", "Ring", "Strings", "Vowel", "Formant", "Ring",
+                "Texture", "Texture", "Water", "Pulse", "Strum", "Horizon"};
+            const int dx = mx >= 0 ? dstOf(a, mx) : -1, dy = my >= 0 ? dstOf(a, my) : -1;
+            const bool xFam = dx == kCutoff || dx == kHorizon || dx == 10 || dx == 13 || dx == 17 || dx == 18 || dx == 20
+                              || (dx >= 22 && dx <= 25);
+            const bool yFam = dy == kRevSend || dy == 4 || dy == 7 || dy == 14 || dy == 16;
+            if (!isBhl && mx >= 0 && !xFam) missing += " (X not Cutoff / a family module: " + a.progName(p) + ")";
+            if (my >= 0 && !yFam) missing += " (Y not Rev Send / a family module: " + a.progName(p) + ")";
             a.set(iX, 0.4f); a.set(iY, 0.4f);
             const std::string tx = a.text(iX), ty = a.text(iY);
-            const bool okx = isBhl ? tx == "Horizon 40 %" : (tx == "Bright 40 %" || tx == "Dark 40 %");
-            if (okx && ty == "Reverb 40 %") ++textsOk;
+            const std::string wx = dx == kCutoff && mx >= 0 && amtOf(a, mx) < 0.0f ? "Dark" : (dx >= 0 && dx <= 26 ? kWord[dx] : "?");
+            const std::string wy = dy >= 0 && dy <= 26 ? kWord[dy] : "?";
+            if (tx == wx + " 40 %" && ty == wy + " 40 %") ++textsOk;
+            else printf("      %s: \"%s\" / \"%s\"\n", a.progName(p).c_str(), tx.c_str(), ty.c_str());
         }
         char msg[256];
         std::snprintf(msg, sizeof msg, "every program routes XY X and XY Y (%d / %d)%s", both, n, missing.c_str());
         CHECK(both == n && missing.empty(), msg);
         std::snprintf(msg, sizeof msg, "BHL: XY X -> Horizon at the Macro 1 amount (%d / %d)", bhlOk, bhl);
         CHECK(bhl == 8 && bhlOk == bhl, msg);
-        std::snprintf(msg, sizeof msg, "value texts say what the pad moves (\"Horizon 40 %%\", \"Bright 40 %%\", \"Reverb 40 %%\"): %d / %d", textsOk, n);
+        std::snprintf(msg, sizeof msg, "value texts say what the pad moves (\"Horizon 40 %%\", \"Water 40 %%\", \"Reverb 40 %%\" ...): %d / %d", textsOk, n);
         CHECK(textsOk == n, msg);
         Inst b; b.prog(0);
         for (int m = 1; m <= 8; ++m) b.set(P(("Mod" + std::to_string(m) + " Src").c_str()), 0.0f);

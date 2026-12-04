@@ -921,6 +921,7 @@ public:
         kCosStatic,   // 1.62 Radio Static: crackle, a fading station, a heterodyne whistle
         kCosTone,     // 1.62 Cosmos Tone: darker .. brighter (50 % = flat)
         kMuteCosmos,  // 1.62 Mute Cosmos: a live layer mute (like the 1.60 mutes; never in a program or scene)
+        kInitLayer,   // 1.63 Init Layer: a pad row on MIXER; a tap resets one layer's settings (live, back to None)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -931,7 +932,7 @@ public:
     static constexpr int kNumRhy = kCosFirst - kRhyFirst;
     static constexpr int kNumCos = kTailEnd - kCosFirst;
     static constexpr int kNumTail = kTailEnd - kRhyFirst;   // rhyProg_ holds them all (rhythm, then Cosmos)
-    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i == kMuteCosmos; }   // 1.62: + Mute Cosmos
+    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i >= kMuteCosmos; }   // 1.62: + Mute Cosmos (1.63: + Init Layer)
     static constexpr int kNumLate = kLiveFirst - kLateFirst;   // program values: kLateFirst .. kSparks
     // 1.23: the old-project resets of the 1.15-1.22 stages ("every param from X to the end") stop
     // here, so they never write a later button (a button write is a press, see parameterChanged).
@@ -992,7 +993,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 7200;   // 1.62.0 (1*1000 + 62*100 + 0, monotonic)
+        i.version = 7300;   // 1.63.0 (1*1000 + 63*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -2373,6 +2374,7 @@ private:
     void liveOutSample(float& l, float& r);
     void liveOutEnd();
     bool liveText(int index, float plain, std::string& out);
+    void initLayer(int k);   // 1.63 Init Layer (NebulaLive.h)
 
     uint8_t scnSet_[kNumParams] = {};    // 1 = the sound: what a scene stores and a glide moves
     uint8_t progSet_[kNumParams] = {};   // 1 = also what a program change writes (set list, Seamless)
@@ -2403,6 +2405,7 @@ private:
     bool prevValid_ = false;
     // Mutes (Water, Stars, Grain, Strings, Texture), Swell In, FADE OUT, Safety.
     float muteG_[6] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};   // 1.62: [5] = Mute Cosmos
+    std::atomic<int> muteSnap_{0}, barSnap_{0}, initShown_{0};   // 1.63 texts: mutes fading (bits), MUTATE / COLLAPSE wait, last Init Layer
     static int muteParam(int k) { return k < 5 ? kMuteWater + k : kMuteCosmos; }   // 1.62: the six layer mutes
     uint64_t muteClock_ = 0, swEnd_ = 0;
     bool muteMoving_ = false;

@@ -1358,6 +1358,56 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {mac(2, 0), Move::kDetune}, {mac(2, 0) + 1, 40}, {mac(2, 1), Move::kWidth}, {mac(2, 1) + 1, 30},
                           {mac(3, 0), Move::kDlyFb}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kShimmer}, {mac(3, 1) + 1, 30}});
 
+    // ---- 1.63: the TOUR family. Each program is a guided tour of one part of the instrument: it plays with
+    // that part already on (the page to open is in the name), its XY pad (LIVE) plays that part (prog():
+    // XY per family, TOUR = the program's own stage) and the macros are the standard set. Levels as the
+    // other families (loudtest: -19.8 LUFS).
+    // Gate & Duck: a warm chord chopped by the 16-step gate (RHYTHM / STEPS), breathing on the quarter notes.
+    prog("TOUR Gate and Duck", {{kMaster, 0.1f}, {kOsc1Wave, 2}, {kOsc1Morph, 40}, {kOsc2Wave, 1}, {kOsc2Fine, 7},
+                          {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 10}, {kSpread, 75}, {kCutoff, 2400}, {kReso, 15},
+                          {kAttack, 1500}, {kRelease, 8000}, {kDroneVox, 3}, {kChordLvl, 40}, {kRoot, 9}, {kScale, 1},
+                          {kStability, 90}, {kRevSize, 80}, {kRevMix, 38}, {kBloom, 50}, {kEvoDepth, 20}, {kVoices, 6},
+                          {kStepGate, 75}, {kSwing, 56}, {kStepChance, 92}, {kHuman, 20}, {kDuck, 35}});
+    // Euclid Sky: stars and tuned water drops on two Euclidean patterns of the MPC tempo (RHYTHM: Euclid).
+    prog("TOUR Euclid Sky", {{kMaster, -9.9f}, {kOsc1Wave, 1}, {kOsc1Morph, 50}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 8}, {kSpread, 80}, {kCutoff, 2000},
+                          {kAttack, 3000}, {kRelease, 10000}, {kDroneVox, 1}, {kChordLvl, 35}, {kRoot, 2}, {kScale, 4},
+                          {kStability, 95}, {kRevSize, 88}, {kRevMix, 45}, {kBloom, 60}, {kEvoDepth, 20}, {kVoices, 6},
+                          {kStarOn, 1}, {kStarLvl, 55}, {kStarDens, 60}, {kStarLen, 4.0f},
+                          {kWaterOn, 1}, {kWaterLvl, 70}, {kWaterScene, 0}, {kDropSrc, 0}, {kDropDens, 40}, {kDropNotes, 1},
+                          {kEucStars, 5}, {kEucDrops, 3}, {kEucRotate, 2}});
+    // Cosmos Radio: every Cosmos layer a little: whistlers, the dawn chorus, a pulsar on 7 of 16, static.
+    prog("TOUR Cosmos Radio", {{kMaster, -7.5f}, {kOsc1Wave, 1}, {kOsc1Morph, 40}, {kOsc2Wave, 2}, {kOsc2Fine, 6},
+                          {kOsc2Level, 30}, {kUnison, 4}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 1800}, {kReso, 15},
+                          {kAttack, 4000}, {kRelease, 12000}, {kDroneVox, 3}, {kChordLvl, 40}, {kRoot, 5}, {kScale, 1},
+                          {kStability, 90}, {kRevSize, 90}, {kRevMix, 48}, {kBloom, 65}, {kEvoDepth, 25}, {kVoices, 6},
+                          {kCosmosOn, 1}, {kCosLvl, 75}, {kWhistlers, 35}, {kMagChorus, 30}, {kPulsar, 55},
+                          {kEucPulsar, 7}, {kPulsarTone, 45}, {kCosHiss, 20}, {kCosStatic, 25}, {kCosKey, 85}});
+    // Arp Steps: the chord strummed as a slow arpeggio (ARP): converging order, ratchets, accents.
+    prog("TOUR Arp Steps", {{kMaster, -5.3f}, {kOsc1Wave, 0}, {kOsc1Morph, 55}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 2}, {kDetune, 6}, {kSpread, 70}, {kCutoff, 3000},
+                          {kAttack, 800}, {kRelease, 9000}, {kDroneVox, 4}, {kChordLvl, 45}, {kRoot, 0}, {kScale, 4},
+                          {kStability, 95}, {kDlyDiv, 13}, {kDlyFb, 35}, {kDlyMix, 15}, {kRevSize, 82}, {kRevMix, 42},
+                          {kBloom, 50}, {kEvoDepth, 15}, {kVoices, 6},
+                          {kStrumAmt, 70}, {kArpPat, 1}, {kRatchet, 30}, {kArpChance, 85}, {kAccent, 50}});
+    // Black Hole: the drone near the horizon (HORIZON): Macro 1 / XY X pull it in, sparks on 5 of 16.
+    prog("TOUR Black Hole", {{kMaster, -8.6f}, {kOsc1Wave, 1}, {kOsc1Morph, 45}, {kOsc2Wave, 2}, {kOsc2Oct, -1},
+                          {kOsc2Level, 35}, {kSubLevel, 25}, {kUnison, 3}, {kDetune, 8}, {kSpread, 80}, {kCutoff, 2200},
+                          {kAttack, 3000}, {kRelease, 12000}, {kDroneVox, 3}, {kChordLvl, 40}, {kRoot, 4}, {kScale, 3},
+                          {kStability, 95}, {kRevMode, 1}, {kRevSize, 92}, {kRevMix, 52}, {kBloom, 75}, {kEvoDepth, 20},
+                          {kVoices, 6}, {kHorizon, 45}, {kFallTime, 15}, {kSparks, 70}, {kEucSparks, 5},
+                          {mac(0, 0), Move::kHorizon}, {mac(0, 0) + 1, 30},
+                          {mac(1, 0), Move::kShimmer}, {mac(1, 0) + 1, 50}, {mac(1, 1), Move::kRevSend}, {mac(1, 1) + 1, 25},
+                          {mac(2, 0), Move::kCutoff}, {mac(2, 0) + 1, 40}, {mac(2, 1), Move::kDetune}, {mac(2, 1) + 1, 30},
+                          {mac(3, 0), Move::kDlyFb}, {mac(3, 0) + 1, 50}, {mac(3, 1), Move::kWidth}, {mac(3, 1) + 1, 30}});
+    // Step Cloud: a grain cloud whose brightness follows the 16 step levels (STEPS > mod source Steps).
+    prog("TOUR Step Cloud", {{kMaster, -7.9f}, {kOsc1Wave, 1}, {kOsc1Morph, 60}, {kOsc2Wave, 0}, {kOsc2Oct, 1},
+                          {kOsc2Level, 25}, {kUnison, 3}, {kDetune, 10}, {kSpread, 80}, {kCutoff, 1800}, {kReso, 20},
+                          {kAttack, 2500}, {kRelease, 10000}, {kDroneVox, 1}, {kChordLvl, 35}, {kRoot, 7}, {kScale, 0},
+                          {kStability, 90}, {kRevSize, 85}, {kRevMix, 45}, {kBloom, 60}, {kEvoDepth, 20}, {kVoices, 6},
+                          {kGrainMix, 45}, {kGrainDens, 14}, {kGrainSpray, 35},
+                          {kM1Src, Move::kSrcSteps}, {kM1Src + 1, Move::kCutoff}, {kM1Src + 2, 35}, {kSeqGlide, 40}});
+
     // 1.48: the MPC's preset list in sound families (kProgOrder below); old projects are mapped.
     orderPrograms();
 
@@ -1608,6 +1658,9 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(floatParam ("cosstatic", "Radio Static", 0.0f, 100.0f, kCosDef[13], "%", 0));
         addParam(floatParam ("costone",   "Cosmos Tone",  0.0f, 100.0f, kCosDef[14], "%", 0));
         addParam(boolParam  ("mutecosmos","Mute Cosmos",  false));   // live (isLive): never in a program or scene
+        // 1.63 Init Layer (live): a tap on a MIXER pad resets that layer's settings to their defaults (its
+        // switch / level and its mute stay), then the parameter goes back to None (NebulaLive.h).
+        addParam(choiceParam("initlayer", "Init Layer",   {"None", "Water", "Stars", "Grain", "Strings", "Texture", "Cosmos"}, 0));
     }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)
@@ -1717,6 +1770,8 @@ static const struct ProgOrder { const char* from; const char* to; } kProgOrder[]
     // 1.62: the Cosmos family, after the existing 156 (their numbers unchanged).
     {"CSM Init", nullptr}, {"CSM Whistler Night", nullptr}, {"CSM Dawn Chorus", nullptr}, {"CSM Pulsar Clock", nullptr},
     {"CSM Deep Field", nullptr}, {"CSM Shortwave Ghosts", nullptr},
+    {"TOUR Gate and Duck", nullptr}, {"TOUR Euclid Sky", nullptr}, {"TOUR Cosmos Radio", nullptr},   // 1.63
+    {"TOUR Arp Steps", nullptr}, {"TOUR Black Hole", nullptr}, {"TOUR Step Cloud", nullptr},
 };
 
 inline void Nebula::orderPrograms()
@@ -1845,9 +1900,42 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
             v[(size_t)(kM1Src + 3 * m + 2)] = amt;
         };
         const float m1Dst = late[(size_t)(kMac1DstA - kLateFirst)], m1Amt = late[(size_t)(kMac1DstA + 1 - kLateFirst)];
+        // 1.63 XY per family: the pad plays what the family is about (a table by name prefix), always
+        // a stage the program already runs (else the 1.57 pair below). At rest the routes add exactly 0.
+        int xd = 0, yd = Move::kRevSend;
+        float xa = 0.0f, ya = 50.0f;
+        {
+            const std::string nm(name);
+            const std::string fam = nm.substr(0, nm.find(' '));
+            const float pulse = late[(size_t)(kPulseAmt - kLateFirst)], strum = late[(size_t)(kStrumAmt - kLateFirst)];
+            const float fmt = col[(size_t)(kFmtMix - kVowel)], rso = col[(size_t)(kResoMix - kVowel)];
+            const bool water = wat[0] >= 0.5f, grain = grn[0] > 0.0f, texOn = tex[0] > 0.0f, strings = str[0] > 0.0f;
+            auto own = [&]()   // TOUR (and the stage rule): the program's own stage, like Macro 4
+            {
+                if (water) { xd = Move::kWaterLvl; xa = 60.0f; }
+                else if (texOn) { xd = Move::kTexScan; xa = 60.0f; }
+                else if (grain) { xd = Move::kGrainDens; xa = 50.0f; yd = Move::kGrainSpray; ya = 50.0f; }
+                else if (strings) { xd = Move::kStrBright; xa = 50.0f; yd = Move::kStrDecay; ya = 40.0f; }
+                else if (pulse > 0.0f) { xd = Move::kPulse; xa = 40.0f; }
+                else if (strum > 0.0f) { xd = Move::kStrum; xa = 40.0f; }
+            };
+            if (fam == "WTR" && water) { xd = Move::kWaterLvl; xa = 60.0f; }
+            else if (fam == "GRN" && grain) { xd = Move::kGrainDens; xa = 50.0f; yd = Move::kGrainSpray; ya = 50.0f; }
+            else if (fam == "TEX" && texOn) { xd = Move::kTexScan; xa = 60.0f; }
+            else if (fam == "SYM" && strings) { xd = Move::kStrBright; xa = 50.0f; yd = Move::kStrDecay; ya = 40.0f; }
+            else if (fam == "PLS" && pulse > 0.0f) { xd = Move::kPulse; xa = 40.0f; }
+            else if (fam == "ARP" && strum > 0.0f) { xd = Move::kStrum; xa = 40.0f; }
+            else if (fam == "SHM") { xd = Move::kShimmer; xa = 60.0f; }
+            else if (fam == "COL" && fmt > 0.0f) { xd = Move::kVowel; xa = col[0] >= 50.0f ? -35.0f : 35.0f; }
+            else if (fam == "COL" && rso > 0.0f) { xd = Move::kResoMix; xa = 40.0f; }
+            else if (fam == "FLT") { yd = Move::kReso; ya = 30.0f; }
+            else if (fam == "MOV") { yd = Move::kWidth; ya = 60.0f; }
+            else if (fam == "TOUR") own();
+        }
         if ((int)m1Dst == Move::kHorizon && m1Amt != 0.0f) slot(fs[0], Move::kSrcXyX, Move::kHorizon, m1Amt);
+        else if (xd != 0) slot(fs[0], Move::kSrcXyX, xd, xa);
         else slot(fs[0], Move::kSrcXyX, Move::kCutoff, v[(size_t)kCutoff] > 4000.0f ? -40.0f : 40.0f);
-        slot(fs[1], Move::kSrcXyY, Move::kRevSend, 50.0f);
+        slot(fs[1], Move::kSrcXyY, yd, ya);
     }
     // 1.48: staged; orderPrograms() adds them to the MPC's list in the family order.
     colProg_.push_back(col);

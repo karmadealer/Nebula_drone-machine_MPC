@@ -50,6 +50,9 @@ import skin_build  # noqa: E402
 # 1.62 (Cosmos): 32 pages, the MPC limit. COSMOS (the space-radio stage) follows WATER on LAYERS (MIXER, the layer
 # mutes, still closes it); its columns: the stage (switch, level, key, width), whistlers & chorus, the pulsar,
 # hiss & static & tone. Mute Cosmos sits on MIXER under Mute Texture / Mute Fade.
+# 1.63 (UI pack): a module's switch or Mix is the top Q-Link of its column on every page (CLOUD: Grain Mix / Tex Mix,
+# RESONATE: Formant Mix / Str Mix moved up from row 4; MIX_TOP checks it), a "try this" line under the panels of
+# every page (TRY), and an Init Layer pad row on MIXER (column 4 rows 3-4: one named pad per layer, no Q-Link).
 GROUPS = [["LIVE", "QUICK", "HORIZON", "LOOPER", "SET LIST"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
@@ -72,7 +75,7 @@ CAPTIONS = {
     "QUICK": ["MOODS · ANY PROGRAM", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "LIVE": ["ACTION · ON THE BAR", "MACROS · THIS PROGRAM", "SCENES · TAP TO GLIDE", "XY PAD · THIS PROGRAM"],
     "SET LIST": ["SET LIST · FAVS 1-4", "SET LIST · FAVS 5-8", "PLAY · TAP A FAVOURITE", "MOMENT · SAVE & RETURN"],
-    "MIXER": ["OUT · SWELL & FADE", "MUTE · LAYERS", "MUTE · TEX, COSMOS", "MIDI · PADS & KNOBS"],
+    "MIXER": ["OUT · SWELL & FADE", "MUTE · LAYERS", "MUTE · TEX, COSMOS", "MIDI · INIT A LAYER"],
     "COSMOS": ["COSMOS · SPACE RADIO", "WHISTLERS & CHORUS", "PULSAR · STAR CLOCK", "HISS & STATIC · TONE"],
     "JOURNEY": ["JOURNEY · SLOW TRIP", "LEG TIME · MINUTES", "SCENES 1-4 · THE TRIP", "LEG CURVE · HOW"],
     "RHYTHM": ["GATE · CHOPS THE DRONE", "GRID · STEP & SWING", "EUCLID · HITS IN KEY", "DUCK · BREATHE ON BEAT"],
@@ -227,8 +230,69 @@ CALLS = ("WATER", "CONSTELL", "Grain Mix", "Tex Mix", "Str Mix", "Formant Mix", 
 XYPADS = {"LIVE": (3, "XY X", "XY Y")}
 
 # 1.60 pad rows (skin_build.PADROWS): rows 3-4 of a column hold eight radio pads for a None / 1..8 choice.
+# 1.63: MIXER's Init Layer pads (named, one per layer: a tap resets that layer's settings).
 PADROWS = {"LIVE": (2, "Scene", "STORE + TAP: SAVE"), "JOURNEY": (2, "Scene", "STORE + TAP: SAVE"),
-           "SET LIST": (2, "Set List", "TAP: CHANGE PROGRAM")}
+           "SET LIST": (2, "Set List", "TAP: CHANGE PROGRAM"),
+           "MIXER": (3, "Init Layer", "TAP: RESET ITS SETTINGS", ("Water", "Stars", "Grain", "Strings", "Texture", "Cosmos"))}
+
+# 1.63: tap-only parameters (no Q-Link: a turn would reset a layer at every step).
+NO_QLINK = ("Init Layer",)
+
+# 1.63: a module's switch / Mix sits on the top row of its column (its first Q-Link) wherever it is shown.
+# Exceptions: a second module sharing a column under the first one (FX: Ensemble under Tape Drive; MOVE:
+# Binaural under Gravity).
+MIX_TOP_EXCEPT = {("FX", "Ensemble"), ("MOVE", "Binaural")}
+
+
+def check_mix_top():
+    import json
+    with open(os.path.join(HERE, "ui.json"), encoding="utf-8") as f:
+        pages = json.load(f)["pages"]
+    bad = []
+    for page in pages:
+        for i, c in enumerate(page["controls"]):
+            if isinstance(c, dict) and c["param"] in CALLS and i >= 4 and (page["name"], c["param"]) not in MIX_TOP_EXCEPT:
+                bad.append("%s on %s: column %d row %d" % (c["param"], page["name"], i % 4 + 1, i // 4 + 1))
+    if bad:
+        raise SystemExit("make_skins: a module switch / Mix must be the top control of its column:" + "".join("\n  " + b for b in bad))
+
+
+# 1.63 "try this": one line under the panels of every page, a first thing to try there (at most 110 characters).
+TRY = {
+    "LIVE": "Try: store a scene (STORE, then a pad), change the sound, tap the pad: it glides back.",
+    "QUICK": "Try: hold a chord, press HOLD, then turn Space and Dream slowly.",
+    "HORIZON": "Try: press COLLAPSE and listen to the drone fall in; press it again to bounce back out.",
+    "LOOPER": "Try: Loop on, LOOP REC for a few bars, then play the take back reversed at half speed.",
+    "SET LIST": "Try: pick 8 favourites, set Seamless to 4 s, then tap the pads: the tails carry on.",
+    "ENGINE": "Try: turn Osc1 Morph slowly; then Osc2 Semi to +7 for an open fifth.",
+    "TEXTURE": "Try: Drift up and Wow a little for a worn tape feel; Spread for width.",
+    "FILTER": "Try: a long Amp Attack (4 s or more) and Cutoff low: the drone opens as it swells.",
+    "OSC MOD": "Try: Sub1 Level up for weight under the drone; Cross FM a little for a ringing edge.",
+    "HARMONY": "Try: change Scale, then turn Chord Prog on: the chord moves every few bars.",
+    "STARS": "Try: CONSTELL on, Star Density up, Star Notes on Chord: the stars play the drone's notes.",
+    "CLOUD": "Try: Grain Mix up, then Grain Size small and Grain Dens high for a shimmering cloud.",
+    "WATER": "Try: WATER on, pick a Water Scene, then Submerge: the sound goes underwater.",
+    "COSMOS": "Try: COSMOS on, Whistlers up, then Pulsar with Euc Pulsar 5: a star keeps time.",
+    "MIXER": "Try: tap a mute to fade a layer out; tap a pad under INIT to reset that layer's settings.",
+    "FX": "Try: Dly Mix up with Dly Sync on 1/4D, then Dly Feedbk high for long echoes.",
+    "REVERB": "Try: Shimmer up with Rev Size large, then Freeze to hold the tail.",
+    "RESONATE": "Try: Str Mix up for strings that ring with the drone; Formant Mix for a vowel.",
+    "MAC B-C": "Try: give Macro 2 a second target here, then turn it on LIVE.",
+    "EVOLVE": "Try: Evo Depth up and Evo Speed slow: the sound changes by itself; CAPTURE what you like.",
+    "ORBIT": "Try: Pulse up for a gate on the tempo; Strum up to play the chord one note at a time.",
+    "MUTATE": "Try: press MUTATE a few times; MUT BACK goes back. Locks keep what you like.",
+    "MOVE": "Try: Gravity up for a slow sway; FLYBY sends a sound past you (headphones: Binaural on).",
+    "JOURNEY": "Try: store scenes 1-4, set the leg times, then JOURNEY: a slow trip on its own.",
+    "RHYTHM": "Try: Step Gate up with the MPC playing; Duck on 1/4 makes the drone breathe on the beat.",
+    "STEPS": "Try: pull some steps down for a groove; route Steps on MOD to move anything in time.",
+    "ARP": "Try: Strum up, Arp Pattern Converge, a little Ratchet: a slow arpeggio with stutters.",
+    "MACROS": "Try: turn Macro 1 slowly while you play; the routes on the right say what it moves.",
+    "LFO": "Try: LFO1 Rate slow, then route LFO 1 to Cutoff on MOD 1-4 for a slow sweep.",
+    "MOD 1-4": "Try: Src XY X, Dest Water (or any): the XY pad on LIVE plays it.",
+    "MOD 5-8": "Try: Src Steps, Dest Cutoff: the filter follows the 16 steps of STEPS.",
+    "EXPRESS": "Try: Press Dest 1 on Cutoff, then press the pads harder while you play.",
+}
+
 
 # 1.60: switches whose value text is a running state (the dump may catch them as a choice): drawn Off / On.
 BOOLS = ("JOURNEY", "FADE OUT", "Safety", "STORE", "Mute Water", "Mute Stars", "Mute Grain",
@@ -239,11 +303,15 @@ PROGRAM_LISTS = ("Morph Target",) + tuple("Fav %d" % n for n in range(1, 9))
 
 
 def main():
+    check_mix_top()
+    missing = [p for g in GROUPS for p in g if p not in TRY]
+    if missing:
+        raise SystemExit("make_skins: no try line for %s" % ", ".join(missing))
     names = skin_build.build(HERE, os.path.join(HERE, "skins"), GROUPS, CAPTIONS, SUBTITLES,
                              constellation=("STARS",), blackhole=("HORIZON",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
                              flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS, group_names=GROUP_NAMES,
                              calls=CALLS, fixed=True, xypads=XYPADS, padrows=PADROWS, bools=BOOLS,
-                             program_lists=PROGRAM_LISTS)
+                             program_lists=PROGRAM_LISTS, no_qlink=NO_QLINK, tries=TRY)
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 

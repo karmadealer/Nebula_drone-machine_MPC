@@ -76,6 +76,10 @@ def load_plugin(dll):
     return names, texts, host
 
 
+# 1.63: tap-only pad rows that have no Q-Link by design (a turn would act at every step): make_skins NO_QLINK.
+TAP_ONLY = {"Init Layer"}
+
+
 def audit(project, dll):
     names, texts, _keep = load_plugin(dll)
     n = len(names)
@@ -160,6 +164,8 @@ def audit(project, dll):
         for p in sorted(qs - on_page):
             fails["Q-Link to a parameter not on its page"].append((tn, p, names[p] if p < n else "?"))
         for p in sorted(on_page - qs):
+            if names[p] in TAP_ONLY:   # 1.63: pads without a Q-Link on purpose (make_skins NO_QLINK)
+                continue
             fails["control no Q-Link reaches"].append((tn, names[p]))
     for key, tn in pages.items():
         if not any((mp["Tab"], mp["SubTab"]) == key for mp in maps):
