@@ -64,7 +64,7 @@ int main(int argc, char** argv)
     // (1) Layout and defaults.
     {
         Inst a; a.prog(0);
-        CHECK(iScene == iSparks + 1 && iCc == iSparks + 36 && a.e->numParams == iSparks + 37,
+        CHECK(iScene == iSparks + 1 && iCc == iSparks + 36 && a.e->numParams >= iSparks + 37,   // 1.61: + rhythm after CC Map
               "36 live parameters appended after Sparks (Scene .. CC Map)");
         bool def = a.get(iScene) == 0.0f && a.get(iStore) == 0.0f && a.get(iJrny) == 0.0f && a.get(iQuant) == 0.0f
                    && a.get(iSwell) == 0.0f && a.get(iFade) == 0.0f && a.get(iSafety) == 0.0f && a.get(iSeam) == 0.0f
@@ -116,7 +116,7 @@ int main(int argc, char** argv)
     {
         Inst a; a.prog(0);
         const int s = P("Mod1 Src"), d = P("Mod1 Dest"), m = P("Mod1 Depth");
-        a.set(s, chN(1, 14)); a.set(d, chN(3, 41)); a.set(m, 0.9f);
+        a.set(s, chN(1, 15)); a.set(d, chN(3, 41)); a.set(m, 0.9f);
         a.set(iStore, 1.0f); tap(a, iScene, 1, 9); a.run(B);
         a.set(d, chN(8, 41)); a.set(m, 0.8f);
         a.set(iStore, 1.0f); tap(a, iScene, 2, 9); a.run(B);

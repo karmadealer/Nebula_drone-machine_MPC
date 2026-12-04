@@ -4,6 +4,62 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.61.0 — rhythm (plan 2026-12-03, phase 1b)
+
+35 parameters appended after CC Map, schema 44, version 7100.
+- **Parameters 334–368** (`kRhyFirst = kStepGate`; `isLive(i)` = `kLiveFirst <= i < kRhyFirst`, so the live block
+  stays where it was and the rhythm after it is **sound** again): Step Gate (0–100 %), Step Div (division list,
+  default 1/16), Steps (1–16), Step Shape (Soft / Hard), Swing (50–75 %), Step Chance (100 %), Human, Seq Glide
+  (20 %), Euc Stars / Drops / Sparks (Off, 1–16 hits), Euc Rotate (0–15), Duck, Duck Div (1/2–1/16, default 1/4),
+  Duck Shape (Soft / Pump / Breath), Arp Pattern (As Mode / Converge / Diverge / Thumb / Pinky / Skip), Ratchet,
+  Arp Chance (100 %), Accent, Step 1–16 (levels; default an accented two-bar groove, `kRhyDef`). Program values
+  (`rhyProg_`, permuted with the others in `orderPrograms()`; `prog()` takes them by index, default `kRhyDef`),
+  in `progSet_` and `scnSet_` (scenes and Seamless glide them), morph targets (`morph_.setValue`), excluded from
+  `soundHash()`'s live skip only; not mod destinations; MUTATE does not touch them (explicit list).
+  `stagedPreRhy_` (schema < 44): every rhythm parameter at its default.
+- **`src/NebulaRhythm.h`** (new): `Rhythm` holds the grid settings and the bus stage. One grid: step = Step Div
+  quarter notes; position = song ppq while the MPC plays (`starSong_`), else `rhyFree_` runs on at the tempo
+  (2 / sr quarter notes per sample = 120 BPM without a host tempo). `swung()` maps the unswung step position to
+  the swung step and its phase (MPC convention: the second step of a pair starts at Swing of the pair). Every
+  random choice (Step Chance, Human delay / level, Arp Chance, Ratchet) is `rnd(seed, lane, step)`, seed from the
+  evolution seed: block-size independent, the same bar plays the same after a reload, RE-EVOLVE gives a new feel.
+  **Step Gate / Duck** run per sample in `processBlock()` on the bus before Pulse and the tape (tails ring
+  through the gaps), only while `begin()` says one of them is on or still fading (amount glide 20 ms; gate
+  smoothing Soft 6 ms / Hard 1.5 ms, duck 3 ms): idle = the stage is skipped, the 1.60 bits.
+- **`rhythmTick()`** (per 32-sample chunk, first in `binTick()`, only while an Euclid layer or a Steps route is
+  on): the swung step under the chunk; a new step fires after its Human delay (≤ 30 ms, ≤ ¼ step) unless Step
+  Chance skips it. **Euc Stars**: `starTick()` triggers a star on each hit (`starTrigger(k, lvl, euc)`, Star
+  Density bypassed; the free star clock keeps running for CAPTURE / RECALL). **Euc Drops**: `Water::euc*` — the
+  tuned events start only on a hit with probability rate × step × steps / hits (≥ 35 % for the main lane), the
+  hit seeds the tick; Free drop notes forced to Scale while on (always in key). **Euc Sparks**: `bhTick()` lets a
+  spark fly only on a hit (30 % at the threshold … 100 % at the horizon). `Rhythm::euclid()` = Bresenham
+  distribution with a hit on step 0, turned by Euc Rotate.
+- **Steps mod source** (`Move::kSrcSteps` = 14, appended: 15 sources, "Steps" last in every Src list): unipolar
+  0..1, the step level, one-pole glide over Seq Glide of a step (`seqVal_`); 0 and idle while no slot uses it.
+- **Strum upgrades** (`strumTick()`, `arpExt_` = any of Arp Pattern / Ratchet / Arp Chance / Accent / Human away
+  from default; otherwise the 1.60 code path runs untouched): pattern positions over the sorted chord tones,
+  Ratchet 2× (3× above 50 %) repeats of the step's tone at 0.8 level, Accent = the off-beat steps at
+  1 − 0.6 Accent (unit = a beat, or a bar for steps of a beat or longer), Human delay / level as above.
+- **Skin**: pages RHYTHM, STEPS, ARP close MOTION (31 pages; MOTION has 8 sub-tabs, the MPC maximum; one tab
+  left under the 32 limit). ARP's Strum column = ORBIT's column 3, Human = RHYTHM's column 1 row 4 (`fixed=True`).
+  FAMILIES (motion: all 35), DIMS (Strum → the Arp controls; Step Gate → Step Shape; Duck → Div / Shape), CALLS
+  + Step Gate, Duck, captions, subtitles, flow, seeds. ARP's column 4 empty (Strum Poly stays on ORBIT: a lone
+  control in row 2 made validate.py warn about an uneven Q-Link rectangle). No new icons (no new switches).
+  Previews in `design/preview-1.61/` (+ RHYTHM / ARP `_on`). Italian cheat sheet: pages and controls, Mod Src
+  list updated (XY X, XY Y, Steps).
+- Tests: **`tests/rhythmtest.cpp`** (new, 29 checks; see tests/README.md). regress vs 1.60.0 PASS (148 programs
+  × 2 block sizes bit-identical), regressq PASS (947 runs). Harnesses that address mod sources by
+  `chN(k, 14)` / `/ 13` now use 15 sources (bhtest, bintest, gaptest, livetest, reartest, tgttest, modnewtest,
+  qualtest, srctest, srccaptest, xytest); livetest's layout check allows parameters after CC Map. Whole suite
+  PASS (CPU-ratio checks rerun alone, see below; gaptest's 1.36 level check must run on the DLL in
+  `build/native/`, next to its Content folder: from a copy elsewhere TEX Scan Drift loads no WAV and reads
+  −2.02 dB). CPU (desktop, rhythmtest): gate + duck + Euclid stars + a Steps route ×1.18 of the plain drone.
+- **host_sim**: its state round trip randomises every parameter, saves, reloads; STORE, JOURNEY and FADE OUT
+  are by design (1.60) never restored on, so seeds that leave one of them on report a FAIL (1.60 too: seed 42
+  fails on JOURNEY with the 1.60 DLL; 1.61's extra parameters move the default seed 1234 onto JOURNEY / FADE
+  OUT). Kept as designed (a project must never load mid-fade or mid-journey); host_sim seeds 7 and 99 PASS, all
+  other checks PASS.
+
 ## 1.60.0 — live performance (plan 2026-12-03, phase 1)
 
 36 parameters appended after Sparks, schema 43, version 7000.

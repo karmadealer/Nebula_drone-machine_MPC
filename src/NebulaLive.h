@@ -34,7 +34,7 @@ inline void Nebula::liveInit()
                   (int)kLoopOn, (int)kLoopRec, (int)kCpuGuard, (int)kCollapse})
         scnSet_[i] = 0;
     for (int i = kLockOsc; i <= kLockMod; ++i) scnSet_[i] = 0;
-    for (int i = kLiveFirst; i < kNumParams; ++i) scnSet_[i] = 0;
+    for (int i = kLiveFirst; i < kRhyFirst; ++i) scnSet_[i] = 0;   // 1.61: the rhythm parameters after them are sound
     // What a program change writes (parameterChanged): its values before Quality, Colour, the Sync
     // parameters (to their defaults), Grain / Strings / Texture / Water, the late values.
     for (int i = 0; i < kQuality; ++i) progSet_[i] = 1;
@@ -45,6 +45,7 @@ inline void Nebula::liveInit()
     for (int k = 0; k < kNumTex; ++k) progSet_[kTexMix + k] = 1;
     for (int k = 0; k < kNumWater; ++k) progSet_[kWaterOn + k] = 1;
     for (int i = kLateFirst; i < kLiveFirst; ++i) progSet_[i] = 1;
+    for (int i = kRhyFirst; i < kNumParams; ++i) progSet_[i] = 1;   // 1.61 rhythm
     for (int i = 0; i < kNumParams; ++i) progSet_[i] &= scnSet_[i];
     // Routed depths: mod slots (source, destination), Express (destination), macros (destination).
     for (int s = 0; s < Move::kSlots; ++s) { rt0_[kM1Src + 3 * s + 2] = (int16_t)(kM1Src + 3 * s); rt1_[kM1Src + 3 * s + 2] = (int16_t)(kM1Src + 3 * s + 1); }

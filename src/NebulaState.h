@@ -309,6 +309,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreXy_ = v < 41;
     stagedPreSparks_ = v < 42;
     stagedPreLive_ = v < 43;
+    stagedPreRhy_ = v < 44;
     sceneShown_.store(getInt(kScene), std::memory_order_relaxed);
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
@@ -362,7 +363,7 @@ inline void Nebula::parameterChanged(int index, float plain)
     writeRun_.store(inRun ? seq + 1 : -1, std::memory_order_relaxed);
     // 1.60 live controls (scene / set-list taps; the rest is read by the audio thread). A sound
     // parameter set by hand (not a program or a project) means the sound is no longer the scene.
-    if (index >= kLiveFirst) { liveParamChanged(index, plain, inRun); return; }
+    if (isLive(index)) { liveParamChanged(index, plain, inRun); return; }
     if (!inRun) liveEdited(index);
     // 1.20: choosing a Texture (by hand, a program, a state load) ends a "missing file" fallback;
     // a state load whose file is missing sets it again at the end of loadExtraState().
@@ -419,6 +420,8 @@ inline void Nebula::parameterChanged(int index, float plain)
             if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec && kLateFirst + k != kCpuGuard   // 1.40: performance, kept; 1.49: a setting
                 && kLateFirst + k != kCollapse)   // 1.53: a performance button (a program is never a press)
                 set(kLateFirst + k, lateProg_[(size_t)pr][(size_t)k]);
+        // 1.61: rhythm values of the program (default = every rhythm feature off), likewise.
+        for (int k = 0; k < kNumRhy; ++k) set(kRhyFirst + k, rhyProg_[(size_t)pr][(size_t)k]);
     }
     // 1.13: every program is free-running (its LFO Rates and Evo Speed are the sound): Sync Off.
     // A state load writes its own Sync values later in the run, so they win.
@@ -434,7 +437,7 @@ inline void Nebula::parameterChanged(int index, float plain)
 inline bool Nebula::formatValue(int index, float plain, std::string& out)
 {
     if (!formatPlain(index, plain, out)) return false;
-    if (index >= kLiveFirst) return true;   // 1.60: the live texts are complete (NebulaLive.h liveText())
+    if (isLive(index)) return true;   // 1.60: the live texts are complete (NebulaLive.h liveText())
     using namespace nebtext;
     // 1.50.1: a free-running time / rate whose Sync switch is On is not in use (the skin shows it
     // dimmed): it says when it applies, "Free: 2.0 s", instead of a word. Continuous parameters only
@@ -472,6 +475,15 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
     static constexpr Word kWRedsh[3]   = {{-9.5f, "Deep"}, {-4.5f, "Fall"}, {0.0f, "Dip"}};
     static constexpr Word kWFall[3]    = {{12.0f, "Fast"}, {30.0f, "Slow"}, {0.0f, "Glacial"}};
     static constexpr Word kWSparks[4]  = {{25.0f, "Rare"}, {60.0f, "Sparse"}, {85.0f, "Often"}, {0.0f, "Shower"}};   // 1.59
+    // 1.61 rhythm
+    static constexpr Word kWGate[3]    = {{30.0f, "Subtle"}, {70.0f, "Gated"}, {0.0f, "Chopped"}};
+    static constexpr Word kWDuck[3]    = {{30.0f, "Breathe"}, {65.0f, "Duck"}, {0.0f, "Pump"}};
+    static constexpr Word kWSwing[4]   = {{56.0f, "Light"}, {63.0f, "Swing"}, {68.0f, "Shuffle"}, {0.0f, "Heavy"}};
+    static constexpr Word kWChance[3]  = {{40.0f, "Sparse"}, {80.0f, "Loose"}, {0.0f, "Most"}};
+    static constexpr Word kWHuman[3]   = {{30.0f, "Tight"}, {65.0f, "Loose"}, {0.0f, "Drunk"}};
+    static constexpr Word kWSeqGl[3]   = {{30.0f, "Soft"}, {70.0f, "Glide"}, {0.0f, "Smooth"}};
+    static constexpr Word kWAccent[3]  = {{30.0f, "Light"}, {70.0f, "Accent"}, {0.0f, "Strong"}};
+    static constexpr Word kWStep[3]    = {{35.0f, "Soft"}, {75.0f, "Mid"}, {0.0f, "Full"}};
     switch (index)
     {
         case kDrone: case kSpace:   // 50 % = the program as it is
@@ -544,14 +556,25 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kRedshift:    tell(kWRedsh, plain, out); break;
         case kFallTime:    tell(kWFall, plain, out); break;
         case kSparks:      tell(kWSparks, plain, out); break;   // 1.59
-        default: break;
+        // 1.61 rhythm
+        case kStepGate:    tell(kWGate, plain, out); break;
+        case kDuck:        tell(kWDuck, plain, out); break;
+        case kSwing:       tell(kWSwing, plain, out); break;
+        case kStepChance: case kArpChance: tell(kWChance, plain, out); break;
+        case kHuman:       tell(kWHuman, plain, out); break;
+        case kSeqGlide:    tell(kWSeqGl, plain, out); break;
+        case kRatchet:     tell(kWOften, plain, out); break;
+        case kAccent:      tell(kWAccent, plain, out); break;
+        default:
+            if (index >= kStepLvl1 && index <= kStepLvlLast) tell(kWStep, plain, out);
+            break;
     }
     return true;
 }
 
 inline bool Nebula::formatPlain(int index, float plain, std::string& out)
 {
-    if (index >= kLiveFirst) return liveText(index, plain, out);   // 1.60 (NebulaLive.h)
+    if (isLive(index)) return liveText(index, plain, out);   // 1.60 (NebulaLive.h)
     // 1.12 reserved parameters (former output meter): no value to show.
     if (index == kOutL || index == kOutR) { out = "-"; return true; }
     // 1.20: the project's texture file is not in Content/Textures (the built-in texture plays).
@@ -805,6 +828,21 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
             if (plain > -0.05f) { out = "Darker"; return true; }
             return withUnit(param(index), plain, out);
         case kHorizon: case kSparks: return offAtZero(param(index), plain, out);
+        // 1.61 rhythm: Off at 0, "Straight" swing, "Always" chances, "Rest" steps, "16 steps", "+3".
+        case kStepGate: case kDuck: case kRatchet: case kAccent: case kHuman:
+            return offAtZero(param(index), plain, out);
+        case kSwing:
+            if (std::lround(plain) <= 50) { out = "Straight"; return true; }
+            return withUnit(param(index), plain, out);
+        case kStepChance: case kArpChance:
+            if (std::lround(plain) >= 100) { out = "Always"; return true; }
+            if (std::lround(plain) <= 0) { out = "Never"; return true; }
+            return withUnit(param(index), plain, out);
+        case kSeqGlide:
+            if (std::lround(plain) == 0) { out = "Steps"; return true; }
+            return withUnit(param(index), plain, out);
+        case kSteps: { const int v = clamp((int)std::lround(plain), 1, 16); out = std::to_string(v) + (v == 1 ? " step" : " steps"); return true; }
+        case kEucRotate: { const int v = clamp((int)std::lround(plain), 0, 15); out = v == 0 ? "None" : "+" + std::to_string(v); return true; }
         case kAmpSus:
             if (std::lround(plain) == 0) { out = "One-shot"; return true; }
             return withUnit(param(index), plain, out);
@@ -825,6 +863,7 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
             return monoAtZero(param(index), plain, out);
         default: break;
     }
+    if (index >= kStepLvl1 && index <= kStepLvlLast && std::lround(plain) == 0) { out = "Rest"; return true; }   // 1.61
     return withUnit(param(index), plain, out);
 }
 
@@ -1105,6 +1144,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.60 (schema < 43): every live control at its default (no scene, Off).
     else if (stagedPreLive_)
         for (int i = kLiveFirst; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.61 (schema < 44): every rhythm parameter at its default (off).
+    else if (stagedPreRhy_)
+        for (int i = kRhyFirst; i < kNumParams; ++i) set(i, param(i).def);
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
     if (stagedPreOrder_)
     {

@@ -68,6 +68,13 @@ public:
     int syncDiv = 0;
     double gridPos = 0.0, gridStep = 0.0;
     float stepSec = 0.125f, barSec = 2.0f;
+    // 1.61 Euc Drops (Nebula::waterTick()): the tuned events start only on a hit of the Euclidean pattern
+    // (eucHit = this tick holds one, step eucK of eucSec seconds), with the probability rate x step x
+    // steps / hits (so the pattern keeps about the scene's rate), at least 35 % for the main event; the
+    // hit's step index seeds the tick (the same bar = the same water). Off: the 1.60 code, bit for bit.
+    bool euc = false, eucHit = false;
+    int64_t eucK = 0;
+    float eucSec = 0.125f, eucBoost = 1.0f;
 
     // Harmony context of a tick (Nebula::waterTick()).
     struct Key
@@ -201,7 +208,8 @@ public:
         // 1.36 Water Sync: a tick that holds a grid step draws its random numbers from the step's
         // index, so a step plays the same events wherever the 32-sample ticks fall around it (the
         // same bar = the same water, whatever the block sizes or the song's start).
-        if (syncDiv != 0)
+        if (euc) { if (eucHit) k_ = (int64_t(3) << 45) + eucK; }   // 1.61
+        else if (syncDiv != 0)
         {
             const double b = std::ceil(gridPos);
             if (b < gridPos + gridStep) k_ = (int64_t(1) << 45) + (int64_t)b;
@@ -431,6 +439,14 @@ private:
     // 1.36: fire() on the Water Sync grid; wait = samples from the tick start to the grid step.
     bool fireT(int lane, float perSec, int& wait) const
     {
+        if (euc)   // 1.61 Euc Drops: only on a hit
+        {
+            if (!eucHit) return false;
+            wait = 0;
+            float p = perSec * eucSec * eucBoost;
+            if (lane == 0 && p < 0.35f) p = 0.35f;
+            return rnd(lane) < (p < 1.0f ? p : 1.0f);
+        }
         if (syncDiv == 0) return fire(lane, perSec);
         const double b = std::ceil(gridPos);
         if (b >= gridPos + gridStep) return false;
@@ -671,7 +687,7 @@ private:
                 {
                     const double P = (double)(rel[i] * sumInv / rate * sr_);           // samples
                     int64_t nDrip = 0; int at = 0;
-                    if (syncDiv != 0)
+                    if (syncDiv != 0 || euc)   // 1.61: + Euc Drops
                     {
                         if (i != 0) break;                                             // one draw per tick
                         if (!fireT(0, rate, wait0)) break;
@@ -703,7 +719,7 @@ private:
                     if ((m >> Harmony::pc(nn)) & 1u) cand[nc++] = nn;
                 if (nc == 0) break;
                 int deg = std::min(nc - 1, (int)(4.0f * rnd(2)));
-                float t = syncDiv ? (float)wait0 * inv_ : 0.0f, gap = 0.11f + 0.04f * rnd(3), p = 0.6f * (2.0f * rnd(4) - 1.0f);
+                float t = (syncDiv || euc) ? (float)wait0 * inv_ : 0.0f, gap = 0.11f + 0.04f * rnd(3), p = 0.6f * (2.0f * rnd(4) - 1.0f);
                 for (int i = 0; i < k; ++i)
                 {
                     const float u = 0.5f * (EvoLanes::hashRnd(seed_, 400 + i, k_) + 1.0f);
@@ -730,7 +746,7 @@ private:
                         if (note < 0 && notes != 0) continue;
                         const float hz = note < 0 ? 523.0f * std::exp2(u) : noteHz(note);
                         // 1.36: synced tinkles start on the step (+ up to 30 ms between them)
-                        const int at = syncDiv ? waitT + (int)(u2 * 0.03f * sr_) * (i > 0 ? 1 : 0) : (int)(u2 * 0.25f * sr_);
+                        const int at = (syncDiv || euc) ? waitT + (int)(u2 * 0.03f * sr_) * (i > 0 ? 1 : 0) : (int)(u2 * 0.25f * sr_);
                         tinkle(at, hz, 0.05f * (0.4f + 0.6f * u2), 0.7f * (2.0f * u - 1.0f));
                     }
                 }

@@ -414,6 +414,7 @@
 #include "NebulaWater.h"        // 1.22: Water stage
 #include "NebulaMono.h"         // 1.25: Mono Bass
 #include "NebulaPulse.h"        // 1.26: Pulse
+#include "NebulaRhythm.h"       // 1.61: step gate, ducking, Euclidean layers, Steps source
 #include "NebulaEnv.h"          // 1.35: amp envelope (Decay / Sustain / curves)
 #include "NebulaLoop.h"         // 1.40: looper / resampler
 #include "NebulaBinaural.h"     // 1.41 binaural space (1.44: a shared header)
@@ -878,10 +879,36 @@ public:
         kFav1, kFav2, kFav3, kFav4, kFav5, kFav6, kFav7, kFav8,   // 1.60 the eight set-list programs
         kPadNotes,    // 1.60 Pad Notes: a MIDI note range that plays scenes / favourites / mutes / actions (Off)
         kCcMap,       // 1.60 CC Map: eight knob CCs (MPK mini K1..K8) to Macro 1-4, XY X / Y, Horizon, Space (Off)
+        // ---- 1.61 rhythm (NebulaRhythm.h). Sound parameters again (program values, kRhyFirst..kNumParams,
+        // rhyProg_, default = off: the 1.60 sound bit for bit), after the live block. ----
+        kStepGate,    // 1.61 Step Gate: depth of the 16-step gate on the drone bus (0 = off)
+        kStepDiv,     // 1.61 Step Div: length of one step (note division of the MPC tempo); also the Euclid / Seq grid
+        kSteps,       // 1.61 Steps: pattern length 1..16 (gate, Euclid layers and the Steps mod source)
+        kStepShape,   // 1.61 Step Shape: Soft (swell and fade inside a step) / Hard (open, short gap)
+        kSwing,       // 1.61 Swing: 50 % = straight .. 75 % (MPC convention: where the even step lands in a pair)
+        kStepChance,  // 1.61 Step Chance: probability that a step (gate step, Euclid hit) plays (100 = always)
+        kHuman,       // 1.61 Human: looseness of timing and level of all the rhythm (gate, Euclid, Strum)
+        kSeqGlide,    // 1.61 Seq Glide: glide of the Steps mod source from step to step (% of a step)
+        kEucStars,    // 1.61 Euc Stars: Off / 1..16 hits: the Constellation plays on a Euclidean pattern
+        kEucDrops,    // 1.61 Euc Drops: Off / 1..16 hits: Water's tuned events on a Euclidean pattern
+        kEucSparks,   // 1.61 Euc Sparks: Off / 1..16 hits: the Hawking sparks on a Euclidean pattern
+        kEucRotate,   // 1.61 Euc Rotate: 0..15 steps: turns the three Euclidean patterns
+        kDuck,        // 1.61 Duck: tempo ducking depth (the drone breathes on the beat; 0 = off)
+        kDuckDiv,     // 1.61 Duck Div: 1/2 / 1/4 / 1/8 / 1/16
+        kDuckShape,   // 1.61 Duck Shape: Soft / Pump / Breath
+        kArpPat,      // 1.61 Arp Pattern: As Mode (Strum Mode) / Converge / Diverge / Thumb / Pinky / Skip
+        kRatchet,     // 1.61 Ratchet: chance that a Strum step repeats 2x (3x above 50 %) inside the step
+        kArpChance,   // 1.61 Arp Chance: probability that a Strum step plays (100 = always)
+        kAccent,      // 1.61 Accent: the first step of every beat louder than the others
+        kStepLvl1,    // 1.61 Step 1 .. Step 16: level of each step (gate and the Steps mod source)
+        kStepLvlLast = kStepLvl1 + 15,
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
     static constexpr int kLiveFirst = kScene;   // 1.60: the live parameters (never in a program, see above)
+    static constexpr int kRhyFirst = kStepGate; // 1.61: the rhythm parameters (program values again, rhyProg_)
+    static constexpr int kNumRhy = kNumParams - kRhyFirst;
+    static bool isLive(int i) { return i >= kLiveFirst && i < kRhyFirst; }
     static constexpr int kNumLate = kLiveFirst - kLateFirst;   // program values: kLateFirst .. kSparks
     // 1.23: the old-project resets of the 1.15-1.22 stages ("every param from X to the end") stop
     // here, so they never write a later button (a button write is a press, see parameterChanged).
@@ -932,7 +959,8 @@ public:
     // v42: same layout; marks the 1.59 Sparks amount (older: Sparks at its default, 50 %).
     // v43: + u8 1, u8 8, u16 parameter count, 8 x {u8 stored, [count x f32 normalised]}: the 1.60 scenes
     //      (older: no scenes, every live parameter at its default).
-    static constexpr uint32_t kSchemaVersion = 43;
+    // v44: same layout; marks the 1.61 rhythm parameters (older: every rhythm parameter at its default, off).
+    static constexpr uint32_t kSchemaVersion = 44;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -940,7 +968,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 7000;   // 1.60.0 (1*1000 + 60*100 + 0, monotonic)
+        i.version = 7100;   // 1.61.0 (1*1000 + 61*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -983,6 +1011,7 @@ public:
         water_.prepare(sr_);   // 1.22: echo lines allocated here (never in process())
         mono_.prepare(sr_);    // 1.25
         pulse_.prepare(sr_);   // 1.26
+        rhy_.prepare(sr_);     // 1.61
         // 1.31 comb filter lines: longest delay = 1 / 30 Hz (+ FM swing), power of two per line.
         {
             int len = 1;
@@ -1084,6 +1113,8 @@ public:
             subStep_ = f1Step_ = f2Step_ = shStep_ = 0;   // 1.55 (the next control tick sets them from the routes)
             std::fill(combBuf_.begin(), combBuf_.end(), 0.0f); combOn_ = false;
             pulse_.reset();   // 1.26: fades in from 0 (20 ms), phase from the song position
+            rhy_.reset(); rhyFiredK_ = INT64_MIN; rhyFire_ = false; seqK_ = INT64_MIN; seqVal_ = seqT_ = 0.0f;   // 1.61
+            strumDue_ = -1; ratN_ = ratDone_ = 1; for (auto& v : voices_) v.strumLast = -1;
             spec_.reset();
             dcL_.reset(); dcR_.reset();
             freeze_ = freezeT_;
@@ -1228,6 +1259,7 @@ public:
         handleEvoControls();
 
         blockClock_ = clock_;
+        rhyQ0_ = starSong_ ? blockPpq_ : rhyFree_;   // 1.61: the rhythm grid at this block's first sample
         int pos = 0;
         for (int e = 0; e < ctx.numMidiEvents; ++e)
         {
@@ -1389,6 +1421,20 @@ public:
         if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * drv0);
         // 1.25 Mono Bass: skipped entirely while Off and faded out (bit-identical to 1.24).
         const bool monoRun = mono_.begin(pv(kMonoBass) >= 0.5f, pv(kMonoFreq), n);
+        // 1.61 Step Gate / Duck (NebulaRhythm.h), on the bus before Pulse and the tape: skipped entirely
+        // while both are 0 and faded out (the 1.60 output bit for bit). Then the grid runs on.
+        {
+            const double qps = ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_;
+            static const float kDuckBeats[4] = {2.0f, 1.0f, 0.5f, 0.25f};
+            if (rhy_.begin(rhyQ0_, qps, rhyBeats_, pv(kStepGate) * 0.01f, getInt(kStepShape) == 1,
+                           pv(kDuck) * 0.01f, kDuckBeats[clamp(getInt(kDuckDiv), 0, 3)], getInt(kDuckShape)))
+            {
+                if (R != L) for (int i = 0; i < n; ++i) { const float g = rhy_.next(); L[i] *= g; R[i] *= g; }
+                else for (int i = 0; i < n; ++i) L[i] *= rhy_.next();
+            }
+            rhyFree_ = rhyQ0_ + (double)n * qps;
+            if (rhyFree_ >= 1.0e9) rhyFree_ -= 1.0e9;
+        }
         // 1.26 Pulse: skipped entirely while Pulse is 0 and faded out (bit-identical to 1.25).
         float pulseBeats = mpc::dsp::divisionBeats(getInt(kPulseDiv));
         {   // 1.33 Pulse Poly: N pulses in the time of M divisions (1:1 leaves the value as it was)
@@ -1618,6 +1664,7 @@ private:
         bool fadeRel = false;    // released by the Hold system: use Hold Fade
         uint32_t order = 0;
         float strumEnv[kSlots] = {}, strumLvl[kSlots] = {};   // 1.27 Strum: per chord-tone envelope
+        int strumLast = -1;              // 1.61: the chord tone the last strum step played (Ratchet repeats it)
         float swellMs = 0.0f;            // 1.60 Swell In: this note's attack is stretched to the swell's end (0 = none)
         VoiceLP f2l, f2r;                // 1.31 filter 2 (own state, coefficients per control tick)
         MorphOsc sh1, sh2;               // 1.33 subharmonics of Osc 1 / Osc 2 (mono, centre)
@@ -1695,7 +1742,7 @@ private:
 
     void starTick();
 
-    void starTrigger(int64_t k);
+    void starTrigger(int64_t k, float lvl = 1.0f, bool euc = false);   // 1.61: + level, Euclid hit (no Star Density)
 
     void renderStars(float* outL, float* outR, int from, int n, int phase);
 
@@ -1863,6 +1910,42 @@ private:
     int64_t strumStep_ = -1;
     int strumMode_ = 0;
     void strumTick();   // once per chunk, before the chord-tone gains (NebulaVoices.h)
+    // 1.61 rhythm (NebulaRhythm.h; audio thread). rhy_ = the step gate / Duck bus stage and the grid
+    // settings; rhyFree_ = the grid's position (quarter notes) while the MPC is stopped; rhyQ0_ = the
+    // position at this block's first sample. rhythmTick() (per chunk, only while an Euclid layer or the
+    // Steps source runs): the swung step under the chunk, a new step "fires" (after its Human delay).
+    Rhythm rhy_;
+    double rhyFree_ = 0.0, rhyQ0_ = 0.0;
+    float rhyBeats_ = 0.25f;
+    int eucStars_ = 0, eucDrops_ = 0, eucSparks_ = 0, eucRot_ = 0;
+    bool rhyTickOn_ = false;           // an Euclid layer or the Steps source needs rhythmTick()
+    int64_t rhyK_ = 0, rhyFiredK_ = INT64_MIN;
+    bool rhyFire_ = false;             // this chunk: step rhyK_ fires (Euclid layers test their pattern)
+    float rhyFireLvl_ = 1.0f;          // its level (Human)
+    bool seqOn_ = false;               // a mod slot uses the Steps source
+    float seqVal_ = 0.0f, seqGlide_ = 0.2f;
+    int64_t seqK_ = INT64_MIN;
+    float seqT_ = 0.0f;
+    void rhythmTick();
+    // 1.61 Strum upgrades (Arp Pattern, Ratchet, Arp Chance, Accent, Human); at their defaults the
+    // 1.60 strum runs unchanged.
+    int arpPat_ = 0;
+    float ratchet_ = 0.0f, arpChance_ = 1.0f, accent_ = 0.0f;
+    bool arpExt_ = false;              // any of them (or Human) away from its default
+    int64_t strumDue_ = -1;            // a step waiting for its Human delay
+    float strumDueAt_ = 0.0f;
+    int ratN_ = 1, ratDone_ = 1;       // the current step's ratchet count and hits played
+    float ratLvl_ = 1.0f;
+    std::vector<std::vector<float>> rhyProg_;              // 1.61: rhythm values of each factory program
+    // Rhythm defaults (Step Gate 0, 1/16, 16 steps, Soft, Swing 50, Chance 100, Human 0, Seq Glide 20,
+    // Euclid Off x3, Rotate 0, Duck 0, 1/4, Soft, Arp As Mode, Ratchet 0, Arp Chance 100, Accent 0,
+    // Step 1..16 levels: an accented two-bar groove).
+    static constexpr float kRhyDef[] = {0.0f, 4.0f, 16.0f, 0.0f, 50.0f, 100.0f, 0.0f, 20.0f,
+                                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+                                        0.0f, 0.0f, 100.0f, 0.0f,
+                                        100.0f, 0.0f, 60.0f, 0.0f, 100.0f, 0.0f, 60.0f, 30.0f,
+                                        100.0f, 0.0f, 60.0f, 0.0f, 100.0f, 40.0f, 80.0f, 20.0f};
+    static_assert(sizeof(kRhyDef) / sizeof(kRhyDef[0]) == (size_t)kNumRhy, "one default per rhythm parameter");
     // 1.31 multimode filter (audio thread). A config = filter 1 mode, filter 2 mode, route; a
     // change crossfades from the previous config (15 ms). fltExt_ = this chunk needs the extended
     // voice filter (anything but the plain low-pass): else the 1.30 render runs untouched.
@@ -2089,6 +2172,7 @@ private:
     bool stagedPreXy_ = false;    // 1.57: XY pad at rest
     bool stagedPreSparks_ = false; // 1.59: Sparks at default
     bool stagedPreLive_ = false;   // 1.60: every live control at default, no scenes
+    bool stagedPreRhy_ = false;    // 1.61: every rhythm parameter at default (off)
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient

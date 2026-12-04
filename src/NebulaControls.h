@@ -240,6 +240,35 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         const float g = clamp(pv(kProgGlide), 10.0f, 8000.0f) * 0.001f;
         progCoef_ = 1.0f - std::exp(-(float)kChunk / (sr_ * g / 3.0f));   // ~95 % of the way in Prog Glide
     }
+    // 1.61 rhythm settings (NebulaRhythm.h): the grid (Step Div, Steps, Swing, Step Chance, Human, the 16
+    // levels), the Euclid layers and the Steps source (rhythmTick()), the Strum upgrades (strumTick()).
+    // The Step Gate / Duck amounts are read in processBlock().
+    {
+        rhyBeats_ = std::max(0.01f, divisionBeats(getInt(kStepDiv)));
+        rhy_.steps = clamp(getInt(kSteps), 1, Rhythm::kMaxSteps);
+        rhy_.swingO = 2.0 * (double)clamp(pv(kSwing) * 0.01f, 0.5f, 0.75f) - 1.0;
+        rhy_.chance = clamp(pv(kStepChance) * 0.01f, 0.0f, 1.0f);
+        rhy_.human = clamp(pv(kHuman) * 0.01f, 0.0f, 1.0f);
+        rhy_.seed = Stars::seed(evo_.varSeed) ^ 0x52485954u;   // "RHYT"
+        for (int k = 0; k < Rhythm::kMaxSteps; ++k) rhy_.lvl[k] = clamp(pv(kStepLvl1 + k) * 0.01f, 0.0f, 1.0f);
+        eucStars_ = clamp(getInt(kEucStars), 0, 16);
+        eucDrops_ = clamp(getInt(kEucDrops), 0, 16);
+        eucSparks_ = clamp(getInt(kEucSparks), 0, 16);
+        eucRot_ = clamp(getInt(kEucRotate), 0, 15);
+        bool sq = false;
+        for (int s = 0; s < Move::kSlots; ++s)
+            sq = sq || (slotSrc_[s] == Move::kSrcSteps && slotAmt_[s] != 0.0f && slotDst_[s] != 0);
+        if (!sq) { seqVal_ = seqT_ = 0.0f; seqK_ = INT64_MIN; }
+        seqOn_ = sq;
+        seqGlide_ = clamp(pv(kSeqGlide) * 0.01f, 0.0f, 1.0f);
+        rhyTickOn_ = eucStars_ != 0 || eucDrops_ != 0 || eucSparks_ != 0 || sq;
+        if (!rhyTickOn_) rhyFire_ = false;
+        arpPat_ = clamp(getInt(kArpPat), 0, 5);
+        ratchet_ = clamp(pv(kRatchet) * 0.01f, 0.0f, 1.0f);
+        arpChance_ = clamp(pv(kArpChance) * 0.01f, 0.0f, 1.0f);
+        accent_ = clamp(pv(kAccent) * 0.01f, 0.0f, 1.0f);
+        arpExt_ = arpPat_ != 0 || ratchet_ > 0.0f || arpChance_ < 1.0f || accent_ > 0.0f || rhy_.human > 0.0f;
+    }
     // 1.37 sources: which ones a route uses, and their rates.
     {
         bool ch = false, wk = false, fl = false, vl = false;
@@ -757,7 +786,18 @@ inline void Nebula::bhTick(bool advance)
         const float p = rate * x * x * dt;
         const int64_t k = (int64_t)(clock_ / (uint64_t)kChunk);
         const uint32_t seed = Stars::seed(evo_.varSeed) ^ 0x4841574Bu;   // "HAWK"
-        if (0.5f * (EvoLanes::hashRnd(seed, 0, k) + 1.0f) < p)
+        if (eucSparks_ != 0)
+        {
+            // 1.61 Euc Sparks: a spark may fly only on a hit of the Euclidean pattern, the nearer the
+            // horizon the likelier (30 % at the threshold .. 100 % at the horizon), Human on its level.
+            if (rhyFire_ && Rhythm::euclid(rhyK_, eucSparks_, rhy_.steps, eucRot_))
+            {
+                const int64_t kk = rhyK_ + (int64_t(1) << 41);
+                if (0.5f * (EvoLanes::hashRnd(seed, 0, kk) + 1.0f) < 0.3f + 0.7f * x)
+                    bhSpark(kk * 4 + 3, 0.5f + 0.5f * (0.5f * (EvoLanes::hashRnd(seed, 1, kk) + 1.0f)), (0.8f + 0.2f * sa) * rhyFireLvl_);
+            }
+        }
+        else if (0.5f * (EvoLanes::hashRnd(seed, 0, k) + 1.0f) < p)
             bhSpark(k * 4 + 3, 0.5f + 0.5f * (0.5f * (EvoLanes::hashRnd(seed, 1, k) + 1.0f)), 0.8f + 0.2f * sa);
     }
     bh_.tick(h, bhEnv_, progLay_ != 0.0f ? bhCents_ + progLay_ : bhCents_);   // 1.56

@@ -156,7 +156,12 @@ FAMILIES = {
                # 1.60 live performance: scenes, journey, set list, quantize, MIDI maps
                "Scene", "STORE", "Scene Glide", "JOURNEY", "Jrny Loop", "Leg1 Time", "Leg2 Time", "Leg3 Time", "Leg4 Time",
                "Leg1 Curve", "Leg2 Curve", "Leg3 Curve", "Leg4 Curve", "Quantize", "Seamless", "Set List",
-               "Fav 1", "Fav 2", "Fav 3", "Fav 4", "Fav 5", "Fav 6", "Fav 7", "Fav 8", "Pad Notes", "CC Map"],
+               "Fav 1", "Fav 2", "Fav 3", "Fav 4", "Fav 5", "Fav 6", "Fav 7", "Fav 8", "Pad Notes", "CC Map",
+               # 1.61 rhythm: step gate, grid, Euclid layers, Duck, Strum upgrades, the 16 step levels
+               "Step Gate", "Step Div", "Steps", "Step Shape", "Swing", "Step Chance", "Human", "Seq Glide",
+               "Euc Stars", "Euc Drops", "Euc Sparks", "Euc Rotate", "Duck", "Duck Div", "Duck Shape",
+               "Arp Pattern", "Ratchet", "Arp Chance", "Accent",
+               "Step 1", "Step 2", "Step 3", "Step 4", "Step 5", "Step 6", "Step 7", "Step 8", "Step 9", "Step 10", "Step 11", "Step 12", "Step 13", "Step 14", "Step 15", "Step 16"],
     "level": ["Master", "Output", "Input", "Dry/Wet", "Osc1 Level", "Osc2 Level", "Sub Level", "Noise Level",
               "Chord Level", "Star Level", "CONSTELL", "Rev Mix", "Dly Mix", "Ens Mix", "Grain Mix", "Str Mix",
               "Tex Mix", "Formant Mix", "Reso Mix", "Amp Attack", "Amp Release", "Amp Decay", "Amp Sustain", "Atk Curve", "Rel Curve", "HOLD", "RELEASE", "Hold Mode",

@@ -187,9 +187,103 @@
         "JOURNEY": {
           "scopo": "**Il viaggio** (1.60): Nebula attraversa da solo le scene 1 → 2 → 3 → 4, ogni tappa in 1–20 minuti con la sua curva. A sinistra Scene Glide (quanto dura il passaggio a una scena toccata), Quantize, Jrny Loop e JOURNEY; al centro le scene come su LIVE.",
           "nota": "Servono almeno due scene salvate (le vuote si saltano). Il valore di JOURNEY dice dove sei: *1>3 2:10* = dalla scena 1 alla 3, mancano 2 min 10 s. Si ferma toccando una scena, cambiando preset o spegnendolo."
+        },
+        "RHYTHM": {
+          "scopo": "**Il ritmo** (1.61): **Step Gate** taglia il drone su 16 passi (livello per passo nella pagina STEPS), **Swing** e **Human** lo rendono umano; i layer **Euclid** mettono stelle, gocce d'acqua e scintille di Hawking su pattern euclidei, sempre in tonalità; **Duck** fa respirare il drone sul battito.",
+          "nota": "Tutto a tempo con l'MPC (in stop gira da solo a 120 BPM). Step Div e Steps valgono per gate, Euclid e la sorgente Steps. Con tutto a 0 / Off il suono è quello della 1.60."
+        },
+        "STEPS": {
+          "scopo": "**I 16 passi** (1.61): il livello di ogni passo, in colonne da quattro. Lo usano lo Step Gate (RHYTHM) e la sorgente di modulazione **Steps** (MOD 1-4 / 5-8).",
+          "nota": "*Rest* = passo muto. Steps (RHYTHM) accorcia il pattern: con 12 passi si usano solo i passi 1–12."
+        },
+        "ARP": {
+          "scopo": "**L'arpeggio** (1.61): lo Strum diventa un arpeggiatore lento con **ordine** (Arp Pattern), **probabilità** (Arp Chance), **ratchet** (ripetizioni dentro il passo), **accento** sul primo passo e **Human**. A destra lo Strum come su ORBIT.",
+          "nota": "Serve Strum acceso e un accordo in Drone Voices (HARMONY). As Mode segue Strum Mode (Up, Down, Up/Down, Random)."
         }
       },
       "controls": {
+        "Step Gate": {
+          "cosa": "Quanto il gate a 16 passi taglia il drone (prima di Pulse e del nastro).",
+          "valori": "Off … 100 % (*Subtle*, *Gated*, *Chopped*)",
+          "consiglio": "40–70 % per un ritmo che respira; 100 % Hard per un taglio netto."
+        },
+        "Step Div": {
+          "cosa": "Durata di un passo (valore di nota sul tempo dell'MPC); vale anche per Euclid e Steps."
+        },
+        "Steps": {
+          "cosa": "Lunghezza del pattern: 1–16 passi (gate, Euclid, sorgente Steps).",
+          "consiglio": "12 o 10 passi su un 4/4 danno un poliritmo lento."
+        },
+        "Step Shape": {
+          "cosa": "Forma del passo: Soft sale e scende dentro il passo, Hard apre subito con una breve pausa (senza click)."
+        },
+        "Swing": {
+          "cosa": "Sposta il secondo passo di ogni coppia, come lo swing dell'MPC.",
+          "valori": "Straight (50 %) … 75 % (*Light*, *Swing*, *Shuffle*, *Heavy*)"
+        },
+        "Step Chance": {
+          "cosa": "Probabilità che un passo (gate, colpo Euclid) suoni.",
+          "valori": "Never … Always"
+        },
+        "Human": {
+          "cosa": "Imprecisione umana di tempo (fino a 30 ms) e volume di tutto il ritmo: gate, Euclid, Strum.",
+          "valori": "Off … 100 % (*Tight*, *Loose*, *Drunk*)"
+        },
+        "Seq Glide": {
+          "cosa": "Quanto la sorgente Steps scivola da un passo al successivo.",
+          "valori": "Steps (scalini) … 100 %"
+        },
+        "Euc Stars": {
+          "cosa": "Le stelle (Constellation) suonano su un pattern euclideo di N colpi.",
+          "valori": "Off, 1–16 colpi",
+          "consiglio": "Serve CONSTELL acceso. 5 su 16 o 3 su 8: ritmi classici."
+        },
+        "Euc Drops": {
+          "cosa": "Le gocce intonate di Water partono solo sui colpi di un pattern euclideo.",
+          "valori": "Off, 1–16 colpi",
+          "consiglio": "Serve WATER acceso."
+        },
+        "Euc Sparks": {
+          "cosa": "Le scintille di Hawking (HORIZON) volano solo sui colpi di un pattern euclideo.",
+          "valori": "Off, 1–16 colpi"
+        },
+        "Euc Rotate": {
+          "cosa": "Ruota i tre pattern euclidei di 0–15 passi.",
+          "valori": "None, +1 … +15"
+        },
+        "Duck": {
+          "cosa": "Il drone si abbassa sul battito e risale (come un sidechain).",
+          "valori": "Off … 100 % (*Breathe*, *Duck*, *Pump*)"
+        },
+        "Duck Div": {
+          "cosa": "Ogni quanto respira: 1/2, 1/4, 1/8, 1/16."
+        },
+        "Duck Shape": {
+          "cosa": "Soft = morbido, Pump = attacco deciso, Breath = basso sul battito e pieno a metà."
+        },
+        "Arp Pattern": {
+          "cosa": "Ordine delle note dell'arpeggio.",
+          "valori": "As Mode (segue Strum Mode), Converge, Diverge, Thumb, Pinky, Skip"
+        },
+        "Ratchet": {
+          "cosa": "Probabilità che un passo si ripeta 2 volte (3 sopra il 50 %) dentro il passo."
+        },
+        "Arp Chance": {
+          "cosa": "Probabilità che un passo dell'arpeggio suoni.",
+          "valori": "Never … Always"
+        },
+        "Accent": {
+          "cosa": "Il primo passo di ogni battito (o battuta) più forte degli altri.",
+          "valori": "Off … 100 % (*Light*, *Accent*, *Strong*)"
+        },
+        "Step #": {
+          "cosa": "Livello del passo (Step Gate e sorgente Steps).",
+          "valori": "Rest (0) … 100 % (*Soft*, *Mid*, *Full*)"
+        },
+        "Step ##": {
+          "cosa": "Livello del passo (Step Gate e sorgente Steps).",
+          "valori": "Rest (0) … 100 % (*Soft*, *Mid*, *Full*)"
+        },
         "Master": {
           "cosa": "Volume d'uscita di Nebula.",
           "consiglio": "I preset hanno già livelli allineati: usalo per bilanciare la traccia."
@@ -701,7 +795,7 @@
         },
         "Mod# Src": {
           "cosa": "Chi muove: uno dei 4 LFO, uno dei 3 pianeti (Grav) o (1.37) Chaos, Walk, Follow, Vox LFO.",
-          "valori": "Off, LFO 1–4, Grav 1–3, Chaos, Walk, Follow, Vox LFO"
+          "valori": "Off, LFO 1–4, Grav 1–3, Chaos, Walk, Follow, Vox LFO, XY X, XY Y, Steps (1.61: i 16 passi della pagina STEPS)"
         },
         "Mod# Dest": {
           "cosa": "Cosa viene mosso.",

@@ -31,7 +31,7 @@ inline uint32_t Nebula::soundHash() const
     uint32_t h = 2166136261u;
     for (int i = 0; i < kNumParams; ++i)
     {
-        if (i >= kLiveFirst) break;   // 1.60 live performance controls: never the sound
+        if (isLive(i)) continue;   // 1.60 live performance controls: never the sound (1.61: the rhythm after them is)
         if (i == kHold || i == kReleaseBtn || i == kHoldMode || i == kEvoFreeze
             || i == kCapture || i == kRecall || i == kReEvolve
             || i == kFlyBtn || i == kFlySrc || i == kFlyNote) continue;
@@ -253,6 +253,7 @@ inline void Nebula::modTick(bool advance)
     }
     src[Move::kSrcXyX] = xyCur_[0];
     src[Move::kSrcXyY] = xyCur_[1];
+    src[Move::kSrcSteps] = seqVal_;   // 1.61: the 16-step sequence, unipolar 0..1 (rhythmTick(); 0 while unused)
     float raw[kModN] = {};
     for (int s = 0; s < Move::kSlots; ++s)
         if (slotSrc_[s] != 0 && slotDst_[s] != 0 && slotAmt_[s] != 0.0f
@@ -463,8 +464,12 @@ inline void Nebula::starTick()
     if (k != starLast_)
     {
         starLast_ = k;
-        if (starOn_) starTrigger(k);
+        if (starOn_ && eucStars_ == 0) starTrigger(k);
     }
+    // 1.61 Euc Stars: a star on every hit of the Euclidean pattern (Step Chance / Human thin and loosen
+    // them; Star Density is not used); the star clock above still runs (CAPTURE / RECALL, back to Off).
+    if (eucStars_ != 0 && rhyFire_ && starOn_ && Rhythm::euclid(rhyK_, eucStars_, rhy_.steps, eucRot_))
+        starTrigger(rhyK_ + (int64_t(1) << 40), rhyFireLvl_, true);
 
     // Level: ~30 ms glide, then a linear ramp across the chunk in the render.
     starLvl_ += ctrlCoef_ * (starLvlT_ - starLvl_);
@@ -489,11 +494,11 @@ inline void Nebula::starTick()
 }
 
 // Step k: fire with probability Star Density; note, velocity and pan from (seed, k).
-inline void Nebula::starTrigger(int64_t k)
+inline void Nebula::starTrigger(int64_t k, float lvl, bool euc)
 {
     float u[5];
     Stars::step(Stars::seed(evo_.varSeed), k, u);
-    if (u[0] >= starDens_) return;
+    if (!euc && u[0] >= starDens_) return;
     // Stars shine only while the drone has a note on; they take its pitch classes.
     uint16_t mask = 0;
     bool drone = false;
@@ -546,7 +551,8 @@ inline void Nebula::starTrigger(int64_t k)
     v = Stars::Voice();
     v.on = true;
     v.hz = 440.0f * std::exp2(((float)(note - 69) * 100.0f + cents) / 1200.0f);
-    const float vel = 0.55f + 0.45f * u[3];
+    float vel = 0.55f + 0.45f * u[3];
+    if (lvl != 1.0f) vel *= lvl;   // 1.61 Human
     const float pan = (2.0f * u[4] - 1.0f) * starWidth_;
     v.gL = vel * std::sqrt(0.5f * (1.0f - pan));
     v.gR = vel * std::sqrt(0.5f * (1.0f + pan));
@@ -629,8 +635,59 @@ inline void Nebula::waterTick()
         water_.stepSec = (float)(waterDivBeats_ * 60.0 / waterBpm_);
         water_.barSec = (float)(beatsPerBar_ * 60.0 / waterBpm_);
     }
+    // 1.61 Euc Drops: the tuned events only on the hits of the Euclidean pattern (rhythmTick()).
+    water_.euc = eucDrops_ != 0;
+    if (water_.euc)
+    {
+        water_.eucHit = rhyFire_ && Rhythm::euclid(rhyK_, eucDrops_, rhy_.steps, eucRot_);
+        water_.eucK = rhyK_;
+        const double qps = ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_;
+        water_.eucSec = (float)((double)rhyBeats_ / (qps * (double)sr_));
+        water_.eucBoost = (float)rhy_.steps / (float)std::min(eucDrops_, rhy_.steps);
+        if (water_.notes == 0) water_.notes = 1;   // always in key (Free reads Scale; readParams() restores it)
+    }
     waterK_ = k;
     water_.tick(Stars::seed(evo_.varSeed) ^ 0x57415452u, k, key);
+}
+
+// ---- 1.61 rhythm grid (NebulaRhythm.h) -------------------------------------------------
+// Once per chunk, first in controlTick(), only while an Euclid layer or the Steps source runs: the swung
+// step under this chunk (song position while the MPC plays, else the free grid from the block start).
+// A new step fires once its Human delay has passed (up to 30 ms, at most a quarter of a step), unless
+// Step Chance skips it; the Euclid layers then test their own pattern. The Steps source moves to the
+// step's level, gliding over Seq Glide of a step.
+inline void Nebula::rhythmTick()
+{
+    rhyFire_ = false;
+    if (!rhyTickOn_) return;
+    const double qps = ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_;
+    const double q = rhyQ0_ + (double)(clock_ - blockClock_) * qps;
+    int64_t k; float ph;
+    Rhythm::swung(q / (double)rhyBeats_ + 1.0e-7, rhy_.swingO, k, ph);
+    rhyK_ = k;
+    const float stepSec = (float)((double)rhyBeats_ / (qps * (double)sr_));
+    if (k != rhyFiredK_)
+    {
+        const float d = rhy_.human > 0.0f
+                      ? rhy_.human * std::min(0.25f, 0.03f / std::max(stepSec, 1.0e-3f)) * Rhythm::rnd(rhy_.seed, 2, k) : 0.0f;
+        if (ph >= d)
+        {
+            rhyFiredK_ = k;
+            if (!(rhy_.chance < 1.0f && Rhythm::rnd(rhy_.seed, 0, k) >= rhy_.chance))
+            {
+                rhyFire_ = true;
+                rhyFireLvl_ = rhy_.human > 0.0f ? 1.0f - 0.35f * rhy_.human * Rhythm::rnd(rhy_.seed, 1, k) : 1.0f;
+            }
+        }
+    }
+    if (seqOn_)
+    {
+        if (k != seqK_) { seqK_ = k; seqT_ = rhy_.lvl[Rhythm::patStep(k, rhy_.steps)]; }
+        const float g = seqGlide_ * stepSec / 3.0f;   // ~95 % of the way in Seq Glide of a step
+        const float c = g > 1.0e-4f ? 1.0f - std::exp(-(float)kChunk / (sr_ * g)) : 1.0f;
+        seqVal_ += c * (seqT_ - seqVal_);
+        if (std::fabs(seqT_ - seqVal_) < 1.0e-6f) seqVal_ = seqT_;
+    }
 }
 
 // ---- harmony (tables in NebulaHarmony.h) -------------------------------------------

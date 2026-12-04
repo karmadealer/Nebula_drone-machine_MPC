@@ -1,7 +1,7 @@
 {
   "name": "Nebula",
   "manufacturer": "KD",
-  "version": "1.60.0",
+  "version": "1.61.0",
   "format": "vst2",
   "kind": "instrument",
   "uid": "KVZT",
@@ -10,7 +10,7 @@
   "category": "Synth",
   "file32": "VST/nebula-arm32.so",
   "file64": "VST/nebula-arm64.so",
-  "description": "Nebula: ambient drone machine with Hold system, evolution, harmony, Dream/Memory moods, movement, Constellation star voice, Colour formant/resonator stage, granular Grain cloud, sympathetic strings, WAV texture source, Water (drops, rain, cave, bubbles, ice, waves, abyss), MUTATE, Program Morph, subharmonics, polyrhythms, cross FM between the voices, a multimode voice filter (LP / BP / HP / Notch / Comb, second filter, filter FM) and shimmer reverb (any interval, blend, reverse, swell) with Classic or Spectral Freeze, and a CPU Guard that thins the unison / voices when the instance runs over its CPU budget.",
+  "description": "Nebula: ambient drone machine with Hold system, evolution, harmony, Dream/Memory moods, movement, Constellation star voice, Colour formant/resonator stage, granular Grain cloud, sympathetic strings, WAV texture source, Water (drops, rain, cave, bubbles, ice, waves, abyss), MUTATE, Program Morph, subharmonics, polyrhythms, cross FM between the voices, a multimode voice filter (LP / BP / HP / Notch / Comb, second filter, filter FM) and shimmer reverb (any interval, blend, reverse, swell) with Classic or Spectral Freeze, a rhythm section (16-step gate, Euclidean star / water / spark layers, tempo ducking, a step mod sequencer, arp patterns and ratchets), and a CPU Guard that thins the unison / voices when the instance runs over its CPU budget.",
   "author": "KD",
   "url": "",
   "license": "PolyForm-Noncommercial-1.0.0"

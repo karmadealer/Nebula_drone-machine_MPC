@@ -365,6 +365,88 @@ inline void Nebula::strumTick()
     // Ring: the envelope falls 60 dB in Strum Ring x one step.
     const float dec = std::exp(-6.9078f * (float)kChunk / std::max(1.0f, strumRing_ * stepSmp));
     const float att = 1.0f - std::exp(-(float)kChunk / (0.005f * sr_));
+    if (arpExt_)
+    {
+        // 1.61 Arp upgrades: Arp Chance skips a step, Human delays it (up to 30 ms, a quarter of a step at
+        // most) and varies its level, Accent makes the first step of a beat (of a bar for steps of a beat
+        // or longer) louder, Ratchet repeats the step's tone 2x / 3x inside the step (each a little softer).
+        if (fire)
+        {
+            const uint32_t sd = Stars::seed(evo_.varSeed) ^ 0x41525050u;   // "ARPP"
+            const float sSec = stepSmp / sr_;
+            strumDue_ = step; ratN_ = 1; ratDone_ = 0;
+            strumDueAt_ = rhy_.human > 0.0f ? rhy_.human * std::min(0.25f, 0.03f / std::max(sSec, 1.0e-3f)) * Rhythm::rnd(sd, 2, step) : 0.0f;
+            if (arpChance_ < 1.0f && Rhythm::rnd(sd, 0, step) >= arpChance_) strumDue_ = -1;
+            else
+            {
+                if (ratchet_ > 0.0f && Rhythm::rnd(sd, 3, step) < ratchet_)
+                    ratN_ = (ratchet_ > 0.5f && Rhythm::rnd(sd, 4, step) < 2.0f * (ratchet_ - 0.5f)) ? 3 : 2;
+                float lvl = 1.0f;
+                if (accent_ > 0.0f)
+                {
+                    const double unit = strumBeats_ < 0.999 ? 1.0 : (beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0);
+                    const double at = (double)step * strumBeats_;
+                    const double r = at - std::floor(at / unit) * unit;
+                    if (r > 0.5 * strumBeats_ && unit - r > 0.5 * strumBeats_) lvl = 1.0f - 0.6f * accent_;
+                }
+                if (rhy_.human > 0.0f) lvl *= 1.0f - 0.35f * rhy_.human * Rhythm::rnd(sd, 1, step);
+                ratLvl_ = lvl;
+            }
+        }
+        const float frac = (float)(strumPh_ - (double)step);
+        int hit = 0;   // 1 = the step's tone, 2 = a ratchet repeat
+        float hitLvl = 1.0f;
+        if (strumDue_ == step && ratDone_ < ratN_)
+        {
+            const float at = ratDone_ == 0 ? strumDueAt_ : std::max(strumDueAt_, (float)ratDone_ / (float)ratN_);
+            if (frac >= at) { hit = ratDone_ == 0 ? 1 : 2; hitLvl = ratDone_ == 0 ? ratLvl_ : ratLvl_ * 0.8f; ++ratDone_; }
+        }
+        for (auto& v : voices_)
+        {
+            if (!v.env.isActive()) continue;
+            if (hit != 0)
+            {
+                int idx[kSlots]; int n = 0;
+                for (int k = 0; k < kSlots; ++k)
+                    if (v.slots[k].gT > 0.0f)
+                    {
+                        int j = n++;
+                        while (j > 0 && v.slots[idx[j - 1]].off > v.slots[k].off) { idx[j] = idx[j - 1]; --j; }
+                        idx[j] = k;
+                    }
+                if (hit == 2 && v.strumLast >= 0 && v.slots[v.strumLast].gT > 0.0f) v.strumEnv[v.strumLast] = hitLvl;
+                else if (n > 0)
+                {
+                    const int64_t s = step < 0 ? 0 : step;
+                    int pos;
+                    const int j = (int)(s % n);
+                    switch (arpPat_)
+                    {
+                        case 1: pos = (j & 1) == 0 ? j / 2 : n - 1 - j / 2; break;                       // Converge
+                        case 2: { const int c = n - 1 - j; pos = (c & 1) == 0 ? c / 2 : n - 1 - c / 2; break; }   // Diverge
+                        case 3: { if (n < 2) { pos = 0; break; } const int t = (int)(s % (2 * n - 2)); pos = (t & 1) == 0 ? 0 : 1 + t / 2; break; }      // Thumb
+                        case 4: { if (n < 2) { pos = 0; break; } const int t = (int)(s % (2 * n - 2)); pos = (t & 1) == 0 ? n - 1 : t / 2; break; }      // Pinky
+                        case 5: { const int h = (n + 1) / 2; pos = j < h ? 2 * j : 2 * (j - h) + 1; break; }   // Skip
+                        default:
+                            if (strumMode_ == 1) pos = n - 1 - j;
+                            else if (strumMode_ == 2 && n > 1) { const int p = (int)(s % (2 * n - 2)); pos = p < n ? p : 2 * n - 2 - p; }
+                            else if (strumMode_ == 3) pos = (int)(mutHash((uint32_t)s * 0x9E3779B9u + (uint32_t)v.note) % (uint32_t)n);
+                            else pos = j;
+                            break;
+                    }
+                    pos = clamp(pos, 0, n - 1);
+                    v.strumEnv[idx[pos]] = hitLvl;
+                    v.strumLast = idx[pos];
+                }
+            }
+            for (int k = 0; k < kSlots; ++k)
+            {
+                v.strumLvl[k] += att * (v.strumEnv[k] - v.strumLvl[k]);
+                v.strumEnv[k] *= dec;
+            }
+        }
+        return;
+    }
     for (auto& v : voices_)
     {
         if (!v.env.isActive()) continue;
@@ -847,6 +929,7 @@ inline void Nebula::binTick()
 
 inline void Nebula::controlTick()
 {
+    rhythmTick();   // 1.61: before the matrix (Steps source) and the layers (Euclid hits)
     modTick(true);
     // 1.53 Black Hole: only while it is (or was just) in use; Horizon 0 and no route = not called at all.
     if (bhOn_ || bhKnob_ > 0.0f || bhPress_ || bhState_ != kBhIdle || modCur_[Move::kHorizon] != 0.0f) bhTick(true);

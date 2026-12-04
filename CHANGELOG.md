@@ -4,6 +4,28 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.61.0 — rhythm: step gate, Euclid, Duck, arp
+- **Three new pages** at the end of MOTION (function key 5, pages 6–8): **RHYTHM**, **STEPS**, **ARP**.
+- **Step Gate** (RHYTHM, first knob): a 16-step gate chops the drone in time with the MPC; each step has its own
+  level (STEPS page: *Rest*, *Soft*, *Mid*, *Full*; a ready groove is loaded). **Step Shape** Soft (each step
+  swells and fades) or Hard (open, a short gap), **Step Chance** (steps that sometimes skip), **Swing** (MPC style,
+  *Straight* … 75 %), **Human** (a little looseness of timing and level for all the rhythm), **Step Div** (1/16
+  by default) and **Steps** (1–16: 12 or 10 steps make a slow polyrhythm). Reverb and delay ring through the gaps.
+- **Euclid layers** (RHYTHM, third column): **Euc Stars**, **Euc Drops**, **Euc Sparks** put the Constellation, the
+  Water drops and the Black Hole's Hawking sparks on an even pattern of 1–16 hits, always in key; **Euc Rotate**
+  turns the patterns. The layer itself must be on (CONSTELL, WATER, Horizon).
+- **Duck** (RHYTHM, fourth column): the drone breathes on the beat like a sidechain: depth, **Duck Div** (1/2 …
+  1/16) and **Duck Shape** (Soft, Pump, Breath).
+- **Steps as a mod source**: *Steps* is the new last entry of every Mod Src list (MOD 1-4 / 5-8): the 16 step
+  levels drive any destination, with **Seq Glide** (RHYTHM) from steps to a smooth line.
+- **Arp** (ARP page, with Strum on): **Arp Pattern** (As Mode, Converge, Diverge, Thumb, Pinky, Skip), **Arp
+  Chance**, **Ratchet** (a step repeats 2–3 times), **Accent** (beat one louder), Human; Strum's own knobs sit
+  where they are on ORBIT.
+- Every rhythm control is part of the sound: programs, scenes and projects keep it; MUTATE leaves it alone.
+- Same sound: with the rhythm controls at rest (Step Gate, Duck, Euclid, Ratchet, Accent, Human off; chances
+  Always; Arp Pattern As Mode) every factory program and your projects play exactly as before. No new factory
+  programs yet.
+
 ## 1.60.0 — live: scenes, journey, set list
 - **A LIVE page** opens Nebula (PLAY, first page; QUICK is one press further): on the left the actions
   **MUTATE**, **COLLAPSE**, **FADE OUT**, **JOURNEY**; then the four **macros**; then **STORE**, **HOLD** and eight

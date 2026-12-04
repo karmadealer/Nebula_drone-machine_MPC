@@ -117,7 +117,8 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     }
     const std::vector<std::string> srcs = {"Off", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Grav 1", "Grav 2", "Grav 3",
                                            "Chaos", "Walk", "Follow", "Vox LFO",    // 1.37: appended
-                                           "XY X", "XY Y"};                         // 1.57: appended (the XY pad)
+                                           "XY X", "XY Y",                          // 1.57: appended (the XY pad)
+                                           "Steps"};                                // 1.61: appended (step sequence)
     const std::vector<std::string> dsts = {"Off", "Pitch", "Detune", "Cutoff", "Reso", "Layer", "Pan",
                                            "Width", "Rev Send", "Dly Fdbk", "Shimmer",
                                            // 1.19: appended (Move::kGrainMix ...); value text <= 8 chars
@@ -1496,6 +1497,33 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(choiceParam("padnotes",  "Pad Notes",    {"Off", "C-2 (0)", "C-1 (12)", "C0 (24)", "C1 (36)", "C2 (48)"}, 0));
         addParam(choiceParam("ccmap",     "CC Map",       {"Off", "MPK 70-77", "CC 20-27", "CC 102-109"}, 0));
     }
+    // 1.61 rhythm (appended; NebulaRhythm.h). Program values (rhyProg_), every default off: the 1.60 sound.
+    {
+        std::vector<std::string> hits = {"Off"};
+        for (int k = 1; k <= 16; ++k) hits.push_back(std::to_string(k));
+        addParam(floatParam ("stepgate",  "Step Gate",    0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(choiceParam("stepdiv",   "Step Div",     divisionNames(), 4));
+        addParam(intParam   ("steps",     "Steps",        1, 16, 16));
+        addParam(choiceParam("stepshape", "Step Shape",   {"Soft", "Hard"}, 0));
+        addParam(floatParam ("swing",     "Swing",        50.0f, 75.0f, 50.0f, "%", 0));
+        addParam(floatParam ("stepchance","Step Chance",  0.0f, 100.0f, 100.0f, "%", 0));
+        addParam(floatParam ("human",     "Human",        0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(floatParam ("seqglide",  "Seq Glide",    0.0f, 100.0f, 20.0f, "%", 0));
+        addParam(choiceParam("eucstars",  "Euc Stars",    hits, 0));
+        addParam(choiceParam("eucdrops",  "Euc Drops",    hits, 0));
+        addParam(choiceParam("eucsparks", "Euc Sparks",   hits, 0));
+        addParam(intParam   ("eucrot",    "Euc Rotate",   0, 15, 0));
+        addParam(floatParam ("duck",      "Duck",         0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(choiceParam("duckdiv",   "Duck Div",     {"1/2", "1/4", "1/8", "1/16"}, 1));
+        addParam(choiceParam("duckshape", "Duck Shape",   {"Soft", "Pump", "Breath"}, 0));
+        addParam(choiceParam("arppat",    "Arp Pattern",  {"As Mode", "Converge", "Diverge", "Thumb", "Pinky", "Skip"}, 0));
+        addParam(floatParam ("ratchet",   "Ratchet",      0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(floatParam ("arpchance", "Arp Chance",   0.0f, 100.0f, 100.0f, "%", 0));
+        addParam(floatParam ("accent",    "Accent",       0.0f, 100.0f, 0.0f, "%", 0));
+        for (int k = 0; k < 16; ++k)
+            addParam(floatParam(("step" + std::to_string(k + 1)).c_str(), ("Step " + std::to_string(k + 1)).c_str(),
+                                0.0f, 100.0f, kRhyDef[kStepLvl1 - kRhyFirst + k], "%", 0));
+    }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)
 
@@ -1520,6 +1548,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         for (int k = 0; k < kNumLate; ++k)
             if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec && kLateFirst + k != kCpuGuard && kLateFirst + k != kCollapse)   // 1.40: performance, kept; 1.49: a setting
                 morph_.setValue(*this, g, kLateFirst + k, lateProg_[(size_t)g][(size_t)k]);
+        for (int k = 0; k < kNumRhy; ++k) morph_.setValue(*this, g, kRhyFirst + k, rhyProg_[(size_t)g][(size_t)k]);   // 1.61
     }
     // 1.15: the continuous Grain params morph too (Grain Pitch / Grain Freeze are discrete: stay A).
     // 1.18: so do the continuous Strings params (Str Range is discrete: stays A).
@@ -1528,7 +1557,8 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.25: and the late ones (Mono Freq, Pulse, Pulse Width, Strum, Strum Ring; Mono Bass, Pulse Div / Shape,
     // Strum Mode / Div: stay A).
     for (int i = 0; i < kNumParams; ++i)
-        if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || (i >= kGrainMix && i < kLiveFirst)) && param(i).kind == mpc::Param::Kind::Float)
+        if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || (i >= kGrainMix && i < kLiveFirst) || i >= kRhyFirst)   // 1.61: + rhythm
+            && param(i).kind == mpc::Param::Kind::Float)
             morph_.morphParam(i);
     for (int s = 0; s < Move::kSlots; ++s) morph_.route(*this, kM1Src + 3 * s + 2, kM1Src + 3 * s, kM1Src + 3 * s + 1);
     for (int r = 0; r < 4; ++r) morph_.route(*this, kPrsDst1 + 2 * r + 1, kPrsDst1 + 2 * r, -1);
@@ -1622,7 +1652,7 @@ inline void Nebula::orderPrograms()
     for (int k = 0; k < n; ++k) legacyProg_[(size_t)order[(size_t)k]] = k;
     auto permute = [&](auto& vec) { auto c = vec; for (int k = 0; k < n; ++k) vec[(size_t)k] = c[(size_t)order[(size_t)k]]; };
     permute(colProg_); permute(grainProg_); permute(strProg_); permute(texProg_);
-    permute(waterProg_); permute(lateProg_); permute(progVals_);
+    permute(waterProg_); permute(lateProg_); permute(rhyProg_); permute(progVals_);
     progNames_ = names;
     for (int k = 0; k < n; ++k) addProgram(progNames_[(size_t)k].c_str(), progVals_[(size_t)k]);
 }
@@ -1654,6 +1684,9 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     // 1.25+: late values (defaults: every late feature off).
     std::vector<float> late((size_t)kNumLate);
     for (int k = 0; k < kNumLate; ++k) late[(size_t)k] = kLateDef[k];
+    // 1.61: rhythm values (defaults from kRhyDef: every rhythm feature off).
+    std::vector<float> rhy((size_t)kNumRhy);
+    for (int k = 0; k < kNumRhy; ++k) rhy[(size_t)k] = kRhyDef[k];
     // 1.7 Express, same in every factory program (a program may override them):
     // press harder = brighter and wetter; wheel up = more shimmer and width.
     v[(size_t)kPrsAmt1] = 35.0f;   // -> Cutoff
@@ -1669,6 +1702,7 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
         else if (p.first >= kTexMix && p.first < kTexMix + kNumTex) tex[(size_t)(p.first - kTexMix)] = p.second;
         else if (p.first >= kWaterOn && p.first < kWaterOn + kNumWater) wat[(size_t)(p.first - kWaterOn)] = p.second;
         else if (p.first >= kLateFirst && p.first < kLiveFirst) late[(size_t)(p.first - kLateFirst)] = p.second;
+        else if (p.first >= kRhyFirst) rhy[(size_t)(p.first - kRhyFirst)] = p.second;
     }
     // 1.48: every program plays its four macros (QUICK is a complete hub). A program that sets no
     // macro route gets the standard set, read from its own values; the macros start at 0, where a
@@ -1734,6 +1768,7 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
     texProg_.push_back(tex);
     waterProg_.push_back(wat);
     lateProg_.push_back(late);
+    rhyProg_.push_back(rhy);
     progNames_.push_back(name);
     progVals_.push_back(v);
 }

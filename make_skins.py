@@ -7,7 +7,7 @@ docs/ui-reference.md 3.5; Q-Links.json Tab = key, SubTab = sub-tab):
     2 SOUND   ENGINE / TEXTURE / FILTER (+ amp envelope) / OSC MOD (+ filter LFO)
     3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER / MIXER (1.60)
     4 FX      FX / REVERB / RESONATE (Colour + Strings) / MAC B-C
-    5 MOTION  EVOLVE / ORBIT / MUTATE / MOVE / JOURNEY (1.60)
+    5 MOTION  EVOLVE / ORBIT / MUTATE / MOVE / JOURNEY (1.60) / RHYTHM / STEPS / ARP (1.61)
     6 MOD     MACROS (1.60: from PLAY) / LFO / MOD 1-4 / MOD 5-8 / EXPRESS (+ mod sources)
 and sets the "Program Mode Q-Links" to the 16 performance controls instead of the first 16
 parameters (unchanged since 1.29; 1.47 removed the PERFORM page that mirrored them). A parameter on
@@ -44,9 +44,12 @@ import skin_build  # noqa: E402
 # MOD (moods and routes are set-up, not performance), MIXER (layer mutes, Swell / FADE OUT, Safety, pad and CC maps)
 # closes LAYERS, JOURNEY (scene glide, quantize, the 4-leg trip) closes MOTION. HORIZON's column 2 is the macros
 # again (the XY pad moved to LIVE).
+# 1.61 (rhythm): 31 pages. MOTION ends with RHYTHM (step gate, grid, Euclid layers, Duck), STEPS (the 16 step
+# levels, column = four steps) and ARP (the Strum upgrades; its Strum column sits where ORBIT has it, Human where
+# RHYTHM has it). One tab is left for Cosmos (MPC limit 32).
 GROUPS = [["LIVE", "QUICK", "HORIZON", "LOOPER", "SET LIST"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
-          ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
+          ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
 
 # Program Mode Q-Links (knob number: parameter name), the PERFORM page of 1.29-1.46 (1.47 keeps them):
 # columns top to bottom = Q-Links 13, 9, 5, 1 / 14, 10, 6, 2 / ...
@@ -68,6 +71,9 @@ CAPTIONS = {
     "SET LIST": ["SET LIST · FAVS 1-4", "SET LIST · FAVS 5-8", "PLAY · TAP A FAVOURITE", "MOMENT · SAVE & RETURN"],
     "MIXER": ["OUT · SWELL & FADE", "MUTE · LAYERS", "MUTE · TEXTURE & TIME", "MIDI · PADS & KNOBS"],
     "JOURNEY": ["JOURNEY · SLOW TRIP", "LEG TIME · MINUTES", "SCENES 1-4 · THE TRIP", "LEG CURVE · HOW"],
+    "RHYTHM": ["GATE · CHOPS THE DRONE", "GRID · STEP & SWING", "EUCLID · HITS IN KEY", "DUCK · BREATHE ON BEAT"],
+    "STEPS": ["STEPS 1-4 · LEVEL", "STEPS 5-8 · LEVEL", "STEPS 9-12 · LEVEL", "STEPS 13-16 · LEVEL"],
+    "ARP": ["ARP · ORDER & CHANCE", "ACCENT · BEAT ONE", "STRUM · CHORD STRUMS", ""],
     "HORIZON": ["BLACK HOLE · FALL IN", "MACROS · THIS PROGRAM", "HOLD & HAWKING SPARKS", "MOMENT · SAVE & RETURN"],
     "LOOPER": ["LOOP · RECORD THE BUS", "PLAY IT BACK", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "MACROS": ["MOODS · ANY PROGRAM", "MACRO · ONE KNOB", "TARGET A · WHAT MOVES", "DEPTH A · HOW FAR"],
@@ -98,7 +104,8 @@ for _pg, _caps in CAPTIONS.items():
             raise SystemExit("make_skins: caption %r of %s is longer than %d characters" % (_c, _pg, CAP_MAX))
 SUBTITLES = {
     "LIVE": "Live: Scenes, Macros & XY", "SET LIST": "Set List & Seamless Change", "MIXER": "Layer Mutes, Swell & Fade",
-    "JOURNEY": "Scenes & Journey",
+    "JOURNEY": "Scenes & Journey", "RHYTHM": "Step Gate, Euclid & Duck", "STEPS": "16 Steps: Gate & Steps Mod",
+    "ARP": "Arp: Order, Ratchet, Accent",
     "QUICK": "Space Drone Machine", "HORIZON": "Black Hole & Macros", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
     "MAC B-C": "Macro Routes B & C", "ENGINE": "Engine", "TEXTURE": "Texture", "FILTER": "Filter & Amp Envelope",
     "OSC MOD": "Subs, Cross FM & Filter LFO", "HARMONY": "Harmony & Chords", "STARS": "Constellation",
@@ -121,6 +128,7 @@ FLOW = {
         "LIVE": ["VOICES", "FILTER", "LAYERS", "FX", "REVERB", "OUT", "MOTION"],
         "SET LIST": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "MIXER": ["VOICES", "GRAIN", "STRINGS", "LAYERS", "OUT"], "JOURNEY": ["MOTION"],
+        "RHYTHM": ["VOICES", "LAYERS", "MOTION"], "STEPS": ["VOICES", "MOTION"], "ARP": ["VOICES", "MOTION"],
         "QUICK": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "HORIZON": ["VOICES", "FILTER", "LAYERS", "FX", "REVERB", "MOTION"],
         "LOOPER": ["LAYERS", "GRAIN", "OUT", "MOTION"], "MACROS": ["VOICES", "FILTER", "FX", "REVERB", "MOTION"], "MAC B-C": ["MOTION"],
@@ -143,7 +151,8 @@ STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop
 SEEDS = {"QUICK": 7, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "RESONATE": 72, "OSC MOD": 306, "CLOUD": 241,
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
          "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "MACROS": 345,
-         "MAC B-C": 358, "LOOPER": 384, "HORIZON": 410, "LIVE": 423, "SET LIST": 436, "MIXER": 449, "JOURNEY": 462}
+         "MAC B-C": 358, "LOOPER": 384, "HORIZON": 410, "LIVE": 423, "SET LIST": 436, "MIXER": 449, "JOURNEY": 462,
+         "RHYTHM": 475, "STEPS": 488, "ARP": 501}
 
 
 # 1.30: function-key group names (shown before the page subtitle) and the colour the nebula of their
@@ -169,7 +178,9 @@ DIMS = {
     "Formant Mix": ["Vowel", "Vowel Move", "Fmt Shift"],
     "Reso Mix": ["Reso Decay", "Reso Bright"],
     "Pulse": ["Pulse Div", "Pulse Shape", "Pulse Width", "Pulse Poly"],
-    "Strum": ["Strum Mode", "Strum Div", "Strum Ring", "Strum Poly"],
+    "Strum": ["Strum Mode", "Strum Div", "Strum Ring", "Strum Poly",
+              "Arp Pattern", "Arp Chance", "Ratchet", "Accent"],   # 1.61: the Arp upgrades act on the strum
+    "Step Gate": ["Step Shape"], "Duck": ["Duck Div", "Duck Shape"],   # 1.61
     "Sub1 Level": ["Sub1 Div"], "Sub2 Level": ["Sub2 Div"], "Cross FM": ["XFM Mode", "XFM Tone"],
     "Gravity": ["Grav Period"],
     "Flt2 Mode": ["Flt2 Offset", "Flt2 Reso", "Flt Route"],
@@ -197,7 +208,7 @@ for _n in range(1, 9):   # a mod slot whose Src is Off
 # mod-matrix / macro / Express route (those would light 8-12 cells on a page).
 CALLS = ("WATER", "CONSTELL", "Grain Mix", "Tex Mix", "Str Mix", "Formant Mix", "Reso Mix", "Pulse", "Strum",
          "Sub1 Level", "Sub2 Level", "Cross FM", "Gravity", "Flt2 Mode", "Shimmer", "Drone Voices", "Dly Mix",
-         "Ensemble", "Morph", "Chord Prog", "Loop", "Binaural", "Horizon")
+         "Ensemble", "Morph", "Chord Prog", "Loop", "Binaural", "Horizon", "Step Gate", "Duck")
 
 
 # 1.57 XY pad: HORIZON's column 2 (it repeated QUICK's macros; every function key already holds four

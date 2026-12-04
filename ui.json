@@ -461,6 +461,67 @@
       ]
     },
     {
+      "name": "RHYTHM",
+      "controls": [
+        {"param": "Step Gate", "widget": "knob"},
+        {"param": "Step Div", "widget": "knob", "overlay": "menu"},
+        {"param": "Euc Stars", "widget": "knob", "overlay": "menu"},
+        {"param": "Duck", "widget": "knob"},
+        {"param": "Step Shape", "widget": "knob", "overlay": "menu"},
+        {"param": "Steps", "widget": "knob"},
+        {"param": "Euc Drops", "widget": "knob", "overlay": "menu"},
+        {"param": "Duck Div", "widget": "knob", "overlay": "menu"},
+        {"param": "Step Chance", "widget": "knob"},
+        {"param": "Swing", "widget": "knob"},
+        {"param": "Euc Sparks", "widget": "knob", "overlay": "menu"},
+        {"param": "Duck Shape", "widget": "knob", "overlay": "menu"},
+        {"param": "Human", "widget": "knob"},
+        {"param": "Seq Glide", "widget": "knob"},
+        {"param": "Euc Rotate", "widget": "knob"}
+      ]
+    },
+    {
+      "name": "STEPS",
+      "controls": [
+        {"param": "Step 1", "widget": "knob"},
+        {"param": "Step 5", "widget": "knob"},
+        {"param": "Step 9", "widget": "knob"},
+        {"param": "Step 13", "widget": "knob"},
+        {"param": "Step 2", "widget": "knob"},
+        {"param": "Step 6", "widget": "knob"},
+        {"param": "Step 10", "widget": "knob"},
+        {"param": "Step 14", "widget": "knob"},
+        {"param": "Step 3", "widget": "knob"},
+        {"param": "Step 7", "widget": "knob"},
+        {"param": "Step 11", "widget": "knob"},
+        {"param": "Step 15", "widget": "knob"},
+        {"param": "Step 4", "widget": "knob"},
+        {"param": "Step 8", "widget": "knob"},
+        {"param": "Step 12", "widget": "knob"},
+        {"param": "Step 16", "widget": "knob"}
+      ]
+    },
+    {
+      "name": "ARP",
+      "controls": [
+        {"param": "Arp Pattern", "widget": "knob", "overlay": "menu"},
+        {"param": "Accent", "widget": "knob"},
+        {"param": "Strum", "widget": "knob"},
+        "empty",
+        {"param": "Arp Chance", "widget": "knob"},
+        "empty",
+        {"param": "Strum Mode", "widget": "knob", "overlay": "menu"},
+        "empty",
+        {"param": "Ratchet", "widget": "knob"},
+        "empty",
+        {"param": "Strum Div", "widget": "knob", "overlay": "menu"},
+        "empty",
+        {"param": "Human", "widget": "knob"},
+        "empty",
+        {"param": "Strum Ring", "widget": "knob"}
+      ]
+    },
+    {
       "name": "MACROS",
       "controls": [
         {"param": "Drone", "widget": "knob"},

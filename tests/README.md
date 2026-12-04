@@ -740,6 +740,20 @@ Keep harnesses here; never put build outputs in this folder.
   (10) CPU: a 60 s glide at most ×1.35 the still sound (desktop). With the 1.59 reference: its project loads into
   1.60 at rest.
 - **1.60**: 334 parameters (schema 43). bhtest's layout check accepts parameters after Sparks.
+- **rhythmtest.exe `<new.dll>` [`<1.60 reference dll>`|`-`]** (1.61, build like flttest with `-Iframework
+  -Iplugins/Nebula/src`; ~30 s): (1) layout: the 35 rhythm parameters appended after CC Map (334–368), defaults
+  (every feature off), value texts, "Steps" the last of 15 mod sources; (2) at rest the grid settings alone change
+  nothing, bit for bit; (3) Step Gate [100, 0]: rest steps > 20 dB down, Hard / Soft without click (largest sample
+  step within 1.6× the plain drone's), Step Chance 0 silences every step, Swing 75 % moves the second step of a
+  pair, Human varies the step levels (within −3.7 dB); (4) Duck Soft / Pump / Breath dip on the beat without
+  click; (5) Steps → Cutoff follows the levels, Seq Glide smooths the jump; (6) Euc Stars / Drops / Sparks start
+  on the hits (≥ 6 / 6 / 3 dB over the other steps), deterministic; (7) Strum 100 % with Arp Chance 0 = the
+  render with Chord Level 0 (no step plays), each Arp Pattern / Ratchet / Accent / Human changes the strum,
+  finite, unclipped; (8) program change, scenes, project round trip, a 1.60 project loads at rest; (9) free grid
+  block-size independent (< −80 dB), CPU everything on ≤ ×1.25 (desktop).
+- **1.61**: 369 parameters (schema 44), 15 mod sources (Steps appended): harnesses that select a source by
+  `chN(k, 14)` / `k / 13` / `nSrc = 14` now use 15. livetest accepts parameters after CC Map. gaptest's
+  "1.36 programs" level check needs the DLL in `build/native/` (TEX Scan Drift reads a WAV from Content/).
 - **regress / regressq: put both DLLs in the same kind of folder.** A DLL next to the plugin's `Content` folder
   (e.g. `build/native/nebula.dll`) loads the texture / water / impulse files, a copy elsewhere uses the built-in
   fallbacks, and the TEX / WTR / SYM / ARP / GRN programs then differ even between two copies of the same build.
