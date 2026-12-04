@@ -372,7 +372,7 @@ static double cpuOf(MainFn m, int prog, int q, bool worst, float mix, double sec
     {
         auto S = [&](const char* n, float v) { in.set(findP(in, n), v); };
         S("Voices", 1.0f); S("Unison", 1.0f); S("Drone Voices", 1.0f); S("Chord Level", 1.0f);
-        S("Rev Mode", 1.0f); S("Shimmer", 0.8f); S("Bloom", 1.0f); S("Tape Drive", 0.6f); S("Ensemble", 0.6f);
+        S("Rev Mode", 0.5f); /* Lush (1.66) */ S("Shimmer", 0.8f); S("Bloom", 1.0f); S("Tape Drive", 0.6f); S("Ensemble", 0.6f);
         S("Dly Mix", 0.4f); S("Memory", 0.6f); S("Dream", 0.6f); S("Gravity", 1.0f);
         S("CONSTELL", 1.0f); S("Star Density", 1.0f); S("Star Level", 0.8f);
     }

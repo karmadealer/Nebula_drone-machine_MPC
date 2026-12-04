@@ -113,7 +113,7 @@ static void worst(Inst& in, int q)
     in.prog(0);
     in.set(P("Voices"), 1.0f); in.set(P("Unison"), 1.0f);
     in.set(P("Drone Voices"), 1.0f); in.set(P("Chord Level"), 1.0f);
-    in.set(P("Rev Mode"), 1.0f); in.set(P("Shimmer"), 0.8f); in.set(P("Bloom"), 1.0f);
+    in.set(P("Rev Mode"), choiceNorm(in.e, P("Rev Mode"), 1)); in.set(P("Shimmer"), 0.8f); in.set(P("Bloom"), 1.0f);   // Rev Mode Lush by index (1.66: 3 choices)
     in.set(P("Tape Drive"), 0.6f); in.set(P("Ensemble"), 0.6f); in.set(P("Dly Mix"), 0.4f);
     in.set(P("Memory"), 0.6f); in.set(P("Dream"), 0.6f);
     for (int s = 1; s <= 8; ++s)
@@ -276,7 +276,7 @@ int main(int argc, char** argv)
     // Switches while playing: Normal -> Eco -> Normal -> High -> Normal, no click.
     {
         Inst in; in.prog(21 < in.e->numPrograms ? 21 : 0); in.set(P("Tape Drive"), 0.7f); in.set(P("Unison"), 1.0f);
-        in.set(P("Rev Mode"), 1.0f);
+        in.set(P("Rev Mode"), choiceNorm(in.e, P("Rev Mode"), 1));   // Lush by index (1.66)
         in.chord();
         std::vector<float> L, R; in.render(44100 * 3, L, R);
         const float qs[4] = {kEco, kNormal, kHigh, kNormal};

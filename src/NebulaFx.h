@@ -22,6 +22,11 @@
 //     (a second shifter a fifth above the interval), Reverse (two long backwards-reading heads)
 //     and Swell (the reverb input and the shimmer duck at a note and rise again), all through
 //     setShimmerExt() / swellTrigger(); never called (Nebula FX) = the 1.31 code path.
+//   - 1.66 (Nebula): Ensemble::setVintage() (0.55 Hz sweep, 6 Hz deeper flutter, 7 kHz wet roll-off),
+//     StereoDelay::setExt() (Ping-Pong with L / R times 2 : 3, saturation in the feedback path) and
+//     ShimmerReverb::setVast() (Rev Mode Vast: 2.4x longer FDN lines, a longer decay, deeper line
+//     modulation and a second in-loop allpass per line). Never called (Nebula FX) = the 1.65 code paths,
+//     the same buffers (prepare()'s new arguments default to the old sizes).
 
 #ifndef NEBULA_FX_H
 #define NEBULA_FX_H
@@ -284,11 +289,24 @@ public:
         dl_[0].prepare((int)(0.03 * sr) + 4);
         dl_[1].prepare((int)(0.03 * sr) + 4);
         slowInc_ = 0.45f / sr_; fastInc_ = 5.3f / sr_;
+        // 1.66 Vintage (Nebula Ens Mode): 0.55 Hz sweep, 6 Hz flutter; the blend moves in 50 ms (per 8-sample step).
+        vSlowInc_ = 0.55f / sr_; vFastInc_ = 6.0f / sr_;
+        vinStep_ = 8.0f / (0.05f * sr_);
+        vLpA_ = 1.0f - std::exp(-kTwoPi * 7000.0f / sr_);
     }
-    void reset() { dl_[0].reset(); dl_[1].reset(); }
+    void reset() { dl_[0].reset(); dl_[1].reset(); vin_ = vinT_; vlL_ = vlR_ = 0.0f; }
+    // 1.66 (Nebula Ens Mode): false = Normal (the 1.65 ensemble, bit for bit), true = Vintage: the sweep at 0.55 Hz,
+    // a faster (6 Hz), 1.5x deeper flutter and a 7 kHz roll-off on the wet taps (the band limit of an old bucket-
+    // brigade ensemble). Switching blends the two in 50 ms: rates and depth glide, no tap jumps. Never called
+    // (Nebula FX) = Normal.
+    void setVintage(bool on) { vinT_ = on ? 1.0f : 0.0f; }
     // mix, depth 0..1. In place.
     void process(float& l, float& r, float mix, float depth)
     {
+        // 1.66: Vintage on or fading runs its own copy of this loop (processVintage(), out of line), so the Normal
+        // path below is the 1.65 code, bit for bit and at its cost: with the Vintage branches inside this loop the
+        // whole plugin measured 2-6 % slower than 1.65 at the defaults (bench, desktop, pinned).
+        if (vinT_ != 0.0f || vin_ != 0.0f) { processVintage(l, r, mix, depth); return; }
         dl_[0].write(l); dl_[1].write(r);
         // Tap delays are recomputed every 8 samples (steps of < 0.05 samples: inaudible).
         if (--ctl_ <= 0)
@@ -314,10 +332,62 @@ public:
     }
 
 private:
+    // 1.66: process() while Vintage is on or fading: the same loop with vintageStep() as the control step and the
+    // 7 kHz roll-off of the wet taps blended in by vin_.
+    __attribute__((noinline)) void processVintage(float& l, float& r, float mix, float depth)
+    {
+        dl_[0].write(l); dl_[1].write(r);
+        if (--ctl_ <= 0)
+        {
+            ctl_ = 8;
+            const float base = 0.011f * sr_;
+            const float dSlow = (0.0005f + 0.0035f * depth) * sr_;
+            vintageStep(base, dSlow, depth);
+        }
+        float wl = 0.0f, wr = 0.0f;
+        for (int i = 0; i < 3; ++i) { wl += dl_[0].readLinear(tl_[i]); wr += dl_[1].readLinear(tr_[i]); }
+        if (vin_ > 0.0f)
+        {
+            vlL_ = flushDenormal(vlL_ + vLpA_ * (wl - vlL_));
+            vlR_ = flushDenormal(vlR_ + vLpA_ * (wr - vlR_));
+            wl += vin_ * (vlL_ - wl); wr += vin_ * (vlR_ - wr);
+        }
+        const float dry = 1.0f - 0.5f * mix, wet = mix * 0.45f;
+        l = l * dry + wl * wet;
+        r = r * dry + wr * wet;
+    }
+
+    // 1.66: the control step while Vintage is on or fading (vin_ glides 0..1 in 50 ms).
+    void vintageStep(float base, float dSlow, float depth)
+    {
+        if (vin_ != vinT_)
+        {
+            // The roll-off states start from 0: at the first step they count 0.4 % of the wet (7 kHz settles in
+            // 0.1 ms); back at Normal they are cleared for the next time.
+            vin_ += vinT_ > vin_ ? vinStep_ : -vinStep_;
+            if (vin_ > 1.0f) vin_ = 1.0f;
+            if (vin_ < 0.0f) vin_ = 0.0f;
+            if (vinT_ == 0.0f && vin_ == 0.0f) { vlL_ = vlR_ = 0.0f; }
+        }
+        const float v = vin_;
+        const float dFast = 0.0003f * depth * sr_ * (1.0f + 0.5f * v);
+        for (int i = 0; i < 3; ++i)
+        {
+            const float o = (float)i * (1.0f / 3.0f);
+            tl_[i] = base + sin01(ps_ + o) * dSlow + sin01(pf_ + o) * dFast;
+            tr_[i] = base + sin01(ps_ + o + 0.1667f) * dSlow + sin01(pf_ + o + 0.25f) * dFast;
+        }
+        ps_ += 8.0f * (slowInc_ + v * (vSlowInc_ - slowInc_)); if (ps_ >= 1.0f) ps_ -= 1.0f;
+        pf_ += 8.0f * (fastInc_ + v * (vFastInc_ - fastInc_)); if (pf_ >= 1.0f) pf_ -= 1.0f;
+    }
+
     DelayLine dl_[2];
     float sr_ = 44100.0f, ps_ = 0.0f, pf_ = 0.0f, slowInc_ = 0.0f, fastInc_ = 0.0f;
     float tl_[3] = {485, 485, 485}, tr_[3] = {485, 485, 485};
     int ctl_ = 0;
+    // 1.66 Vintage
+    float vSlowInc_ = 0.0f, vFastInc_ = 0.0f, vinStep_ = 0.01f, vLpA_ = 0.5f;
+    float vin_ = 0.0f, vinT_ = 0.0f, vlL_ = 0.0f, vlR_ = 0.0f;
 };
 
 // ---------------------------------------------------------------------------
@@ -326,25 +396,39 @@ private:
 class StereoDelay
 {
 public:
-    void prepare(double sr)
+    // 1.66: rightSec = the right line's length. Nebula passes 3.05 s (Ping-Pong reads it at 1.5 x Dly Time, up to
+    // 3 s); Nebula FX keeps 2.05 s (the same buffers as before).
+    void prepare(double sr, double rightSec = 2.05)
     {
         sr_ = sr;
         const int n = (int)(2.05 * sr) + 4;
-        dl_[0].prepare(n); dl_[1].prepare(n);
+        dl_[0].prepare(n); dl_[1].prepare(rightSec > 2.05 ? (int)(rightSec * sr) + 4 : n);
         hpL_.setCutoff(70.0f, sr); hpR_.setCutoff(70.0f, sr);
         timeCoef_ = onePoleCoeff(250.0f, sr);
         fbCoef_ = onePoleCoeff(5.0f, sr);
+        ppStep_ = 1.0f / (0.05f * (float)sr);   // 1.66 Stereo <-> Ping-Pong crossfade 50 ms
         toneValid_ = false;
     }
-    void reset() { dl_[0].reset(); dl_[1].reset(); lpL_.reset(); lpR_.reset(); hpL_.reset(); hpR_.reset(); fbSnap_ = true; }
+    void reset() { dl_[0].reset(); dl_[1].reset(); lpL_.reset(); lpR_.reset(); hpL_.reset(); hpR_.reset(); fbSnap_ = true; extSnap_ = true; }
     void snapTime(float samples) { time_ = samples; }
+    // 1.66 (Nebula Dly Mode / Dly Sat), per block before set(): pingPong false = Stereo (the 1.65 delay), true =
+    // Ping-Pong; sat 0..1 = saturation in the feedback path. Both 0 = the 1.65 code path, bit for bit; never called
+    // (Nebula FX) = the same. The first call after reset() jumps to the settings (no glide on load).
+    void setExt(bool pingPong, float sat)
+    {
+        ppT_ = pingPong ? 1.0f : 0.0f;
+        satT_ = clamp(sat, 0.0f, 1.0f);
+        if (extSnap_) { extSnap_ = false; ppCur_ = ppT_; satCur_ = satT_; }
+    }
     // Per block: delay time in samples, feedback 0..0.95, tone Hz, mix 0..1.
     // glideFb: feedback glides ~5 ms (Phase 5 modulation); otherwise it steps as in 1.4.0.
+    // 1.66: Dly Sat also darkens the repeats: the tone low-pass goes down by up to 1.2 octaves with it.
     void set(float samples, float fb, float toneHz, bool glideFb = false)
     {
         target_ = clamp(samples, 1.0f, (float)(2.0 * sr_));
         fb_ = clamp(fb, 0.0f, 0.95f);
         if (fbSnap_ || !glideFb) { fbCur_ = fb_; fbSnap_ = false; }
+        if (satT_ > 0.0f) toneHz *= std::exp2(-1.2f * satT_);
         // 1.12.2: the tone coefficient (an exp) only when the tone changed.
         if (!toneValid_ || !sameBits(toneHz, tone_)) { toneValid_ = true; tone_ = toneHz; lpL_.setCutoff(toneHz, sr_); lpR_.setCutoff(toneHz, sr_); }
     }
@@ -353,6 +437,7 @@ public:
         time_ += timeCoef_ * (target_ - time_);
         // Feedback glides (~5 ms) so the Phase 5 mod matrix never steps it; exact when steady.
         if (fbCur_ != fb_) { fbCur_ += fbCoef_ * (fb_ - fbCur_); if (std::fabs(fb_ - fbCur_) < 1.0e-6f) fbCur_ = fb_; }
+        if (ppCur_ != 0.0f || ppT_ != 0.0f || satCur_ != 0.0f || satT_ != 0.0f) { processExt(l, r, mix); return; }
         const float wl = dl_[0].readLinear(time_);
         const float wr = dl_[1].readLinear(time_ * 1.013f);
         const float fl = hpL_.process(lpL_.process(0.75f * wl + 0.25f * wr));
@@ -365,6 +450,61 @@ public:
     }
 
 private:
+    // 1.66 Ping-Pong and Dly Sat. Ping-Pong (p = 1): the input's mono sum enters the left line (Dly Time); the
+    // left line's repeats, through the feedback, feed the right line, read at 1.5 x Dly Time (L / R = 2 : 3, synced
+    // too: 1/4 on the left, 1/4D on the right); the right line's repeats feed the left line again. Each crossing
+    // takes the feedback once, so every echo is Dly Feedbk x the one before, alternating left and right on a
+    // 2 + 3 lilt. Stereo (p = 0): the 1.65 delay. In between (50 ms after a switch) the right tap, the feedback
+    // sources and what each line is written with are blended, so a switch never jumps (the old repeats re-route).
+    // Dly Sat (s): each repeat passes a soft saturation before the tone filters (an offset tanh, unity at low
+    // level: quiet repeats decay as before, loud ones round off and thicken; even harmonics; the 70 Hz high-pass
+    // after it removes the offset), blended in by s, gliding like the feedback.
+    void processExt(float& l, float& r, float mix)
+    {
+        if (ppCur_ != ppT_)
+        {
+            ppCur_ += ppT_ > ppCur_ ? ppStep_ : -ppStep_;
+            if ((ppT_ > 0.0f && ppCur_ >= ppT_) || (ppT_ == 0.0f && ppCur_ <= 0.0f)) ppCur_ = ppT_;
+        }
+        const float p = ppCur_;
+        const float wl = dl_[0].readLinear(time_);
+        float wr;
+        if (p == 0.0f) wr = dl_[1].readLinear(time_ * 1.013f);
+        else if (p == 1.0f) wr = dl_[1].readLinear(time_ * 1.5f);
+        else { const float a = dl_[1].readLinear(time_ * 1.013f); wr = a + p * (dl_[1].readLinear(time_ * 1.5f) - a); }
+        float ul = 0.75f * wl + 0.25f * wr, ur = 0.75f * wr + 0.25f * wl;
+        if (p > 0.0f) { ul += p * (wl - ul); ur += p * (wr - ur); }
+        if (satCur_ != satT_)
+        {
+            satCur_ += fbCoef_ * (satT_ - satCur_);
+            if (std::fabs(satT_ - satCur_) < 1.0e-6f) satCur_ = satT_;
+        }
+        if (satCur_ > 0.0f)
+        {
+            if (!sameBits(satCur_, satSet_))
+            {
+                satSet_ = satCur_;
+                satG_ = 1.0f + 4.0f * satCur_; satIg_ = 1.0f / satG_;
+                satB_ = 0.25f * satCur_; satTb_ = fastTanh(satB_);
+            }
+            ul += satCur_ * ((fastTanh(satG_ * ul + satB_) - satTb_) * satIg_ - ul);
+            ur += satCur_ * ((fastTanh(satG_ * ur + satB_) - satTb_) * satIg_ - ur);
+        }
+        const float fl = hpL_.process(lpL_.process(ul));
+        const float fr = hpR_.process(lpR_.process(ur));
+        float xl = l + fl * fbCur_, xr = r + fr * fbCur_;
+        if (p > 0.0f)
+        {
+            xl += p * ((0.5f * (l + r) + fr * fbCur_) - xl);
+            xr += p * (fl * fbCur_ - xr);
+        }
+        dl_[0].write(fbLimit(xl, 2.0f));
+        dl_[1].write(fbLimit(xr, 2.0f));
+        const float dry = 1.0f - 0.4f * mix;
+        l = l * dry + wl * mix;
+        r = r * dry + wr * mix;
+    }
+
     DelayLine dl_[2];
     OnePoleLP lpL_, lpR_;
     OnePoleHP hpL_, hpR_;
@@ -372,6 +512,10 @@ private:
     float time_ = 1000.0f, target_ = 1000.0f, fb_ = 0.0f, timeCoef_ = 0.001f;
     float fbCur_ = 0.0f, fbCoef_ = 0.01f, tone_ = 0.0f;
     bool fbSnap_ = true, toneValid_ = false;
+    // 1.66 Ping-Pong / Dly Sat
+    float ppT_ = 0.0f, ppCur_ = 0.0f, ppStep_ = 0.0005f, satT_ = 0.0f, satCur_ = 0.0f;
+    float satSet_ = -1.0f, satG_ = 1.0f, satIg_ = 1.0f, satB_ = 0.0f, satTb_ = 0.0f;
+    bool extSnap_ = true;
 };
 
 // ---------------------------------------------------------------------------
@@ -570,10 +714,14 @@ private:
 class ShimmerReverb
 {
 public:
-    void prepare(double sr)
+    // 1.66: vast = also allocate for Rev Mode Vast (Nebula): the 8 lines kVastScale x longer (+128 samples of
+    // modulation room) and its 8 in-loop allpasses. false (Nebula FX) = the buffers of 1.65, nothing more. A longer
+    // line reads what the shorter one did (the same samples, the same clamps never reached): same sound.
+    void prepare(double sr, bool vast = false)
     {
         sr_ = (float)sr;
         const float k = sr_ / 44100.0f;
+        vastReady_ = vast;
         pre_[0].prepare((int)(0.26 * sr) + 4); pre_[1].prepare((int)(0.26 * sr) + 4);
         static const int dif[2][4] = {{142, 107, 379, 277}, {151, 113, 367, 293}};
         static const int blm[2][2] = {{1601, 2311}, {1693, 2203}};
@@ -586,7 +734,7 @@ public:
         for (int i = 0; i < 8; ++i)
         {
             base_[i] = base[i] * k;
-            line_[i].prepare((int)(base_[i] * 2.0f) + 64);
+            line_[i].prepare(vast ? (int)(base_[i] * 2.0f * kVastScale) + 128 : (int)(base_[i] * 2.0f) + 64);
         }
         shift_.prepare();
         shHp_.setCutoff(350.0f, sr); shLp_.setCutoff(5500.0f, sr);
@@ -600,7 +748,12 @@ public:
             lInc_[i] = lr[i] / sr_;
             lDepth_[i] = ld[i] * k;
             lap_[i].prepare((int)(la[i] * k));
+            // 1.66 Vast: a second, longer allpass per line (primes near 2.4 x la: the echoes of the long lines
+            // are spread as densely as Lush spreads its own).
+            static const int va[8] = {163, 211, 263, 313, 359, 421, 463, 509};
+            if (vast) vap_[i].prepare((int)(va[i] * k));
         }
+        vastStep_ = kTick / (1.5f * sr_);   // 1.66 Vast <-> Classic / Lush: the line lengths move in 1.5 s
         lshift_.prepare(sr);
         // 1.32 shimmer extensions (allocated here; idle until setShimmerExt() asks for them).
         shift2_.prepare(); lshift2_.prepare(sr); rev_[0].prepare(sr); rev_[1].prepare(sr);
@@ -629,7 +782,29 @@ public:
         shift2_.reset(); lshift2_.reset(); rev_[0].reset(); rev_[1].reset();
         bl_ = blT_; revX_ = revT_; swIn_ = swSh_ = 1.0f; swHold_ = 0;
         extOn_ = bl_ > 0.0f || revX_ > 0.0f;
+        for (auto& a : vap_) a.reset();
+        vastSnap_ = true;   // 1.66: the next setVast() jumps to its target
     }
+
+    // 1.66 Rev Mode Vast (Nebula), called every tick before set(), after setLush() (Vast runs on the Lush loop,
+    // or on the Classic loop where Lush is not available: Quality Eco). Vast = the 8 lines kVastScale (2.4) x longer
+    // (a hall 2.4 x larger: sparser, slower-building early echoes, a deeper bloom), Size mapped to a longer decay
+    // (vastDecay(): 3 s at Size 0, 30 s at 100 %), the Lush line modulation twice as deep and a second, longer
+    // allpass in each line against the flutter and ringing of long lines. A switch moves the line lengths (as a
+    // Rev Size move does: no tap ever jumps) in 1.5 s, geometric, so the tail bends at most ~1.5 semitones while it
+    // grows or shrinks; while Freeze holds the loop the move waits (a frozen tail is never re-pitched). Never
+    // called (Nebula FX), or false since the last reset = the 1.65 reverb, bit for bit.
+    void setVast(bool vast)
+    {
+        vastT_ = vast && vastReady_ ? 1.0f : 0.0f;
+        if (vastSnap_) { vastSnap_ = false; vastCur_ = vastT_; }
+        if (vastT_ > 0.0f) vastOn_ = true;
+    }
+    // 1.66: the decay time (-60 dB) of the reverb at a Size (0..1): Classic / Lush 1.2 + 28 s^2 (as since 1.7),
+    // Vast 2.9 + 26.1 s^1.5 (longer at every Size, 30 s at the top).
+    static float classicDecay(float size) { return 1.2f + 28.0f * size * size; }
+    // (The second allpass makes each pass a little longer than its line: measured 3.2 s at Size 0, ~30 s at 100 %.)
+    static float vastDecay(float size) { return 2.9f + 26.1f * size * std::sqrt(size); }
 
     // 1.32 (Nebula): Classic shimmer interval (0 +12, 1 +7, 2 +19, 3 -12 st, like Shim Intvl),
     // Shim Blend 0..1 (a second shifter a fifth above the interval, Classic and Lush), mode bits:
@@ -689,8 +864,26 @@ public:
     void set(float size, float preMs, float damp, float bloom, float shimmer, float freeze)
     {
         runAt_ = runLen_ = 0;   // 1.20.1: a run computed with the old settings is void (beginRun() after set())
-        const float scale = 0.5f + 1.5f * size;
-        const float rt = 1.2f + 28.0f * size * size;          // seconds
+        float scale = 0.5f + 1.5f * size;
+        float rt = 1.2f + 28.0f * size * size;          // seconds
+        if (vastOn_)   // 1.66 Vast (setVast): longer lines, longer decay, blended by vastCur_ (0..1)
+        {
+            if (vastCur_ != vastT_ && freeze < 1.0e-3f)
+            {
+                vastCur_ += vastT_ > vastCur_ ? vastStep_ : -vastStep_;
+                if (vastCur_ > 1.0f) vastCur_ = 1.0f;
+                if (vastCur_ < 0.0f) vastCur_ = 0.0f;
+            }
+            const float v = vastCur_;
+            scale *= std::exp2(kVastLog2 * v);
+            const float rv = vastDecay(size);
+            // Level: with lines 2.4 x longer a steady sound builds up less energy (about decay time / line length):
+            // the wet is raised by sqrt(2.4 x Classic decay / Vast decay) (+2.9 dB at Size 70 %), so Vast plays at
+            // the level of Classic / Lush.
+            vastGain_ = 1.0f + v * (std::sqrt(kVastScale * rt / rv) - 1.0f);
+            rt += v * (rv - rt);
+            if (v == 0.0f && vastT_ == 0.0f) { vastOn_ = false; for (auto& a : vap_) a.reset(); }   // back: Lush / Classic again
+        }
         for (int i = 0; i < 8; ++i)
         {
             lenT_[i] = std::round(base_[i] * scale);           // integer target: exact readInt when steady
@@ -722,7 +915,21 @@ public:
     void process(float inL, float inR, float& wl, float& wr)
     {
         if (swellOn_ || swIn_ < 1.0f || swSh_ < 1.0f) { const float g = swellStep(); inL *= g; inR *= g; }   // 1.32
-        if (lushOn_) { processLush(inL, inR, wl, wr); return; }
+        if (vastOn_)   // 1.66 Vast: the Lush loop (the Classic one in Eco) with the Vast additions, its level
+        {
+            if (lushOn_) processLush<true>(inL, inR, wl, wr);
+            else processClassic(inL, inR, wl, wr);
+            wl *= vastGain_; wr *= vastGain_;
+            return;
+        }
+        if (lushOn_) { processLush<false>(inL, inR, wl, wr); return; }
+        processClassic(inL, inR, wl, wr);
+    }
+
+private:
+    // The Classic loop (the 1.7 algorithm; 1.66: moved out of process() as it was, for Vast in Eco).
+    void processClassic(float inL, float inR, float& wl, float& wr)
+    {
         float x[2];
         input(inL, inR, x);
 
@@ -768,6 +975,7 @@ public:
         shimFb_ = fbLimit(s, 0.5f);
     }
 
+public:
     // 1.20.1 (Nebula Phase 29 / FX, CPU; same output bit for bit): called before a run of m
     // process() calls with no set() in between (m <= 128). The pre-delay output of sample k of the
     // run was written before the run whenever the pre-delay is at least k + 2 samples long (the
@@ -881,6 +1089,9 @@ private:
 
     // Lush (and the Classic <-> Lush crossfade, amount a): same input stage, Householder FDN,
     // limits and outputs as Classic; differences are blended in by a.
+    // 1.66: V = Vast on (vastOn_): the line modulation (1 + vastCur_) x as deep and the second allpass of each line
+    // blended in by a x vastCur_ (so it leaves with the Lush crossfade on a switch to Classic); V false = the 1.65 Lush loop, the same expressions.
+    template <bool V>
     void processLush(float inL, float inR, float& wl, float& wr)
     {
         float x[2];
@@ -893,7 +1104,8 @@ private:
         const float ca = 1.0f - a;
         const float m0 = sin01(mod_) * modDepth_, m1 = sin01(mod_ + 0.37f) * modDepth_;
         mod_ += modInc_; if (mod_ >= 1.0f) mod_ -= 1.0f;
-        const float ld = a * modDepth_ * (1.0f / 6.0f);       // Lush depth: 0 while frozen, like Classic
+        float ld = a * modDepth_ * (1.0f / 6.0f);       // Lush depth: 0 while frozen, like Classic
+        if constexpr (V) ld *= 1.0f + vastCur_;
         // 1.2.1 (FX) / same for Nebula: the 8 read offsets (line LFOs) first, in their own loop
         // the compiler vectorises (same expression per line, so the same values bit for bit).
         const float cmv[8] = {0.0f, m0, 0.0f, m1, m1, 0.0f, m0, 0.0f};
@@ -914,6 +1126,7 @@ private:
             lp_[i] = flushDenormal(lp_[i] + dampA_ * (y - lp_[i]));
             float v = lp_[i];
             v += a * (lap_[i].process(v, 0.45f) - v);            // in-loop diffusion (lossless at a = 1)
+            if constexpr (V) v += a * vastCur_ * (vap_[i].process(v, 0.5f) - v);   // 1.66 Vast (lossless at 1; x a: gone with Lush)
             o[i] = v * gain_[i];
             sum += o[i];
         }
@@ -1018,6 +1231,12 @@ private:
     float swIn_ = 1.0f, swSh_ = 1.0f, swFall_ = 0.0f, swRiseIn_ = 0.0f, swRiseSh_ = 0.0f;
     int swHold_ = 0, swHoldLen_ = 1323;
     bool swellOn_ = false, extOn_ = false;
+    // 1.66 Vast (Nebula)
+    static constexpr float kVastScale = 2.4f;
+    static constexpr float kVastLog2 = 1.26303441f;   // log2(2.4)
+    Allpass vap_[8];
+    float vastT_ = 0.0f, vastCur_ = 0.0f, vastStep_ = 0.0f, vastGain_ = 1.0f;
+    bool vastOn_ = false, vastSnap_ = true, vastReady_ = false;
 };
 
 // ---------------------------------------------------------------------------

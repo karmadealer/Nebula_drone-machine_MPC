@@ -948,6 +948,11 @@ public:
         kVelBright,   // 1.65 Vel Bright: velocity moves the cutoff (harder = brighter), up to +-2 octaves
         kKeyTrack,    // 1.65 Key Track: the cutoff follows the played note (100 % = one octave per octave)
         kVlfoDelay,   // 1.65 VLFO Delay: the Vox LFO -> Pitch vibrato fades in over this time after each note-on
+        // ---- 1.66 effects (plan 2026-12-04, phase 2). Sound parameters (program values: the tail of rhyProg_ goes
+        // on), every default = the 1.65 sound bit for bit. Rev Mode gains a third choice, Vast (no slot). ----
+        kDlyMode,     // 1.66 Dly Mode: Stereo (the 1.65 delay) / Ping-Pong (L / R at 2 : 3 of Dly Time or Dly Div)
+        kDlySat,      // 1.66 Dly Sat: saturation in the delay feedback (0 = clean): the repeats thicken and darken
+        kEnsMode,     // 1.66 Ens Mode: Normal (the 1.65 ensemble) / Vintage (0.55 Hz sweep, 6 Hz flutter, darker)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -1020,7 +1025,8 @@ public:
     // v46: same layout; marks the 1.64 extras (older: Mut Dir Random, Tide / Endless / Satellite at their defaults, off).
     // v47: same layout; marks the 1.65 brass voice (older: Sub Shape Sine, filter envelope / Vel Bright / Key Track /
     //      VLFO Delay at their defaults, off).
-    static constexpr uint32_t kSchemaVersion = 47;
+    // v48: same layout; marks the 1.66 effects (older: Dly Mode Stereo, Dly Sat 0, Ens Mode Normal).
+    static constexpr uint32_t kSchemaVersion = 48;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -1028,7 +1034,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 7500;   // 1.65.0 (1*1000 + 65*100 + 0, monotonic)
+        i.version = 7600;   // 1.66.0 (1*1000 + 66*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1053,8 +1059,8 @@ public:
         }
         noiseFL_.setSampleRate(sampleRate); noiseFR_.setSampleRate(sampleRate);
         ens_.prepare(sampleRate);
-        delay_.prepare(sampleRate);
-        reverb_.prepare(sampleRate);
+        delay_.prepare(sampleRate, 3.05);    // 1.66: the right line holds Ping-Pong's 1.5 x 2 s
+        reverb_.prepare(sampleRate, true);   // 1.66: the longer lines of Rev Mode Vast (allocated here, never in process())
         limiter_.prepare(sampleRate);
         tapeHi_.prepare(sampleRate);
         hiStep_ = 1.0f / (0.03f * sr_);                                  // ~30 ms Normal <-> High crossfade
@@ -1536,7 +1542,8 @@ public:
                 // 128 samples (the ensemble delay times stepped); evolution moves stay per tick.
                 ensJump_.update(ensDepthCur_, 0.05f, false);
                 // 1.16 Spectral Freeze: Freeze (Mode Spectral) latched on the same grid.
-                spec_.tick(specOn_, quality_ == kQEco, 1.2f + 28.0f * revSize_ * revSize_);
+                // 1.66: the tail of Rev Mode Vast decays in its own (longer) time.
+                spec_.tick(specOn_, quality_ == kQEco, revVast_ ? ShimmerReverb::vastDecay(revSize_) : 1.2f + 28.0f * revSize_ * revSize_);
             }
             // 1.20.1: reverb input diffusion for the samples up to the next tick (or block end).
             if (i == 0 || (c % kFxTick) == 0) reverb_.beginRun(std::min(n - i, kFxTick - (int)(c % kFxTick)));
@@ -1899,6 +1906,10 @@ private:
     float freeze_ = 0.0f, freezeT_ = 0.0f, freezeCoef_ = 0.01f;
     float revSize_ = 0.7f, revPre_ = 40.0f, revDamp_ = 0.4f;
     bool revLush_ = false; int shimInt_ = 0;   // 1.8 Rev Mode / Shim Interval
+    // 1.66 effects: Rev Mode Vast (revLush_ is on with it, except in Eco), Dly Mode Ping-Pong, Dly Sat 0..1, Ens Mode
+    // Vintage; applied in fxTick() (NebulaFx.h: setVast / setExt / setVintage).
+    bool revVast_ = false, dlyPP_ = false, ensVintage_ = false;
+    float dlySat_ = 0.0f;
     float ctrlCoef_ = 0.05f, driftCoef_ = 0.001f;
     float wowCents_ = 0.0f, bendCents_ = 0.0f, noiseAmt_ = 0.0f;
     // Harmony & tuning.
@@ -2061,10 +2072,12 @@ private:
     // 1.64 extras defaults (Tide 10 min, Free; Endless 0, Rise, 20 s per octave, Glide; Satellite 0, 6 s, 40 %, 2 Oct).
     // 1.65 brass voice defaults (Sub Shape Sine; Flt Env Amt 0, Atk 300 ms, Fall 1.5 s, Sus 60 %, Bite 0; Vel Bright 0,
     // Key Track 0; VLFO Delay 0 s): appended to the same table (the tail goes on after the 1.64 extras).
+    // 1.66 effects defaults (Dly Mode Stereo, Dly Sat 0, Ens Mode Normal): appended too.
     static constexpr float kX3Def[] = {10.0f, 0.0f, 0.0f, 0.0f, 20.0f, 0.0f, 0.0f, 6.0f, 40.0f, 1.0f,
-                                       0.0f, 0.0f, 300.0f, 1500.0f, 60.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-    static_assert(sizeof(kX3Def) / sizeof(kX3Def[0]) == (size_t)kNumX3, "one default per 1.64 extra / 1.65 parameter");
-    static constexpr float x4Def(int i) { return kX3Def[i - kX3First]; }   // 1.65: default of a brass-voice parameter
+                                       0.0f, 0.0f, 300.0f, 1500.0f, 60.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                       0.0f, 0.0f, 0.0f};
+    static_assert(sizeof(kX3Def) / sizeof(kX3Def[0]) == (size_t)kNumX3, "one default per 1.64 extra / 1.65 / 1.66 parameter");
+    static constexpr float x4Def(int i) { return kX3Def[i - kX3First]; }   // 1.65: default of a brass-voice parameter (1.66: + effects)
     static float tailDef(int k) { return k < kNumRhy ? kRhyDef[k] : k < kNumRhy + kNumCos ? kCosDef[k - kNumRhy] : kX3Def[k - kNumRhy - kNumCos]; }
     // 1.31 multimode filter (audio thread). A config = filter 1 mode, filter 2 mode, route; a
     // change crossfades from the previous config (15 ms). fltExt_ = this chunk needs the extended
@@ -2296,6 +2309,7 @@ private:
     bool stagedPreCos_ = false;    // 1.62: every Cosmos parameter at default (COSMOS Off)
     bool stagedPreX3_ = false;     // 1.64: Mut Dir and every extra (Tide, Endless, Satellite) at default
     bool stagedPreX4_ = false;     // 1.65: every brass-voice parameter at default (Sub Shape Sine, filter envelope off ...)
+    bool stagedPreX5_ = false;     // 1.66: every effects parameter at default (Dly Mode Stereo, Dly Sat 0, Ens Mode Normal)
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient

@@ -326,7 +326,11 @@
         "empty",
         {"param": "Ens Depth", "widget": "knob"},
         {"param": "Dly Tone", "widget": "knob"},
-        {"param": "Dly Time", "widget": "knob", "visibleWhen": {"param": "Dly Sync", "choice": "Off"}}
+        {"param": "Dly Time", "widget": "knob", "visibleWhen": {"param": "Dly Sync", "choice": "Off"}},
+        "empty",
+        {"param": "Ens Mode", "widget": "switch"},
+        {"param": "Dly Sat", "widget": "knob"},
+        {"param": "Dly Mode", "widget": "switch"}
       ]
     },
     {

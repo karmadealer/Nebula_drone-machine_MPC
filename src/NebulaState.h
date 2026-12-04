@@ -258,6 +258,14 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                             for (int i = 0; i < kNumParams; ++i)
                                                 scn_[s][i].store(i < np ? getF(data + z + (size_t)i * 4, 0.0f, 1.0f)
                                                                         : param(i).toNormalised(param(i).def), std::memory_order_relaxed);
+                                            // 1.66: Rev Mode grew a third choice (Vast); a scene stores normalised
+                                            // values, so one saved before keeps its Classic / Lush (index / 1).
+                                            if (v < 48)
+                                            {
+                                                const float o = scn_[s][kRevMode].load(std::memory_order_relaxed);
+                                                scn_[s][kRevMode].store(param(kRevMode).toNormalised(o >= 0.5f ? 1.0f : 0.0f),
+                                                                        std::memory_order_relaxed);
+                                            }
                                             scnHas_[s].store(true, std::memory_order_release);
                                             z += (size_t)np * 4;
                                         }
@@ -313,6 +321,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreCos_ = v < 45;
     stagedPreX3_ = v < 46;
     stagedPreX4_ = v < 47;
+    stagedPreX5_ = v < 48;
     sceneShown_.store(getInt(kScene), std::memory_order_relaxed);
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
@@ -510,6 +519,8 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
     static constexpr Word kWVelBr[3]   = {{30.0f, "Subtle"}, {70.0f, "Touch"}, {0.0f, "Full"}};
     static constexpr Word kWKeyTr[3]   = {{35.0f, "Little"}, {70.0f, "Half"}, {0.0f, "Full"}};
     static constexpr Word kWVDelay[3]  = {{0.3f, "Quick"}, {1.0f, "Late"}, {0.0f, "Later"}};                          // s
+    // 1.66 effects
+    static constexpr Word kWDlySat[3]  = {{30.0f, "Warm"}, {65.0f, "Thick"}, {0.0f, "Dark"}};
     switch (index)
     {
         case kDrone: case kSpace:   // 50 % = the program as it is
@@ -608,6 +619,7 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kVelBright:   tell(kWVelBr, plain, out); break;
         case kKeyTrack:    tell(kWKeyTr, plain, out); break;
         case kVlfoDelay:   tell(kWVDelay, plain, out); break;
+        case kDlySat:      tell(kWDlySat, plain, out); break;   // 1.66
         // 1.61 rhythm
         case kStepGate:    tell(kWGate, plain, out); break;
         case kDuck:        tell(kWDuck, plain, out); break;
@@ -948,6 +960,19 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
             static const char* const t[2] = {"Sine: pure", "Parabola: round"};
             return pick(t, plain, out);
         }
+        // 1.66 effects: Dly Sat Off at 0, the two modes with their character.
+        case kDlySat:
+            return offAtZero(param(index), plain, out);
+        case kDlyMode:
+        {
+            static const char* const t[2] = {"Stereo: wide", "Ping-Pong: 2:3"};
+            return pick(t, plain, out);
+        }
+        case kEnsMode:
+        {
+            static const char* const t[2] = {"Normal: smooth", "Vintage: warble"};
+            return pick(t, plain, out);
+        }
         case kCosKey:
             if (std::lround(plain) == 0) { out = "Free"; return true; }
             return withUnit(param(index), plain, out);
@@ -1260,6 +1285,9 @@ inline void Nebula::adoptEvoState()
     // Delay at their defaults (off).
     else if (stagedPreX4_)
         for (int i = kSubShape; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.66 (schema < 48): Dly Mode Stereo, Dly Sat 0, Ens Mode Normal.
+    else if (stagedPreX5_)
+        for (int i = kDlyMode; i < kNumParams; ++i) set(i, param(i).def);
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
     if (stagedPreOrder_)
     {

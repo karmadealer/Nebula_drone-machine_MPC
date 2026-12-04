@@ -204,7 +204,7 @@ static void sectionB()
     const Tail tails[] = {
         {"Init reverb", 0, nullptr, nullptr},
         {"Rev Size / Mix 100, Shimmer", 0, [](Inst& i) { i.set("Rev Size", 1.0f); i.set("Rev Mix", 1.0f); i.set("Shimmer", 0.8f); }, nullptr},
-        {"Lush reverb", 0, [](Inst& i) { i.set("Rev Mode", 1.0f); i.set("Rev Size", 1.0f); }, nullptr},
+        {"Lush reverb", 0, [](Inst& i) { i.set("Rev Mode", 0.5f);   /* Lush (1.66) */ i.set("Rev Size", 1.0f); }, nullptr},
         {"Freeze Classic, released", 0, [](Inst& i) { i.set("Rev Mix", 1.0f); i.set("Freeze", 1.0f); }, [](Inst& i) { i.render(5 * kSec); i.set("Freeze", 0.0f); }},
         {"Freeze Spectral, released", 0, [](Inst& i) { i.set("Freeze Mode", 1.0f); i.set("Rev Mix", 1.0f); i.set("Freeze", 1.0f); }, [](Inst& i) { i.render(5 * kSec); i.set("Freeze", 0.0f); }},
         {"Colour Reso 12 s + Formant", 0, [](Inst& i) { i.set("Reso Mix", 1.0f); i.set("Reso Decay", 1.0f); i.set("Formant Mix", 1.0f); }, nullptr},

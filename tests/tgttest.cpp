@@ -161,7 +161,7 @@ int main(int argc, char** argv)
                             "Shim Blend", "Atk Curve", "Rel Curve", "Amp Sustain", "Amp Decay"};
         const char* st[] = {"XFM Mode", "Sub1 Div", "Sub2 Div", "Flt Mode", "Flt2 Mode", "Flt Route", "Shim Mode"};
         Inst a; base(a);
-        a.set(P("Shim Mode"), chN(1, 4)); a.set(P("Rev Mode"), 1.0f);
+        a.set(P("Shim Mode"), chN(1, 4)); a.set(P("Rev Mode"), 0.5f);   /* Lush (1.66) */
         a.set(P("Mutate Amt"), 1.0f);
         const int iMut = P("MUTATE"), iAtk = P("Amp Attack"), iRel = P("Amp Release");
         const float atk0 = a.get(iAtk), rel0 = a.get(iRel);

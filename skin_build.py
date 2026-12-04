@@ -158,7 +158,8 @@ FAMILIES = {
               "Dly Tone", "Ensemble", "Ens Depth", "Spread", "Width", "Osc1 Pan", "Osc2 Pan", "Star Width",
               "Grain Spread", "Str Spread", "Tex Width", "Water Depth", "Submerge", "Water Width",
               "Mono Bass", "Mono Freq", "Shim Blend", "Shim Mode", "Binaural", "3D Depth", "Horizon",
-              "Cosmos Width"],   # 1.62
+              "Cosmos Width",   # 1.62
+              "Dly Mode", "Ens Mode"],   # 1.66: where the echoes go, how the ensemble moves
     "motion": ["Evo Speed", "Evo Depth", "Randomness", "Stability", "Movement", "Variation", "Evo Freeze", "Orbit",
                "Orbit Len", "Orbit Sync", "Orbit Div", "Evo Sync", "Evo Div", "Evo Grain", "CAPTURE", "RECALL",
                "RE-EVOLVE", "MUTATE", "Mutate Amt", "MUT BACK", "MUT FWD", "Lock Osc", "Lock Filter", "Lock FX", "Lock Mod", "LFO Rate", "LFO Depth", "Gravity", "Grav Period", "FLYBY",
@@ -203,7 +204,8 @@ FAMILIES = {
              "Cross FM", "XFM Mode", "XFM Tone",
              "Pulsar Tone", "Cosmos Tone",   # 1.62
              # 1.65 brass voice: the sub's wave and the per-voice filter envelope and offsets
-             "Sub Shape", "Flt Env Amt", "Flt Env Atk", "Flt Env Fall", "Flt Env Sus", "Env Bite", "Vel Bright", "Key Track"],
+             "Sub Shape", "Flt Env Amt", "Flt Env Atk", "Flt Env Fall", "Flt Env Sus", "Env Bite", "Vel Bright", "Key Track",
+             "Dly Sat"],   # 1.66: the colour of the repeats (like Tape Drive)
 }
 FAMILY_PATTERNS = [("motion", ("LFO", "Mod", "Press ", "Wheel ", "Macro ", "Mac1 ", "Mac2 ", "Mac3 ", "Mac4 "))]   # LFO1 Rate, Mod3 Dest, Press Dest 1, ...
 

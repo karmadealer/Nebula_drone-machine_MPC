@@ -822,3 +822,28 @@ Keep harnesses here; never put build outputs in this folder.
   Wheel Dest 42 (gaptest: `nDst + 1` for Press Dest; the mod-slot lists keep 41). A DLL copied
   outside its project finds no `Content/`: set `MPC_PLUGIN_FOLDER` to the project folder for reference DLLs kept
   elsewhere (regress / regressq then compare the texture programs too).
+- **efxtest.exe `<new.dll>` [`<1.65 reference dll>`|`-`] [`<scalar dll>`|`-`] [`cpu`]** (1.66 effects, build like
+  brasstest with `-Iframework -Iplugins/Nebula/src`; ~20 s, with `cpu` ~2 min): (1) layout: 3 parameters appended
+  after VLFO Delay (406–408: Dly Mode, Dly Sat, Ens Mode), defaults and value texts, Rev Mode ends with *Vast* (its
+  text *Vast: endless*); (2) at rest bit for bit: the three at default set explicitly, Ping-Pong / Sat with Dly Mix 0,
+  Vintage with Ensemble 0, Vast with Rev Mix 0; (3) Ping-Pong 300 ms: echo 1 left at 300 ms, echo 2 right at 750 ms,
+  echo 3 left at 1050 ms (≥ 15 dB apart, nothing on the right in between), Stereo's first echo on both sides; Dly
+  Sync 1/4 at 120 BPM: left 500 ms, right 1250 ms (the burst waits 2 s first: Dly Time glides with a 250 ms time
+  constant); (4) Stereo ↔ Ping-Pong and Dly Sat 0 ↔ 100 % while the echoes ring: no click (largest step after a
+  switch ≤ 1.5 × before); (5) Dly Sat: the 3rd repeat of a pure sub tone gets a 2nd harmonic (> −40 dB; clean
+  < −55 dB), a saw burst's repeats lose ≥ 3 dB in 2–8 kHz, feedback 95 % + Sat 100 % + Ping-Pong for 20 s finite and
+  bounded; (6) Ens Mode Vintage: same level, darker top, no click; (7) Rev Mode Vast: T60 through the plugin
+  (Schroeder T30) at Rev Size 100 % for Classic / Lush / Vast (26–34 s each, Vast ≥ Classic), Vast ≥ 1.3 × Lush at
+  50 % and ≥ 2 × at 0 %; level of a held broadband drone (the Noise oscillator) within 1.5 dB of Lush (a 3-note
+  chord is printed only: pure tones fall on or between the modes, any two modes differ by several dB); Classic ↔
+  Vast and Lush ↔ Vast without click; Freeze holds Vast; switching to Vast while frozen is bit for bit until the
+  release; Spectral Freeze, Quality Eco and 60 s at Size / Shimmer / Bloom 100 % finite, bounded; (8) program
+  change (Init: Stereo / Off / Normal / Classic), scene recall, project round trip, a 1.65 project loads them at
+  default and a 1.65 scene with Rev Mode Lush recalls Lush (with the reference); (9) everything on: blocks 128 / 37 /
+  random < −80 dB; the scalar build (arm32 path) within −80 dB of the vector one; `cpu`: Lush, Vast, Ping-Pong + Sat,
+  Sat, Ping-Pong alone, Vintage, everything against plain Init (8 notes, 10 s, best of `BENCH_REPS` = 7 interleaved
+  rounds, pinned to CPU `BENCH_CPU` = 2), loose bounds (Vast ≤ ×1.4 Lush, Ping-Pong + Sat / Vintage ≤ ×1.3, everything ≤ ×1.7) on both builds.
+- **1.66**: 409 parameters (schema 48). Rev Mode has 3 choices (Classic / Lush / Vast): a scene stores it
+  normalised, so a scene saved before schema 48 converts it on load (Lush stays Lush; MUTATE never changes Rev
+  Mode, so its history holds none); the capture hash reads it as its index. Nebula FX shares `NebulaFx.h`: fxregress against the previous FX build stays
+  bit-identical (the new options are never called there and its buffers keep their sizes).

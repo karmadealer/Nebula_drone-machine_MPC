@@ -153,12 +153,13 @@
           "prova": "COSMOS on, Whistlers su, poi Pulsar con Euc Pulsar 5: una stella tiene il tempo."
         },
         "FX": {
-          "scopo": "La catena di effetti prima del riverbero: saturazione a nastro e chorus (ensemble), poi il delay e il suo tempo (a tempo dell'MPC o libero).",
-          "prova": "Dly Mix su con Dly Sync a 1/4D, poi Dly Feedbk alto per echi lunghi."
+          "scopo": "La catena di effetti prima del riverbero: saturazione a nastro e chorus (ensemble), poi il delay e il suo tempo (a tempo dell'MPC o libero). 1.66: una quarta riga, ogni controllo sotto il suo modulo: **Ens Mode** (Normal / Vintage) sotto Ens Depth, **Dly Sat** (saturazione nelle ripetizioni) sotto Dly Tone, **Dly Mode** (Stereo / Ping-Pong) sotto il tempo del delay.",
+          "nota": "Con Dly Mix a 0 il delay è spento (alone dorato) e Dly Mode / Dly Sat non fanno nulla; con Ensemble a 0 anche Ens Mode.",
+          "prova": "Dly Mix su, Dly Mode Ping-Pong, poi Dly Sat per ripetizioni scure e spesse; Ens Mode Vintage: un chorus che ondeggia."
         },
         "REVERB": {
-          "scopo": "Il riverbero shimmer: dimensione, intervallo e modi dello shimmer, quanto 'sboccia', la coda congelabile, il mono dei bassi.",
-          "prova": "Shimmer su con Rev Size grande, poi Freeze per tenere la coda."
+          "scopo": "Il riverbero shimmer: dimensione, intervallo e modi dello shimmer, quanto 'sboccia', la coda congelabile, il mono dei bassi. 1.66: terzo modo **Vast**, una sala 2,4 volte più grande, con code più lunghe a ogni Rev Size (circa 3,7 s a 0 %, 13 s a 50 %, 30 s a 100 %).",
+          "prova": "Rev Mode Vast con Rev Size grande: una sala immensa. Shimmer su, poi Freeze per tenere la coda."
         },
         "RESONATE": {
           "scopo": "Tutto ciò che risuona: il filtro a vocali (A–E–I–O–U) e i risonatori sulle note suonate (Colour), poi le corde simpatiche accordate sulla scala che il drone fa vibrare (Strings).",
@@ -789,8 +790,8 @@
           "cosa": "Quantità di riverbero."
         },
         "Rev Mode": {
-          "cosa": "Classic = il riverbero originale; Lush = più largo e morbido, con scelta dell'intervallo shimmer.",
-          "consiglio": "Lush costa circa il 10 % di CPU in più."
+          "cosa": "Classic = il riverbero originale; Lush = più largo e morbido, con scelta dell'intervallo shimmer; Vast (1.66) = una sala 2,4 volte più grande: eco iniziali più rade, una coda che cresce lenta e dura di più (circa 3,7 s a Rev Size 0 %, 13 s a 50 %, 30 s a 100 %).",
+          "consiglio": "Lush costa circa il 10 % di CPU in più, Vast un altro poco. Classic e Lush arrivano già a circa 29 s a Rev Size 100 %. Passare a Vast con Freeze attivo aspetta che Freeze si spenga."
         },
         "Shim Intvl": {
           "cosa": "Intervallo dello shimmer: ottava sopra, quinta, ottava+quinta, ottava sotto. Dalla 1.32 vale anche in Classic."
@@ -1385,6 +1386,20 @@
         "VLFO Delay": {
           "cosa": "Dopo quanto il vibrato del Vox LFO (Mod Src Vox LFO → Pitch) entra in ogni nota: parte dritta e poi vibra. Off = subito.",
           "valori": "Off … 2.00 s"
+        },
+        "Dly Mode": {
+          "cosa": "Dove vanno gli echi (1.66): Stereo, come prima; Ping-Pong, a sinistra dopo Dly Time e a destra dopo 1,5 volte tanto (2 : 3), poi di nuovo a sinistra… Con Dly Sync: per esempio 1/4 a sinistra, 1/4D a destra.",
+          "valori": "Stereo · Ping-Pong",
+          "consiglio": "Si può cambiare mentre gli echi suonano: passa da un modo all'altro in 50 ms, senza clic."
+        },
+        "Dly Sat": {
+          "cosa": "Saturazione dentro il feedback del delay (1.66): ogni ripetizione si scalda, si ispessisce e si scurisce un po' di più. Off = ripetizioni pulite come prima.",
+          "valori": "Off … 100 % (Warm, Thick, Dark)",
+          "consiglio": "Con Dly Feedbk alto: echi che si sciolgono nel nastro."
+        },
+        "Ens Mode": {
+          "cosa": "Carattere dell'ensemble (1.66): Normal, come prima; Vintage, il movimento lento a 0,55 Hz con un tremolio più veloce (6 Hz) e più profondo e un timbro più scuro, come i vecchi ensemble di archi.",
+          "valori": "Normal · Vintage"
         }
       },
       "programs_intro": [

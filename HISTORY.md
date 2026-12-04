@@ -4,6 +4,64 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.66.0 — effects (plan 2026-12-04 "Distopia", phase 2)
+
+Three parameters appended after VLFO Delay (406–408), schema 48, version 7600; Rev Mode gets a third choice. Written
+from scratch (no outside code). All the DSP is in `NebulaFx.h`, shared with Nebula FX, which never calls the new
+setters and keeps its buffer sizes (the new `prepare()` arguments default to the old ones).
+- **Layout**: `kDlyMode, kDlySat, kEnsMode` are program values: the tail of `rhyProg_` continues (`kX3Def[]` + 3,
+  the static_assert holds). Schema 48: `stagedPreX5_` → adoptEvoState() sets every parameter from Dly Mode on to its
+  default for an older project. Rev Mode *Classic / Lush / Vast*: an appended choice, so stored plain values keep
+  their meaning; two places store it normalised and convert: a LIVE scene saved before schema 48 (loadExtraState():
+  ≥ 0.5 → Lush) and the capture hash (soundHash() reads Rev Mode as its index, the 1.65 normalisation, so captures
+  stay Exact). MUTATE never touches Rev Mode.
+- **Dly Mode / Dly Sat** (`StereoDelay::setExt()`, per FX tick before `set()`): both off = the 1.65 `process()`;
+  otherwise `processExt()`. Ping-Pong: the mono input sum enters the left line, the left repeats (× feedback) feed the
+  right line read at 1.5 × the delay time (2 : 3, synced too), the right repeats feed the left again; a switch blends
+  the right tap, the feedback sources and the line inputs over 50 ms (`ppCur_`), so ringing echoes re-route without
+  a click. Sat: an offset tanh per repeat before the tone filters, unity gain at low level (the 70 Hz high-pass removes
+  the offset), blended by the amount gliding like the feedback; it also lowers the tone low-pass by up to 1.2 octaves.
+  The right line is prepared for 3.05 s (Ping-Pong at Dly Time 2 s reads 3 s).
+- **Ens Mode** (`Ensemble::setVintage()`): Vintage moves the sweep 0.45 → 0.55 Hz, the flutter 5.3 → 6 Hz and 1.5 ×
+  deeper, and rolls the wet taps off at 7 kHz (one pole per side), all blended by `vin_` over 50 ms. Normal runs the
+  1.65 loop unchanged; Vintage (or its fade) runs its own out-of-line copy (`processVintage()`): with the Vintage
+  branches inside the one loop the whole plugin measured 2–6 % slower than 1.65 at the defaults (bench pinned, both
+  DLL orders; isolated by building 1.66 with the 1.65 Ensemble / StereoDelay / ShimmerReverb classes in turn: only the
+  Ensemble mattered, the larger buffers and the reverb dispatch did not). After the split: ×1.00 ± noise.
+- **Rev Mode Vast** (`ShimmerReverb::setVast()`, after `setLush()`; `revLush_` stays on with Vast except in Eco):
+  measured first, Classic 29.2 s / Lush 29.6 s at Rev Size 100 %, so the maximum stays ~30 s and Vast lengthens the
+  smaller sizes. The 8 FDN lines × 2.4 (`kVastScale`, the `scale` of `set()` × 2^(log2 2.4 × vastCur_)), decay
+  `vastDecay()` = 2.9 + 26.1 s^1.5 (vs 1.2 + 28 s²), the Lush line modulation (1 + vastCur_) × as deep and a second
+  in-loop allpass per line (`vap_`, primes 163…509 × sr/44.1k) blended by a × vastCur_; the wet × √(2.4 × Classic
+  decay / Vast decay) keeps a held sound at Lush's level. A switch moves the line lengths geometrically over 1.5 s
+  (the tail bends ≤ ~1.5 st), and waits while Freeze holds the loop. `processLush<V>` is a template (V = false: the
+  1.65 Lush expressions); the Classic loop moved out of `process()` unchanged (`processClassic()`, also Vast's loop in
+  Eco). Spectral Freeze takes the Vast decay time.
+- **Memory**: +~0.75 MB per instance at 44.1 / 48 kHz, allocated in prepare() (never in process()): the Vast lines
+  +210 KB (`DelayLine` rounds to powers of two) and the Ping-Pong right line +512 KB (2^18 instead of 2^17 floats);
+  twice that at 96 kHz. Nebula FX unchanged.
+- **Skin**: FX page row 4 (was empty): Ens Mode (column 1, Q-Link 1, switch), Dly Sat (column 2, Q-Link 2, knob),
+  Dly Mode (column 3, Q-Link 3, switch); column 4 stays empty. Captions *DELAY · ECHOES & SAT*, *ECHO TIME ·
+  PING-PONG*; DIMS: Dly Sat / Dly Mode dim with Dly Mix, Ens Mode with Ensemble (`dim_fx_03/13/23.jpg` new); try lines
+  for FX and REVERB; FAMILIES: Dly Mode / Ens Mode space, Dly Sat tone. Value texts: Dly Sat *Off* / *Warm* / *Thick* /
+  *Dark*, *Stereo: wide* / *Ping-Pong: 2:3*, *Normal: smooth* / *Vintage: warble*, *Vast: endless*. Still 32 pages.
+  Previews in `design/preview-1.66/`. Italian cheat sheet: the 3 controls, Vast under Rev Mode, page notes, *Prova:*.
+- **Tests**: new **`tests/efxtest.cpp`** (see tests/README.md; its `cpu` mode pins to `BENCH_CPU` and repeats
+  `BENCH_REPS` times). bench, perftest, regressq, freezetest, guardtest, lushtest, offtest, qualtest, shimtest,
+  texturetest, tgttest: Lush is now set by index / 0.5 (Rev Mode has 3 choices). regress (148 programs × 2 blocks),
+  regressq (1019 runs) bit-identical vs 1.65.0 (with MPC_PLUGIN_FOLDER), Nebula FX fxregress 875 runs bit-identical vs
+  1.65.0's FX build; efxtest PASS with the 1.65 DLL and a `-DNEBULA_SCALAR` build; freezetest, guardtest, lushtest,
+  qualtest, shimtest, texturetest, tgttest PASS; offtest PASS (its CPU-flat check failed once per run under load on
+  a different case each time, PASS rerun alone with BENCH_CPU=2); skin_check, validate PASS, build 0 warnings.
+  host_sim: 409 parameters, seeds 1 and 7 PASS, Nebula FX PASS; seeds 1234 / 11 fail only on FADE OUT saved on and
+  not restored (the 1.60 design; 1.65 passed them only because its random draw differed).
+- **CPU** (efxtest `cpu`, desktop i7-1355U pinned to CPU 2, Init with 8 notes, 10 s, best of 7 interleaved, two runs;
+  vector build = the arm64 path, `-DNEBULA_SCALAR` = the arm32 path): Init 2.23 % (vector) / 2.32–2.37 % (scalar) of
+  real time; Ping-Pong ×1.00–1.01 / ×1.01–1.02, Dly Sat 70 % ×1.03–1.05 / ×1.02–1.04, Ping-Pong + Sat ×1.02–1.03 /
+  ×1.02–1.04, Vintage ×1.01–1.04 / ×1.03–1.04, Vast ×1.08–1.09 / ×1.10–1.13 (re Lush ×1.02–1.03 / ×1.03–1.04),
+  everything ×1.15–1.16 / ×1.14–1.21. Defaults: bench vs 1.65.0 (both DLL orders) ×1.00 ± noise. Not measured on the
+  device: host_sim runs the native build only.
+
 ## 1.65.0 — brass voice (plan 2026-12-04 "Distopia", phase 1)
 
 Nine parameters appended after Sat Range (397–405), schema 47, version 7500. Written from scratch (no outside code;

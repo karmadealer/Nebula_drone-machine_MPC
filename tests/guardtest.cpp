@@ -94,7 +94,7 @@ static void worstCase(Inst& in)
     in.e->dispatcher(in.e, effSetProgram, 0, 0, nullptr, 0);
     in.set(Nebula::kVoices, 1.0f); in.set(Nebula::kUnison, 1.0f);
     in.set(Nebula::kDroneVox, 1.0f); in.set(Nebula::kChordLvl, 1.0f);
-    in.set(Nebula::kRevMode, 1.0f); in.set(Nebula::kShimmer, 0.8f); in.set(Nebula::kBloom, 1.0f);
+    in.set(Nebula::kRevMode, 0.5f);   /* Lush (1.66: 3 choices) */ in.set(Nebula::kShimmer, 0.8f); in.set(Nebula::kBloom, 1.0f);
     in.set(Nebula::kDrive, 0.6f); in.set(Nebula::kEnsMix, 0.6f);
     static const int notes[8] = {36, 43, 48, 52, 55, 60, 64, 67};
     for (int nn : notes) in.note(nn, 110);

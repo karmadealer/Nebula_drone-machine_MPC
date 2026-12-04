@@ -64,6 +64,8 @@ inline uint32_t Nebula::soundHash() const
         // normalisation (index / 25), so captures of projects with macro routes stay Exact.
         if (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 0)
             v = (float)getInt(i) / (float)(Move::kDest152 - 1);
+        // 1.66: Rev Mode grew (Classic / Lush + Vast): hash the 1.65 normalisation (index / 1), so captures stay Exact.
+        if (i == kRevMode) v = (float)getInt(i);
         // 1.37: the source lists grew (8 -> 12): hash the 1.36 normalisation (index / 7).
         if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 0)
             v = (float)getInt(i) / (float)(Move::kLegacySources - 1);

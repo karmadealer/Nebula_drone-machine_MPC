@@ -100,7 +100,8 @@ static void setup(Inst& in, int kind, int q)
     in.e->dispatcher(in.e, effSetProgram, 0, 0, nullptr, 0);
     in.set("Voices", 1.0f); in.set("Unison", 1.0f);
     in.set("Drone Voices", 1.0f); in.set("Chord Level", 1.0f);
-    in.set("Rev Mode", 1.0f); in.set("Shimmer", 0.8f); in.set("Bloom", 1.0f);
+    { const int i = in.P("Rev Mode"); in.e->setParameter(in.e, i, choiceNorm(in.e, i, 1)); }   // Lush by index (1.66: Vast appended)
+    in.set("Shimmer", 0.8f); in.set("Bloom", 1.0f);
     in.set("Tape Drive", 0.6f); in.set("Ensemble", 0.6f); in.set("Dly Mix", 0.4f);
     in.set("Memory", 0.6f); in.set("Dream", 0.6f);
     for (int s = 1; s <= 8; ++s)

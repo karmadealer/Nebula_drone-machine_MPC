@@ -117,6 +117,13 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     revSize_ = pv(kRevSize) * 0.01f; revPre_ = pv(kRevPre); revDamp_ = pv(kRevDamp) * 0.01f;
     bloomBase_ = pv(kBloom) * 0.01f; shimBase_ = pv(kShimmer) * 0.01f;
     revLush_ = getInt(kRevMode) == 1 && quality_ != kQEco; shimInt_ = getInt(kShimInt);
+    // 1.66 effects. Rev Mode Vast runs on the Lush loop (on the Classic loop in Eco, like Lush); Dly Mode, Dly Sat,
+    // Ens Mode (fxTick()). Every default = the 1.65 code paths.
+    revVast_ = getInt(kRevMode) == 2;
+    if (revVast_ && quality_ != kQEco) revLush_ = true;
+    dlyPP_ = getInt(kDlyMode) == 1;
+    dlySat_ = clamp(pv(kDlySat) * 0.01f, 0.0f, 1.0f);
+    ensVintage_ = getInt(kEnsMode) == 1;
 
     // Evolution macros.
     const float segLen = 120.0f * std::pow(60.0f, -clamp(pv(kEvoSpeed) * 0.01f, 0.0f, 1.0f));   // s
@@ -676,9 +683,12 @@ inline void Nebula::fxTick(const FxMod& m)
     freeze_ += (freezeT_ - freeze_) * freezeCoef_;
     if (std::fabs(freezeT_ - freeze_) < 1.0e-4f) freeze_ = freezeT_;
     // Feedback glides only while the matrix modulates it (else bit-exact with 1.4.0).
+    delay_.setExt(dlyPP_, dlySat_);   // 1.66 Dly Mode / Dly Sat (before set(): Dly Sat darkens the tone)
     delay_.set(dlyTarget_, dlyFb_ + m.fb, dlyTone_, m.fb != 0.0f || lastFbMod_ != 0.0f);   // clamped 0..0.95
     lastFbMod_ = m.fb;
+    ens_.setVintage(ensVintage_);     // 1.66 Ens Mode
     reverb_.setLush(revLush_, shimInt_);
+    reverb_.setVast(revVast_);        // 1.66 Rev Mode Vast (after setLush, before set)
     // 1.32: Shim Intvl drives the Classic shimmer too when Rev Mode is Classic (Rev Mode Lush in Eco
     // runs Classic at +12, as before); Blend and Reverse / Swell in both modes.
     reverb_.setShimmerExt(getInt(kRevMode) == 0 ? shimInt_ : 0, shimBlend_, shimMode_);

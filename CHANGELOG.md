@@ -4,6 +4,22 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.66.0 — Effects: Ping-Pong, Dly Sat, Vintage ensemble, Vast reverb
+- **Dly Mode** (FX page, bottom row, Q-Link 3): *Ping-Pong* makes the echoes bounce: the first on the left after
+  Dly Time, the next on the right one and a half times later, then left again (a 2 : 3 lilt). It works with Dly Sync
+  too (1/4 on the left, 1/4 dotted on the right). Switching never clicks: the echoes already ringing move over.
+- **Dly Sat** (FX page, bottom row, Q-Link 2): saturation inside the delay's feedback. The repeats get thicker and
+  darker as they fade (*Warm* … *Thick* … *Dark*), like an old tape echo pushed hard. Safe even at full feedback.
+- **Ens Mode** (FX page, bottom row, Q-Link 1): *Vintage* gives the Ensemble the wobble of an old string machine, a
+  slow sweep with a fast flutter on top. Turn Ensemble up to hear it.
+- **Rev Mode Vast** (REVERB page, Rev Mode's third choice): a much bigger room. The Lush reverb, 2.4 times larger,
+  gently moving, with a longer tail at every Rev Size (about 3.7 s at the smallest, 13 s half-way, 30 s at the top).
+  Freeze and Spectral Freeze hold it like the others; switching to Vast glides, no click.
+- The FX page's empty bottom row now holds Ens Mode, Dly Sat and Dly Mode, each under its own column (tape &
+  ensemble, delay, echo time).
+- Every new control starts off (Dly Mode Stereo, Dly Sat Off, Ens Mode Normal, Rev Mode as saved): your projects and
+  every factory program play exactly as before. Nebula FX is unchanged.
+
 ## 1.65.0 — Brass voice: filter envelope, LP24 Warm, POWER
 - **Filter envelope** (OSC MOD page, second column, Q-Links 14 / 10 / 6 / 2): each note opens the filter and lets
   it fall back. **Flt Env Amt** how far (−5 … +5 octaves; *Off* at 0, negative closes it), **Flt Env Atk** how fast

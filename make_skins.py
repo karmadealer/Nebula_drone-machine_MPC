@@ -59,6 +59,9 @@ import skin_build  # noqa: E402
 # both subs (Sub2 Level under Sub1's controls, MIX_TOP_EXCEPT), column 2 the filter envelope (Amt / Atk / Fall / Sus),
 # column 3 Cross FM with Env Bite under XFM Tone, column 4 the cutoff modulators (filter LFO, Vel Bright, Key Track);
 # VLFO Delay on MOVE column 4 row 3 (under Fly Note). LP24 Warm (Flt Mode) and POWER (Press / Wheel Dest) need no slot.
+# 1.66 (effects): still 32 pages. FX gets a fourth row, each new control under its own module: Ens Mode under Ens Depth
+# (column 1), Dly Sat under Dly Tone (column 2: the feedback's colour), Dly Mode under Dly Time (column 3: how the
+# echoes are placed); column 4 stays empty. Vast is Rev Mode's third choice (REVERB, no slot).
 GROUPS = [["LIVE", "QUICK", "HORIZON", "LOOPER", "SET LIST"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
@@ -99,7 +102,7 @@ CAPTIONS = {
     "STARS": ["STARS · SPARKLE NOTES", "RHYTHM · HOW OFTEN", "NOTES · WHICH PITCHES", "SATELLITE · SLOW LINE"],
     "CLOUD": ["GRAINS · SIZE & RAIN", "GRAINS · PITCH & PLAY", "TEXTURE · SAMPLE BED", "TEXTURE · SCAN & TONE"],
     "WATER": ["WATER · SCENE & LEVEL", "DROPS · RAIN & DRIPS", "BED & SEA · WAVES", "DEEP · UNDERWATER"],
-    "FX": ["TAPE · WARMTH & CHORUS", "DELAY · ECHOES", "ECHO TIME · SYNC/FREE", ""],
+    "FX": ["TAPE · WARMTH & CHORUS", "DELAY · ECHOES & SAT", "ECHO TIME · PING-PONG", ""],
     "REVERB": ["ROOM · SIZE & COLOUR", "SHIMMER · OCTAVE HALO", "BLOOM · SWELL & FREEZE", "MIX & MONO BASS"],
     "RESONATE": ["FORMANT · VOWELS", "RESONATOR · RINGING", "STRINGS · SYMPATHETIC", "STRINGS · WIDTH & TUNE"],
     "EVOLVE": ["EVOLVE · SLOW CHANGE", "STEADY · TIDE SOURCE", "ENDLESS · RISE FOREVER", "MOMENT · SAVE & RETURN"],
@@ -206,8 +209,8 @@ DIMS = {
     "Flt2 Mode": ["Flt2 Offset", "Flt2 Reso", "Flt Route"],
     "Shimmer": ["Shim Intvl", "Shim Blend"],
     "Drone Voices": ["Voicing", "Chord Oct", "Chord Level"],
-    "Dly Mix": ["Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Tone"],
-    "Ensemble": ["Ens Depth"],
+    "Dly Mix": ["Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Tone", "Dly Sat", "Dly Mode"],   # 1.66: + Sat, Mode
+    "Ensemble": ["Ens Depth", "Ens Mode"],   # 1.66: + Ens Mode
     "Morph": ["Morph Target"],
     "Chord Prog": ["Prog Bars", "Prog Glide", "Prog Mode"],
     "Loop": ["Loop Speed", "Loop Rev", "Loop Level", "Loop Grain"],
@@ -283,8 +286,8 @@ TRY = {
     "WATER": "Try: WATER on, pick a Water Scene, then Submerge: the sound goes underwater.",
     "COSMOS": "Try: COSMOS on, Whistlers up, then Pulsar with Euc Pulsar 5: a star keeps time.",
     "MIXER": "Try: tap a mute to fade a layer out; tap a pad under INIT to reset that layer's settings.",
-    "FX": "Try: Dly Mix up with Dly Sync on 1/4D, then Dly Feedbk high for long echoes.",
-    "REVERB": "Try: Shimmer up with Rev Size large, then Freeze to hold the tail.",
+    "FX": "Try: Dly Mix up, Dly Mode Ping-Pong, then Dly Sat for dark, thick repeats; Ens Mode Vintage: a warble.",
+    "REVERB": "Try: Rev Mode Vast with Rev Size large: a huge hall. Shimmer up, then Freeze to hold the tail.",
     "RESONATE": "Try: Str Mix up for strings that ring with the drone; Formant Mix for a vowel.",
     "MAC B-C": "Try: give Macro 2 a second target here, then turn it on LIVE.",
     "EVOLVE": "Try: Endless up: a rise that never ends. Tide: route it on MOD 1-4 to Cutoff for a slow tide.",

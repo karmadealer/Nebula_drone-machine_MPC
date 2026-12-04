@@ -169,13 +169,13 @@ int main(int argc, char** argv)
     renderProg(P, {}, aL, aR);
     renderProg(P, {{iRev, 0.0f}, {iInt, 2.0f / 3.0f}}, bL, bR);
     CHECK(diffE(aL, bL, 0, end) > 0.0 || diffE(aR, bR, 0, end) > 0.0, "Classic plays Shim Intvl (1.32: +19 differs from +12)");
-    renderProg(P, {{iRev, 1.0f}}, cL, cR);
+    renderProg(P, {{iRev, 0.5f}}, cL, cR);
     printf("      tail RMS Classic %.4f, Lush %.4f\n", rms(aL, tail, end), rms(cL, tail, end));
     CHECK(diffE(aL, cL, 0, end) > 1e-3 * (1 + rms(aL, tail, end)), "Lush changes the sound");
     CHECK(rms(cL, tail, end) > 0.5 * rms(aL, tail, end) && rms(cL, tail, end) < 2.0 * rms(aL, tail, end),
           "Lush tail level within +-6 dB of Classic");
-    renderProg(P, {{iRev, 1.0f}, {iShim, 0.8f}, {iInt, 1.0f / 3.0f}}, dL, dR);
-    renderProg(P, {{iRev, 1.0f}, {iShim, 0.8f}, {iInt, 1.0f}}, eL, eR);
+    renderProg(P, {{iRev, 0.5f}, {iShim, 0.8f}, {iInt, 1.0f / 3.0f}}, dL, dR);
+    renderProg(P, {{iRev, 0.5f}, {iShim, 0.8f}, {iInt, 1.0f}}, eL, eR);
     CHECK(diffE(dL, eL, 0, end) > 1e-3 * (1 + rms(dL, tail, end)), "Lush: Shim Intvl +7 vs -12 differ");
 
     // Stress: Lush, Size / Shimmer / Bloom / Dly Feedback / mixes at max, every interval, 60 s.
@@ -184,7 +184,7 @@ int main(int argc, char** argv)
         for (int iv = 0; iv < 4; ++iv)
         {
             Inst in; in.prog(P);
-            in.set(iRev, 1.0f); in.set(iInt, iv / 3.0f);
+            in.set(iRev, 0.5f); in.set(iInt, iv / 3.0f);
             in.set(iSize, 1.0f); in.set(iShim, 1.0f); in.set(iBloom, 1.0f); in.set(iFb, 1.0f);
             in.set(iMix, 1.0f); if (iDmix >= 0) in.set(iDmix, 1.0f);
             in.midi(0x90, 36, 127); in.midi(0x90, 48, 127); in.midi(0x90, 67, 127); in.midi(0x90, 84, 127);
@@ -200,7 +200,7 @@ int main(int argc, char** argv)
     // Freeze on / off and Classic <-> Lush switches: no click (largest sample step around the
     // switch no bigger than 1.5x the largest step of the second before), Freeze holds the tail.
     {
-        Inst in; in.prog(P); in.set(iRev, 1.0f); in.set(iShim, 0.6f);
+        Inst in; in.prog(P); in.set(iRev, 0.5f); in.set(iShim, 0.6f);
         std::vector<float> L, R;
         in.chord(); in.render(44100 * 4, L, R);
         const size_t t1 = L.size();
@@ -223,9 +223,9 @@ int main(int argc, char** argv)
     {
         Inst in; in.prog(P); in.set(iShim, 0.6f);
         std::vector<float> L, R; in.chord(); in.render(44100 * 4, L, R);
-        const size_t t1 = L.size(); in.set(iRev, 1.0f); in.render(44100 * 2, L, R);
+        const size_t t1 = L.size(); in.set(iRev, 0.5f); in.render(44100 * 2, L, R);
         const size_t t2 = L.size(); in.set(iRev, 0.0f); in.render(44100 * 2, L, R);
-        const size_t t3 = L.size(); in.set(iRev, 1.0f); in.set(iInt, 1.0f); in.render(44100, L, R);
+        const size_t t3 = L.size(); in.set(iRev, 0.5f); in.set(iInt, 1.0f); in.render(44100, L, R);
         const float r1 = maxStep(L, t1 - 44100, t1), s1 = maxStep(L, t1, t1 + 6615);
         const float r2 = maxStep(L, t2 - 44100, t2), s2 = maxStep(L, t2, t2 + 6615);
         const float r3 = maxStep(L, t3 - 44100, t3), s3 = maxStep(L, t3, t3 + 6615);
@@ -235,7 +235,7 @@ int main(int argc, char** argv)
 
     // Old project (schema 8) saved with Lush (impossible in 1.7, worst case): loads Classic.
     {
-        Inst a; a.prog(P); a.set(iRev, 1.0f); a.set(iInt, 1.0f);
+        Inst a; a.prog(P); a.set(iRev, 0.5f); a.set(iInt, 1.0f);
         void* p = nullptr;
         const VstIntPtr n = a.e->dispatcher(a.e, effGetChunk, 0, 0, &p, 0);
         std::vector<unsigned char> c((unsigned char*)p, (unsigned char*)p + n);
@@ -244,7 +244,7 @@ int main(int argc, char** argv)
         CHECK(pos && c[pos] >= 9, "new projects are saved with schema >= 9");
         Inst b; b.e->dispatcher(b.e, effSetChunk, 0, (VstIntPtr)c.size(), c.data(), 0);
         std::vector<float> L, R; b.render(B * 4, L, R);
-        CHECK(b.e->getParameter(b.e, iRev) == 1.0f && b.e->getParameter(b.e, iInt) == 1.0f, "schema-9 project keeps Lush / -12 st");
+        CHECK(b.e->getParameter(b.e, iRev) == 0.5f && b.e->getParameter(b.e, iInt) == 1.0f, "schema-9 project keeps Lush / -12 st");
         c[pos] = 8;
         Inst d; d.e->dispatcher(d.e, effSetChunk, 0, (VstIntPtr)c.size(), c.data(), 0);
         L.clear(); R.clear(); d.render(B * 4, L, R);
@@ -256,7 +256,7 @@ int main(int argc, char** argv)
         Inst q; const int np = q.e->numPrograms;
         int heavy = 0; double tHeavy = 0;
         for (int p = 0; p < np; ++p) { const double t = timeProg(p, 0.0f, iRev); if (t > tHeavy) { tHeavy = t; heavy = p; } }
-        const double tC = timeProg(heavy, 0.0f, iRev), tL = timeProg(heavy, 1.0f, iRev);
+        const double tC = timeProg(heavy, 0.0f, iRev), tL = timeProg(heavy, 0.5f, iRev);
         printf("      heaviest program %d: Classic %.3f s, Lush %.3f s for 8 s audio (x%.2f)\n", heavy, tC, tL, tL / tC);
         CHECK(tL <= 1.3 * tC, "Lush CPU <= 1.3x Classic on the heaviest program");
     }

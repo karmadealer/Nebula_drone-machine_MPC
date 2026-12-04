@@ -15,7 +15,7 @@ static void sine(Inst& a, int revMode)
     a.set(P("Ensemble"), 0.0f); a.set(P("Tape Drive"), 0.0f); a.set(P("LFO Depth"), 0.0f);
     a.set(P("Evo Depth"), 0.0f); a.set(P("Drift"), 0.0f); a.set(P("Wow"), 0.0f); a.set(P("Air"), 0.0f);
     a.set(P("Amp Attack"), 0.0f); a.set(P("Cutoff"), 1.0f); a.set(P("Drone Voices"), 0.0f);
-    a.set(iRev, (float)revMode); a.set(iMix, 1.0f); a.set(iShim, 1.0f); a.set(iSize, 0.7f);
+    a.set(iRev, 0.5f * (float)revMode); a.set(iMix, 1.0f); a.set(iShim, 1.0f); a.set(iSize, 0.7f);   // Rev Mode 1.66: Classic 0 / Lush 0.5 / Vast 1
 }
 
 int main(int argc, char** argv)
@@ -65,7 +65,7 @@ int main(int argc, char** argv)
         CHECK(same, msg);
         for (int lush = 0; lush < 2; ++lush)
         {
-            Inst r(g_ref); r.prog(0); r.set(iRev, (float)lush); r.set(iInt, chN(1, 4)); r.set(iShim, 0.8f); r.run(B);
+            Inst r(g_ref); r.prog(0); r.set(iRev, lush ? 0.5f : 0.0f); r.set(iInt, chN(1, 4)); r.set(iShim, 0.8f); r.run(B);
             auto c = r.chunk();
             Inst a, r2(g_ref);
             a.load(c); r2.load(c); a.run(B); r2.run(B);
@@ -154,7 +154,7 @@ int main(int argc, char** argv)
                 for (int m = 0; m < 4; ++m)
                 {
                     Inst a; a.prog(0);
-                    a.set(iRev, (float)lush); a.set(iInt, chN(iv, 4)); a.set(iMode, chN(m, 4)); a.set(iBlend, 1.0f);
+                    a.set(iRev, lush ? 0.5f : 0.0f); a.set(iInt, chN(iv, 4)); a.set(iMode, chN(m, 4)); a.set(iBlend, 1.0f);
                     a.set(iShim, 1.0f); a.set(iSize, 1.0f); a.set(P("Bloom"), 1.0f); a.set(iMix, 1.0f);
                     for (int nn : {36, 48, 55, 64}) a.midi(0x90, (unsigned char)nn, 120);
                     std::vector<float> L, R; a.render(44100 * 20, L, R);
@@ -244,7 +244,7 @@ int main(int argc, char** argv)
             double t[3];
             for (int c = 0; c < 3; ++c)
             {
-                Inst a; a.prog(0); a.set(iRev, (float)lush); a.set(iShim, 0.5f);
+                Inst a; a.prog(0); a.set(iRev, lush ? 0.5f : 0.0f); a.set(iShim, 0.5f);
                 if (c >= 1) a.set(iBlend, 1.0f);
                 if (c == 2) a.set(iMode, chN(1, 4));
                 a.chord(); a.run(44100);

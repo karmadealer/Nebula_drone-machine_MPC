@@ -56,7 +56,7 @@ inline bool sync(float plain, std::string& out) { return onOff(plain, "Off: free
 // Shared texts (same meaning in Nebula and Nebula FX).
 static const char* const kQualityText[3] = {"Eco: low CPU", nullptr, "High: best"};
 static const char* const kFreezeModeText[2] = {"Classic: loop", "Spectral: still"};
-static const char* const kRevModeText[2] = {nullptr, "Lush: wide"};
+static const char* const kRevModeText[3] = {nullptr, "Lush: wide", "Vast: endless"};   // 1.66: + Vast (Nebula only)
 
 // Unit label appended to a numeric display text (ms -> s and Hz -> kHz from 1000 up).
 inline bool withUnit(const mpc::Param& p, float plain, std::string& out)

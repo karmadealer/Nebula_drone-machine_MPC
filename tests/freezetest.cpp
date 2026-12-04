@@ -101,7 +101,7 @@ static Res run(int p, int quality, bool drive100, bool forceLush, bool hot, int&
     in.set(iMix, 1.0f);
     in.set(iHM, 0.0f);                                   // Normal: pads up = release
     in.set(iDrive, drive100 ? 1.0f : 0.0f);
-    if (forceLush) in.set(iRM, 1.0f);
+    if (forceLush) in.set(iRM, 0.5f);   // Lush (1.66: Classic / Lush / Vast)
     static const unsigned char notes[6] = {48, 55, 64, 36, 43, 71};
     const int nn = hot ? 6 : 3;
     if (hot) { const int iU = findParam(in, "Unison"); in.set(iU, 1.0f); }

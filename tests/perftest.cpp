@@ -204,7 +204,8 @@ static void setupWorst(Inst& in)
     in.program("Start Here");
     in.set("Voices", 1.0f); in.set("Unison", 1.0f);
     in.set("Drone Voices", 1.0f); in.set("Chord Level", 1.0f);
-    in.set("Rev Mode", 1.0f); in.set("Shimmer", 0.8f); in.set("Bloom", 1.0f);
+    in.choice("Rev Mode", 1);   // Lush by index (1.66: Vast appended)
+    in.set("Shimmer", 0.8f); in.set("Bloom", 1.0f);
     in.set("Tape Drive", 0.6f); in.set("Ensemble", 0.6f); in.set("Dly Mix", 0.4f);
     in.set("Memory", 0.6f); in.set("Dream", 0.6f);
     in.set("Gravity", 1.0f); in.set("CONSTELL", 1.0f); in.set("Star Density", 1.0f); in.set("Star Level", 0.8f);

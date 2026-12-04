@@ -178,7 +178,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(logParam   ("prsglide",  "Press Glide", 10.0f, 3000.0f, 120.0f, "ms", 0));
     addParam(choiceParam("prscurve",  "Press Curve", {"Soft", "Linear", "Hard"}, 1));
     // 1.8 Premium space.
-    addParam(choiceParam("revmode",   "Rev Mode",    {"Classic", "Lush"}, 0));
+    addParam(choiceParam("revmode",   "Rev Mode",    {"Classic", "Lush", "Vast"}, 0));   // 1.66: + Vast
     addParam(choiceParam("shimint",   "Shim Intvl",  {"+12 st", "+7 st", "+19 st", "-12 st"}, 0));
     // 1.9 Quality (appended; default Normal).
     addParam(choiceParam("quality",   "Quality",     {"Eco", "Normal", "High"}, kQNormal));
@@ -1694,6 +1694,13 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(floatParam ("velbright", "Vel Bright",   0.0f, 100.0f, x4Def(kVelBright), "%", 0));
         addParam(floatParam ("keytrack",  "Key Track",    0.0f, 100.0f, x4Def(kKeyTrack), "%", 0));
         addParam(floatParam ("vlfodelay", "VLFO Delay",   0.0f, 2.0f, x4Def(kVlfoDelay), "s", 2));
+    }
+    // 1.66 effects (plan 2026-12-04, phase 2). Program values (the tail of rhyProg_ goes on), every default = the 1.65
+    // sound: Dly Mode Stereo, Dly Sat 0 (clean repeats), Ens Mode Normal. Rev Mode's third choice (Vast) is above.
+    {
+        addParam(choiceParam("dlymode",   "Dly Mode",     {"Stereo", "Ping-Pong"}, (int)x4Def(kDlyMode)));
+        addParam(floatParam ("dlysat",    "Dly Sat",      0.0f, 100.0f, x4Def(kDlySat), "%", 0));
+        addParam(choiceParam("ensmode",   "Ens Mode",     {"Normal", "Vintage"}, (int)x4Def(kEnsMode)));
     }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)
