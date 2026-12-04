@@ -249,7 +249,7 @@ int main(int argc, char** argv)
             for (int bs : {128, 37, 512, -1})
             {
                 Inst a; a.prog(progByName(cfg == 2 ? "PLS Breathing Gate" : "WTR Sync Drops"));
-                a.set(P("Dream"), 0.0f);   // Dream is not block-size independent (1.35 and before; see README)
+                a.set(P("Dream"), 0.0f);   // Dream is not block-size independent (1.35 and before; see docs/MANUAL.md)
                 if (cfg == 1) a.set(iSync, 0.0f);
                 if (cfg != 3)
                 {

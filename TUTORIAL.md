@@ -2,7 +2,7 @@
 
 Nebula è una **drone machine ambient**: tieni vivo un suono dentro il plugin, lo lasci evolvere
 piano e puoi richiamare esattamente un momento che ti è piaciuto. Questa guida ti porta dal
-primo suono a una performance in 10 minuti. I dettagli completi sono nel [README](README.md).
+primo suono a una performance in 10 minuti. I dettagli completi sono nel [manuale](docs/MANUAL.md) (in inglese).
 
 ## 0. Installazione (una volta sola)
 1. Copia la cartella `KD - VST - Nebula` in una cartella **`VST2 Plugins`** su un drive dell'MPC.
@@ -100,7 +100,7 @@ controllo o cambi pagina.
   "Hall 45 %" (Room, Hall, Church, Cosmos), Drift "Seasick 80 %", Grain Size "Dust" / "Grains" /
   "Smear", gli LFO "Still" (più lenti di un minuto) / "Slow" / "Wave" / "Pulse" / "Flutter". Drone e
   Space a metà dicono "As set": il preset così com'è. E ogni colonna dice a cosa serve
-  ("CROSS FM · VOICES RING", "MOMENT · SAVE & RETURN"). Tabella completa nel README.
+  ("CROSS FM · VOICES RING", "MOMENT · SAVE & RETURN"). Tabella completa nel [manuale](docs/MANUAL.md#how-the-screen-talks).
 
 ## 1. Il primo drone (2 minuti)
 1. Vai alla pagina **QUICK** (tasto funzione 1 premuto due volte). Il preset *Start Here* (fino alla 1.47 *Init Nebula*) è già aperto e "sognante".
@@ -673,7 +673,7 @@ poi le 4 **Macro**, poi **STORE**, HOLD e gli **8 pad delle scene**, a destra il
   code comprese, in **Fade Time** (il finale); **Safety** trattiene i salti di volume (COLLAPSE, MUTATE).
 - **Pad e manopole esterne**: **Pad Notes** trasforma 28 note in pulsanti (scene, scaletta, mute, COLLAPSE, MUTATE,
   FADE OUT, JOURNEY, STORE, HOLD); **CC Map** *MPK 70-77* mette le 8 manopole di un MPK mini su Macro 1–4, XY X,
-  XY Y, Horizon e Space (si agganciano quando raggiungono il valore: niente salti). Le tabelle sono nel README.
+  XY Y, Horizon e Space (si agganciano quando raggiungono il valore: niente salti). Le tabelle sono nel [manuale](docs/MANUAL.md#pad-map).
 - Tutto a riposo (None / Off): Nebula suona esattamente come prima.
 Prova: *Start Here* con HOLD; STORE + pad 1. Alza Macro 1 e Macro 2, STORE + pad 2. Gira Macro 3 e il pad XY,
 STORE + pad 3. Ora tocca 1, 2, 3 e senti i passaggi; poi Leg Time 1 min e **JOURNEY**: Nebula viaggia da sola.

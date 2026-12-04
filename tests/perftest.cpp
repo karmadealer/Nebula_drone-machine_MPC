@@ -7,7 +7,7 @@
 //       while playing (crossfades), random blocks, stereo and mono.
 //   (3) the shimmer: SHM Init with Rev Mode Classic / Lush, Shim Mode Normal / Reverse / Swell / Both,
 //       Shim Blend, Shim Intvl moved while playing, Normal / High, random blocks.
-//   (4) CPU Guard On but never over its budget (the README worst case, Guard 25 %): = 1.48.
+//   (4) CPU Guard On but never over its budget (the manual's worst case, Guard 25 %): = 1.48.
 //   (5) CPU Guard: id 290 (1.62: later parameters follow it), Off by default, choice and value texts, kept on a program change,
 //       a 1.48 project loads with Guard Off and sounds as in 1.48, a 1.49 project keeps it.
 //   (6) CPU new / 1.48 of FLT Init (U7 x 8), SHM Undertow, Start Here High, worst case High (best of 5,

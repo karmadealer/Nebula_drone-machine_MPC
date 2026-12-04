@@ -180,7 +180,7 @@ projects and the factory programs exactly as before.
   (catches a sudden jump in level for a moment, a steady sound passes unchanged).
 - **Pads and knobs from outside**: **Pad Notes** turns 28 notes into the live buttons (scenes, set list, mutes,
   COLLAPSE, MUTATE, FADE OUT, JOURNEY, STORE, HOLD); **CC Map** *MPK 70-77* puts an MPK mini's eight knobs on the
-  four macros, the XY pad, Horizon and Space (soft takeover: nothing jumps). Both tables are in the README.
+  four macros, the XY pad, Horizon and Space (soft takeover: nothing jumps). Both tables are in the [manual](docs/MANUAL.md#pad-map).
 - **MACROS** moved to the MOD key (first page): moods and routes are set-up, not stage.
 - New page icons: JOURNEY (a path), FADE OUT (a fading wedge), STORE (save arrow), Safety (a shield), mutes.
 - Morph Target now lists the programs with their names and in the MPC's order (since 1.48 the names were in
@@ -397,7 +397,7 @@ projects and the factory programs exactly as before.
   Drift "Steady" → "Seasick", Grain Size "Dust" → "Grains" → "Smear", Evo Speed "Glacial" → "Fast",
   every LFO "Still" → "Slow" → "Wave" → "Pulse" → "Flutter", Delay Feedback "Single" → "Endless". Drone
   and Space read "As set" in the middle (the preset as it is). The full list is in the
-  [README](README.md) ("Telling values and captions").
+  [manual](docs/MANUAL.md#how-the-screen-talks) ("Telling values and captions").
 - **Captions that explain.** Every block of four says what it is for: "CROSS FM · VOICES RING",
   "FILTER 2 · 2ND COLOUR", "MOMENT · SAVE & RETURN", "AUTO SOURCES · RATES".
 - The sound, the presets and your projects are exactly as in 1.49. Nebula FX 1.11 gets the same words.
@@ -425,7 +425,7 @@ projects and the factory programs exactly as before.
   vowels) or more echo. At 0 every preset sounds exactly as before.
 - **Macros say what they do**: "Bright 40 %", "Shine 0 %", "Layer 70 %", "Water 20 %".
 - Your projects from 1.47 and older load with the same preset and the same Morph Target.
-- A quick start: [the first 5 minutes on the MPC Live III](README.md#the-first-5-minutes-mpc-live-iii)
+- A quick start: [the first 5 minutes on the MPC Live III](README.md#your-first-5-minutes)
   (in Italian in the tutorial and on the printable cheat sheet).
 
 ## 1.47.0 — a new page map

@@ -1,5 +1,5 @@
 // 1.12.2 CPU bench: Init, programs 21 / 25 / 39 (heaviest in 1.9 / 1.12.2 / 1.12.1) and the
-// README worst case, in Eco / Normal / High. 3-note chord (worst case: 8 notes), 1 s settling, then 8 s timed at block 128,
+// manual (docs/MANUAL.md) worst case, in Eco / Normal / High. 3-note chord (worst case: 8 notes), 1 s settling, then 8 s timed at block 128,
 // best of N (default 5). Prints % of one desktop core (% of real time) per instance.
 // BENCH_PROGS=all (every program + worst case) or a list such as -1,0,25.
 // Optional 3rd argument: a second DLL to time interleaved with the first (A/B on the same run).

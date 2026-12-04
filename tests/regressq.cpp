@@ -3,7 +3,7 @@
 // already differs between block sizes is still compared fairly).
 //   Quality Eco / Normal / High (set after the program) x every factory program (0..numPrograms-1)
 //   x block sizes 128 and 37: 3-note chord, 2 s on + 2 s release.
-//   + the README worst case (8 notes x unison 7, min9 drone voices, Lush, 8 mod slots, Gravity,
+//   + the manual's worst case (8 notes x unison 7, min9 drone voices, Lush, 8 mod slots, Gravity,
 //     Flyby, CONSTELL max density, every FX on) in each Quality x block 128 / 37 / 512, 6 s.
 //   + Quality switched while playing (Normal -> High -> Eco -> Normal) on program 21.
 // Build: zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/regressq.cpp -o <tmp>/regressq.exe
