@@ -180,7 +180,8 @@ FAMILIES = {
                # 1.62 Cosmos: how the space radio moves
                "Whistle Fall", "Chorus Rise", "Pulsar Rate", "Euc Pulsar",
                # 1.64 extras: which way MUTATE leans, the long tide, how Endless and the Satellite move
-               "Mut Dir", "Tide Time", "Tide Bars", "Endless Dir", "Endless Time", "Sat Pace", "Sat Glide"],
+               "Mut Dir", "Tide Time", "Tide Bars", "Endless Dir", "Endless Time", "Sat Pace", "Sat Glide",
+               "VLFO Delay"],   # 1.65: how long the vibrato waits after a note
     "level": ["Master", "Output", "Input", "Dry/Wet", "Osc1 Level", "Osc2 Level", "Sub Level", "Noise Level",
               "Chord Level", "Star Level", "CONSTELL", "Rev Mix", "Dly Mix", "Ens Mix", "Grain Mix", "Str Mix",
               "Tex Mix", "Formant Mix", "Reso Mix", "Amp Attack", "Amp Release", "Amp Decay", "Amp Sustain", "Atk Curve", "Rel Curve", "HOLD", "RELEASE", "Hold Mode",
@@ -200,7 +201,9 @@ FAMILIES = {
              "Memory", "Drone", "Quality", "CPU Guard", "Voices", "Water Scene", "Scene Amt", "Bed",
              "Flt Mode", "Flt2 Mode", "Flt2 Offset", "Flt2 Reso", "Flt Route", "Flt FM",
              "Cross FM", "XFM Mode", "XFM Tone",
-             "Pulsar Tone", "Cosmos Tone"],   # 1.62
+             "Pulsar Tone", "Cosmos Tone",   # 1.62
+             # 1.65 brass voice: the sub's wave and the per-voice filter envelope and offsets
+             "Sub Shape", "Flt Env Amt", "Flt Env Atk", "Flt Env Fall", "Flt Env Sus", "Env Bite", "Vel Bright", "Key Track"],
 }
 FAMILY_PATTERNS = [("motion", ("LFO", "Mod", "Press ", "Wheel ", "Macro ", "Mac1 ", "Mac2 ", "Mac3 ", "Mac4 "))]   # LFO1 Rate, Mod3 Dest, Press Dest 1, ...
 

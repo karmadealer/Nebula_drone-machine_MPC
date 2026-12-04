@@ -123,7 +123,8 @@
         {"param": "Osc2 Fine", "widget": "knob", "polarity": "bipolar"},
         {"param": "Osc1 Pan", "widget": "knob"},
         {"param": "Sub Level", "widget": "fader"},
-        {"param": "Osc2 Pan", "widget": "knob"}
+        {"param": "Osc2 Pan", "widget": "knob"},
+        {"param": "Sub Shape", "widget": "switch"}
       ]
     },
     {
@@ -169,16 +170,21 @@
       "name": "OSC MOD",
       "controls": [
         {"param": "Sub1 Level", "widget": "fader"},
-        {"param": "Sub2 Level", "widget": "fader"},
+        {"param": "Flt Env Amt", "widget": "knob"},
         {"param": "Cross FM", "widget": "knob"},
         {"param": "LFO Depth", "widget": "knob"},
         {"param": "Sub1 Div", "widget": "knob", "overlay": "menu"},
-        {"param": "Sub2 Div", "widget": "knob", "overlay": "menu"},
+        {"param": "Flt Env Atk", "widget": "knob"},
         {"param": "XFM Mode", "widget": "switch"},
         {"param": "LFO Rate", "widget": "knob"},
-        "empty",
-        "empty",
-        {"param": "XFM Tone", "widget": "knob"}
+        {"param": "Sub2 Level", "widget": "fader"},
+        {"param": "Flt Env Fall", "widget": "knob"},
+        {"param": "XFM Tone", "widget": "knob"},
+        {"param": "Vel Bright", "widget": "knob"},
+        {"param": "Sub2 Div", "widget": "knob", "overlay": "menu"},
+        {"param": "Flt Env Sus", "widget": "fader"},
+        {"param": "Env Bite", "widget": "knob"},
+        {"param": "Key Track", "widget": "knob"}
       ]
     },
     {
@@ -457,7 +463,7 @@
         {"param": "Binaural", "widget": "switch"},
         "empty",
         "empty",
-        "empty",
+        {"param": "VLFO Delay", "widget": "knob"},
         {"param": "3D Depth", "widget": "knob"}
       ]
     },

@@ -93,7 +93,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     xfmTone_ = clamp(pv(kXfmTone) * 0.01f, 0.0f, 1.0f);
     strumRing_ = clamp(pv(kStrumRing) * 0.01f, 0.1f, 8.0f);
     // 1.31 multimode filter (fltTick() crossfades config changes, glides Flt FM).
-    fltT_.m1 = clamp(getInt(kFltMode), 0, 4);
+    fltT_.m1 = clamp(getInt(kFltMode), 0, 5);   // 1.65: + 5 LP24 Warm
     fltT_.m2 = clamp(getInt(kFlt2Mode), 0, 4);
     fltT_.route = fltT_.m2 != 0 ? clamp(getInt(kFltRoute), 0, 1) : 0;   // no filter 2: route moot
     flt2Oct_ = clamp(pv(kFlt2Oct), -4.0f, 4.0f);
@@ -214,8 +214,33 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     sky_.satPace = clamp(pv(kSatPace), 1.0f, 30.0f);
     sky_.satGlide = clamp(pv(kSatGlide) * 0.01f, 0.0f, 1.0f);
     sky_.satRange = clamp(getInt(kSatRange), 0, 2) + 1;
+    // 1.65 brass voice. Sub Shape (render()); the filter envelope, Vel Bright and Key Track (controlTick(): every
+    // voice's own cutoff only while one of them is set, else the shared 1.64 coefficients); VLFO Delay
+    // (updateVoiceControl()). Envelope steps per control tick: attack linear (Flt Env Atk), fall exponential to
+    // Sus (time constant Fall / 3: there by Fall), the Bite overshoot falls with a 40 ms time constant.
+    {
+        subShape_ = clamp(getInt(kSubShape), 0, 1);
+        fenvAmt_ = clamp(pv(kFenvAmt), -5.0f, 5.0f);
+        fenvSus_ = clamp(pv(kFenvSus) * 0.01f, 0.0f, 1.0f);
+        fenvBite_ = clamp(pv(kEnvBite) * 0.01f, 0.0f, 1.0f);
+        velBright_ = clamp(pv(kVelBright) * 0.01f, 0.0f, 1.0f);
+        keyTrack_ = clamp(pv(kKeyTrack) * 0.01f, 0.0f, 1.0f);
+        fenvOn_ = fenvAmt_ != 0.0f || velBright_ != 0.0f || keyTrack_ != 0.0f;
+        const float tick = (float)kChunk / sr_;   // seconds per control tick
+        fenvAtkStep_ = std::min(1.0f, tick / (clamp(pv(kFenvAtk), 1.0f, 20000.0f) * 0.001f));
+        fenvFallCoef_ = std::exp(-3.0f * tick / (clamp(pv(kFenvFall), 10.0f, 20000.0f) * 0.001f));
+        fenvBiteCoef_ = std::exp(-tick / 0.040f);
+        vlfoDelayTicks_ = clamp(pv(kVlfoDelay), 0.0f, 2.0f) / tick;
+    }
 
     applyMacros(ctx ? ctx->numFrames : 0);
+    // 1.65 POWER (Express): the drive and ensemble share of the gesture (the cutoff / level / detune share is in
+    // modTick()), from the value the last control tick left. 0 = nothing touched.
+    if (powerCur_ != 0.0f)
+    {
+        drive_ = clamp(drive_ + 0.30f * powerCur_, 0.0f, 1.0f);
+        ensMix_ = clamp(ensMix_ + 0.35f * powerCur_, 0.0f, 1.0f);
+    }
 
     // Movement: LFO rates/shapes, matrix slots, Gravity, Flyby settings.
     for (int i = 0; i < Move::kLfos; ++i)
@@ -348,10 +373,15 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     flyNote_ = clamp(getInt(kFlyNote), 0, 127);
 
     // Express (1.7): routes and smoothing of pad pressure / mod wheel.
+    // 1.65: POWER (the last choice, Move::kNumDest) is no matrix destination: its depth goes to exPow_ and the
+    // route itself to Off, so everything that reads exDst_ / exAmt_ sees what it saw in 1.64.
     for (int r = 0; r < 4; ++r)
     {
-        exDst_[r] = clamp(getInt(kPrsDst1 + 2 * r), 0, Move::kNumDest - 1);
-        exAmt_[r] = clamp(pv(kPrsDst1 + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
+        const int d = clamp(getInt(kPrsDst1 + 2 * r), 0, (int)Move::kNumDest);
+        const float a = clamp(pv(kPrsDst1 + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
+        exPow_[r] = d == Move::kNumDest ? a : 0.0f;
+        exDst_[r] = d == Move::kNumDest ? 0 : d;
+        exAmt_[r] = d == Move::kNumDest ? 0.0f : a;
     }
     // 1.38 macros: value and routes (a route counts only with a destination and a depth).
     macroOn_ = false;
@@ -730,7 +760,8 @@ inline void Nebula::apply155()
         f1Step_ = hyst(f1Step_, 4.0f * m[Move::kFlt1Mode]);
         f2Step_ = hyst(f2Step_, 4.0f * m[Move::kFlt2Md]);
     }
-    fltT_.m1 = clamp(b.m1 + f1Step_, 0, 4);
+    // 1.65: LP24 Warm (5) steps like LP (0): a route up moves it to BP / HP / Notch / Comb, down stays Warm.
+    fltT_.m1 = b.m1 == 5 ? (f1Step_ <= 0 ? 5 : clamp(f1Step_, 0, 4)) : clamp(b.m1 + f1Step_, 0, 4);
     fltT_.m2 = clamp(b.m2 + f2Step_, 0, 4);
     fltT_.route = fltT_.m2 != 0 ? b.route : 0;
     flt2Oct_ = clamp(b.f2oct + 3.0f * m[Move::kFlt2Ofs], -4.0f, 4.0f);

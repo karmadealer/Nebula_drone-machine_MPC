@@ -807,7 +807,7 @@ public:
         kStrumMode,   // 1.27 Strum Mode: Up / Down / Up/Down / Random order of the chord tones
         kStrumDiv,    // 1.27 Strum Div: time from one tone to the next (note division)
         kStrumRing,   // 1.27 Strum Ring: how long a tone rings after its step (% of a step)
-        kFltMode,     // 1.31 Flt Mode: voice filter 1 LP / BP / HP / Notch / Comb (LP = the 1.30 filter)
+        kFltMode,     // 1.31 Flt Mode: voice filter 1 LP / BP / HP / Notch / Comb (LP = the 1.30 filter); 1.65 + LP24 Warm
         kFlt2Mode,    // 1.31 Flt2 Mode: second voice filter Off / LP / BP / HP / Notch
         kFlt2Oct,     // 1.31 Flt2 Offset: filter 2 cutoff in octaves from filter 1's (moves with it)
         kFlt2Reso,    // 1.31 Flt2 Reso: filter 2 resonance
@@ -937,6 +937,17 @@ public:
         kSatPace,     // 1.64 Sat Pace: seconds per note
         kSatGlide,    // 1.64 Sat Glide: how much of a note glides to the next (% of a note)
         kSatRange,    // 1.64 Sat Range: 1 / 2 / 3 octaves the line wanders over
+        // ---- 1.65 brass voice (plan 2026-12-04, phase 1). Sound parameters (program values: the tail of
+        // rhyProg_ goes on), every default = the 1.64 sound bit for bit. ----
+        kSubShape,    // 1.65 Sub Shape: Sine (sin01, the 1.64 sub) / Parabola (the raw parabola: a rounder, buzzier sub)
+        kFenvAmt,     // 1.65 Flt Env Amt: how far the filter envelope moves the cutoff, -5..+5 octaves (0 = off)
+        kFenvAtk,     // 1.65 Flt Env Atk: rise time of the filter envelope (ms)
+        kFenvFall,    // 1.65 Flt Env Fall: time from the peak down to Flt Env Sus (ms)
+        kFenvSus,     // 1.65 Flt Env Sus: where the filter envelope rests while the key is down (%)
+        kEnvBite,     // 1.65 Env Bite: overshoot of the attack above the peak, falling back fast (the brass "blip")
+        kVelBright,   // 1.65 Vel Bright: velocity moves the cutoff (harder = brighter), up to +-2 octaves
+        kKeyTrack,    // 1.65 Key Track: the cutoff follows the played note (100 % = one octave per octave)
+        kVlfoDelay,   // 1.65 VLFO Delay: the Vox LFO -> Pitch vibrato fades in over this time after each note-on
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -1007,7 +1018,9 @@ public:
     // v44: same layout; marks the 1.61 rhythm parameters (older: every rhythm parameter at its default, off).
     // v45: same layout; marks the 1.62 Cosmos parameters (older: every Cosmos parameter at its default, Off).
     // v46: same layout; marks the 1.64 extras (older: Mut Dir Random, Tide / Endless / Satellite at their defaults, off).
-    static constexpr uint32_t kSchemaVersion = 46;
+    // v47: same layout; marks the 1.65 brass voice (older: Sub Shape Sine, filter envelope / Vel Bright / Key Track /
+    //      VLFO Delay at their defaults, off).
+    static constexpr uint32_t kSchemaVersion = 47;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -1015,7 +1028,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 7400;   // 1.64.0 (1*1000 + 64*100 + 0, monotonic)
+        i.version = 7500;   // 1.65.0 (1*1000 + 65*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1719,6 +1732,14 @@ private:
         int strumLast = -1;              // 1.61: the chord tone the last strum step played (Ratchet repeats it)
         float swellMs = 0.0f;            // 1.60 Swell In: this note's attack is stretched to the swell's end (0 = none)
         VoiceLP f2l, f2r;                // 1.31 filter 2 (own state, coefficients per control tick)
+        VoiceLP fw, fwr;                 // 1.65 LP24 Warm: the fixed-Q (0.707) stage after filter 1 (own state)
+        // 1.65 filter envelope (control rate): fenv = the envelope (0..1), fenvBite = the Bite overshoot still on top,
+        // fenvStage 0 attack, 1 fall / sustain, 2 release; age = control ticks since the note-on (VLFO Delay);
+        // cutOfs = this voice's cutoff offset in octaves (envelope x Flt Env Amt + velocity + key).
+        float fenv = 0.0f, fenvBite = 0.0f, fenvRelCoef = 0.0f, cutOfs = 0.0f;
+        float cutSet = -1.0f, resSet = -1.0f;   // the cutoff / resonance its coefficients were made for (-1 = shared)
+        int fenvStage = 2;
+        uint32_t age = 0;
         MorphOsc sh1, sh2;               // 1.33 subharmonics of Osc 1 / Osc 2 (mono, centre)
         // 1.34 Cross FM: this voice's oscillator sum (mono, low-passed) of the current chunk and of
         // the previous one (what the other voices read), modulator low-pass states.
@@ -1846,6 +1867,8 @@ private:
     float voiceReso() const;
 
     void updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp = nullptr);
+    void fenvTick(Voice& v);   // 1.65 filter envelope, per control tick
+    void voiceCut(Voice& v);   // 1.65 the voice's own cutoff and filter coefficients
 
     void controlTick();
 
@@ -1890,6 +1913,17 @@ private:
     float uniDet_ = 0.0f, chordDetX_ = 0.0f, noiseToneSet_ = -1.0f, lpCut_ = 0.0f, lpRes_ = 0.0f;
     int uniN_ = 0;
     VoiceLPCoeffs lpC_;
+    // 1.65 brass voice (NebulaVoices.h). fenvOn_ = a voice's cutoff can differ from cutHz_ (Flt Env Amt, Vel Bright or
+    // Key Track set, or an envelope offset still gliding back to 0): every voice then gets its own coefficients at
+    // the control tick (cutOfs + the shared log cutoff); otherwise the shared 1.64 coefficients, bit for bit.
+    int subShape_ = 0;
+    bool fenvOn_ = false;
+    float fenvAmt_ = 0.0f, fenvSus_ = 0.6f, fenvBite_ = 0.0f, velBright_ = 0.0f, keyTrack_ = 0.0f;
+    float fenvAtkStep_ = 1.0f, fenvFallCoef_ = 1.0f, fenvBiteCoef_ = 1.0f;
+    float cutLogNow_ = 11.0f;   // log2 of the cutoff before its clamp (controlTick): the base of every voice's cutoff
+    // 1.65 LP24 Warm (Flt Mode 5): a second, fixed-Q (Q 0.707, k = sqrt 2) stage after filter 1 per voice (states
+    // fw / fwr; coefficients from the voice's own g). Linear stages commute: the same response as fixed-Q first.
+    static constexpr float kWarmK = 1.41421356f;
     float hU_[3] = {1.0f, 0.0f, 0.0f};
     // Mood macros (smoothed Drone, Space, Dream, Memory) and the Memory dust layer.
     float macro_[4] = {0.5f, 0.5f, 0.0f, 0.0f};
@@ -2025,8 +2059,12 @@ private:
                                         0.0f, 2.0f, 0.0f, 50.0f, 25.0f, 0.0f, 50.0f};
     static_assert(sizeof(kCosDef) / sizeof(kCosDef[0]) == (size_t)kNumCos, "one default per Cosmos parameter");
     // 1.64 extras defaults (Tide 10 min, Free; Endless 0, Rise, 20 s per octave, Glide; Satellite 0, 6 s, 40 %, 2 Oct).
-    static constexpr float kX3Def[] = {10.0f, 0.0f, 0.0f, 0.0f, 20.0f, 0.0f, 0.0f, 6.0f, 40.0f, 1.0f};
-    static_assert(sizeof(kX3Def) / sizeof(kX3Def[0]) == (size_t)kNumX3, "one default per 1.64 extra");
+    // 1.65 brass voice defaults (Sub Shape Sine; Flt Env Amt 0, Atk 300 ms, Fall 1.5 s, Sus 60 %, Bite 0; Vel Bright 0,
+    // Key Track 0; VLFO Delay 0 s): appended to the same table (the tail goes on after the 1.64 extras).
+    static constexpr float kX3Def[] = {10.0f, 0.0f, 0.0f, 0.0f, 20.0f, 0.0f, 0.0f, 6.0f, 40.0f, 1.0f,
+                                       0.0f, 0.0f, 300.0f, 1500.0f, 60.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    static_assert(sizeof(kX3Def) / sizeof(kX3Def[0]) == (size_t)kNumX3, "one default per 1.64 extra / 1.65 parameter");
+    static constexpr float x4Def(int i) { return kX3Def[i - kX3First]; }   // 1.65: default of a brass-voice parameter
     static float tailDef(int k) { return k < kNumRhy ? kRhyDef[k] : k < kNumRhy + kNumCos ? kCosDef[k - kNumRhy] : kX3Def[k - kNumRhy - kNumCos]; }
     // 1.31 multimode filter (audio thread). A config = filter 1 mode, filter 2 mode, route; a
     // change crossfades from the previous config (15 ms). fltExt_ = this chunk needs the extended
@@ -2049,7 +2087,7 @@ private:
     // (NEON on arm64), in place in the voices' buffers; stereo, comb off.
     void renderFilterExtSb(const int* fv, int nfv, float (*vb)[2][kChunk], const float (*subP)[kChunk], int n, int phase);
     template <int G>
-    void filterExtRunG(VoiceLP* const* f1, VoiceLP* const* f2, const VoiceLPCoeffs* const* k1,
+    void filterExtRunG(VoiceLP* const* f1, VoiceLP* const* f2, VoiceLP* const* f3, const VoiceLPCoeffs* const* k1,
                        float* const* xs, const float* const* sps, int m, int n, int phase);
 #endif
     std::vector<std::vector<float>> lateProg_;             // 1.25+: late values of each factory program
@@ -2257,6 +2295,7 @@ private:
     bool stagedPreRhy_ = false;    // 1.61: every rhythm parameter at default (off)
     bool stagedPreCos_ = false;    // 1.62: every Cosmos parameter at default (COSMOS Off)
     bool stagedPreX3_ = false;     // 1.64: Mut Dir and every extra (Tide, Endless, Satellite) at default
+    bool stagedPreX4_ = false;     // 1.65: every brass-voice parameter at default (Sub Shape Sine, filter envelope off ...)
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient
@@ -2270,6 +2309,7 @@ private:
     double vlfoPh_ = 0.0, vlfoInc_ = 0.0;
     int vlfoShape_ = 0;
     float vlfoPitchT_ = 0.0f, vlfoPitch_ = 0.0f;   // depth of the Vox LFO -> Pitch routes (per voice)
+    float vlfoDelayTicks_ = 0.0f;                  // 1.65 VLFO Delay in control ticks (0 = the vibrato is there at once)
     float vlfoValue(double ph) const
     {
         const float p = (float)(ph - std::floor(ph));
@@ -2346,6 +2386,7 @@ private:
     float polyPress_[128] = {};
     float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f, prsCur_ = 0.0f, whlCur_ = 0.0f;
     float exAmt_[4] = {}, exCoef_ = 0.25f;
+    float exPow_[4] = {}, powerCur_ = 0.0f;   // 1.65 POWER: depth of each Express route set to POWER; the gesture now
     int exDst_[4] = {}, prsCurve_ = 1;
     Stars::Voice stars_[Stars::kPool];
     int64_t starLast_ = 0;

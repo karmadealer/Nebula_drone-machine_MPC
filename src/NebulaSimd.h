@@ -60,6 +60,14 @@ inline F4 f4sin01(F4 p)
     return y;
 }
 
+// 1.65: par01() (NebulaFx.h, Sub Shape Parabola) per lane: f4sin01() without its refinement step.
+inline F4 f4par01(F4 p)
+{
+    p = p >= 1.0f ? p - 1.0f : p;
+    const F4 x = 1.0f - 2.0f * p;
+    return 4.0f * x * (1.0f - f4abs(x));
+}
+
 // One step of a phase accumulator in [0, 1): p += d; if (p >= 1) p -= 1 (per lane).
 inline F4 f4phaseStep(F4 p, F4 d)
 {

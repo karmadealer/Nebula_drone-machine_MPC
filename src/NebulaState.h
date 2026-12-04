@@ -312,6 +312,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreRhy_ = v < 44;
     stagedPreCos_ = v < 45;
     stagedPreX3_ = v < 46;
+    stagedPreX4_ = v < 47;
     sceneShown_.store(getInt(kScene), std::memory_order_relaxed);
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
@@ -501,6 +502,14 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
     static constexpr Word kWEndTime[3] = {{10.0f, "Fast"}, {40.0f, "Slow"}, {0.0f, "Glacial"}};
     static constexpr Word kWSat[3]     = {{30.0f, "Faint"}, {65.0f, "Orbit"}, {0.0f, "Near"}};
     static constexpr Word kWSatPace[3] = {{3.0f, "Quick"}, {10.0f, "Slow"}, {0.0f, "Drift"}};
+    // 1.65 brass voice
+    static constexpr Word kWFAtk[4]    = {{30.0f, "Snap"}, {600.0f, "Brass"}, {3000.0f, "Swell"}, {0.0f, "Slow"}};   // ms
+    static constexpr Word kWFFall[3]   = {{300.0f, "Short"}, {3000.0f, "Fall"}, {0.0f, "Long"}};                      // ms
+    static constexpr Word kWFSus[3]    = {{30.0f, "Closed"}, {75.0f, "Half"}, {0.0f, "Open"}};
+    static constexpr Word kWBite[3]    = {{30.0f, "Soft"}, {65.0f, "Bite"}, {0.0f, "Blip"}};
+    static constexpr Word kWVelBr[3]   = {{30.0f, "Subtle"}, {70.0f, "Touch"}, {0.0f, "Full"}};
+    static constexpr Word kWKeyTr[3]   = {{35.0f, "Little"}, {70.0f, "Half"}, {0.0f, "Full"}};
+    static constexpr Word kWVDelay[3]  = {{0.3f, "Quick"}, {1.0f, "Late"}, {0.0f, "Later"}};                          // s
     switch (index)
     {
         case kDrone: case kSpace:   // 50 % = the program as it is
@@ -591,6 +600,14 @@ inline bool Nebula::formatValue(int index, float plain, std::string& out)
         case kSatellite:   tell(kWSat, plain, out); break;
         case kSatPace:     tell(kWSatPace, plain, out); break;
         case kSatGlide:    tell(kWSeqGl, plain, out); break;
+        // 1.65 brass voice
+        case kFenvAtk:     tell(kWFAtk, plain, out); break;
+        case kFenvFall:    tell(kWFFall, plain, out); break;
+        case kFenvSus:     tell(kWFSus, plain, out); break;
+        case kEnvBite:     tell(kWBite, plain, out); break;
+        case kVelBright:   tell(kWVelBr, plain, out); break;
+        case kKeyTrack:    tell(kWKeyTr, plain, out); break;
+        case kVlfoDelay:   tell(kWVDelay, plain, out); break;
         // 1.61 rhythm
         case kStepGate:    tell(kWGate, plain, out); break;
         case kDuck:        tell(kWDuck, plain, out); break;
@@ -794,7 +811,8 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         // 1.31 multimode filter.
         case kFltMode:
         {
-            static const char* const t[5] = {"LP: smooth", "BP: band", "HP: thin", "Notch: hollow", "Comb: metallic"};
+            static const char* const t[6] = {"LP: smooth", "BP: band", "HP: thin", "Notch: hollow", "Comb: metallic",
+                                             "LP24 Warm: deep"};   // 1.65
             return pick(t, plain, out);
         }
         case kFlt2Mode:
@@ -910,6 +928,26 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         case kSatGlide:   // 1.64: 0 = the line steps from note to note
             if (std::lround(plain) == 0) { out = "Steps"; return true; }
             return withUnit(param(index), plain, out);
+        // 1.65 brass voice: Off at 0 (Flt Env Amt in signed octaves), Sub Shape with its character.
+        case kEnvBite: case kVelBright: case kKeyTrack:
+            return offAtZero(param(index), plain, out);
+        case kFenvAmt:
+        {
+            const float r = std::round(plain * 10.0f) / 10.0f;
+            if (r == 0.0f) { out = "Off"; return true; }
+            char b[32];
+            std::snprintf(b, sizeof b, r > 0.0f ? "+%.1f oct" : "%.1f oct", (double)r);
+            out = b;
+            return true;
+        }
+        case kVlfoDelay:
+            if (plain < 0.005f) { out = "Off"; return true; }
+            return withUnit(param(index), plain, out);
+        case kSubShape:
+        {
+            static const char* const t[2] = {"Sine: pure", "Parabola: round"};
+            return pick(t, plain, out);
+        }
         case kCosKey:
             if (std::lround(plain) == 0) { out = "Free"; return true; }
             return withUnit(param(index), plain, out);
@@ -1218,6 +1256,10 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.64 (schema < 46): Mut Dir Random, Tide / Endless / Satellite at their defaults (off).
     else if (stagedPreX3_)
         for (int i = kMutDir; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.65 (schema < 47): Sub Shape Sine, the filter envelope, Vel Bright, Key Track and VLFO
+    // Delay at their defaults (off).
+    else if (stagedPreX4_)
+        for (int i = kSubShape; i < kNumParams; ++i) set(i, param(i).def);
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
     if (stagedPreOrder_)
     {

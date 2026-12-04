@@ -72,6 +72,15 @@ inline float sin01(float p)
     return y;
 }
 
+// 1.65 Sub Shape Parabola: sin01() without its refinement step, the raw parabola 4x(1 - |x|): a sine-like wave
+// with a little odd-harmonic edge (3rd harmonic about -28 dB), the rounder, buzzier sub of an old synth.
+inline float par01(float p)
+{
+    if (p >= 1.0f) p -= 1.0f;
+    const float x = 1.0f - 2.0f * p;
+    return 4.0f * x * (1.0f - std::fabs(x));
+}
+
 // ---------------------------------------------------------------------------
 // MorphOsc: one phase, four phase-aligned shapes (sine, triangle, saw, square),
 // crossfaded continuously. pos in [0,4): 0 sine, 1 tri, 2 saw, 3 square, 4 -> sine.

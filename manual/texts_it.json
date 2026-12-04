@@ -110,22 +110,22 @@
           "prova": "dai alla Macro 2 un secondo bersaglio qui, poi girala su LIVE."
         },
         "ENGINE": {
-          "scopo": "I due oscillatori e il sub: forma d'onda, intonazione, volume e posizione stereo.",
-          "prova": "gira piano Osc1 Morph; poi Osc2 Semi a +7 per una quinta aperta."
+          "scopo": "I due oscillatori e il sub: forma d'onda, intonazione, volume e posizione stereo. **Sub Shape** (1.65, ultima cella in basso a destra) sceglie la forma del sub: Sine o Parabola, più tonda e piena.",
+          "prova": "gira piano Osc1 Morph; Osc2 Semi a +7 per una quinta aperta; Sub Shape su Parabola per un sub più rotondo."
         },
         "TEXTURE": {
           "scopo": "Spessore e vita del suono: voci, unisono, detune e Quality (CPU); l'instabilità analogica (Drift, Wow, rumore); i due estremi dello spettro (Air, Low Cut) e la larghezza. In alto a destra il CPU Guard (1.49), che protegge l'MPC dai sovraccarichi.",
           "prova": "alza Drift e un po' di Wow per un nastro consumato; Spread per allargare."
         },
         "FILTER": {
-          "scopo": "Il filtro della voce (5 modi, FM del filtro), un secondo filtro in serie o parallelo, l'inviluppo del volume (Attack, Decay, Sustain, Release) con le sue curve e la dissolvenza dell'Hold: la pagina classica di un synth.",
-          "nota": "Il filtro 2 è spento finché Flt2 Mode è Off (alone dorato). L'LFO del filtro è nella pagina OSC MOD, Low Cut in TEXTURE, Hold Mode in QUICK.",
-          "prova": "Amp Attack lungo (4 s o più) e Cutoff basso: il drone si apre mentre cresce."
+          "scopo": "Il filtro della voce (6 modi, FM del filtro; 1.65: **LP24 Warm**, due stadi da 12 dB in cascata, più profondo e scuro), un secondo filtro in serie o parallelo, l'inviluppo del volume (Attack, Decay, Sustain, Release) con le sue curve e la dissolvenza dell'Hold: la pagina classica di un synth.",
+          "nota": "Il filtro 2 è spento finché Flt2 Mode è Off (alone dorato). L'LFO del filtro e l'inviluppo del filtro (1.65) sono nella pagina OSC MOD, Low Cut in TEXTURE, Hold Mode in QUICK.",
+          "prova": "Amp Attack lungo e Cutoff basso: il drone si apre mentre cresce. Flt Mode su LP24 Warm: più profondo."
         },
         "OSC MOD": {
-          "scopo": "Modulazioni interne alla voce: le subarmoniche dei due oscillatori, la Cross FM (le voci che si modulano tra loro) e l'LFO lento del filtro.",
-          "nota": "Sub1 / Sub2 Level e Cross FM a 0 = spenti (alone dorato).",
-          "prova": "Sub1 Level per dare peso; un po' di Cross FM per un bordo che suona."
+          "scopo": "Modulazioni interne alla voce. 1.65, pagina riordinata: prima colonna le due subarmoniche (Sub1 sopra, Sub2 sotto); seconda colonna l'**inviluppo del filtro** (Flt Env Amt, Atk, Fall, Sus); terza la Cross FM (le voci che si modulano tra loro) con **Env Bite** sotto; quarta tutto ciò che sposta il cutoff: l'LFO lento del filtro, **Vel Bright** e **Key Track**.",
+          "nota": "Sub1 / Sub2 Level e Cross FM a 0 = spenti (alone dorato). Flt Env Amt a 0 (Off) = inviluppo spento: Atk, Fall, Sus e Bite non fanno nulla. Il cutoff di partenza resta quello di FILTER.",
+          "prova": "Cutoff basso, Flt Env Amt +3 oct, Env Bite 50 %: un attacco da ottone. Vel Bright: più forte, più brillante."
         },
         "HARMONY": {
           "scopo": "Tonalità, scala e accordatura (anche 'cosmica'), quanto l'armonia deriva, gli accordi aggiunti a ogni nota (Drone Voices) e la progressione a tempo (Chord Prog: il drone si sposta sui gradi della scala ogni N battute).",
@@ -180,8 +180,8 @@
           "prova": "Mut Dir su Darker, poi premi MUTATE qualche volta: ogni pressione scurisce. MUT BACK torna indietro."
         },
         "MOVE": {
-          "scopo": "Movimento lento e 'spaziale': tre pianeti (Gravity) e il passaggio di una cometa (Flyby, effetto Doppler).",
-          "prova": "Gravity su per un'oscillazione lenta; FLYBY ti fa passare accanto un suono (in cuffia: Binaural on)."
+          "scopo": "Movimento lento e 'spaziale': tre pianeti (Gravity) e il passaggio di una cometa (Flyby, effetto Doppler). 1.65: **VLFO Delay** (quarta colonna, sotto Fly Note) fa entrare il vibrato del Vox LFO dopo ogni nota.",
+          "prova": "Gravity su per un'oscillazione lenta; FLYBY ti fa passare accanto un suono. VLFO Delay: il vibrato cresce dentro ogni nota."
         },
         "LFO": {
           "scopo": "Quattro LFO lenti, sorgenti per la matrice di modulazione: una colonna per LFO.",
@@ -198,8 +198,8 @@
         },
         "EXPRESS": {
           "scopo": "Fa suonare il drone con le dita: la pressione dei pad e la mod wheel muovono due destinazioni ciascuna; poi le sorgenti libere Chaos, Walk e Vox LFO (si scelgono in Mod Src) e la risposta di pressione e Follow.",
-          "nota": "Chaos, Walk e Vox LFO entrano in CAPTURE / RECALL.",
-          "prova": "Press Dest 1 su Cutoff, poi premi i pad più forte mentre suoni."
+          "nota": "Chaos, Walk e Vox LFO entrano in CAPTURE / RECALL. 1.65: l'ultima destinazione, **POWER**, muove insieme cutoff, volume, detune, drive del nastro ed ensemble: il gonfiarsi di una sezione di ottoni in un gesto.",
+          "prova": "Press Dest 1 su POWER, poi premi i pad più forte: più brillante, più forte, più largo, tutto insieme."
         },
         "LIVE": {
           "scopo": "**La pagina da palco** (1.60; Nebula si apre qui, QUICK è una pressione di PLAY più avanti). A sinistra le azioni **MUTATE, COLLAPSE, FADE OUT, JOURNEY**; poi le 4 **Macro**; poi **STORE**, HOLD e gli **8 pad delle scene**; a destra il **pad XY** (spostato qui da HORIZON).",
@@ -529,7 +529,7 @@
           "cosa": "Posizione stereo dell'oscillatore 2."
         },
         "Sub Level": {
-          "cosa": "Volume del sub: una sinusoide un'ottava sotto l'oscillatore 1."
+          "cosa": "Volume del sub: un'onda un'ottava sotto l'oscillatore 1 (sinusoide, o parabola con Sub Shape)."
         },
         "Noise Level": {
           "cosa": "Volume del rumore (soffio) che segue le note suonate."
@@ -831,7 +831,7 @@
         },
         "Press Dest #": {
           "cosa": "Cosa muove la pressione dei pad (aftertouch), destinazione 1 o 2.",
-          "valori": "come le destinazioni MOD (Pitch, Cutoff, Rev Send, Grn Mix, Str Mix…), Vowel … Strum (1.36)"
+          "valori": "come le destinazioni MOD (Pitch, Cutoff, Rev Send, Grn Mix, Str Mix…), Vowel … Strum (1.36), poi POWER (1.65)"
         },
         "Press Amt #": {
           "cosa": "Quanto e in che verso la pressione muove la sua destinazione.",
@@ -839,7 +839,7 @@
         },
         "Wheel Dest #": {
           "cosa": "Cosa muove la mod wheel (CC 1), destinazione 1 o 2.",
-          "valori": "come le destinazioni MOD"
+          "valori": "come le destinazioni MOD, poi POWER (1.65)"
         },
         "Wheel Amt #": {
           "cosa": "Quanto e in che verso la mod wheel muove la sua destinazione."
@@ -902,7 +902,7 @@
           "consiglio": "Pochi % bastano su Pitch."
         },
         "Flt Mode": {
-          "cosa": "Tipo del filtro 1: LP (passa-basso di sempre), BP (banda), HP (passa-alto), Notch (buco sul cutoff), Comb (risonanza metallica intonata sul Cutoff).",
+          "cosa": "Tipo del filtro 1: LP (passa-basso di sempre), BP (banda), HP (passa-alto), Notch (buco sul cutoff), Comb (risonanza metallica intonata sul Cutoff), LP24 Warm (1.65: passa-basso a 24 dB, due stadi; la Resonance agisce sul secondo).",
           "consiglio": "Comb con Cutoff basso e Resonance alta: un drone che \"canta\" su una nota; l'LFO del filtro lo fa sfrecciare come un flanger."
         },
         "Flt2 Mode": {
@@ -1353,6 +1353,38 @@
         "Sat Range": {
           "cosa": "Su quante ottave la melodia si muove (dal Re centrale in su).",
           "valori": "1 Oct · 2 Oct · 3 Oct"
+        },
+        "Sub Shape": {
+          "cosa": "Forma d'onda del sub (1.65): Sine, pura; Parabola, più tonda, con un filo di terza armonica.",
+          "valori": "Sine · Parabola"
+        },
+        "Flt Env Amt": {
+          "cosa": "Inviluppo del filtro (1.65): di quante ottave apre (+) o chiude (−) il cutoff a ogni nota. Off = spento.",
+          "consiglio": "Con Cutoff basso, +2…+4 oct: l'attacco degli ottoni."
+        },
+        "Flt Env Atk": {
+          "cosa": "Quanto ci mette l'inviluppo del filtro ad aprirsi (Snap = subito, Swell = lento)."
+        },
+        "Flt Env Fall": {
+          "cosa": "Quanto ci mette, dopo il picco, a scendere al livello Sus."
+        },
+        "Flt Env Sus": {
+          "cosa": "Dove si ferma l'inviluppo finché tieni la nota: 0 % = torna al Cutoff, 100 % = resta aperto. Al rilascio si chiude col tempo di Amp Release."
+        },
+        "Env Bite": {
+          "cosa": "Un lampo di apertura subito dopo il picco dell'attacco, che svanisce in circa un decimo di secondo: il \"morso\" degli ottoni.",
+          "consiglio": "Agisce solo se Flt Env Amt non è Off."
+        },
+        "Vel Bright": {
+          "cosa": "Quanto la velocity apre il filtro: note forti più brillanti, note piano più scure (fino a ±2 ottave)."
+        },
+        "Key Track": {
+          "cosa": "Quanto il cutoff segue la nota (dal Do centrale): 100 % = un'ottava per ottava, le note alte non si spengono.",
+          "consiglio": "50 % per un ottone che suona pari su tutta la tastiera."
+        },
+        "VLFO Delay": {
+          "cosa": "Dopo quanto il vibrato del Vox LFO (Mod Src Vox LFO → Pitch) entra in ogni nota: parte dritta e poi vibra. Off = subito.",
+          "valori": "Off … 2.00 s"
         }
       },
       "programs_intro": [

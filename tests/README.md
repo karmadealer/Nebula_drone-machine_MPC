@@ -800,3 +800,25 @@ Keep harnesses here; never put build outputs in this folder.
   both on ≤ ×1.25 (desktop).
 - **1.64**: 397 parameters (schema 46), 16 mod sources (Tide appended). The whole-suite loop of this night run is
   the 1.63 one with the 1.63 reference for regress / regressq / perftest.
+- **brasstest.exe `<new.dll>` [`<1.64 reference dll>`|`-`] [`<scalar dll>`|`-`] [`cpu`]** (1.65 brass voice, build
+  like flttest with `-Iframework -Iplugins/Nebula/src`; ~10 s, with `cpu` ~1 min): (1) layout: 9 parameters appended
+  after Sat Range (397–405: Sub Shape, Flt Env Amt / Atk / Fall / Sus, Env Bite, Vel Bright, Key Track, VLFO Delay),
+  defaults (all off) and value texts; Flt Mode ends with *LP24 Warm*, Press / Wheel Dest end with *POWER* (the
+  mod-slot lists do not); (2) at rest (envelope times / Sus / Bite with Amt 0, VLFO Delay without a route, POWER at
+  depth 0 with pressure, POWER 100 % without pressure, Key Track on a lone note 60) bit for bit; (3) Sub Shape
+  Parabola: the sub's 3rd harmonic near −28 dB (Sine below −45 dB), the same fundamental; (4) filter envelope: +3 oct
+  opens a dark filter at the attack and falls back to Sus, Sus 50 % holds it open and the release closes it, −3 oct
+  closes an open one, Env Bite a flash right after the peak (gone later); (5) Vel Bright: velocity 127 ≥ 6 dB
+  brighter than 30 only with it; (6) Key Track: note 84 brighter, note 36 darker; (7) LP24 Warm vs LP at 1 kHz:
+  ≥ 15 dB less at 4 kHz, pass band within 2 dB, finite at Resonance 85 %, LP ↔ Warm without click; (8) VLFO Delay
+  1 s: the Vox LFO → Pitch vibrato (zero-crossing pitch of the sub) almost absent in the first 0.2 s, full after;
+  (9) POWER by pressure and by the wheel: brighter and louder, a negative depth darker; (10) program change, scene,
+  project round trip, a 1.64 project loads them at default (with the reference); (11) everything on: blocks 128 /
+  37 / random < −80 dB; with a `-DNEBULA_SCALAR` build (`tools/build.py <copy of the project> --target native
+  --define NEBULA_SCALAR=1`, renamed) the scalar path (arm32) renders what the vector path renders; `cpu`: LP24 Warm,
+  filter envelope, everything on, Parabola sub against plain Init (8 notes, 10 s, best of `BENCH_CPU` = 7
+  interleaved rounds, pinned to CPU 2), loose bounds (×1.5 / ×1.5 / ×1.7) on both builds.
+- **1.65**: 406 parameters (schema 47). Flt Mode has 6 choices (flttest: `kModes`; tgttest reads it × 5), Press /
+  Wheel Dest 42 (gaptest: `nDst + 1` for Press Dest; the mod-slot lists keep 41). A DLL copied
+  outside its project finds no `Content/`: set `MPC_PLUGIN_FOLDER` to the project folder for reference DLLs kept
+  elsewhere (regress / regressq then compare the texture programs too).

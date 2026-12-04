@@ -4,6 +4,59 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.65.0 — brass voice (plan 2026-12-04 "Distopia", phase 1)
+
+Nine parameters appended after Sat Range (397–405), schema 47, version 7500. Written from scratch (no outside code;
+the plan's reference instrument was only an idea of the sound).
+- **Layout**: `kSubShape, kFenvAmt, kFenvAtk, kFenvFall, kFenvSus, kEnvBite, kVelBright, kKeyTrack, kVlfoDelay` are
+  program values: the tail of `rhyProg_` continues (`kX3Def[]` extended, `x4Def()` for NebulaSetup, the
+  static_assert holds). Schema 47: `stagedPreX4_` → adoptEvoState() sets every parameter from Sub Shape on to its
+  default for an older project. Flt Mode gets a sixth choice (*LP24 Warm*), Press / Wheel Dest a 42nd (*POWER*,
+  `Move::kNumDest`): appended choices, so stored plain values keep their meaning.
+- **Sub Shape**: `par01()` (NebulaFx.h) = sin01() without its refinement line (a parabola per half cycle, 3rd
+  harmonic ≈ −28 dB) and `f4par01()` (NebulaSimd.h, NEON / SSE / scalar fallback); the sub loop takes the Sine
+  path unchanged when Sub Shape is Sine.
+- **Filter envelope** (per voice, per 32-sample control tick): `fenvTick()` = linear attack (Flt Env Atk), then an
+  exponential fall to Sus (three time constants per Flt Env Fall), release with the amp release time (Hold Fade
+  while a HOLD fades); Bite = an extra term that follows the attack peak and decays in 40 ms. `voiceCut()` adds
+  Amt × (env + bite) + Vel Bright × ±2 oct (velocity 0.55 = centre) + Key Track × (note − 60) / 12 to `cutLogNow_`
+  (the shared log cutoff after LFO and matrix, now kept per tick) and sets the voice's own SVF coefficients only
+  when its cutoff or resonance changed (`cutSet` / `resSet`). `fenvOn_` false (Amt, Vel Bright and Key Track 0) =
+  the 1.64 shared-coefficient path, bit for bit.
+- **LP24 Warm**: two SVFs in series. The resonant stage is the existing filter state (so a crossfade between modes
+  shares it as before); a second state pair per voice (`fw` / `fwr`) with a fixed k = √2 (Q 0.707) follows it;
+  linear stages commute, so the order does not change the response. Scalar `renderFilterExt()` and the SIMD
+  `filterExtRunG<G>()` (new `f3` state array); reset when the mode is entered.
+- **VLFO Delay**: each voice counts control ticks since its note-on (`age`); the Vox LFO → Pitch vibrato is scaled
+  by smoothstep(age / delay) until the delay has passed.
+- **POWER**: an Express route set to POWER is no matrix route (`exDst_ = 0`, `exAmt_ = 0`, its depth in `exPow_`),
+  so everything that reads the routes sees 1.64. modTick() sums pressure / wheel × depth (clamped −1…1.5) into
+  cutoff (+0.5 = 1.5 oct), detune (+0.5) and the bus gain (+0.25, ≈ +1.9 dB) through the usual route slew;
+  readParams() adds 0.30 × POWER to Tape Drive and 0.35 to Ensemble mix (per block). 0 adds nothing.
+- **Skin**: ENGINE column 4 row 4 Sub Shape (switch, Q-Link 4); OSC MOD regrouped: column 1 Sub1 Level / Sub1 Div /
+  Sub2 Level / Sub2 Div (MIX_TOP_EXCEPT for Sub2 Level), column 2 Flt Env Amt / Atk / Fall / Sus (Q-Links 14 / 10 /
+  6 / 2), column 3 Cross FM / XFM Mode / XFM Tone / Env Bite (Bite Q-Link 3), column 4 LFO Depth / LFO Rate / Vel
+  Bright / Key Track (8 / 4); MOVE column 4 row 3 VLFO Delay (Q-Link 8). Captions *OSC 2 PITCH · SUB WAVE*, *SUBS ·
+  OCTAVES BELOW*, *FLT ENV · OPEN & FALL*, *CROSS FM & ENV BITE*, *CUTOFF · LFO, VEL, KEY*, *DIRECTION · VIBRATO*;
+  subtitles *Subs, Filter Env, FM & LFO*, *Movement, 3D & Vibrato*; DIMS Sub Level → Sub Shape; try lines for
+  ENGINE, FILTER, OSC MOD, MOVE, EXPRESS. FAMILIES: the filter controls and Sub Shape tone, VLFO Delay motion.
+  Still 32 pages. Previews in `design/preview-1.65/`. Italian cheat sheet: the 9 controls, LP24 Warm, POWER, page
+  notes and *Prova:* lines.
+- **Tests**: new **`tests/brasstest.cpp`** (see tests/README.md). flttest: Flt Mode has 6 choices (`kModes`), the
+  extremes and the no-click sequence include LP24 Warm; gaptest: Press Dest has one more choice; tgttest reads Flt
+  Mode × 5. modnewtest: the Press / Wheel lists may have one more choice than the slots. Whole suite PASS (48 harnesses
+  incl. brasstest, perftest vs 1.64.0; soaktest quick; regress 148 programs × 2 blocks and regressq 1019 runs bit-identical vs 1.64.0, with
+  MPC_PLUGIN_FOLDER so both DLLs load the textures; graintest, coltest and offtest CPU checks rerun alone with
+  BENCH_CPU=2 after failing under load), ui_audit, skin_check, validate PASS, build 0 warnings. host_sim: 406
+  parameters, seeds 1 and 11 PASS; seed 7 fails only on JOURNEY saved on and not restored (the 1.60 design, as other
+  seeds in 1.64).
+- **CPU** (brasstest `cpu`, desktop i7-1355U pinned to CPU 2, Init with 8 notes, 10 s, best of 7 interleaved; the
+  vector build = the arm64 path, a `-DNEBULA_SCALAR` build = the arm32 path): Init 1.61 % (vector) / 2.13 % (scalar) of
+  real time; LP24 Warm ×1.07 / ×1.07, filter envelope + Bite + Vel Bright + Key Track ×1.04 / ×0.95 (within the noise),
+  everything on ×1.11 / ×1.08, Parabola vs Sine sub (50 %) ×1.02 / ×1.01. Unpinned runs scattered by ±20 %, so brasstest
+  pins and keeps loose bounds. The per-voice coefficients cost one exp2 + tan per voice per 32 samples only while that
+  voice's cutoff moves. Not measured on the device: host_sim runs the native build only.
+
 ## 1.64.0 — extras (plan 2026-12-03, phase 3b)
 
 Eleven parameters appended after Init Layer (386–396), schema 46, version 7400. Night runner session (phase 3b; the

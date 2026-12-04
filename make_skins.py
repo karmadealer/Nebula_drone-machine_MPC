@@ -55,6 +55,10 @@ import skin_build  # noqa: E402
 # every page (TRY), and an Init Layer pad row on MIXER (column 4 rows 3-4: one named pad per layer, no Q-Link).
 # 1.64 (extras): still 32 pages. Mut Dir on MUTATE (column 3 under Mutate Harm), the Satellite in STARS' empty
 # column 4, Endless in EVOLVE's empty column 3, Tide Time / Tide Bars under Stability in EVOLVE's column 2.
+# 1.65 (brass voice): still 32 pages. Sub Shape in ENGINE's last free slot (column 4 row 4); OSC MOD regrouped: column 1
+# both subs (Sub2 Level under Sub1's controls, MIX_TOP_EXCEPT), column 2 the filter envelope (Amt / Atk / Fall / Sus),
+# column 3 Cross FM with Env Bite under XFM Tone, column 4 the cutoff modulators (filter LFO, Vel Bright, Key Track);
+# VLFO Delay on MOVE column 4 row 3 (under Fly Note). LP24 Warm (Flt Mode) and POWER (Press / Wheel Dest) need no slot.
 GROUPS = [["LIVE", "QUICK", "HORIZON", "LOOPER", "SET LIST"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
@@ -87,10 +91,10 @@ CAPTIONS = {
     "LOOPER": ["LOOP · RECORD THE BUS", "PLAY IT BACK", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "MACROS": ["MOODS · ANY PROGRAM", "MACRO · ONE KNOB", "TARGET A · WHAT MOVES", "DEPTH A · HOW FAR"],
     "MAC B-C": ["TARGET B · WHAT MOVES", "DEPTH B · HOW FAR", "TARGET C · WHAT MOVES", "DEPTH C · HOW FAR"],
-    "ENGINE": ["OSC 1 · WAVE & LEVEL", "OSC 1 · PITCH & SUB", "OSC 2 · WAVE & LEVEL", "OSC 2 · PITCH"],
+    "ENGINE": ["OSC 1 · WAVE & LEVEL", "OSC 1 · PITCH & SUB", "OSC 2 · WAVE & LEVEL", "OSC 2 PITCH · SUB WAVE"],
     "TEXTURE": ["VOICES · HOW MANY", "ANALOG · DRIFT & HISS", "TOP, BOTTOM & WIDTH", "CPU · OVERLOAD GUARD"],
     "FILTER": ["FILTER 1 · BRIGHTNESS", "FILTER 2 · 2ND COLOUR", "ENVELOPE · RISE & FALL", "CURVES & HOLD FADE"],
-    "OSC MOD": ["SUB 1 · OCTAVES BELOW", "SUB 2 · OCTAVES BELOW", "CROSS FM · VOICES RING", "FILTER LFO · SLOW SWAY"],
+    "OSC MOD": ["SUBS · OCTAVES BELOW", "FLT ENV · OPEN & FALL", "CROSS FM & ENV BITE", "CUTOFF · LFO, VEL, KEY"],
     "HARMONY": ["KEY · ROOT & TUNING", "DRIFT · CHORD WANDERS", "CHORD · ADDED TONES", "PROGRESSION · CHANGES"],
     "STARS": ["STARS · SPARKLE NOTES", "RHYTHM · HOW OFTEN", "NOTES · WHICH PITCHES", "SATELLITE · SLOW LINE"],
     "CLOUD": ["GRAINS · SIZE & RAIN", "GRAINS · PITCH & PLAY", "TEXTURE · SAMPLE BED", "TEXTURE · SCAN & TONE"],
@@ -101,7 +105,7 @@ CAPTIONS = {
     "EVOLVE": ["EVOLVE · SLOW CHANGE", "STEADY · TIDE SOURCE", "ENDLESS · RISE FOREVER", "MOMENT · SAVE & RETURN"],
     "ORBIT": ["ORBIT · REPEAT IN BARS", "PULSE · RHYTHMIC GATE", "STRUM · CHORD STRUMS", "POLYRHYTHM & WATER"],
     "MUTATE": ["MUTATE · NEW VARIANT", "LOCKS · KEEP THESE", "KEY & WHICH WAY", "MORPH · BLEND PROGRAM"],
-    "MOVE": ["GRAVITY · SWAY & 3D", "FLYBY · PASSING SOUND", "PATH · SPEED & RANGE", "DIRECTION & NOTE"],
+    "MOVE": ["GRAVITY · SWAY & 3D", "FLYBY · PASSING SOUND", "PATH · SPEED & RANGE", "DIRECTION · VIBRATO"],
     "LFO": ["LFO 1 · SLOW SHAPE", "LFO 2 · SLOW SHAPE", "LFO 3 · SLOW SHAPE", "LFO 4 · SLOW SHAPE"],
     "MOD 1-4": ["SLOT 1 · SOURCE > DEST", "SLOT 2 · SOURCE > DEST", "SLOT 3 · SOURCE > DEST", "SLOT 4 · SOURCE > DEST"],
     "MOD 5-8": ["SLOT 5 · SOURCE > DEST", "SLOT 6 · SOURCE > DEST", "SLOT 7 · SOURCE > DEST", "SLOT 8 · SOURCE > DEST"],
@@ -117,10 +121,10 @@ SUBTITLES = {
     "ARP": "Arp: Order, Ratchet, Accent", "COSMOS": "Cosmos: Space Radio in Key",
     "QUICK": "Space Drone Machine", "HORIZON": "Black Hole & Macros", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
     "MAC B-C": "Macro Routes B & C", "ENGINE": "Engine", "TEXTURE": "Texture", "FILTER": "Filter & Amp Envelope",
-    "OSC MOD": "Subs, Cross FM & Filter LFO", "HARMONY": "Harmony & Chords", "STARS": "Constellation & Satellite",
+    "OSC MOD": "Subs, Filter Env, FM & LFO", "HARMONY": "Harmony & Chords", "STARS": "Constellation & Satellite",
     "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Tape, Ensemble & Delay", "REVERB": "Shimmer Reverb",
     "RESONATE": "Colour & Strings", "EVOLVE": "Evolution, Tide & Endless", "ORBIT": "Tempo, Pulse & Strum", "MUTATE": "Mutate & Morph",
-    "MOVE": "Movement & 3D", "LFO": "LFO", "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8",
+    "MOVE": "Movement, 3D & Vibrato", "LFO": "LFO", "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8",
     "EXPRESS": "Expression & Mod Sources",
 }
 
@@ -198,6 +202,7 @@ DIMS = {
     "Endless": ["Endless Dir", "Endless Time", "Endless Mode"], "Satellite": ["Sat Pace", "Sat Glide", "Sat Range"],   # 1.64
     "Sub1 Level": ["Sub1 Div"], "Sub2 Level": ["Sub2 Div"], "Cross FM": ["XFM Mode", "XFM Tone"],
     "Gravity": ["Grav Period"],
+    "Sub Level": ["Sub Shape"],   # 1.65
     "Flt2 Mode": ["Flt2 Offset", "Flt2 Reso", "Flt Route"],
     "Shimmer": ["Shim Intvl", "Shim Blend"],
     "Drone Voices": ["Voicing", "Chord Oct", "Chord Level"],
@@ -244,8 +249,8 @@ NO_QLINK = ("Init Layer",)
 
 # 1.63: a module's switch / Mix sits on the top row of its column (its first Q-Link) wherever it is shown.
 # Exceptions: a second module sharing a column under the first one (FX: Ensemble under Tape Drive; MOVE:
-# Binaural under Gravity).
-MIX_TOP_EXCEPT = {("FX", "Ensemble"), ("MOVE", "Binaural")}
+# Binaural under Gravity; 1.65 OSC MOD: Sub2 Level under Sub1's controls, both subs in one column).
+MIX_TOP_EXCEPT = {("FX", "Ensemble"), ("MOVE", "Binaural"), ("OSC MOD", "Sub2 Level")}
 
 
 def check_mix_top():
@@ -268,10 +273,10 @@ TRY = {
     "HORIZON": "Try: press COLLAPSE and listen to the drone fall in; press it again to bounce back out.",
     "LOOPER": "Try: Loop on, LOOP REC for a few bars, then play the take back reversed at half speed.",
     "SET LIST": "Try: pick 8 favourites, set Seamless to 4 s, then tap the pads: the tails carry on.",
-    "ENGINE": "Try: turn Osc1 Morph slowly; then Osc2 Semi to +7 for an open fifth.",
+    "ENGINE": "Try: turn Osc1 Morph slowly; Osc2 Semi to +7 for an open fifth; Sub Shape Parabola for a rounder sub.",
     "TEXTURE": "Try: Drift up and Wow a little for a worn tape feel; Spread for width.",
-    "FILTER": "Try: a long Amp Attack (4 s or more) and Cutoff low: the drone opens as it swells.",
-    "OSC MOD": "Try: Sub1 Level up for weight under the drone; Cross FM a little for a ringing edge.",
+    "FILTER": "Try: a long Amp Attack and Cutoff low: the drone opens as it swells. Flt Mode LP24 Warm: deeper.",
+    "OSC MOD": "Try: Cutoff low, Flt Env Amt +3 oct, Env Bite 50 %: a brass attack. Vel Bright: hit harder, brighter.",
     "HARMONY": "Try: change Scale, then turn Chord Prog on: the chord moves every few bars.",
     "STARS": "Try: CONSTELL on, Star Notes on Chord; then Satellite up: a slow melody walks the key.",
     "CLOUD": "Try: Grain Mix up, then Grain Size small and Grain Dens high for a shimmering cloud.",
@@ -285,7 +290,7 @@ TRY = {
     "EVOLVE": "Try: Endless up: a rise that never ends. Tide: route it on MOD 1-4 to Cutoff for a slow tide.",
     "ORBIT": "Try: Pulse up for a gate on the tempo; Strum up to play the chord one note at a time.",
     "MUTATE": "Try: Mut Dir on Darker, then press MUTATE a few times: each press leans darker. MUT BACK goes back.",
-    "MOVE": "Try: Gravity up for a slow sway; FLYBY sends a sound past you (headphones: Binaural on).",
+    "MOVE": "Try: Gravity up for a slow sway; FLYBY sends a sound past you. VLFO Delay: vibrato grows into each note.",
     "JOURNEY": "Try: store scenes 1-4, set the leg times, then JOURNEY: a slow trip on its own.",
     "RHYTHM": "Try: Step Gate up with the MPC playing; Duck on 1/4 makes the drone breathe on the beat.",
     "STEPS": "Try: pull some steps down for a groove; route Steps on MOD to move anything in time.",
@@ -294,7 +299,7 @@ TRY = {
     "LFO": "Try: LFO1 Rate slow, then route LFO 1 to Cutoff on MOD 1-4 for a slow sweep.",
     "MOD 1-4": "Try: Src XY X, Dest Water (or any): the XY pad on LIVE plays it.",
     "MOD 5-8": "Try: Src Steps, Dest Cutoff: the filter follows the 16 steps of STEPS.",
-    "EXPRESS": "Try: Press Dest 1 on Cutoff, then press the pads harder while you play.",
+    "EXPRESS": "Try: Press Dest 1 on POWER, then press the pads harder: brighter, louder, wider, all at once.",
 }
 
 

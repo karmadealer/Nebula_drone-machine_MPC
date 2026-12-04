@@ -285,10 +285,23 @@ inline void Nebula::modTick(bool advance)
         if (prsCur_ < 1.0e-6f) prsCur_ = 0.0f;
         if (whlCur_ < 1.0e-6f) whlCur_ = 0.0f;
     }
+    float power = 0.0f;
     for (int r = 0; r < 4; ++r)
     {
         const float v = r < 2 ? prsCur_ : whlCur_;
         if (exDst_[r] != 0 && exAmt_[r] != 0.0f && v != 0.0f) raw[exDst_[r]] += v * exAmt_[r];
+        if (exPow_[r] != 0.0f && v != 0.0f) power += v * exPow_[r];   // 1.65 POWER
+    }
+    // 1.65 POWER: one gesture for the brass swell. At 100 %: cutoff +1.5 octaves, detune x1.7, level +1.9 dB (the
+    // bus gain), and through readParams() Tape Drive +30 and Ensemble mix +35 (per block). Negative depth = the other
+    // way. Through the usual route slew; 0 (no route, no pressure) adds nothing.
+    power = clamp(power, -1.0f, 1.5f);
+    powerCur_ = power;
+    if (power != 0.0f)
+    {
+        raw[Move::kCutoff] += 0.5f * power;
+        raw[Move::kDetune] += 0.5f * power;
+        raw[kModGain] += 0.25f * power;
     }
     // 1.38 macros: knob x depth into each route's destination (slewed below like every route).
     if (macroOn_)

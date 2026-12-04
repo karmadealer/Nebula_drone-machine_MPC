@@ -4,6 +4,29 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.65.0 — Brass voice: filter envelope, LP24 Warm, POWER
+- **Filter envelope** (OSC MOD page, second column, Q-Links 14 / 10 / 6 / 2): each note opens the filter and lets
+  it fall back. **Flt Env Amt** how far (−5 … +5 octaves; *Off* at 0, negative closes it), **Flt Env Atk** how fast
+  it opens (*Snap* … *Slow*), **Flt Env Fall** how fast it falls, **Flt Env Sus** where it stays while you hold the
+  key. It closes again with the release. Cutoff low and Amt +3 oct: the attack of a brass section.
+- **Env Bite** (OSC MOD, third column, bottom, Q-Link 3): a short flash of brightness right after the attack, the
+  "blip" of a brass note.
+- **Vel Bright** and **Key Track** (OSC MOD, fourth column under the filter LFO, Q-Links 8 / 4): play harder for a
+  brighter note; Key Track keeps high notes as bright as low ones.
+- **Sub Shape** (ENGINE, bottom right, Q-Link 4): *Sine* as before or *Parabola*, a rounder, fuller sub.
+- **LP24 Warm**: a new **Flt Mode** (FILTER page): a deeper, darker 24 dB low-pass; Resonance works on its second
+  stage.
+- **VLFO Delay** (MOVE page, fourth column, Q-Link 8): with Vox LFO → Pitch on a MOD page, each note starts straight
+  and its vibrato grows in (up to 2 s).
+- **POWER**: the last choice of **Press Dest** and **Wheel Dest** (EXPRESS page). Press harder (or push the wheel)
+  and the sound gets brighter, louder, wider and warmer at once: cutoff, level, detune, tape drive and ensemble in
+  one gesture.
+- **OSC MOD regrouped**: both subs now share the first column (Sub1 Level / Div on top, Sub2 Level / Div below); the
+  filter envelope takes the second column. Cross FM and the filter LFO stay where they were, with Env Bite and Vel
+  Bright / Key Track under them.
+- Every new control starts off (Flt Mode stays LP, Sub Shape Sine): your projects and every factory program play
+  exactly as before.
+
 ## 1.64.0 — Extras: directional MUTATE, Endless, Satellite, long tides
 - **Mut Dir** (MUTATE page, third column under Mutate Harm, Q-Link 11): which way MUTATE leans. *Random* is MUTATE
   as before; *Darker*, *Brighter*, *Wider*, *Calmer*, *Livelier* make every press go that way: the random part

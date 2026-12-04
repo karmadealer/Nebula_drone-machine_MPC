@@ -163,13 +163,17 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(floatParam ("startone",  "Star Tone",   0.0f, 100.0f, 35.0f, "%", 0));
     addParam(floatParam ("starwidth", "Star Width",  0.0f, 100.0f, 60.0f, "%", 0));
     // 1.7 Express: pad pressure and mod wheel as performance modulation sources.
-    addParam(choiceParam("prsdst1",   "Press Dest 1", dsts, Move::kCutoff));
+    // 1.65: their lists end with POWER (index Move::kNumDest, after every matrix destination; only here, not in the
+    // mod-slot / macro lists): one gesture that opens the cutoff and raises level, detune, drive and ensemble.
+    std::vector<std::string> exDsts = dsts;
+    exDsts.push_back("POWER");
+    addParam(choiceParam("prsdst1",   "Press Dest 1", exDsts, Move::kCutoff));
     addParam(floatParam ("prsamt1",   "Press Amt 1", -100.0f, 100.0f, 0.0f, "%", 0));
-    addParam(choiceParam("prsdst2",   "Press Dest 2", dsts, Move::kRevSend));
+    addParam(choiceParam("prsdst2",   "Press Dest 2", exDsts, Move::kRevSend));
     addParam(floatParam ("prsamt2",   "Press Amt 2", -100.0f, 100.0f, 0.0f, "%", 0));
-    addParam(choiceParam("whldst1",   "Wheel Dest 1", dsts, Move::kShimmer));
+    addParam(choiceParam("whldst1",   "Wheel Dest 1", exDsts, Move::kShimmer));
     addParam(floatParam ("whlamt1",   "Wheel Amt 1", -100.0f, 100.0f, 0.0f, "%", 0));
-    addParam(choiceParam("whldst2",   "Wheel Dest 2", dsts, Move::kWidth));
+    addParam(choiceParam("whldst2",   "Wheel Dest 2", exDsts, Move::kWidth));
     addParam(floatParam ("whlamt2",   "Wheel Amt 2", -100.0f, 100.0f, 0.0f, "%", 0));
     addParam(logParam   ("prsglide",  "Press Glide", 10.0f, 3000.0f, 120.0f, "ms", 0));
     addParam(choiceParam("prscurve",  "Press Curve", {"Soft", "Linear", "Hard"}, 1));
@@ -1487,7 +1491,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     addParam(choiceParam("strumdiv",  "Strum Div",    divisionNames(), 10));
     addParam(floatParam ("strumring", "Strum Ring",   10.0f, 800.0f, 200.0f, "%", 0));
     // 1.31 multimode filter (appended; LP + Flt2 Off + Flt FM 0 = the 1.30 filter, bit for bit).
-    addParam(choiceParam("fltmode",   "Flt Mode",     {"LP", "BP", "HP", "Notch", "Comb"}, 0));
+    addParam(choiceParam("fltmode",   "Flt Mode",     {"LP", "BP", "HP", "Notch", "Comb", "LP24 Warm"}, 0));   // 1.65: + LP24 Warm
     addParam(choiceParam("flt2mode",  "Flt2 Mode",    {"Off", "LP", "BP", "HP", "Notch"}, 0));
     addParam(floatParam ("flt2oct",   "Flt2 Offset",  -4.0f, 4.0f, 1.0f, "oct", 1));
     addParam(floatParam ("flt2reso",  "Flt2 Reso",    0.0f, 100.0f, 0.0f, "%", 0));
@@ -1677,6 +1681,19 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(logParam   ("satpace",   "Sat Pace",     1.0f, 30.0f, kX3Def[7], "s", 1));
         addParam(floatParam ("satglide",  "Sat Glide",    0.0f, 100.0f, kX3Def[8], "%", 0));
         addParam(choiceParam("satrange",  "Sat Range",    {"1 Oct", "2 Oct", "3 Oct"}, (int)kX3Def[9]));
+    }
+    // 1.65 brass voice (plan 2026-12-04, phase 1). Program values (the tail of rhyProg_ goes on), every default = the
+    // 1.64 sound: Sub Shape Sine, Flt Env Amt 0 (the envelope moves nothing), Vel Bright 0, Key Track 0, VLFO Delay 0.
+    {
+        addParam(choiceParam("subshape",  "Sub Shape",    {"Sine", "Parabola"}, (int)x4Def(kSubShape)));
+        addParam(floatParam ("fenvamt",   "Flt Env Amt",  -5.0f, 5.0f, x4Def(kFenvAmt), "oct", 1));
+        addParam(logParam   ("fenvatk",   "Flt Env Atk",  1.0f, 20000.0f, x4Def(kFenvAtk), "ms", 0));
+        addParam(logParam   ("fenvfall",  "Flt Env Fall", 10.0f, 20000.0f, x4Def(kFenvFall), "ms", 0));
+        addParam(floatParam ("fenvsus",   "Flt Env Sus",  0.0f, 100.0f, x4Def(kFenvSus), "%", 0));
+        addParam(floatParam ("envbite",   "Env Bite",     0.0f, 100.0f, x4Def(kEnvBite), "%", 0));
+        addParam(floatParam ("velbright", "Vel Bright",   0.0f, 100.0f, x4Def(kVelBright), "%", 0));
+        addParam(floatParam ("keytrack",  "Key Track",    0.0f, 100.0f, x4Def(kKeyTrack), "%", 0));
+        addParam(floatParam ("vlfodelay", "VLFO Delay",   0.0f, 2.0f, x4Def(kVlfoDelay), "s", 2));
     }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)

@@ -185,8 +185,14 @@ int main(int argc, char** argv)
             bool ok = true;
             // 1.36 appended 8 more (Vowel .. Strum, tests/gaptest.cpp): 26 choices, the first 18 unchanged.
             const int nd = choiceCount(probe, probe.P("Mod1 Dest"));
-            for (const char* l : lists) ok = ok && choiceCount(probe, probe.P(l)) == nd && nd >= 18;
-            CHECK(ok, "every destination list (8 slots, Press 1-2, Wheel 1-2) has the same >= 18 choices");
+            // 1.65: the Press / Wheel lists end with POWER (one more choice than the mod slots).
+            for (const char* l : lists)
+            {
+                const bool ex = l[0] == 'P' || l[0] == 'W';
+                const int n = choiceCount(probe, probe.P(l));
+                ok = ok && nd >= 18 && (n == nd || (ex && n == nd + 1));
+            }
+            CHECK(ok, "every destination list (8 slots, Press 1-2, Wheel 1-2) has the same >= 18 choices (1.65: Express + POWER)");
             const float dn = (float)(nd - 1);
             const char* old[11] = {"Off", "Pitch", "Detune", "Cutoff", "Reso", "Layer", "Pan", "Width", "Rev Send", "Dly Fdbk", "Shimmer"};
             const int d = probe.P("Mod1 Dest");

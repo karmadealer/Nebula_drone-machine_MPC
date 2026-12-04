@@ -64,7 +64,7 @@ int main(int argc, char** argv)
         for (int k = 0; k < 8; ++k) { a.set(iM1D, chN(18 + k, nDst)); ok = ok && a.text(iM1D) == nm[k]; }
         a.set(iM1D, chN(17, nDst)); ok = ok && a.text(iM1D) == "Str Brt";
         CHECK(ok, "8 destinations appended after Str Brt (Mod Dest, Press / Wheel Dest)");
-        a.set(P("Press Dest 1"), chN(25, nDst));
+        a.set(P("Press Dest 1"), chN(25, nDst + 1));   // 1.65: Press / Wheel Dest end with POWER (one more choice)
         CHECK(a.text(P("Press Dest 1")) == "Strum", "Express routes reach the new destinations");
     }
 

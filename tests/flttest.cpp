@@ -1,4 +1,4 @@
-// 1.31 multimode filter harness: Flt Mode (LP / BP / HP / Notch / Comb), Flt2 Mode / Offset / Reso,
+// 1.31 multimode filter harness: Flt Mode (LP / BP / HP / Notch / Comb; 1.65 + LP24 Warm, see brasstest), Flt2 Mode / Offset / Reso,
 // Flt Route (Series / Parallel), Flt FM. Drives nebula.dll through the VST2 ABI (nebharness.h).
 // Usage: flttest <nebula.dll> [<1.30 reference dll> | -] [levels]
 // Build: zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/flttest.cpp -o <tmp>/flttest.exe
@@ -8,6 +8,7 @@
 #endif
 
 static int iMode, iM2, iOct, iR2, iRoute, iFm, iCut, iRes;
+static const int kModes = 6;   // 1.65: Flt Mode LP / BP / HP / Notch / Comb / LP24 Warm (Flt2 Mode keeps 5: Off, LP, BP, HP, Notch)
 
 // A plain saw drone through the voice filter only: no FX, no evolution, no LFO / drift / wow.
 static void dry(Inst& a)
@@ -47,7 +48,7 @@ int main(int argc, char** argv)
         printf("      defaults: %s | %s | %s | %s | %s | %s\n", t[0].c_str(), t[1].c_str(), t[2].c_str(), t[3].c_str(), t[4].c_str(), t[5].c_str());
         CHECK(t[0] == "LP: smooth" && t[1] == "Off" && t[2] == "+1.0 oct" && t[3] == "0 %" && t[4] == "Series: 1 > 2" && t[5] == "Off",
               "defaults LP, Flt2 Off, +1.0 oct, 0 %, Series, Flt FM Off");
-        a.set(iMode, chN(4, 5)); a.set(iOct, octN(-2.5f));
+        a.set(iMode, chN(4, kModes)); a.set(iOct, octN(-2.5f));
         CHECK(a.text(iMode) == "Comb: metallic" && a.text(iOct) == "-2.5 oct", "value texts Comb / -2.5 oct");
     }
 
@@ -81,7 +82,7 @@ int main(int argc, char** argv)
         a.prog(0); r.prog(0); a.chord(); r.chord();
         std::vector<float> L0, R0, L1, R1;
         a.render(44100, L0, R0); r.render(44100, L1, R1);
-        a.set(iMode, chN(2, 5)); a.set(iFm, 0.6f); a.render(22050, L0, R0); r.render(22050, L1, R1);
+        a.set(iMode, chN(2, kModes)); a.set(iFm, 0.6f); a.render(22050, L0, R0); r.render(22050, L1, R1);
         a.set(iMode, 0.0f); a.set(iFm, 0.0f); a.render(44100 * 3, L0, R0); r.render(44100 * 3, L1, R1);
         const size_t n = L0.size();
         const double d = std::fabs(eDb(L0, R0, n - 44100, n) - eDb(L1, R1, n - 44100, n));
@@ -101,7 +102,7 @@ int main(int argc, char** argv)
         {
             Inst a; dry(a);
             a.set(iCut, logN(1000.0f, 40.0f, 18000.0f)); a.set(iRes, linN(30.0f, 0.0f, 90.0f));
-            a.set(iMode, chN(m, 5));
+            a.set(iMode, chN(m, kModes));
             std::vector<float> L, R; render(a, 44100 * 2, L, R);
             lo[m] = band(L, R, 44100, 4096, 20, 250); hi[m] = band(L, R, 44100, 4096, 4000, 12000);
             mid[m] = band(L, R, 44100, 4096, 900, 1110); all[m] = eDb(L, R, 44100, 88200);
@@ -123,7 +124,7 @@ int main(int argc, char** argv)
         {
             Inst a; dry(a);
             a.set(iCut, logN(261.6256f, 40.0f, 18000.0f)); a.set(iRes, linN(60.0f, 0.0f, 90.0f));
-            if (m) a.set(iMode, chN(4, 5));
+            if (m) a.set(iMode, chN(4, kModes));
             else a.set(iCut, logN(5000.0f, 40.0f, 18000.0f));
             std::vector<float> L, R; render(a, 44100 * 2, L, R);
             r[m] = tone(L, R, 44100, 16384, 261.6256) - tone(L, R, 44100, 16384, 130.8128);
@@ -182,12 +183,12 @@ int main(int argc, char** argv)
     //     100 / Flt FM 100, Cutoff 40 Hz and 18 kHz, 8 notes: finite, peak < 1.0 (after the limiter).
     {
         bool ok = true; float worst = 0;
-        for (int m = 0; m < 5; ++m)
+        for (int m = 0; m < kModes; ++m)   // 1.65: LP24 Warm too
             for (int m2 = 0; m2 < 5; m2 += 2)
                 for (int c = 0; c < 2; ++c)
                 {
                     Inst a; a.prog(21);
-                    a.set(iMode, chN(m, 5)); a.set(iM2, chN(m2, 5)); a.set(iR2, 1.0f); a.set(iRoute, (float)c);
+                    a.set(iMode, chN(m, kModes)); a.set(iM2, chN(m2, 5)); a.set(iR2, 1.0f); a.set(iRoute, (float)c);
                     a.set(iRes, 1.0f); a.set(iFm, 1.0f); a.set(iOct, octN(c ? 4.0f : -4.0f));
                     a.set(iCut, c ? 1.0f : 0.0f);
                     for (int nn : {36, 43, 48, 52, 55, 60, 64, 67}) a.midi(0x90, (unsigned char)nn, 120);
@@ -206,19 +207,19 @@ int main(int argc, char** argv)
     {
         auto steady = [&](int m, int m2, int route) {
             Inst a; dry(a); a.set(iCut, logN(1500.0f, 40.0f, 18000.0f)); a.set(iRes, linN(50.0f, 0.0f, 90.0f));
-            a.set(iMode, chN(m, 5)); a.set(iM2, chN(m2, 5)); a.set(iRoute, (float)route);
+            a.set(iMode, chN(m, kModes)); a.set(iM2, chN(m2, 5)); a.set(iRoute, (float)route);
             a.chord(); std::vector<float> L, R; a.render(44100 * 2, L, R);
             return std::max(maxStep(L, 22050, L.size()), maxStep(R, 22050, R.size()));
         };
-        const int seq[6] = {0, 1, 2, 3, 4, 0};
+        const int seq[7] = {0, 1, 2, 3, 4, 5, 0};   // 1.65: through LP24 Warm
         Inst a; dry(a); a.set(iCut, logN(1500.0f, 40.0f, 18000.0f)); a.set(iRes, linN(50.0f, 0.0f, 90.0f));
         a.chord();
         std::vector<float> L, R; a.render(44100, L, R);
         bool ok = true;
-        for (int k = 1; k < 6; ++k)
+        for (int k = 1; k < 7; ++k)
         {
             const size_t at = L.size();
-            a.set(iMode, chN(seq[k], 5)); a.render(22050, L, R);
+            a.set(iMode, chN(seq[k], kModes)); a.render(22050, L, R);
             const float st = std::max(maxStep(L, at - 1, at + 2048), maxStep(R, at - 1, at + 2048));
             const float ref = std::max(steady(seq[k - 1], 0, 0), steady(seq[k], 0, 0));
             printf("      Flt Mode %d -> %d: step %.4f (steady %.4f)\n", seq[k - 1], seq[k], st, ref);
@@ -244,10 +245,10 @@ int main(int argc, char** argv)
         for (int bs : {128, 37, 512, -1})
         {
             Inst a; a.prog(PROG_BLK);
-            a.set(iMode, chN(1, 5)); a.set(iM2, chN(2, 5)); a.set(iRoute, 1.0f); a.set(iFm, 0.5f); a.set(iR2, 0.5f);
+            a.set(iMode, chN(1, kModes)); a.set(iM2, chN(2, 5)); a.set(iRoute, 1.0f); a.set(iFm, 0.5f); a.set(iR2, 0.5f);
             a.chord();
             std::vector<float> L, R; a.render(44100, L, R, bs);
-            a.set(iMode, chN(4, 5)); a.render(44100, L, R, bs);
+            a.set(iMode, chN(4, kModes)); a.render(44100, L, R, bs);
             L.insert(L.end(), R.begin(), R.end());
             if (ref.empty()) ref = L; else if (L != ref) { same = false; printf("      block %d differs\n", bs); }
         }
@@ -257,7 +258,7 @@ int main(int argc, char** argv)
     // (10) State: a project keeps the filter; a program change sets the program's (factory: LP);
     //      a 1.30 project loads LP / Flt2 Off / Flt FM 0.
     {
-        Inst a; a.set(iMode, chN(3, 5)); a.set(iM2, chN(4, 5)); a.set(iOct, octN(-1.5f)); a.set(iFm, 0.4f); a.set(iRoute, 1.0f);
+        Inst a; a.set(iMode, chN(3, kModes)); a.set(iM2, chN(4, 5)); a.set(iOct, octN(-1.5f)); a.set(iFm, 0.4f); a.set(iRoute, 1.0f);
         auto c = a.chunk();
         Inst b; b.load(c); b.run(B);
         CHECK(b.text(iMode) == "Notch: hollow" && b.text(iM2) == "Notch: hollow" && b.text(iOct) == "-1.5 oct" &&
@@ -268,7 +269,7 @@ int main(int argc, char** argv)
         {
             Inst r(g_ref); r.prog(4); r.run(B);
             auto rc = r.chunk();
-            Inst x; x.set(iMode, chN(4, 5)); x.set(iM2, chN(2, 5)); x.set(iFm, 1.0f);
+            Inst x; x.set(iMode, chN(4, kModes)); x.set(iM2, chN(2, 5)); x.set(iFm, 1.0f);
             x.load(rc); x.run(B);
             CHECK(x.text(iMode) == "LP: smooth" && x.text(iM2) == "Off" && x.get(iFm) == 0.0f, "1.30 project: LP, Flt2 Off, Flt FM 0");
         }
@@ -304,8 +305,8 @@ int main(int argc, char** argv)
         for (int c = 0; c < 3; ++c)
         {
             Inst a; a.prog(0);
-            if (c == 1) { a.set(iMode, chN(1, 5)); a.set(iM2, chN(2, 5)); a.set(iFm, 0.5f); }
-            if (c == 2) a.set(iMode, chN(4, 5));
+            if (c == 1) { a.set(iMode, chN(1, kModes)); a.set(iM2, chN(2, 5)); a.set(iFm, 0.5f); }
+            if (c == 2) a.set(iMode, chN(4, kModes));
             for (int nn : {36, 43, 48, 52, 55, 60, 64, 67}) a.midi(0x90, (unsigned char)nn, 110);
             a.run(44100);
             LARGE_INTEGER f, t0, t1; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&t0);

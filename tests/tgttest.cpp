@@ -179,7 +179,7 @@ int main(int argc, char** argv)
         for (int i = 0; i < 7; ++i) if (!smv[i]) { all = false; printf("      %s never moved\n", st[i]); }
         CHECK(all, "MUTATE moves Cross FM, subharmonics, filter modes / filter 2 / Flt FM, Shim Blend / Mode, envelope");
         CHECK(a.get(iAtk) == atk0 && a.get(iRel) == rel0, "MUTATE keeps Amp Attack / Release");
-        const int fm = (int)std::lround(a.get(P("Flt Mode")) * 4.0f);
+        const int fm = (int)std::lround(a.get(P("Flt Mode")) * 5.0f);   // 1.65: 6 modes (+ LP24 Warm)
         CHECK(fm >= 1 && fm <= 3, "Flt Mode stays among BP / HP / Notch");
 
         Inst b; b.prog(0); b.set(P("Mutate Amt"), 1.0f);
