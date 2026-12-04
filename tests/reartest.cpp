@@ -56,7 +56,7 @@ int main(int argc, char** argv)
             for (Inst* x : {&a, &r})
             {
                 x->prog(0); x->set(P("Binaural"), 1.0f); x->set(P("3D Depth"), 1.0f);
-                x->set(P("Mod1 Src"), chN(1, 15)); x->set(P("Mod1 Dest"), chN(6, 41)); x->set(P("Mod1 Depth"), 1.0f);
+                x->set(P("Mod1 Src"), chN(1, 16)); x->set(P("Mod1 Dest"), chN(6, 41)); x->set(P("Mod1 Depth"), 1.0f);
                 x->chord();
             }
             cmp(a, r, 10, "LFO 1 -> Pan, Binaural");

@@ -23,8 +23,9 @@ struct Move
     // 1.37: + 8 Chaos (Lorenz), 9 Walk (random walk), 10 Follow (bus envelope), 11 Vox LFO (per voice).
     // 1.57: + 12 XY X, 13 XY Y (the XY pad positions, unipolar 0..1; appended).
     // 1.61: + 14 Steps (the 16-step sequence of the RHYTHM / STEPS pages, unipolar 0..1; appended).
-    enum Src { kSrcChaos = 8, kSrcWalk, kSrcFollow, kSrcVlfo, kSrcXyX, kSrcXyY, kSrcSteps };
-    static constexpr int kSources = 15;
+    // 1.64: + 15 Tide (one slow sine per Tide Time / Tide Bars, bipolar; appended).
+    enum Src { kSrcChaos = 8, kSrcWalk, kSrcFollow, kSrcVlfo, kSrcXyX, kSrcXyY, kSrcSteps, kSrcTide };
+    static constexpr int kSources = 16;
     static constexpr int kLegacySources = 8;   // sources up to 1.36
     // Destinations (index 0 = Off). 1.19 (Phase 26): Grain / Strings destinations appended after
     // Shimmer (existing indices never move; saved projects keep their plain index).

@@ -37,6 +37,7 @@ inline void Nebula::liveInit()
     for (int i = kLiveFirst; i < kRhyFirst; ++i) scnSet_[i] = 0;   // 1.61: the rhythm parameters after them are sound
     scnSet_[kMuteCosmos] = 0;   // 1.62: a live mute (the Cosmos parameters before it are sound)
     scnSet_[kInitLayer] = 0;    // 1.63: a live pad row (a tap, never a value of the sound)
+    scnSet_[kMutDir] = 0;       // 1.64: a MUTATE setting (like Mutate Amt)
     // What a program change writes (parameterChanged): its values before Quality, Colour, the Sync
     // parameters (to their defaults), Grain / Strings / Texture / Water, the late values.
     for (int i = 0; i < kQuality; ++i) progSet_[i] = 1;

@@ -119,7 +119,7 @@ static void worst(Inst& in, int q)
     for (int s = 1; s <= 8; ++s)
     {
         char n[32];
-        std::snprintf(n, sizeof n, "Mod%d Src", s);  { static const int k12[5] = {0, 1, 3, 4, 6}; in.set(P(n), (float)k12[s % 4 + 1] / 14.0f); }   // 1.57 (1.61: 15 sources): the sources (s % 4 + 1) / 8 gave with 12
+        std::snprintf(n, sizeof n, "Mod%d Src", s);  { static const int k12[5] = {0, 1, 3, 4, 6}; in.set(P(n), (float)k12[s % 4 + 1] / 15.0f); }   // 1.57 (1.61: 15, 1.64: 16 sources): the sources (s % 4 + 1) / 8 gave with 12
         std::snprintf(n, sizeof n, "Mod%d Dest", s); in.set(P(n), choiceNorm(in.e, P(n), s));
         std::snprintf(n, sizeof n, "Mod%d Depth", s); in.set(P(n), 0.85f);
     }

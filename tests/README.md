@@ -785,3 +785,18 @@ Keep harnesses here; never put build outputs in this folder.
 - **1.63**: 386 parameters (schema 45), 168 programs (ordertest: + 6 TOUR). bhtest: TOUR Black Hole plays Sparks
   70 %. The whole-suite loop of this night run passes `-` to every harness with `[<ref> | -]` in its usage plus
   ordertest, the DLL alone to the others, the 1.62 reference to regress / regressq / perftest, `quick` to soaktest.
+- **skytest.exe `<new.dll>` [`<1.63 reference dll>`|`-`]** (1.64 extras, build like flttest with `-Iframework
+  -Iplugins/Nebula/src`; ~7 s): (1) layout: 11 parameters appended after Init Layer (386–396: Mut Dir, Tide Time,
+  Tide Bars, Endless, Endless Dir, Endless Time, Endless Mode, Satellite, Sat Pace, Sat Glide, Sat Range), defaults
+  (all off) and value texts; 16 mod sources, *Tide* the last; (2) at rest (Endless / Satellite 0 with their other
+  settings changed, Tide settings without a route, Mut Dir alone) bit for bit; (3) Endless: level near the Water
+  stage, Rise / Fall move the bell an octave per Endless Time, Scale holds on key notes, no click at the octave
+  wraps, deterministic; (4) Satellite: key notes (≥ 90 %), a new note every Sat Pace, Mute Stars mutes it, fades
+  after the release; (5) Tide → Cutoff: 0 at the start, the largest change a quarter tide later; Tide Bars on the
+  song position block-size independent; (6) Mut Dir: each direction leans its parameters, Darker / Brighter move the
+  spectrum ≥ 10 dB apart, Lock Filter holds, MUT BACK undoes, Random = the 1.63 press (with the reference);
+  (7) programs set Endless / Satellite / Tide and keep Mut Dir, scenes recall Endless but not Mut Dir, project round
+  trip, a 1.63 project loads them at default; (8) blocks 128 / 37 / random < −80 dB, on / off without click, CPU
+  both on ≤ ×1.25 (desktop).
+- **1.64**: 397 parameters (schema 46), 16 mod sources (Tide appended). The whole-suite loop of this night run is
+  the 1.63 one with the 1.63 reference for regress / regressq / perftest.

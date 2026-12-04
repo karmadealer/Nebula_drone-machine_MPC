@@ -53,6 +53,8 @@ import skin_build  # noqa: E402
 # 1.63 (UI pack): a module's switch or Mix is the top Q-Link of its column on every page (CLOUD: Grain Mix / Tex Mix,
 # RESONATE: Formant Mix / Str Mix moved up from row 4; MIX_TOP checks it), a "try this" line under the panels of
 # every page (TRY), and an Init Layer pad row on MIXER (column 4 rows 3-4: one named pad per layer, no Q-Link).
+# 1.64 (extras): still 32 pages. Mut Dir on MUTATE (column 3 under Mutate Harm), the Satellite in STARS' empty
+# column 4, Endless in EVOLVE's empty column 3, Tide Time / Tide Bars under Stability in EVOLVE's column 2.
 GROUPS = [["LIVE", "QUICK", "HORIZON", "LOOPER", "SET LIST"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
@@ -90,15 +92,15 @@ CAPTIONS = {
     "FILTER": ["FILTER 1 · BRIGHTNESS", "FILTER 2 · 2ND COLOUR", "ENVELOPE · RISE & FALL", "CURVES & HOLD FADE"],
     "OSC MOD": ["SUB 1 · OCTAVES BELOW", "SUB 2 · OCTAVES BELOW", "CROSS FM · VOICES RING", "FILTER LFO · SLOW SWAY"],
     "HARMONY": ["KEY · ROOT & TUNING", "DRIFT · CHORD WANDERS", "CHORD · ADDED TONES", "PROGRESSION · CHANGES"],
-    "STARS": ["STARS · SPARKLE NOTES", "RHYTHM · HOW OFTEN", "NOTES · WHICH PITCHES", ""],
+    "STARS": ["STARS · SPARKLE NOTES", "RHYTHM · HOW OFTEN", "NOTES · WHICH PITCHES", "SATELLITE · SLOW LINE"],
     "CLOUD": ["GRAINS · SIZE & RAIN", "GRAINS · PITCH & PLAY", "TEXTURE · SAMPLE BED", "TEXTURE · SCAN & TONE"],
     "WATER": ["WATER · SCENE & LEVEL", "DROPS · RAIN & DRIPS", "BED & SEA · WAVES", "DEEP · UNDERWATER"],
     "FX": ["TAPE · WARMTH & CHORUS", "DELAY · ECHOES", "ECHO TIME · SYNC/FREE", ""],
     "REVERB": ["ROOM · SIZE & COLOUR", "SHIMMER · OCTAVE HALO", "BLOOM · SWELL & FREEZE", "MIX & MONO BASS"],
     "RESONATE": ["FORMANT · VOWELS", "RESONATOR · RINGING", "STRINGS · SYMPATHETIC", "STRINGS · WIDTH & TUNE"],
-    "EVOLVE": ["EVOLVE · SLOW CHANGE", "STEADY · HOLD IT STILL", "", "MOMENT · SAVE & RETURN"],
+    "EVOLVE": ["EVOLVE · SLOW CHANGE", "STEADY · TIDE SOURCE", "ENDLESS · RISE FOREVER", "MOMENT · SAVE & RETURN"],
     "ORBIT": ["ORBIT · REPEAT IN BARS", "PULSE · RHYTHMIC GATE", "STRUM · CHORD STRUMS", "POLYRHYTHM & WATER"],
-    "MUTATE": ["MUTATE · NEW VARIANT", "LOCKS · KEEP THESE", "KEY · ALSO HARMONY", "MORPH · BLEND PROGRAM"],
+    "MUTATE": ["MUTATE · NEW VARIANT", "LOCKS · KEEP THESE", "KEY & WHICH WAY", "MORPH · BLEND PROGRAM"],
     "MOVE": ["GRAVITY · SWAY & 3D", "FLYBY · PASSING SOUND", "PATH · SPEED & RANGE", "DIRECTION & NOTE"],
     "LFO": ["LFO 1 · SLOW SHAPE", "LFO 2 · SLOW SHAPE", "LFO 3 · SLOW SHAPE", "LFO 4 · SLOW SHAPE"],
     "MOD 1-4": ["SLOT 1 · SOURCE > DEST", "SLOT 2 · SOURCE > DEST", "SLOT 3 · SOURCE > DEST", "SLOT 4 · SOURCE > DEST"],
@@ -115,9 +117,9 @@ SUBTITLES = {
     "ARP": "Arp: Order, Ratchet, Accent", "COSMOS": "Cosmos: Space Radio in Key",
     "QUICK": "Space Drone Machine", "HORIZON": "Black Hole & Macros", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
     "MAC B-C": "Macro Routes B & C", "ENGINE": "Engine", "TEXTURE": "Texture", "FILTER": "Filter & Amp Envelope",
-    "OSC MOD": "Subs, Cross FM & Filter LFO", "HARMONY": "Harmony & Chords", "STARS": "Constellation",
+    "OSC MOD": "Subs, Cross FM & Filter LFO", "HARMONY": "Harmony & Chords", "STARS": "Constellation & Satellite",
     "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Tape, Ensemble & Delay", "REVERB": "Shimmer Reverb",
-    "RESONATE": "Colour & Strings", "EVOLVE": "Evolution", "ORBIT": "Tempo, Pulse & Strum", "MUTATE": "Mutate & Morph",
+    "RESONATE": "Colour & Strings", "EVOLVE": "Evolution, Tide & Endless", "ORBIT": "Tempo, Pulse & Strum", "MUTATE": "Mutate & Morph",
     "MOVE": "Movement & 3D", "LFO": "LFO", "MOD 1-4": "Modulation 1-4", "MOD 5-8": "Modulation 5-8",
     "EXPRESS": "Expression & Mod Sources",
 }
@@ -143,7 +145,7 @@ FLOW = {
         "HARMONY": ["VOICES", "LAYERS"], "STARS": ["LAYERS"], "CLOUD": ["VOICES", "GRAIN"], "WATER": ["LAYERS"],
         "COSMOS": ["LAYERS"],
         "FX": ["FX"], "REVERB": ["REVERB", "OUT"], "RESONATE": ["COLOUR", "STRINGS"],
-        "EVOLVE": ["MOTION"], "ORBIT": ["MOTION", "LAYERS"], "MUTATE": ["MOTION"], "MOVE": ["MOTION"],
+        "EVOLVE": ["MOTION", "LAYERS"], "ORBIT": ["MOTION", "LAYERS"], "MUTATE": ["MOTION"], "MOVE": ["MOTION"],
         "LFO": ["MOTION"], "MOD 1-4": ["MOTION"], "MOD 5-8": ["MOTION"], "EXPRESS": ["MOTION"],
     },
 }
@@ -193,6 +195,7 @@ DIMS = {
     "COSMOS": ["Cosmos Level", "Cosmos Key", "Cosmos Width", "Whistlers", "Whistle Fall", "Mag Chorus", "Chorus Rise",
                "Pulsar", "Cosmic Hiss", "Radio Static", "Cosmos Tone"],
     "Pulsar": ["Pulsar Rate", "Euc Pulsar", "Pulsar Tone"],
+    "Endless": ["Endless Dir", "Endless Time", "Endless Mode"], "Satellite": ["Sat Pace", "Sat Glide", "Sat Range"],   # 1.64
     "Sub1 Level": ["Sub1 Div"], "Sub2 Level": ["Sub2 Div"], "Cross FM": ["XFM Mode", "XFM Tone"],
     "Gravity": ["Grav Period"],
     "Flt2 Mode": ["Flt2 Offset", "Flt2 Reso", "Flt Route"],
@@ -220,7 +223,8 @@ for _n in range(1, 9):   # a mod slot whose Src is Off
 # mod-matrix / macro / Express route (those would light 8-12 cells on a page).
 CALLS = ("WATER", "CONSTELL", "Grain Mix", "Tex Mix", "Str Mix", "Formant Mix", "Reso Mix", "Pulse", "Strum",
          "Sub1 Level", "Sub2 Level", "Cross FM", "Gravity", "Flt2 Mode", "Shimmer", "Drone Voices", "Dly Mix",
-         "Ensemble", "Morph", "Chord Prog", "Loop", "Binaural", "Horizon", "Step Gate", "Duck", "COSMOS")
+         "Ensemble", "Morph", "Chord Prog", "Loop", "Binaural", "Horizon", "Step Gate", "Duck", "COSMOS",
+         "Endless", "Satellite")   # 1.64
 
 
 # 1.57 XY pad: HORIZON's column 2 (it repeated QUICK's macros; every function key already holds four
@@ -269,7 +273,7 @@ TRY = {
     "FILTER": "Try: a long Amp Attack (4 s or more) and Cutoff low: the drone opens as it swells.",
     "OSC MOD": "Try: Sub1 Level up for weight under the drone; Cross FM a little for a ringing edge.",
     "HARMONY": "Try: change Scale, then turn Chord Prog on: the chord moves every few bars.",
-    "STARS": "Try: CONSTELL on, Star Density up, Star Notes on Chord: the stars play the drone's notes.",
+    "STARS": "Try: CONSTELL on, Star Notes on Chord; then Satellite up: a slow melody walks the key.",
     "CLOUD": "Try: Grain Mix up, then Grain Size small and Grain Dens high for a shimmering cloud.",
     "WATER": "Try: WATER on, pick a Water Scene, then Submerge: the sound goes underwater.",
     "COSMOS": "Try: COSMOS on, Whistlers up, then Pulsar with Euc Pulsar 5: a star keeps time.",
@@ -278,9 +282,9 @@ TRY = {
     "REVERB": "Try: Shimmer up with Rev Size large, then Freeze to hold the tail.",
     "RESONATE": "Try: Str Mix up for strings that ring with the drone; Formant Mix for a vowel.",
     "MAC B-C": "Try: give Macro 2 a second target here, then turn it on LIVE.",
-    "EVOLVE": "Try: Evo Depth up and Evo Speed slow: the sound changes by itself; CAPTURE what you like.",
+    "EVOLVE": "Try: Endless up: a rise that never ends. Tide: route it on MOD 1-4 to Cutoff for a slow tide.",
     "ORBIT": "Try: Pulse up for a gate on the tempo; Strum up to play the chord one note at a time.",
-    "MUTATE": "Try: press MUTATE a few times; MUT BACK goes back. Locks keep what you like.",
+    "MUTATE": "Try: Mut Dir on Darker, then press MUTATE a few times: each press leans darker. MUT BACK goes back.",
     "MOVE": "Try: Gravity up for a slow sway; FLYBY sends a sound past you (headphones: Binaural on).",
     "JOURNEY": "Try: store scenes 1-4, set the leg times, then JOURNEY: a slow trip on its own.",
     "RHYTHM": "Try: Step Gate up with the MPC playing; Duck on 1/4 makes the drone breathe on the beat.",

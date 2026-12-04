@@ -118,7 +118,8 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     const std::vector<std::string> srcs = {"Off", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Grav 1", "Grav 2", "Grav 3",
                                            "Chaos", "Walk", "Follow", "Vox LFO",    // 1.37: appended
                                            "XY X", "XY Y",                          // 1.57: appended (the XY pad)
-                                           "Steps"};                                // 1.61: appended (step sequence)
+                                           "Steps",                                 // 1.61: appended (step sequence)
+                                           "Tide"};                                 // 1.64: appended (the slow tide)
     const std::vector<std::string> dsts = {"Off", "Pitch", "Detune", "Cutoff", "Reso", "Layer", "Pan",
                                            "Width", "Rev Send", "Dly Fdbk", "Shimmer",
                                            // 1.19: appended (Move::kGrainMix ...); value text <= 8 chars
@@ -1662,6 +1663,21 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         // switch / level and its mute stay), then the parameter goes back to None (NebulaLive.h).
         addParam(choiceParam("initlayer", "Init Layer",   {"None", "Water", "Stars", "Grain", "Strings", "Texture", "Cosmos"}, 0));
     }
+    // 1.64 extras (plan 2026-12-03, phase 3b). Mut Dir: a MUTATE setting (never in a program or a scene).
+    // Tide / Endless / Satellite: program values (the tail of rhyProg_), every default off: the 1.63 sound.
+    {
+        addParam(choiceParam("mutdir",    "Mut Dir",      {"Random", "Darker", "Brighter", "Wider", "Calmer", "Livelier"}, 0));
+        addParam(logParam   ("tidetime",  "Tide Time",    1.0f, 60.0f, kX3Def[0], "min", 0));
+        addParam(choiceParam("tidebars",  "Tide Bars",    {"Free", "8 Bars", "16 Bars", "32 Bars", "64 Bars", "128 Bars", "256 Bars"}, (int)kX3Def[1]));
+        addParam(floatParam ("endless",   "Endless",      0.0f, 100.0f, kX3Def[2], "%", 0));
+        addParam(choiceParam("enddir",    "Endless Dir",  {"Rise", "Fall"}, (int)kX3Def[3]));
+        addParam(logParam   ("endtime",   "Endless Time", 4.0f, 120.0f, kX3Def[4], "s", 0));
+        addParam(choiceParam("endmode",   "Endless Mode", {"Glide", "Scale"}, (int)kX3Def[5]));
+        addParam(floatParam ("satellite", "Satellite",    0.0f, 100.0f, kX3Def[6], "%", 0));
+        addParam(logParam   ("satpace",   "Sat Pace",     1.0f, 30.0f, kX3Def[7], "s", 1));
+        addParam(floatParam ("satglide",  "Sat Glide",    0.0f, 100.0f, kX3Def[8], "%", 0));
+        addParam(choiceParam("satrange",  "Sat Range",    {"1 Oct", "2 Oct", "3 Oct"}, (int)kX3Def[9]));
+    }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)
 
@@ -1686,7 +1702,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         for (int k = 0; k < kNumLate; ++k)
             if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec && kLateFirst + k != kCpuGuard && kLateFirst + k != kCollapse)   // 1.40: performance, kept; 1.49: a setting
                 morph_.setValue(*this, g, kLateFirst + k, lateProg_[(size_t)g][(size_t)k]);
-        for (int k = 0; k < kNumTail; ++k) morph_.setValue(*this, g, kRhyFirst + k, rhyProg_[(size_t)g][(size_t)k]);   // 1.61 (1.62: + Cosmos)
+        for (int k = 0; k < kNumTail; ++k) morph_.setValue(*this, g, tailParam(k), rhyProg_[(size_t)g][(size_t)k]);   // 1.61 (1.62: + Cosmos; 1.64: + extras)
     }
     // 1.15: the continuous Grain params morph too (Grain Pitch / Grain Freeze are discrete: stay A).
     // 1.18: so do the continuous Strings params (Str Range is discrete: stays A).
@@ -1695,7 +1711,7 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
     // 1.25: and the late ones (Mono Freq, Pulse, Pulse Width, Strum, Strum Ring; Mono Bass, Pulse Div / Shape,
     // Strum Mode / Div: stay A).
     for (int i = 0; i < kNumParams; ++i)
-        if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || (i >= kGrainMix && i < kLiveFirst) || (i >= kRhyFirst && i < kTailEnd))   // 1.61: + rhythm (1.62: + Cosmos)
+        if ((i < kQuality || (i >= kVowel && i < kVowel + kNumColour) || (i >= kGrainMix && i < kLiveFirst) || isTail(i))   // 1.61: + rhythm (1.62: + Cosmos; 1.64: + extras)
             && param(i).kind == mpc::Param::Kind::Float)
             morph_.morphParam(i);
     for (int s = 0; s < Move::kSlots; ++s) morph_.route(*this, kM1Src + 3 * s + 2, kM1Src + 3 * s, kM1Src + 3 * s + 1);
@@ -1845,7 +1861,7 @@ inline void Nebula::prog(const char* name, std::initializer_list<std::pair<int, 
         else if (p.first >= kTexMix && p.first < kTexMix + kNumTex) tex[(size_t)(p.first - kTexMix)] = p.second;
         else if (p.first >= kWaterOn && p.first < kWaterOn + kNumWater) wat[(size_t)(p.first - kWaterOn)] = p.second;
         else if (p.first >= kLateFirst && p.first < kLiveFirst) late[(size_t)(p.first - kLateFirst)] = p.second;
-        else if (p.first >= kRhyFirst && p.first < kTailEnd) rhy[(size_t)(p.first - kRhyFirst)] = p.second;   // 1.62: + Cosmos
+        else if (isTail(p.first)) rhy[(size_t)tailIdx(p.first)] = p.second;   // 1.62: + Cosmos (1.64: + extras)
     }
     // 1.48: every program plays its four macros (QUICK is a complete hub). A program that sets no
     // macro route gets the standard set, read from its own values; the macros start at 0, where a
@@ -2013,7 +2029,13 @@ inline void Nebula::mutate()
     for (int i = 0; i < kNumParams; ++i) before[i] = getNormalised(i);
     const uint32_t n = mutCount_.load(std::memory_order_relaxed) + 1;
     mutCount_.store(n, std::memory_order_relaxed);
-    const float a = clamp(get(kMutAmt) * 0.01f, 0.0f, 1.0f);
+    const float full = clamp(get(kMutAmt) * 0.01f, 0.0f, 1.0f);
+    // 1.64 Mut Dir: with a direction the random part goes half as far and the direction's own parameters
+    // then lean that way (see the end of this block). Random (0) = the 1.63 press, bit for bit.
+    const int dir = clamp(getInt(kMutDir), 0, 5);
+    const float a = dir != 0 ? 0.5f * full : full;
+    float prev[kNumParams];
+    if (dir != 0) for (int i = 0; i < kNumParams; ++i) prev[i] = get(i);
     const bool harm = getBool(kMutHarm);
     // 1.24 locks: a family that is locked is skipped (the others get the same values as unlocked).
     const bool lkOsc = getBool(kLockOsc), lkFlt = getBool(kLockFlt), lkFx = getBool(kLockFx), lkMod = getBool(kLockMod);
@@ -2201,6 +2223,7 @@ inline void Nebula::mutate()
             mutF(n, a, kAmpDecay, 800.0f, 6000.0f);
         }
       }
+      if (dir != 0) mutLean(n, full, dir, prev);
     }
     // 1.23 history: a press that changed something becomes the newest step; the redo steps after
     // the current position are dropped; a full history forgets its oldest step.
@@ -2220,6 +2243,97 @@ inline void Nebula::mutate()
         histPublish();
     }
     requestDisplayUpdate();   // documented: the host re-reads names / values (once per press)
+}
+
+// ---- 1.64 Mut Dir -----------------------------------------------------------------------
+// The direction's parameters move from where they were before this press (prev, plain values) towards the
+// direction's end of their range, 50..100 % of Mutate Amt of the way (log parameters in log steps): every
+// press goes that way, a few presses arrive. Locks hold their families; a module's parameters move only while
+// it plays (MUTATE never switches a module on). Darker / Brighter: filter, air, resonator, delay and noise
+// tone, damping, shimmer (and Texture / Strings / Cosmos tone). Wider: spread, detune, ensemble, room size and
+// mix (and the layers' widths). Calmer / Livelier: the filter LFO, vowel motion, feedback, drive, the
+// matrix LFO rates, Evo Speed and Movement (and Pulse, drop density, star density).
+inline void Nebula::mutLean(uint32_t n, float full, int dir, const float* prev)
+{
+    const bool lkOsc = getBool(kLockOsc), lkFlt = getBool(kLockFlt), lkFx = getBool(kLockFx), lkMod = getBool(kLockMod);
+    auto lean = [&](int i, float target)
+    {
+        const mpc::Param& P = param(i);
+        const float t = clamp(target, P.min, P.max), x = prev[i];
+        const float f = full * (0.5f + 0.5f * mutRnd(n, i, 9));
+        float v = x + f * (t - x);
+        if (P.logarithmic && x > 0.0f && t > 0.0f) v = x * std::pow(t / x, f);
+        set(i, clamp(v, P.min, P.max));
+    };
+    const bool tex = get(kTexMix) > 0.0f, str = get(kStrMix) > 0.0f, cosm = getBool(kCosmosOn);
+    const bool wat = getBool(kWaterOn), stars = getBool(kStarOn);
+    if (dir == 1 || dir == 2)   // Darker / Brighter
+    {
+        const bool up = dir == 2;
+        if (!lkFlt)
+        {
+            lean(kCutoff, up ? 9000.0f : 500.0f);
+            lean(kAir, up ? 80.0f : 0.0f);
+            if (get(kResoMix) > 0.0f) lean(kResoBright, up ? 95.0f : 10.0f);
+        }
+        if (!lkFx)
+        {
+            lean(kRevDamp, up ? 5.0f : 90.0f);
+            lean(kDlyTone, up ? 9000.0f : 800.0f);
+            lean(kShimmer, up ? 50.0f : 0.0f);
+            if (str) lean(kStrBright, up ? 95.0f : 10.0f);
+            if (cosm) lean(kCosTone, up ? 85.0f : 15.0f);
+        }
+        if (!lkOsc)
+        {
+            lean(kNoiseTone, up ? 8000.0f : 400.0f);
+            if (tex) lean(kTexTone, up ? 85.0f : 15.0f);
+        }
+    }
+    else if (dir == 3)   // Wider
+    {
+        if (!lkOsc)
+        {
+            lean(kSpread, 100.0f);
+            lean(kDetune, 25.0f);
+            if (tex) lean(kTexWidth, 100.0f);
+        }
+        if (!lkFx)
+        {
+            lean(kEnsMix, 70.0f);
+            lean(kEnsDepth, 85.0f);
+            lean(kRevSize, 95.0f);
+            lean(kRevMix, 60.0f);
+            if (str) lean(kStrSpread, 100.0f);
+            if (wat) lean(kWaterWidth, 100.0f);
+            if (cosm) lean(kCosWidth, 100.0f);
+            if (stars) lean(kStarWidth, 100.0f);
+        }
+    }
+    else   // Calmer (4) / Livelier (5)
+    {
+        const bool up = dir == 5;
+        if (!lkFlt)
+        {
+            lean(kLfoRate, up ? 0.6f : 0.01f);
+            lean(kLfoDepth, up ? 60.0f : 0.0f);
+            if (get(kFmtMix) > 0.0f) lean(kVowelMove, up ? 70.0f : 0.0f);
+        }
+        if (!lkFx)
+        {
+            lean(kDlyFb, up ? 60.0f : 10.0f);
+            lean(kDrive, up ? 30.0f : 0.0f);
+            if (wat) lean(kDropDens, up ? 70.0f : 5.0f);
+        }
+        if (!lkMod)
+        {
+            for (int l = 0; l < Move::kLfos; ++l) lean(kLfo1Rate + 2 * l, up ? 0.5f : 0.005f);
+            lean(kEvoSpeed, up ? 70.0f : 0.0f);
+            lean(kMovement, up ? 70.0f : 5.0f);
+            if (get(kPulseAmt) > 0.0f) lean(kPulseAmt, up ? 80.0f : 10.0f);
+            if (stars) lean(kStarDens, up ? 70.0f : 10.0f);
+        }
+    }
 }
 
 // ---- 1.23 MUTATE history -------------------------------------------------------------

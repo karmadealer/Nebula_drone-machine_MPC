@@ -416,6 +416,7 @@
 #include "NebulaPulse.h"        // 1.26: Pulse
 #include "NebulaRhythm.h"       // 1.61: step gate, ducking, Euclidean layers, Steps source
 #include "NebulaCosmos.h"       // 1.62: Cosmos stage (whistlers, chorus, pulsar, hiss, static)
+#include "NebulaSky.h"          // 1.64: Endless (Shepard-Risset) and Satellite (slow melodic line)
 #include "NebulaEnv.h"          // 1.35: amp envelope (Decay / Sustain / curves)
 #include "NebulaLoop.h"         // 1.40: looper / resampler
 #include "NebulaBinaural.h"     // 1.41 binaural space (1.44: a shared header)
@@ -922,6 +923,20 @@ public:
         kCosTone,     // 1.62 Cosmos Tone: darker .. brighter (50 % = flat)
         kMuteCosmos,  // 1.62 Mute Cosmos: a live layer mute (like the 1.60 mutes; never in a program or scene)
         kInitLayer,   // 1.63 Init Layer: a pad row on MIXER; a tap resets one layer's settings (live, back to None)
+        // ---- 1.64 extras (plan 2026-12-03, phase 3b). Mut Dir is a MUTATE setting (like Mutate Amt: never in a
+        // program, never in a scene); the rest are sound parameters (program values in the tail, rhyProg_), every
+        // default off: the 1.63 sound bit for bit. ----
+        kMutDir,      // 1.64 Mut Dir: Random / Darker / Brighter / Wider / Calmer / Livelier (which way MUTATE leans)
+        kTideTime,    // 1.64 Tide Time: one tide (the Tide mod source's cycle) in minutes, 1..60
+        kTideBars,    // 1.64 Tide Bars: Free (Tide Time) / 8..256 bars of the MPC tempo
+        kEndless,     // 1.64 Endless: level of the Shepard-Risset layer (0 = off)
+        kEndDir,      // 1.64 Endless Dir: Rise / Fall
+        kEndTime,     // 1.64 Endless Time: seconds per octave of the endless glide
+        kEndMode,     // 1.64 Endless Mode: Glide (Risset glissando) / Scale (Shepard steps in the key)
+        kSatellite,   // 1.64 Satellite: level of the slow melodic line (0 = off)
+        kSatPace,     // 1.64 Sat Pace: seconds per note
+        kSatGlide,    // 1.64 Sat Glide: how much of a note glides to the next (% of a note)
+        kSatRange,    // 1.64 Sat Range: 1 / 2 / 3 octaves the line wanders over
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -931,8 +946,14 @@ public:
     static constexpr int kTailEnd = kMuteCosmos; // 1.62: rhythm + Cosmos = the program values after the live block
     static constexpr int kNumRhy = kCosFirst - kRhyFirst;
     static constexpr int kNumCos = kTailEnd - kCosFirst;
-    static constexpr int kNumTail = kTailEnd - kRhyFirst;   // rhyProg_ holds them all (rhythm, then Cosmos)
-    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i >= kMuteCosmos; }   // 1.62: + Mute Cosmos (1.63: + Init Layer)
+    // 1.64: the extras after Mut Dir (Tide, Endless, Satellite) are program values too: the tail continues there.
+    static constexpr int kX3First = kTideTime;
+    static constexpr int kNumX3 = kNumParams - kX3First;
+    static constexpr int kNumTail = kTailEnd - kRhyFirst + kNumX3;   // rhyProg_ holds them all (rhythm, Cosmos, 1.64 extras)
+    static constexpr int tailParam(int k) { return k < kTailEnd - kRhyFirst ? kRhyFirst + k : kX3First + (k - (kTailEnd - kRhyFirst)); }
+    static constexpr bool isTail(int i) { return (i >= kRhyFirst && i < kTailEnd) || i >= kX3First; }
+    static constexpr int tailIdx(int i) { return i < kTailEnd ? i - kRhyFirst : (kTailEnd - kRhyFirst) + (i - kX3First); }
+    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i == kMuteCosmos || i == kInitLayer; }   // 1.62: + Mute Cosmos (1.63: + Init Layer)
     static constexpr int kNumLate = kLiveFirst - kLateFirst;   // program values: kLateFirst .. kSparks
     // 1.23: the old-project resets of the 1.15-1.22 stages ("every param from X to the end") stop
     // here, so they never write a later button (a button write is a press, see parameterChanged).
@@ -985,7 +1006,8 @@ public:
     //      (older: no scenes, every live parameter at its default).
     // v44: same layout; marks the 1.61 rhythm parameters (older: every rhythm parameter at its default, off).
     // v45: same layout; marks the 1.62 Cosmos parameters (older: every Cosmos parameter at its default, Off).
-    static constexpr uint32_t kSchemaVersion = 45;
+    // v46: same layout; marks the 1.64 extras (older: Mut Dir Random, Tide / Endless / Satellite at their defaults, off).
+    static constexpr uint32_t kSchemaVersion = 46;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -993,7 +1015,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 7300;   // 1.63.0 (1*1000 + 63*100 + 0, monotonic)
+        i.version = 7400;   // 1.64.0 (1*1000 + 64*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1038,6 +1060,7 @@ public:
         pulse_.prepare(sr_);   // 1.26
         rhy_.prepare(sr_);     // 1.61
         cos_.prepare(sr_);     // 1.62
+        sky_.prepare(sr_);     // 1.64
         // 1.31 comb filter lines: longest delay = 1 / 30 Hz (+ FM swing), power of two per line.
         {
             int len = 1;
@@ -1140,6 +1163,8 @@ public:
             std::fill(combBuf_.begin(), combBuf_.end(), 0.0f); combOn_ = false;
             pulse_.reset();   // 1.26: fades in from 0 (20 ms), phase from the song position
             cos_.reset();   // 1.62: silent, the presence rises again with the next note
+            sky_.reset();   // 1.64: likewise
+            tidePh_ = 0.0; tideVal_ = 0.0f;   // 1.64
             rhy_.reset(); rhyFiredK_ = INT64_MIN; rhyFire_ = false; seqK_ = INT64_MIN; seqVal_ = seqT_ = 0.0f;   // 1.61
             strumDue_ = -1; ratN_ = ratDone_ = 1; for (auto& v : voices_) v.strumLast = -1;
             spec_.reset();
@@ -1716,6 +1741,7 @@ private:
     float mutRnd(uint32_t press, int what, int salt) const;
     void mutF(uint32_t n, float a, int i, float lo, float hi);
     void mutC(uint32_t n, float a, float p, int i, std::initializer_list<int> set_);
+    void mutLean(uint32_t n, float full, int dir, const float* prev);   // 1.64 Mut Dir
     static float shapeGain(float p);
     void mutate();
     // 1.23 MUTATE history (NebulaSetup.h). UI thread, inside the mutating_ guard.
@@ -1963,6 +1989,16 @@ private:
     int cosGen_ = 0;
     int eucPulsar_ = 0;
     void cosTick();
+    bool keyTable();               // 1.64: rebuilds cosHz_ when the key changes (Cosmos, Endless, Satellite); true if it did
+    bool keyDrone_ = false;        // 1.64: keyTable(): a note sounds (gate or Hold)
+    // 1.64 Endless + Satellite (NebulaSky.h; audio thread). skyTick() once per chunk after cosTick(), only
+    // while one of them is on or still sounds.
+    Sky sky_;
+    void skyTick();
+    // 1.64 Tide mod source: one slow sine per Tide Time (or Tide Bars of the song position while the MPC plays).
+    bool tideOn_ = false, tideSync_ = false;
+    double tidePh_ = 0.0, tideInc_ = 0.0, tideBeats_ = 32.0;
+    float tideVal_ = 0.0f;
     // 1.61 Strum upgrades (Arp Pattern, Ratchet, Arp Chance, Accent, Human); at their defaults the
     // 1.60 strum runs unchanged.
     int arpPat_ = 0;
@@ -1988,7 +2024,10 @@ private:
     static constexpr float kCosDef[] = {0.0f, 70.0f, 80.0f, 70.0f, 40.0f, 2.0f, 30.0f, 50.0f,
                                         0.0f, 2.0f, 0.0f, 50.0f, 25.0f, 0.0f, 50.0f};
     static_assert(sizeof(kCosDef) / sizeof(kCosDef[0]) == (size_t)kNumCos, "one default per Cosmos parameter");
-    static float tailDef(int k) { return k < kNumRhy ? kRhyDef[k] : kCosDef[k - kNumRhy]; }
+    // 1.64 extras defaults (Tide 10 min, Free; Endless 0, Rise, 20 s per octave, Glide; Satellite 0, 6 s, 40 %, 2 Oct).
+    static constexpr float kX3Def[] = {10.0f, 0.0f, 0.0f, 0.0f, 20.0f, 0.0f, 0.0f, 6.0f, 40.0f, 1.0f};
+    static_assert(sizeof(kX3Def) / sizeof(kX3Def[0]) == (size_t)kNumX3, "one default per 1.64 extra");
+    static float tailDef(int k) { return k < kNumRhy ? kRhyDef[k] : k < kNumRhy + kNumCos ? kCosDef[k - kNumRhy] : kX3Def[k - kNumRhy - kNumCos]; }
     // 1.31 multimode filter (audio thread). A config = filter 1 mode, filter 2 mode, route; a
     // change crossfades from the previous config (15 ms). fltExt_ = this chunk needs the extended
     // voice filter (anything but the plain low-pass): else the 1.30 render runs untouched.
@@ -2217,6 +2256,7 @@ private:
     bool stagedPreLive_ = false;   // 1.60: every live control at default, no scenes
     bool stagedPreRhy_ = false;    // 1.61: every rhythm parameter at default (off)
     bool stagedPreCos_ = false;    // 1.62: every Cosmos parameter at default (COSMOS Off)
+    bool stagedPreX3_ = false;     // 1.64: Mut Dir and every extra (Tide, Endless, Satellite) at default
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient

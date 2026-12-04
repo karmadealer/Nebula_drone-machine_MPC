@@ -133,9 +133,9 @@
           "prova": "cambia Scale, poi accendi Chord Prog: l'accordo si muove ogni poche battute."
         },
         "STARS": {
-          "scopo": "Constellation: note rade e lente come campanelli ('stelle') nella tonalità del drone, suonate da Nebula stesso.",
+          "scopo": "Constellation: note rade e lente come campanelli ('stelle') nella tonalità del drone, suonate da Nebula stesso; nella quarta colonna il **Satellite** (1.64), una melodia lenta nella scala.",
           "nota": "Le stelle suonano solo mentre il drone ha almeno una nota accesa (pad tenuto o HOLD). Nebula non può mandare MIDI alle altre tracce.",
-          "prova": "CONSTELL on, Star Density su, Star Notes su Chord: le stelle suonano le note del drone."
+          "prova": "CONSTELL on, Star Notes su Chord; poi Satellite su: una melodia lenta cammina nella tonalità."
         },
         "CLOUD": {
           "scopo": "Due sorgenti di grana: la nuvola granulare fatta dal drone stesso (Grain, prime due colonne) e un file WAV suonato con ogni nota (Texture, ultime due colonne).",
@@ -166,18 +166,18 @@
           "prova": "Str Mix su per corde che vibrano col drone; Formant Mix per una vocale."
         },
         "EVOLVE": {
-          "scopo": "Il motore che fa cambiare il suono da solo (velocità, profondità, movimento, caso), il blocco Evo Freeze e, a destra, i pulsanti per fotografarlo (MOMENT, come su QUICK).",
+          "scopo": "Il motore che fa cambiare il suono da solo (velocità, profondità, movimento, caso), il blocco Evo Freeze con sotto la **marea** (1.64: Tide Time / Tide Bars, la sorgente di modulazione Tide), il suono infinito **Endless** (1.64, terza colonna) e, a destra, i pulsanti per fotografarlo (MOMENT, come su QUICK).",
           "nota": "Con Orbit Sync Off il ritmo dell'Orbit è Evo Speed. MUTATE ha la sua pagina (tasto MOTION, 3ª pressione).",
-          "prova": "Evo Depth su ed Evo Speed lenta: il suono cambia da solo; CAPTURE quello che ti piace."
+          "prova": "Endless su: una salita che non finisce mai. Tide: su MOD 1-4 mandala a Cutoff per una marea lenta."
         },
         "ORBIT": {
           "scopo": "Aggancia l'evoluzione al tempo dell'MPC; Pulse e Strum a tempo, anche in poliritmo; Water Sync mette l'acqua a tempo.",
           "prova": "Pulse su per un gate a tempo; Strum su per suonare l'accordo una nota alla volta."
         },
         "MUTATE": {
-          "scopo": "Variazioni istantanee (MUTATE) con la cronologia delle ultime 8 (MUT BACK / MUT FWD), i blocchi che tengono fuori una famiglia (Lock) e il Morph verso un altro preset (quarta colonna).",
+          "scopo": "Variazioni istantanee (MUTATE) con la cronologia delle ultime 8 (MUT BACK / MUT FWD), i blocchi che tengono fuori una famiglia (Lock), **Mut Dir** (1.64: da che parte pende MUTATE, terza colonna sotto Mutate Harm) e il Morph verso un altro preset (quarta colonna).",
           "nota": "MUT BACK / MUT FWD dicono quanti passi restano (3 steps / None). Morph non riscrive i parametri: le manopole mostrano sempre il tuo suono.",
-          "prova": "premi MUTATE qualche volta; MUT BACK torna indietro. I Lock tengono ciò che ti piace."
+          "prova": "Mut Dir su Darker, poi premi MUTATE qualche volta: ogni pressione scurisce. MUT BACK torna indietro."
         },
         "MOVE": {
           "scopo": "Movimento lento e 'spaziale': tre pianeti (Gravity) e il passaggio di una cometa (Flyby, effetto Doppler).",
@@ -1305,6 +1305,54 @@
           "cosa": "Sei pad con il nome dello strato (Water, Stars, Grain, Strings, Texture, Cosmos): un tocco riporta le sue impostazioni ai valori di partenza (1.63).",
           "valori": "Tocca uno strato; poi mostra *Water reset*",
           "consiglio": "Restano com'erano l'interruttore e il livello dello strato (continua a suonare o resta spento), il file di Texture e il Mute. Non ha una Q-Link: girarla resetterebbe a ogni scatto."
+        },
+        "Mut Dir": {
+          "cosa": "Da che parte pende MUTATE (1.64): Random come prima, oppure Darker, Brighter, Wider, Calmer, Livelier.",
+          "valori": "Random · Darker · Brighter · Wider · Calmer · Livelier",
+          "consiglio": "Con una direzione la parte casuale va a metà e i parametri di quella direzione si spostano sempre da quella parte: due o tre pressioni ci arrivano. I Lock valgono anche qui; MUT BACK torna indietro."
+        },
+        "Tide Time": {
+          "cosa": "Durata di una marea (1.64): la nuova sorgente di modulazione *Tide* è un'onda lentissima, da 1 a 60 minuti per ciclo.",
+          "valori": "1 … 60 min (*Swell*, *Tide*, *Deep tide*)",
+          "consiglio": "Non fa nulla da sola: su MOD 1-4 scegli Src *Tide* e una destinazione (Cutoff, Rev Send …)."
+        },
+        "Tide Bars": {
+          "cosa": "Marea a tempo (1.64): Free usa Tide Time; 8–256 battute la agganciano alla posizione del brano dell'MPC.",
+          "valori": "Free · 8 · 16 · 32 · 64 · 128 · 256 Bars"
+        },
+        "Endless": {
+          "cosa": "Livello del suono infinito (1.64, Shepard-Risset): un coro di ottave che sale (o scende) senza mai arrivare, nella tonalità.",
+          "valori": "Off … 100 % (*Faint*, *Endless*, *Huge*)",
+          "consiglio": "Suona solo mentre il drone ha una nota accesa (pad tenuto o HOLD) e sfuma dopo il rilascio."
+        },
+        "Endless Dir": {
+          "cosa": "Rise = sale per sempre, Fall = scende per sempre.",
+          "valori": "Rise · Fall"
+        },
+        "Endless Time": {
+          "cosa": "Secondi per salire (o scendere) di un'ottava.",
+          "valori": "4 … 120 s (*Fast*, *Slow*, *Glacial*)"
+        },
+        "Endless Mode": {
+          "cosa": "Glide = glissando continuo (Risset); Scale = scala infinita a gradini sulle note della tonalità (Shepard).",
+          "valori": "Glide · Scale"
+        },
+        "Satellite": {
+          "cosa": "Livello del Satellite (1.64): una melodia lenta, una voce morbida che cammina sulle note della scala sopra il drone.",
+          "valori": "Off … 100 % (*Faint*, *Orbit*, *Near*)",
+          "consiglio": "Mute Stars (MIXER) zittisce anche il Satellite."
+        },
+        "Sat Pace": {
+          "cosa": "Secondi per nota della melodia (una nota su sette è una pausa).",
+          "valori": "1 … 30 s (*Quick*, *Slow*, *Drift*)"
+        },
+        "Sat Glide": {
+          "cosa": "Quanto di ogni nota scivola verso la successiva.",
+          "valori": "Steps (0: note staccate) … 100 %"
+        },
+        "Sat Range": {
+          "cosa": "Su quante ottave la melodia si muove (dal Re centrale in su).",
+          "valori": "1 Oct · 2 Oct · 3 Oct"
         }
       },
       "programs_intro": [

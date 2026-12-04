@@ -939,6 +939,7 @@ inline void Nebula::controlTick()
     starTick();
     waterTick();   // 1.22: touches no audio (the stage renders only while it runs)
     if (cos_.onT || cos_.needsRun()) cosTick();   // 1.62 Cosmos: not called at all while off and silent
+    if (sky_.endT > 0.0f || sky_.satT > 0.0f || sky_.needsRun()) skyTick();   // 1.64: likewise
     evolveTick(true);
     if ((clock_ % kFxTick) == 0)
     {
@@ -1392,6 +1393,8 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         if (water_.needsRun()) water_.render(outL, outR, from, n, phase);
         // 1.62 Cosmos (NebulaCosmos.h): skipped entirely while COSMOS is off and silent (the 1.61 path).
         if (cos_.needsRun()) cos_.render(outL, outR, from, n, phase);
+        // 1.64 Endless + Satellite (NebulaSky.h): skipped entirely while both are 0 and silent (the 1.63 path).
+        if (sky_.needsRun()) sky_.render(outL, outR, from, n, phase);
         // 1.53 Black Hole layers: darkening low-pass, accretion disk, Hawking sparks (NebulaBlackHole.h).
         // Skipped entirely while Horizon is 0 and they have faded out: the 1.52 path is untouched.
         if (bh_.needsRun()) bh_.render(outL, outR, from, n, phase);

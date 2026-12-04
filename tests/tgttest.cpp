@@ -27,7 +27,7 @@ static void base(Inst& a)
 static void route(Inst& a, int dest, float amt, int shape = 3, float hz = 1.5f)
 {
     a.set(P("LFO1 Shape"), chN(shape, 6)); a.set(P("LFO1 Rate"), logN(hz, 0.002f, 5.0f));
-    a.set(P("Mod1 Src"), chN(1, 15)); a.set(P("Mod1 Dest"), chN(dest, nDst));
+    a.set(P("Mod1 Src"), chN(1, 16)); a.set(P("Mod1 Dest"), chN(dest, nDst));
     a.set(P("Mod1 Depth"), linN(amt, -100.0f, 100.0f));
 }
 

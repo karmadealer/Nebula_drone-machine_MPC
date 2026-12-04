@@ -254,6 +254,24 @@ inline void Nebula::modTick(bool advance)
     src[Move::kSrcXyX] = xyCur_[0];
     src[Move::kSrcXyY] = xyCur_[1];
     src[Move::kSrcSteps] = seqVal_;   // 1.61: the 16-step sequence, unipolar 0..1 (rhythmTick(); 0 while unused)
+    // 1.64 Tide: one slow sine per Tide Time (free) or per Tide Bars of the song position while the MPC plays
+    // (like a synced LFO: the same bar gives the same value). 0 while no route uses it (and it starts from 0).
+    if (tideOn_)
+    {
+        if (advance)
+        {
+            if (tideSync_ && starSong_ && ppqPerSample_ > 0.0)
+            {
+                const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
+                tidePh_ = ppq / tideBeats_;
+            }
+            else tidePh_ += tideInc_;
+            if (tidePh_ >= 1.0e9) tidePh_ -= 1.0e9;
+        }
+        const double f = tidePh_ - std::floor(tidePh_);
+        tideVal_ = Stars::sine((float)f);
+    }
+    src[Move::kSrcTide] = tideVal_;
     float raw[kModN] = {};
     for (int s = 0; s < Move::kSlots; ++s)
         if (slotSrc_[s] != 0 && slotDst_[s] != 0 && slotAmt_[s] != 0.0f
@@ -696,7 +714,8 @@ inline void Nebula::rhythmTick()
 // same cents as the voices); its table of note frequencies is rebuilt only when it changes. New events take
 // the Black Hole's redshift and a Parallel progression (like the water's tuned events). Euc Pulsar: the
 // clicks on the hits of the rhythm grid's Euclidean pattern (rhythmTick()).
-inline void Nebula::cosTick()
+// 1.64: the key table is keyTable() (shared with Endless and Satellite; keyDrone_ = a note sounds).
+inline bool Nebula::keyTable()
 {
     uint16_t mask = 0;
     bool drone = false;
@@ -717,6 +736,7 @@ inline void Nebula::cosTick()
     std::memcpy(&cb, &centerCents_, 4);
     const uint64_t sig = (uint64_t)mask | ((uint64_t)(root_ & 15) << 12) | ((uint64_t)(tuning_ & 15) << 16)
                        | ((uint64_t)(centerPc_ & 15) << 20) | ((uint64_t)cb << 32);
+    keyDrone_ = drone;
     if (sig != cosSig_)
     {
         cosSig_ = sig;
@@ -727,7 +747,15 @@ inline void Nebula::cosTick()
             const float cents = tuning_ != 0 ? centerCents_ + Harmony::justDev(n - centerPc_) : 0.0f;
             cosHz_[n] = 440.0f * std::exp2(((float)(n - 69) * 100.0f + cents) / 1200.0f);
         }
+        return true;
     }
+    return false;
+}
+
+inline void Nebula::cosTick()
+{
+    keyTable();
+    const bool drone = keyDrone_;
     float shift = bhCents_;
     if (progLayT_ != 0.0f) shift += progLayT_;
     const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
@@ -735,6 +763,20 @@ inline void Nebula::cosTick()
     const bool hit = euc && rhyFire_ && Rhythm::euclid(rhyK_, eucPulsar_, rhy_.steps, eucRot_);
     cos_.tick(Stars::seed(evo_.varSeed) ^ 0x434F534Du, (int64_t)(clock_ / (uint64_t)kChunk), drone, cosHz_, cosGen_,
               mul, euc, hit, rhyFireLvl_);   // "COSM"
+}
+
+// ---- 1.64 Endless + Satellite (NebulaSky.h) -----------------------------------------------
+// Once per chunk after cosTick(), only while Endless or Satellite is above 0 or still sounds. The key table
+// is the one Cosmos uses (keyTable(): the scale's notes, or with Scale Free the sounding notes', tuned like
+// the drone); the pitch factor is the Black Hole's redshift and a Parallel progression, like Cosmos.
+inline void Nebula::skyTick()
+{
+    keyTable();
+    float shift = bhCents_;
+    if (progLayT_ != 0.0f) shift += progLayT_;
+    const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
+    sky_.tick(Stars::seed(evo_.varSeed) ^ 0x534B5900u, (int64_t)(clock_ / (uint64_t)kChunk), keyDrone_, cosHz_, cosGen_,
+              root_, mul);   // "SKY"
 }
 
 // ---- harmony (tables in NebulaHarmony.h) -------------------------------------------

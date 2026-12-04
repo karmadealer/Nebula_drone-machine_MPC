@@ -4,6 +4,30 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.64.0 — Extras: directional MUTATE, Endless, Satellite, long tides
+- **Mut Dir** (MUTATE page, third column under Mutate Harm, Q-Link 11): which way MUTATE leans. *Random* is MUTATE
+  as before; *Darker*, *Brighter*, *Wider*, *Calmer*, *Livelier* make every press go that way: the random part
+  goes half as far and the parameters of that direction (filter, air, damping, delay tone … for Darker / Brighter;
+  spread, detune, ensemble, room for Wider; LFOs, feedback, drive, Evo Speed, Movement for Calmer / Livelier) step
+  towards that end. Two or three presses arrive. The Locks still hold their families, MUT BACK undoes a press.
+  Mut Dir is a MUTATE setting: programs and scenes never change it.
+- **Endless** (EVOLVE page, third column, Q-Links 15 / 11 / 7 / 3): the Shepard-Risset sound, a choir of octaves
+  that rises (or falls) forever and never arrives, in the drone's key. **Endless Dir** Rise / Fall, **Endless
+  Time** seconds per octave (*Fast* … *Glacial*), **Endless Mode** *Glide* (a continuous glissando) or *Scale* (an
+  endless scale that steps on the notes of your key). It plays with the drone and fades after the release.
+- **Satellite** (STARS page, fourth column, Q-Links 16 / 12 / 8 / 4): a slow melodic line, one soft voice walking
+  the notes of your scale above the drone, mostly a step or two at a time, now and then a leap or a rest. **Sat
+  Pace** seconds per note, **Sat Glide** how much each note slides into the next (*Steps* … 100 %), **Sat Range**
+  1–3 octaves. Mute Stars on MIXER mutes it too.
+- **Long tides**: a new mod source, **Tide** (MOD 1-4 / MOD 5-8: Src *Tide*), one very slow wave of 1–60 minutes
+  (**Tide Time**, EVOLVE second column, Q-Link 6) or 8–256 bars of the MPC's tempo (**Tide Bars**, Q-Link 2; the
+  same bar gives the same value). Route it to Cutoff, Rev Send, a layer … for a change you notice only over a set.
+- Endless, Satellite and the Tide are saved in programs and scenes like the other sounds; every factory program
+  has them off.
+- Not in this version: **Resample → Texture** (the looper's take as a Texture file) is postponed: it needs the
+  project to store the recorded audio; the looper still resamples the bus as before.
+- Same sound: your projects and every factory program play exactly as before.
+
 ## 1.63.0 — UI pack: Init pads, try lines, XY per family, TOUR programs
 - **Init Layer** (MIXER, fourth column, under Pad Notes / CC Map): six named pads, WATER, STARS, GRAIN, STRINGS,
   TEXTURE, COSMOS. A tap puts that layer's settings back to where they start; the layer's switch and level stay

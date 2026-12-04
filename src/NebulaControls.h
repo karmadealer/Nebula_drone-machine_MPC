@@ -204,6 +204,16 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         cos_.stat = clamp(pv(kCosStatic) * 0.01f, 0.0f, 1.0f);
         cos_.toneT = clamp(pv(kCosTone) * 0.01f, 0.0f, 1.0f);
     }
+    // 1.64 Endless + Satellite (NebulaSky.h; the layers and skyTick() are skipped while both are 0 and silent).
+    // Mute Stars mutes the Satellite too (both live on the STARS page).
+    sky_.endT = clamp(pv(kEndless) * 0.01f, 0.0f, 1.0f);
+    sky_.endFall = getInt(kEndDir) == 1;
+    sky_.endSec = clamp(pv(kEndTime), 4.0f, 120.0f);
+    sky_.endScale = getInt(kEndMode) == 1;
+    sky_.satT = clamp(pv(kSatellite) * 0.01f, 0.0f, 1.0f) * muteG_[1];
+    sky_.satPace = clamp(pv(kSatPace), 1.0f, 30.0f);
+    sky_.satGlide = clamp(pv(kSatGlide) * 0.01f, 0.0f, 1.0f);
+    sky_.satRange = clamp(getInt(kSatRange), 0, 2) + 1;
 
     applyMacros(ctx ? ctx->numFrames : 0);
 
@@ -300,6 +310,21 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
             if (slotSrc_[s] == Move::kSrcVlfo && slotDst_[s] == Move::kPitch) vp += slotAmt_[s];
         }
         chaosOn_ = ch; walkOn_ = wk; vlfoOn_ = vl;
+        // 1.64 Tide: only while a route uses it (else it rests at 0 and its phase at the start).
+        bool td = false;
+        for (int s = 0; s < Move::kSlots; ++s)
+            td = td || (slotSrc_[s] == Move::kSrcTide && slotAmt_[s] != 0.0f && slotDst_[s] != 0);
+        if (!td) { tidePh_ = 0.0; tideVal_ = 0.0f; }
+        tideOn_ = td;
+        {
+            static const int kTideBarN[7] = {0, 8, 16, 32, 64, 128, 256};
+            const int tb = kTideBarN[clamp(getInt(kTideBars), 0, 6)];
+            const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
+            tideSync_ = tb != 0;
+            tideBeats_ = (double)std::max(1, tb) * bpb;
+            const double sec = tideSync_ ? tideBeats_ * 60.0 / bpm : 60.0 * (double)clamp(pv(kTideTime), 1.0f, 60.0f);
+            tideInc_ = (double)kChunk / ((double)sr_ * sec);
+        }
         if (fl && !followOn_) followAcc_ = 0.0f;
         followOn_ = fl;
         if (!fl) follow_ = 0.0f;

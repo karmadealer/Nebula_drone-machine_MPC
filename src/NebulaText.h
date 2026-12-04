@@ -76,7 +76,7 @@ inline bool withUnit(const mpc::Param& p, float plain, std::string& out)
         else out = p.display(plain) + " " + u;
         return true;
     }
-    if (u == "s" || u == "dB") { out = p.display(plain) + " " + u; return true; }
+    if (u == "s" || u == "dB" || u == "min") { out = p.display(plain) + " " + u; return true; }   // 1.64: + min (Tide Time)
     if (u == "/s") { out = p.display(plain) + "/s"; return true; }
     if (u == "x") { out = p.display(plain) + " x"; return true; }   // 1.51.2: Chaos Rate (speed multiplier)
     // 1.30: %, cents and (fractional) semitones. Bipolar ranges get a sign ("+35 %", "-35 %").

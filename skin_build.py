@@ -151,7 +151,8 @@ FAMILIES = {
             "Osc1 Oct", "Osc1 Semi", "Osc1 Fine", "Osc2 Oct", "Osc2 Semi", "Osc2 Fine", "Star Notes", "Star Range",
             "Star Oct", "Str Range", "Tex Pitch", "Grain Pitch", "Shim Intvl", "Fly Note", "Mutate Harm", "Drop Notes",
             "Sub1 Div", "Sub2 Div", "Chord Prog", "Prog Bars", "Prog Mode", "Redshift",
-            "Cosmos Key"],   # 1.62: how much of the Cosmos lands on key notes
+            "Cosmos Key",   # 1.62: how much of the Cosmos lands on key notes
+            "Sat Range", "Endless Mode"],   # 1.64: how far the Satellite wanders; Endless glides or steps in the key
     "space": ["Space", "Dream", "Rev Size", "Size", "Pre-Delay", "Rev Pre", "Damping", "Rev Damp", "Bloom", "Shimmer",
               "Freeze", "Freeze Mode", "Rev Mode", "Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Fdbk",
               "Dly Tone", "Ensemble", "Ens Depth", "Spread", "Width", "Osc1 Pan", "Osc2 Pan", "Star Width",
@@ -177,7 +178,9 @@ FAMILIES = {
                "Arp Pattern", "Ratchet", "Arp Chance", "Accent",
                "Step 1", "Step 2", "Step 3", "Step 4", "Step 5", "Step 6", "Step 7", "Step 8", "Step 9", "Step 10", "Step 11", "Step 12", "Step 13", "Step 14", "Step 15", "Step 16",
                # 1.62 Cosmos: how the space radio moves
-               "Whistle Fall", "Chorus Rise", "Pulsar Rate", "Euc Pulsar"],
+               "Whistle Fall", "Chorus Rise", "Pulsar Rate", "Euc Pulsar",
+               # 1.64 extras: which way MUTATE leans, the long tide, how Endless and the Satellite move
+               "Mut Dir", "Tide Time", "Tide Bars", "Endless Dir", "Endless Time", "Sat Pace", "Sat Glide"],
     "level": ["Master", "Output", "Input", "Dry/Wet", "Osc1 Level", "Osc2 Level", "Sub Level", "Noise Level",
               "Chord Level", "Star Level", "CONSTELL", "Rev Mix", "Dly Mix", "Ens Mix", "Grain Mix", "Str Mix",
               "Tex Mix", "Formant Mix", "Reso Mix", "Amp Attack", "Amp Release", "Amp Decay", "Amp Sustain", "Atk Curve", "Rel Curve", "HOLD", "RELEASE", "Hold Mode",
@@ -188,7 +191,8 @@ FAMILIES = {
               "Swell In", "FADE OUT", "Fade Time", "Safety",
               # 1.62 Cosmos: the stage and its layers
               "COSMOS", "Cosmos Level", "Whistlers", "Mag Chorus", "Pulsar", "Cosmic Hiss", "Radio Static", "Mute Cosmos",
-              "Init Layer"],
+              "Init Layer",
+              "Endless", "Satellite"],   # 1.64: the Shepard-Risset layer and the slow melodic line
     "tone": ["Cutoff", "Resonance", "Low Cut", "Air", "Tape Drive", "Noise Tone", "Osc1 Wave", "Osc2 Wave",
              "Osc1 Morph", "Osc2 Morph", "Unison", "Detune", "Vowel", "Fmt Shift", "Reso Decay", "Reso Bright",
              "Grain Size", "Grain Dens", "Grain Spray", "Reverse", "Grain Freeze", "Str Decay", "Str Bright",

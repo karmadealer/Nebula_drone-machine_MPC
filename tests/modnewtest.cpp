@@ -366,7 +366,7 @@ int main(int argc, char** argv)
             a.set(a.P("Grain Mix"), 0.4f); a.set(a.P("Str Mix"), 0.4f);
             const int d1 = a.P("Mod1 Dest"), d2 = a.P("Mod2 Dest"), pd = a.P("Press Dest 1"), wd = a.P("Wheel Dest 2");
             a.set(a.P("Mod1 Src"), 1.0f / 7.0f); a.set(d1, cnorm(a, d1, Move::kGrainSize)); a.set(a.P("Mod1 Depth"), 0.9f);
-            a.set(a.P("Mod2 Src"), 5.0f / 14.0f); a.set(d2, cnorm(a, d2, Move::kStrBright)); a.set(a.P("Mod2 Depth"), 0.2f);   // 1.57 (14 sources; 1.61: 15): Grav 1, as 3 / 7 gave with 12
+            a.set(a.P("Mod2 Src"), 5.0f / 15.0f); a.set(d2, cnorm(a, d2, Move::kStrBright)); a.set(a.P("Mod2 Depth"), 0.2f);   // 1.57 (14 sources; 1.61: 15; 1.64: 16): Grav 1, as 3 / 7 gave with 12
             a.set(pd, cnorm(a, pd, Move::kGrainDens)); a.set(wd, cnorm(a, wd, Move::kStrDecay));
             a.chord();
             Buf L, R; a.render(44100, L, R);

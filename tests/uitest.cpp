@@ -21,7 +21,7 @@ int main(int argc, char** argv)
     // (1) Layout, default, text.
     {
         Inst a; a.prog(0);
-        CHECK(iInit == iMuteCos + 1 && a.e->numParams == iInit + 1, "Init Layer appended after Mute Cosmos (the last parameter)");
+        CHECK(iInit == iMuteCos + 1 && iInit == 385 && a.e->numParams >= iInit + 1, "Init Layer appended after Mute Cosmos (385; 1.64: the extras follow it)");
         const std::string t = a.text(iInit);
         printf("      Init Layer default: %.3f \"%s\"\n", a.get(iInit), t.c_str());
         CHECK(a.get(iInit) == 0.0f && t == "Tap a layer", "default None, text \"Tap a layer\"");

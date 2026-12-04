@@ -102,8 +102,8 @@ int main(int argc, char** argv)
               && u0.find("66") != std::string::npos && u1.find("Pump") != std::string::npos && u2.find("Loose") != std::string::npos,
               "value texts: Off, 16 steps, Straight, Always, None, Rest, \"Shuffle 66 %\", \"Pump 80 %\", \"Loose 50 %\"");
         const int m1s = P("Mod1 Src");
-        a.set(m1s, 1.0f);
-        CHECK(a.text(m1s) == "Steps", "mod sources: \"Steps\" appended (the last of 15)");
+        a.set(m1s, chN(14, 16));   // 1.64: Tide appended after Steps (16 sources)
+        CHECK(a.text(m1s) == "Steps", "mod sources: \"Steps\" appended (source 14; 1.64: Tide after it)");
     }
 
     // (2) At rest: the grid settings alone change nothing.
@@ -204,7 +204,7 @@ int main(int argc, char** argv)
         const int m1s = P("Mod1 Src"), m1d = P("Mod1 Dest"), m1a = P("Mod1 Depth");
         auto run = [&](float glide, std::vector<float>& L, std::vector<float>& R) {
             Inst a; dry(a);
-            a.set(m1s, 1.0f); a.set(m1d, chN(3, 41)); a.set(m1a, 1.0f);   // Steps -> Cutoff, +100 %
+            a.set(m1s, chN(14, 16)); a.set(m1d, chN(3, 41)); a.set(m1a, 1.0f);   // Steps -> Cutoff, +100 % (1.64: 16 sources)
             a.set(iDiv, chN(kDiv4, 17)); a.set(iSteps, stepsN(2)); pattern(a, {0, 100}); a.set(iSeqGl, glide);
             a.chord(); a.render((int)SR * 6, L, R);
         };

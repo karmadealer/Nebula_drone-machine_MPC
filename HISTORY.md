@@ -4,6 +4,66 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.64.0 — extras (plan 2026-12-03, phase 3b)
+
+Eleven parameters appended after Init Layer (386–396), schema 46, version 7400. Night runner session (phase 3b; the
+first 04:36 session stalled at 04:54 with the engine written and uncommitted, the runner resumed it at 06:40: line
+endings of the touched files put back as committed, the rest finished here).
+- **Layout**: `kMutDir` (386) is a MUTATE setting like Mutate Amt (`scnSet_[kMutDir] = 0`, never in a program: it
+  sits between `kInitLayer` and the tail). `kTideTime … kSatRange` (387–396) are program values: the tail of
+  `rhyProg_` continues there (`kX3First`, `kNumX3`, `tailParam(k)`, `tailIdx(i)`, `isTail(i)`; `kNumTail` = rhythm +
+  Cosmos + extras; `kX3Def[]` with a static_assert). `isLive()` now names Mute Cosmos and Init Layer explicitly (it
+  was `i >= kMuteCosmos`). prog(), parameterChanged() (program change) and the Program Morph setup use the
+  tail helpers. Schema 46: `stagedPreX3_` → adoptEvoState() sets every parameter from Mut Dir on to its default for
+  an older project.
+- **Mut Dir** (NebulaSetup.h `mutLean()`): Random = the 1.63 press bit for bit (skytest with the 1.63 DLL: five
+  presses, same parameters). A direction halves the random part (`a = 0.5 × Mutate Amt`) and then moves that
+  direction's parameters from their value before the press towards a target, `f = Amt × (0.5 + 0.5 u)` of the way
+  (log parameters in log steps; `u` from mutRnd(press, param, 9), so a reload repeats it). Locks hold their
+  families, a stage's parameters move only while it plays. Darker / Brighter: Cutoff, Air, Reso Bright, Rev Damp,
+  Dly Tone, Shimmer, Str Bright, Cosmos Tone, Noise Tone, Tex Tone. Wider: Spread, Detune, Tex Width, Ens Mix / Depth,
+  Rev Size / Mix, Str Spread, Water / Cosmos / Star Width. Calmer / Livelier: LFO Rate / Depth, Vowel Move, Dly
+  Feedbk, Drive, Drop Density, the four matrix LFO rates, Evo Speed, Movement, Pulse, Star Density. The history
+  (MUT BACK) records it like any press.
+- **Tide** (mod source 15, appended; Move::kSources 16): `tideVal_` = sine of `tidePh_`, advanced per control tick by
+  `kChunk / (sr × Tide Time × 60)`, or with Tide Bars (8–256) the song position / (bars × beats per bar) while the
+  MPC plays (a synced LFO: same bar, same value). Only while a route uses it (`tideOn_`); otherwise 0 and the phase
+  at the start. Tide Time's text reads *Free: 10 min* while Tide Bars is synced (like Star Rate). New unit "min" in
+  withUnit().
+- **NebulaSky.h** (new): `Sky` = Endless + Satellite. Endless: 8 octave components + a fifth above each (⅓ level),
+  bell sin²(πx/8) over the octaves, the place q glides one octave per Endless Time; at a wrap the components shift
+  one slot with their phases / ramps, the new one enters at 0 (no click: skytest's largest step at a wrap is below
+  the step a quarter second earlier). Scale mode holds on each key step and glides in the last quarter. The 16
+  components render four at a time (F4: NEON on the MPC, SSE on the desktop). Satellite: one voice (sine + 2nd /
+  3rd harmonic, vibrato growing over the note, 23 s pan drift) walking the key notes from D4 over 1–3 octaves, a new
+  note every Sat Pace on the absolute clock, choices from EvoLanes::hashRnd(seed, lane, note) (deterministic), a
+  rest one note in seven, Sat Glide = the pitch's one-pole time. Both × the drone's presence (0.25 s in, 1.2 s out)
+  and their level (50 ms); `needsRun()` false while both are 0 and silent: skyTick() and render() are not called
+  (the 1.63 path). keyTable() split out of cosTick() (shared key table: Cosmos, Endless, Satellite). Satellite is
+  muted by Mute Stars (`muteG_[1]`). Gains: Endless 100 % ≈ −17 dB re the drone (Water −20 dB), Satellite ≈ −14 dB.
+- **Skin**: ui.json — MUTATE column 3 row 2 Mut Dir (menu knob, Q-Link 11); STARS column 4 Satellite / Sat Pace /
+  Sat Glide / Sat Range (Q-Links 16 / 12 / 8 / 4); EVOLVE column 3 Endless / Endless Dir / Endless Time / Endless
+  Mode (15 / 11 / 7 / 3), column 2 rows 3–4 Tide Time (visibleWhen Tide Bars Free) / Tide Bars (6 / 2). make_skins:
+  captions *SATELLITE · SLOW LINE*, *STEADY · TIDE SOURCE*, *ENDLESS · RISE FOREVER*, *KEY & WHICH WAY*; subtitles
+  *Constellation & Satellite*, *Evolution, Tide & Endless*; EVOLVE's flow lights LAYERS; CALLS + Endless, Satellite
+  (golden halo while 0; both top of their column); DIMS Endless → Dir / Time / Mode, Satellite → Pace / Glide /
+  Range; try lines for STARS, EVOLVE, MUTATE. skin_build FAMILIES: Endless / Satellite level; Sat Range / Endless
+  Mode key; the rest motion. Still 32 pages. Previews in `design/preview-1.64/` (+ STARS / EVOLVE `_on`). Italian
+  cheat sheet: the 11 controls, STARS / EVOLVE / MUTATE notes and *Prova:* lines.
+- **Tests**: new **`tests/skytest.cpp`** (see tests/README.md; 27 checks PASS with the 1.63 DLL as reference). Twelve
+  harnesses chose a mod source by `chN(k, 15)` / `k / 14` / `nSrc = 15`: now 16 (bhtest, bintest, gaptest, livetest,
+  modnewtest, qualtest, reartest, rhythmtest, srccaptest, srctest, tgttest, xytest); uitest no longer requires Init
+  Layer to be the last parameter. Whole suite PASS (52 harnesses incl. skytest; soaktest quick; regress 148 programs
+  × 2 blocks and regressq 1019 runs bit-identical vs 1.63.0; perftest vs 1.63.0; coltest's Eco CPU check rerun
+  alone), ui_audit, skin_check, validate PASS, build 0 warnings.
+- **host_sim**: 397 parameters; seeds 1, 7, 11 PASS; other seeds (1234, 99, 2, 3, 5) fail only on STORE / JOURNEY /
+  FADE OUT saved on and never restored on (the 1.60 design; 1.63 at seed 99 passes only because the random draw
+  differs with 386 parameters).
+- **Deferred: Resample → Texture.** The Texture engine plays WAV files decoded in prepare(); taking the looper's
+  take as a texture needs a buffer shared between the two stages, a state format that stores up to 20 s of audio
+  in the project (the looper's take is not saved today) and a memory check on the Live III. Not safe for an
+  unattended run; the looper's own resampling is unchanged.
+
 ## 1.63.0 — UI pack (plan 2026-12-03, phase 3a)
 
 One parameter appended after Mute Cosmos, schema still 45 (Init Layer holds no state: it always rests at None, an
