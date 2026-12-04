@@ -234,3 +234,21 @@ program | dB vs input: noise drums sine | dB vs prog 0: noise drums sine | peak 
 35 worst (Lush High)    +11.2  +4.7  +4.8 | +11.9  +5.2  +4.6 | 0.96 | 0.75 %
 36 worst (Eco)          +11.2  +4.6  +4.3 | +12.0  +5.0  +4.1 | 0.97 | 0.56 %
 ```
+
+1.68.0 (plan 2026-12-04 "Distopia", phase 4): the DST family, measured the same way (loudtest, 3-note chord,
+30 s from 8 s; Masters set by target - LUFS while tuning).
+
+| # | Program | Master dB | LUFS | ST max | TP dBFS |
+|---|---|---|---|---|---|
+| 168 | DST Colony Brass | -7.9 | -19.82 | -18.75 | -8.66 |
+| 169 | DST Neon Tower | -8.0 | -19.80 | -18.72 | -8.95 |
+| 170 | DST Pyramid Hall | -10.7 | -19.80 | -18.71 | -8.31 |
+| 171 | DST Last Sunrise | -7.9 | -19.85 | -18.55 | -9.67 |
+| 172 | DST Skyline | -7.9 | -19.83 | -19.14 | -8.34 |
+| 173 | DST Deep Sector | -7.0 | -19.79 | -18.60 | -7.98 |
+| 174 | DST Acid Sky | -8.4 | -19.81 | -18.85 | -8.81 |
+| 175 | DST Rooftop Rain | -7.7 | -19.76 | -18.70 | -8.69 |
+| 176 | DST Frozen Rain | -7.4 | -19.74 | -18.57 | -8.81 |
+| 177 | DST Night Flyby | -8.0 | -19.84 | -18.87 | -8.75 |
+| 178 | DST Neon Market | -7.4 | -19.76 | -18.60 | -8.75 |
+| 179 | DST Refinery Flame | -7.6 | -19.84 | -18.63 | -8.84 |

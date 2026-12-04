@@ -11,7 +11,7 @@ static int progByName(const char* n)
     printf("program %s not found\n", n); std::exit(2);
 }
 
-static const int nDst = 41;   // 1.53: + Horizon; 1.55: + 14 (Cross FM .. Shm Mode)
+static const int nDst = 49;   // 1.53: + Horizon; 1.55: + 14 (Cross FM .. Shm Mode); 1.68: + 8 (POWER .. Distance)
 static int M(int m) { return P(("Macro " + std::to_string(m)).c_str()); }
 static int D(int m, char r) { return P(("Mac" + std::to_string(m) + " Dest " + r).c_str()); }
 static int A(int m, char r) { return P(("Mac" + std::to_string(m) + " Amt " + r).c_str()); }

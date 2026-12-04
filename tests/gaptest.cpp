@@ -48,7 +48,7 @@ int main(int argc, char** argv)
     const int iSync = P("Water Sync"), iRel = P("Rel Curve");
     const int iM1S = P("Mod1 Src"), iM1D = P("Mod1 Dest"), iM1A = P("Mod1 Depth");
     const int iMut = P("MUTATE"), iAmt = P("Mutate Amt");
-    const int nDst = 41;   // 1.53: + Horizon; 1.55: + 14 (Cross FM .. Shm Mode)
+    const int nDst = 49;   // 1.53: + Horizon; 1.55: + 14 (Cross FM .. Shm Mode); 1.68: + 8 (POWER .. Distance)
 
     // (1) Appended parameter and the destination list.
     {
@@ -64,7 +64,7 @@ int main(int argc, char** argv)
         for (int k = 0; k < 8; ++k) { a.set(iM1D, chN(18 + k, nDst)); ok = ok && a.text(iM1D) == nm[k]; }
         a.set(iM1D, chN(17, nDst)); ok = ok && a.text(iM1D) == "Str Brt";
         CHECK(ok, "8 destinations appended after Str Brt (Mod Dest, Press / Wheel Dest)");
-        a.set(P("Press Dest 1"), chN(25, nDst + 1));   // 1.65: Press / Wheel Dest end with POWER (one more choice)
+        a.set(P("Press Dest 1"), chN(25, nDst));   // 1.68: Press / Wheel Dest = the same list (POWER at 41)
         CHECK(a.text(P("Press Dest 1")) == "Strum", "Express routes reach the new destinations");
     }
 

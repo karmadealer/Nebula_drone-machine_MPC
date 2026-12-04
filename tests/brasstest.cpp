@@ -48,7 +48,7 @@ static double bright(const std::vector<float>& L, const std::vector<float>& R, s
 static int iShape, iAmt, iAtk, iFall, iSus, iBite, iVel, iKey, iVDel, iSatRange;
 static int iRevMix, iDlyMix, iEns, iDrive, iShim, iBloom, iCut, iReso, iMode, iO1L, iO2L, iSubL, iDrift, iWow, iChord;
 static int iEvoD, iMove, iAir, iRel, iAtkA, iUni, iPrs1, iPrsA1, iWhl1, iWhlA1, iVRate;
-static const int nDst = 41;   // the mod-slot destination lists (1.55); Press / Wheel Dest: + POWER
+static const int nDst = 49;   // 1.68: one destination list for mod slots, macros, Press / Wheel (POWER at 41)
 
 static float fN(float v) { return linN(v, -5.0f, 5.0f); }   // Flt Env Amt
 
@@ -142,13 +142,13 @@ int main(int argc, char** argv)
               && u0.find("Parabola") == 0 && u1 == "+2.5 oct" && u2.find("Blip") == 0 && u3.find("1.00 s") != std::string::npos
               && u4.find("LP24 Warm") == 0 && u5 == "-1.5 oct",
               "value texts: Sine, Off, \"... 300 ms\", \"... 1.5 s\", \"... 60 %\", Off x4; Parabola, +2.5 oct, \"Blip 80 %\", \"... 1.00 s\", LP24 Warm, -1.5 oct");
-        a.set(iPrs1, 1.0f); a.set(iWhl1, 1.0f); a.set(iM1D, 1.0f);
+        a.set(iPrs1, chN(41, nDst)); a.set(iWhl1, chN(41, nDst)); a.set(iM1D, chN(41, nDst));
         const std::string p = a.text(iPrs1), w = a.text(iWhl1), m = a.text(iM1D);
-        printf("      last choices: Press Dest 1 %s, Wheel Dest 1 %s, Mod1 Dest %s\n", p.c_str(), w.c_str(), m.c_str());
-        a.set(iPrs1, chN(3, nDst + 1));
+        printf("      choice 41: Press Dest 1 %s, Wheel Dest 1 %s, Mod1 Dest %s\n", p.c_str(), w.c_str(), m.c_str());
+        a.set(iPrs1, chN(3, nDst));
         const std::string c = a.text(iPrs1);
-        CHECK(p == "POWER" && w == "POWER" && m != "POWER" && c == "Cutoff",
-              "Press / Wheel Dest end with POWER (42 choices, Cutoff still 3); the mod-slot lists do not");
+        CHECK(p == "POWER" && w == "POWER" && m == "POWER" && c == "Cutoff",
+              "POWER is choice 41 of Press / Wheel Dest (Cutoff still 3) and, since 1.68, of the mod-slot lists too");
     }
 
     // (2) At rest: nothing changes.
@@ -165,9 +165,9 @@ int main(int argc, char** argv)
         CHECK(same([](Inst& b) { b.set(iAtk, 0.1f); b.set(iFall, 0.9f); b.set(iSus, 0.1f); b.set(iBite, 1.0f); }),
               "envelope times, Sus, Bite with Flt Env Amt 0: bit for bit");
         CHECK(same([](Inst& b) { b.set(iVDel, 1.0f); }), "VLFO Delay without a Vox LFO route: bit for bit");
-        CHECK(same([](Inst& b) { b.set(iPrs1, 1.0f); }), "POWER at depth 0 (Press Amt 0 %), with pressure: bit for bit");
+        CHECK(same([](Inst& b) { b.set(iPrs1, chN(41, nDst)); }), "POWER at depth 0 (Press Amt 0 %), with pressure: bit for bit");
         Inst c, d; dry(c); dry(d);
-        d.set(iPrs1, 1.0f); d.set(iPrsA1, 1.0f);   // POWER 100 %, but no pressure
+        d.set(iPrs1, chN(41, nDst)); d.set(iPrsA1, 1.0f);   // POWER 100 %, but no pressure
         c.chord(); d.chord();
         std::vector<float> cL, cR, dL, dR;
         c.render(S * 2, cL, cR); d.render(S * 2, dL, dR);
@@ -307,7 +307,7 @@ int main(int argc, char** argv)
         auto run = [&](int dstParam, int amtParam, float depth, unsigned char st, unsigned char d1, unsigned char d2,
                        std::vector<float>& L, std::vector<float>& R) {
             Inst a; dry(a); a.set(iCut, cutN(800.0f));
-            a.set(dstParam, 1.0f); a.set(amtParam, linN(depth, -100.0f, 100.0f));
+            a.set(dstParam, chN(41, nDst)); a.set(amtParam, linN(depth, -100.0f, 100.0f));
             a.chord(); a.run(S / 2); a.midi(st, d1, d2); a.render(S * 2, L, R);
         };
         std::vector<float> oL, oR, pL, pR, wL, wR, nL, nR;

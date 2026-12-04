@@ -12,7 +12,7 @@
 // (6) with a 1.56 reference DLL: its project loads with the pad at rest and its own slots.
 #include "nebharness.h"
 
-static const int nSrc = 16, nDst = 41;   // 1.61: + Steps; 1.64: + Tide
+static const int nSrc = 16, nDst = 49;   // 1.68: + POWER .. Distance;   // 1.61: + Steps; 1.64: + Tide
 static const int kSrcXyX = 12, kSrcXyY = 13, kCutoff = 3, kRevSend = 8, kHorizon = 26;
 
 static int slotOf(Inst& a, int src)   // first mod slot (0-7) whose Src is src, -1 none
@@ -62,6 +62,7 @@ int main(int argc, char** argv)
             if (mx >= 0 && my >= 0) ++both;
             else missing += " " + a.progName(p);
             const bool isBhl = a.progName(p).rfind("BHL", 0) == 0;
+            const bool isDst = a.progName(p).rfind("DST", 0) == 0;   // 1.68: X = Swell (Amp Atk / Amp Rel / FEnv Atk), Y = Water
             if (isBhl)
             {
                 ++bhl;
@@ -76,12 +77,13 @@ int main(int argc, char** argv)
             const int dx = mx >= 0 ? dstOf(a, mx) : -1, dy = my >= 0 ? dstOf(a, my) : -1;
             const bool xFam = dx == kCutoff || dx == kHorizon || dx == 10 || dx == 13 || dx == 17 || dx == 18 || dx == 20
                               || (dx >= 22 && dx <= 25);
-            const bool yFam = dy == kRevSend || dy == 4 || dy == 7 || dy == 14 || dy == 16;
-            if (!isBhl && mx >= 0 && !xFam) missing += " (X not Cutoff / a family module: " + a.progName(p) + ")";
+            const bool yFam = dy == kRevSend || dy == 4 || dy == 7 || dy == 14 || dy == 16 || (isDst && dy == 23);
+            const bool dstX = isDst && dx >= 42 && dx <= 44;
+            if (!isBhl && mx >= 0 && !xFam && !dstX) missing += " (X not Cutoff / a family module: " + a.progName(p) + ")";
             if (my >= 0 && !yFam) missing += " (Y not Rev Send / a family module: " + a.progName(p) + ")";
             a.set(iX, 0.4f); a.set(iY, 0.4f);
             const std::string tx = a.text(iX), ty = a.text(iY);
-            const std::string wx = dx == kCutoff && mx >= 0 && amtOf(a, mx) < 0.0f ? "Dark" : (dx >= 0 && dx <= 26 ? kWord[dx] : "?");
+            const std::string wx = dstX ? "Swell" : dx == kCutoff && mx >= 0 && amtOf(a, mx) < 0.0f ? "Dark" : (dx >= 0 && dx <= 26 ? kWord[dx] : "?");
             const std::string wy = dy >= 0 && dy <= 26 ? kWord[dy] : "?";
             if (tx == wx + " 40 %" && ty == wy + " 40 %") ++textsOk;
             else printf("      %s: \"%s\" / \"%s\"\n", a.progName(p).c_str(), tx.c_str(), ty.c_str());

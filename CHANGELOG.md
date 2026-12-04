@@ -4,6 +4,19 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.68.0 — DST: brass in the rain
+- **12 new factory programs**, the **DST** family, at the end of the list: a city at night, big warm brass in the
+  rain. *Colony Brass*, *Neon Tower*, *Pyramid Hall*, *Last Sunrise*, *Skyline*, *Deep Sector*, *Acid Sky*,
+  *Rooftop Rain*, *Frozen Rain*, *Night Flyby*, *Neon Market*, *Refinery Flame*. Each one plays the new brass voice,
+  the Ping-Pong echoes, the Vast reverb and the City together, as loud as the other programs.
+- **Pressure** plays POWER: lean on the pads and the brass opens up and gets louder.
+- The four macros are one gesture each: **Macro 1 Swell** (slower to bloom, a longer tail), **Macro 2 Water** (more
+  rain), **Macro 3 Power** (brighter, louder, driven), **Macro 4 City** (the city louder, busier and closer). The
+  **XY pad**: X swells the brass, Y brings the rain.
+- **More to move**: macros, mod slots, pressure and the wheel can now reach **POWER**, **Amp Atk**, **Amp Rel**,
+  **FEnv Atk**, **Drive**, **City Lvl**, **Evt Rate** and **Distance** (at the end of every destination list).
+- Your projects, scenes and the other programs play exactly as before. Nebula FX is unchanged.
+
 ## 1.67.0 — City: a night city around the drone
 - **CITY** (the ARP page, now called **ARP CITY**, fourth column): a new ambience layer. A street that keeps going
   under the drone, plus things that happen in it. It plays while you hold notes and fades out a couple of seconds

@@ -866,3 +866,23 @@ Keep harnesses here; never put build outputs in this folder.
   without them), Close / Far, and Init with the City defaults, to listen to.
 - **1.67**: 418 parameters (schema 49). Init Layer has 8 choices (+ City): uitest sets it by index of 8. ARP is now
   ARP CITY (skins `bg_arpcity.jpg`). efxtest / brasstest check their parameters with `>=` (City follows them).
+- **dsttest.exe `<new.dll>` [`<1.67 reference dll>`|`-`] [`<scalar dll>`|`-`] [`cpu`] [`ear`] [`wav <folder>`]** (1.68
+  DST programs and destinations, build like citytest; ~2 min, with the reference, the scalar build and `cpu` ~6 min):
+  (1) layout: still 418 parameters; Mod / Mac / Press / Wheel Dest have 49 choices, POWER at 41 in all of them, then
+  Amp Atk, Amp Rel, FEnv Atk, Drive, City Lvl, Evt Rate, Distance; the 12 DST programs right after TOUR (168–179);
+  (2) at rest bit for bit: a macro at 0 or an LFO route at depth 0 to each new destination, a City route with CITY off
+  (Start Here and a DST program); (3) each destination does what it says (POWER from a macro and an LFO slot, a slower /
+  faster attack, a longer tail, a later filter envelope, Drive = the knob at +60 %, the City louder, events from Event
+  Rate 0, a negative Distance brighter) and the macro value texts; (4) every DST program: the brass voice, Ping-Pong,
+  Ens Vintage, Rev Vast, CITY, WATER Rain, Press Dest 1 POWER, macros Swell / Water / Power / City, XY Swell / Water;
+  12 s finite, no subnormal, peak < 0.9, level within 3 dB of the family's median; each macro and XY at 100 % moves
+  the sound; the tail falls 50 dB within 30 s; (5) blocks 128 / 37 / random < −80 dB with every macro and XY moved;
+  (6) project round trip; with the reference: a 1.67 project keeps its routes, a 1.67 scene (normalised over 41 / 42
+  choices) recalls Shm Mode / Horizon / POWER; (7) the scalar build within −80 dB of the vector one. `cpu`: each DST
+  program against Start Here (3-note chord, 10 s, best of 7 interleaved rounds, pinned), ≤ ×3 on both builds. `ear`:
+  only (1) and the program table (6 bands, side / mid, City and Water share, tail time). `wav <folder>`: one render
+  per program (chord 14 s, release 8 s) at its real level.
+- **1.68**: still 418 parameters (schema 50); the destination lists have 49 choices (Press / Wheel 42 → 49, POWER
+  still 41) and there are 180 programs. gaptest, macrotest, srctest, srccaptest, xytest, ordertest, bintest, reartest,
+  bhtest, tgttest and brasstest count 49 choices; ordertest 180 programs (DST, like TOUR, has no Init); uitest: 12 DST
+  after the six TOUR; xytest: DST's X is Swell (Amp Atk / Amp Rel / FEnv Atk), Y Water.

@@ -117,6 +117,21 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     if (size < 8 || std::memcmp(data, "NEBX", 4) != 0) return;
     loadingState_.store(true, std::memory_order_release);
     const uint32_t v = get32(data + 4);
+    // 1.68: the destination lists grew 41 -> 49 choices (Express 42 -> 49, POWER kept at 41). A scene and the
+    // MUTATE history store normalised values: one saved before schema 50 is read through its old list (scenes:
+    // schema >= 43, all with 41 choices; the history only from schema 41 on, where the lists had 41 choices for
+    // certain: older entries are read as before).
+    auto oldDest = [&](int i, float o) -> float
+    {
+        if (v >= 50) return o;
+        int n = 0;
+        if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1) n = Move::kDest167;
+        else if (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 0) n = Move::kDest167;
+        else if (i >= kPrsDst1 && i < kPrsDst1 + 8 && ((i - kPrsDst1) & 1) == 0) n = Move::kDest167 + (v >= 47 ? 1 : 0);
+        if (n == 0) return o;
+        const int idx = clamp((int)std::lround(clamp(o, 0.0f, 1.0f) * (float)(n - 1)), 0, n - 1);
+        return param(i).toNormalised((float)idx);
+    };
     int count = 0;
     size_t pos = 8;
     if (v >= 2 && size >= 9)
@@ -223,6 +238,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                     const float fb = getF(data + q + 2, 0.0f, 1.0f), fa = getF(data + q + 6, 0.0f, 1.0f);
                                     if (i >= kNumParams) { ok = false; break; }
                                     e.idx[j] = (uint16_t)i; e.b[j] = fb; e.a[j] = fa;
+                                    if (v >= 41) { e.b[j] = oldDest(i, fb); e.a[j] = oldDest(i, fa); }   // 1.68
                                 }
                                 histIn.push_back(e);
                             }
@@ -266,6 +282,13 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                                 scn_[s][kRevMode].store(param(kRevMode).toNormalised(o >= 0.5f ? 1.0f : 0.0f),
                                                                         std::memory_order_relaxed);
                                             }
+                                            if (v < 50)   // 1.68: the destinations, through their 41- / 42-choice lists
+                                                for (int i = 0; i < kNumParams && i < np; ++i)
+                                                {
+                                                    const float o = scn_[s][i].load(std::memory_order_relaxed);
+                                                    const float d = oldDest(i, o);
+                                                    if (d != o) scn_[s][i].store(d, std::memory_order_relaxed);
+                                                }
                                             scnHas_[s].store(true, std::memory_order_release);
                                             z += (size_t)np * 4;
                                         }
@@ -748,8 +771,11 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
             "Vowel", "Formant", "Ring", "Texture", "Texture", "Water", "Pulse", "Strum",
             "Horizon",   // 1.53
             "Cross FM", "Tone", "Sub", "Sub", "Sub Div", "Sustain", "Attack", "Release",   // 1.55
-            "Filter", "Filter 2", "Filter 2", "Flt FM", "Shimmer", "Shimmer"};
+            "Filter", "Filter 2", "Filter 2", "Flt FM", "Shimmer", "Shimmer",
+            "Power", "Swell", "Tail", "Swell", "Drive", "City", "Events", "Far"};   // 1.68
         out = (d == Move::kCutoff && a < 0.0f) ? "Dark" : w[d];
+        if (d == Move::kAmpAtk && a < 0.0f) out = "Snap";        // 1.68: shorter attacks
+        if (d == Move::kCityDistD && a < 0.0f) out = "Near";     // 1.68: the City comes closer
         out += " "; out += std::to_string(pct); out += " %";
         return true;
     }

@@ -4,7 +4,7 @@
 // Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/srccaptest.cpp
 #include "nebharness.h"
 
-static const int nSrc = 16, nDst = 41;   // 1.53: + Horizon; 1.55: + 14 (Cross FM .. Shm Mode); 1.57: + XY X / XY Y; 1.61: + Steps; 1.64: + Tide
+static const int nSrc = 16, nDst = 49;   // 1.53: + Horizon; 1.55: + 14 (Cross FM .. Shm Mode); 1.57: + XY X / XY Y; 1.61: + Steps; 1.64: + Tide; 1.68: + POWER .. Distance
 static const int kChaos = 8, kWalk = 9, kVlfo = 11, kPan = 6;
 
 // A dry centred sine (no unison, drift, wow, ensemble, delay, reverb, evolution: nothing else moves

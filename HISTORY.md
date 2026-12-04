@@ -4,6 +4,51 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.68.0 — DST programs (plan 2026-12-04 "Distopia", phase 4)
+
+No new parameter (still 418), schema 50, version 7800. Twelve factory programs and eight appended mod destinations.
+The plan's reference instrument was only an idea of the sound: no code, data or names taken from it.
+- **Destinations**: `Move::Dest` gets `kPower, kAmpAtk, kAmpRel, kFenvAtkD, kDriveD, kCityLvlD, kEvtRateD, kCityDistD`
+  (41–48) after Shm Mode; `kDest167 = kPower`, `kFirst168Dest = kAmpAtk`. One list of 49 choices for Mod1–8 Dest,
+  Mac1–4 Dest A/B/C and Press / Wheel Dest 1–2 (`exDsts = dsts`): POWER keeps index 41 in the Express lists, where it
+  was the 42nd choice since 1.65, and is new in the mod-slot / macro lists. Projects store plain values, so every
+  stored index keeps its meaning. Two places store normalised values and are remapped on load (NebulaState.h
+  `oldDest`): LIVE scenes and MUTATE history entries (from schema 41) saved before schema 50 are read through their
+  old list (Mod / Mac Dest 41 choices, Press / Wheel Dest 41, from schema 47 42).
+- **POWER** as a mod destination: `modCur_[kPower]` adds to the pressure / wheel POWER amount before its clamp.
+- **The other seven** (`apply168()`, NebulaControls.h): bases captured in readParams (`Base168`: Attack, Release,
+  Flt Env Atk, Tape Drive, City Level, Event Rate, Distance) and applied per block and per control tick through
+  `applyExtMod()` only while a route uses one of them (`ext168_`), so a program without such a route is 1.67 bit for
+  bit. Amp Atk / Amp Rel / FEnv Atk: time × 2^(4 m) in 1/24-octave steps (m clamped ±1.5; Attack 1 ms–20 s, Release
+  10 ms–30 s); the envelopes are set again only when a value changes. Drive, City Lvl (× the Mute City gain), Evt Rate,
+  Distance: base + 0.6 m, clamped 0–1. A City route never switches CITY on.
+- **Macro value texts**: *Power*, *Swell* (Amp Atk, FEnv Atk; a negative Amp Atk *Snap*), *Tail*, *Drive*, *City*,
+  *Events*, *Far* (negative *Near*).
+- **Programs**: the **DST** family, 168–179, appended after TOUR in `kProgOrder` (no Init, like TOUR). One shared base
+  (two saws, Sub Shape Parabola, LP24 Warm at 1100 Hz, the filter envelope with Bite, Vel Bright, Key Track, Vox LFO
+  vibrato with VLFO Delay, Ens Vintage, Ping-Pong 1/4 dotted with Dly Sat, Rev Vast, WATER Rain, CITY, Press Dest 1
+  POWER 60 %) plus a few overrides per program (scene, key, cutoff, envelope, levels). Macros: M1 Amp Atk 60 / FEnv Atk
+  60 / Amp Rel 50, M2 Water Level 100 / Rev Send 20, M3 POWER 70 / Drive 40, M4 City Lvl 60 / Evt Rate 50 /
+  Distance −60. XY (prog(), family DST): X → Amp Atk 60, FEnv Atk 60, Amp Rel 50 (three free slots), Y → Water
+  Level 100. Master −7.0 … −10.7 dB: loudtest −19.74 … −19.85 LUFS (tests/loudness-1.51.md).
+- **Skin**: the destination lists have 49 choices: the list card is 5 columns × 10 rows (`listcard_1263x601`,
+  `listcard_1256x578` replace the 9-row cards). No page changed; still 32. Previews in `design/preview-1.68/`
+  (MACROS with the DST macros). Italian cheat sheet: the DST family, the new destinations.
+- **Tests**: new **`tests/dsttest.cpp`** (see tests/README.md; `ear` prints a band / share table, `wav <folder>`
+  renders each program). Harnesses that count the destination choices (41 / 42 → 49) or the programs (168 → 180)
+  updated: gaptest, macrotest, srctest, srccaptest, xytest (DST: X Swell, Y Water), ordertest, bintest, reartest,
+  bhtest, tgttest, brasstest (POWER at 41 in every list), uitest. regress (148 programs × 2 blocks) and regressq
+  (1019 runs) bit-identical vs 1.67.0, the `-DNEBULA_SCALAR` builds too; Nebula FX fxregress 875 runs bit-identical;
+  dsttest PASS with the 1.67 DLL and the scalar build; uitest, xytest, brasstest, citytest, cosmostest, efxtest,
+  livetest, skytest, ordertest, muttest, macrotest, progtest, locktest, undotest, watertest, graintest, gaptest,
+  srctest, srccaptest, bintest, reartest, bhtest, tgttest PASS; skin_check, ui_audit, validate PASS (0 warnings).
+  host_sim: seed 7 PASS; seed 1234 fails only on JOURNEY / FADE OUT not restored, exactly as 1.67.0 (the 1.60
+  live-latch design).
+- **CPU** (dsttest `cpu`, desktop, 3-note chord, 10 s; vector = the arm64 path, `-DNEBULA_SCALAR` = the arm32 path):
+  Start Here 1.7 % of real time on both; the DST programs ×1.47–1.60 of it (vector) and ×1.47–1.60 (scalar), the
+  most Neon Tower / Pyramid Hall (brass, two effects, Water and City at once), the least Frozen Rain. A route to a
+  1.68 destination costs one small function per control tick. Not measured on the device.
+
 ## 1.67.0 — city (plan 2026-12-04 "Distopia", phase 3)
 
 Nine parameters appended after Ens Mode (409–417), schema 49, version 7700. A new stage, `src/NebulaCity.h`

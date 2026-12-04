@@ -297,6 +297,8 @@ inline void Nebula::modTick(bool advance)
     // 1.65 POWER: one gesture for the brass swell. At 100 %: cutoff +1.5 octaves, detune x1.7, level +1.9 dB (the
     // bus gain), and through readParams() Tape Drive +30 and Ensemble mix +35 (per block). Negative depth = the other
     // way. Through the usual route slew; 0 (no route, no pressure) adds nothing.
+    // 1.68: + the mod slots and macros routed to POWER (their slewed sum from the last tick, one chunk late).
+    if (modCur_[Move::kPower] != 0.0f) power += modCur_[Move::kPower];
     power = clamp(power, -1.0f, 1.5f);
     powerCur_ = power;
     if (power != 0.0f)

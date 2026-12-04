@@ -384,6 +384,14 @@
 //   0 = no new spark. Default 50 %; every factory program 50 % except BHL Hawking Sparks (100 %); projects
 //   saved before 1.59 load 50 %. A program value (morphs), not a mod destination; MUTATE leaves it alone.
 //
+// 1.68 DST (no new parameter; schema 50): one destination list for mod slots, macros and Express. POWER keeps
+//   index 41 (the 1.65 Express choice) and becomes a mod-slot / macro destination too (modTick() adds the slewed
+//   route sum to the gesture); then Amp Atk, Amp Rel, FEnv Atk (x 2^(4 m)), Drive, City Lvl, Evt Rate and Distance
+//   (+0.6 m), applied by apply168() only while a route uses one (ext168_; else bit-exact 1.67). A scene and the
+//   MUTATE history store normalised values: loadExtraState() maps a destination saved before schema 50 from the
+//   41- (Express 42-) choice list. 12 DST programs (after TOUR) play the 1.65-1.67 brass voice, effects and City;
+//   their macros are Swell / Rain / Power / City and their XY pad X swell, Y rain.
+//
 // 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
 //   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
 //   side, and the voices' low-pass filters run after the voice loop two voices per register
@@ -1040,7 +1048,9 @@ public:
     //      VLFO Delay at their defaults, off).
     // v48: same layout; marks the 1.66 effects (older: Dly Mode Stereo, Dly Sat 0, Ens Mode Normal).
     // v49: same layout; marks the 1.67 City (older: every City parameter at its default, Off, not muted).
-    static constexpr uint32_t kSchemaVersion = 49;
+    // v50: same layout; marks the 1.68 destination lists (49 choices; older scenes / MUTATE history store the
+    //      destinations normalised over 41, Express over 42: loadExtraState() maps them).
+    static constexpr uint32_t kSchemaVersion = 50;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -1048,7 +1058,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 7700;   // 1.67.0 (1*1000 + 67*100 + 0, monotonic)
+        i.version = 7800;   // 1.68.0 (1*1000 + 68*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1778,7 +1788,9 @@ private:
     };
 
     // Defined in NebulaSetup.h.
-    void prog(const char* name, std::initializer_list<std::pair<int, float>> ov);
+    void prog(const char* name, const std::vector<std::pair<int, float>>& ov);
+    // 1.68: the brace lists of the programs go through the vector form (DST programs build theirs from a shared base).
+    void prog(const char* name, std::initializer_list<std::pair<int, float>> ov) { prog(name, std::vector<std::pair<int, float>>(ov)); }
     void orderPrograms();   // 1.48: the MPC's list in sound families (NebulaSetup.h)
 
     static uint32_t mutHash(uint32_t x);
@@ -2399,6 +2411,15 @@ private:
     Base155 b155_;
     int subStep_ = 0, f1Step_ = 0, f2Step_ = 0, shStep_ = 0;
     void apply155();
+    // 1.68 routes to Amp Atk / Amp Rel / FEnv Atk / Drive / City Lvl / Evt Rate / Distance (Move::kAmpAtk ..
+    // kCityDistD): the values readParams() read (bases).
+    struct Base168
+    {
+        float atk = 2500, rel = 6000, fatk = 10, drive = 0, city = 0, rate = 0, dist = 0;
+    };
+    bool ext168_ = false;
+    Base168 b168_;
+    void apply168();
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     std::vector<std::string> progNames_;
     std::vector<std::vector<float>> progVals_;

@@ -3,7 +3,7 @@
 //
 //   ordertest.exe <new.dll> [<1.47 reference dll>|-] [levels]
 //
-// 1. List: 168 programs (148 until 1.53, 156 until 1.61, 162 until 1.62), program 0 "Start Here", names <= 24 characters and unique, each family
+// 1. List: 180 programs (148 until 1.53, 156 until 1.61, 162 until 1.62, 168 until 1.67), program 0 "Start Here", names <= 24 characters and unique, each family
 //    (the name's first word) in one run, the core families (NEB DRM COS MEL FRZ ABY MOV EXP) right
 //    after Start Here, every other family opened by its "<FAM> Init".
 // 2. Macros: every program sets Macro 1-4 to 0 and routes A of all four (Dest != Off, Amt != 0).
@@ -51,7 +51,7 @@ int main(int argc, char** argv)
     const int np = probe.numPrograms();
     std::vector<std::string> names;
     for (int p = 0; p < np; ++p) names.push_back(probe.progName(p));
-    CHECK(np == 168, "168 programs (1.54: + 8 BHL; 1.62: + 6 CSM; 1.63: + 6 TOUR)");
+    CHECK(np == 180, "180 programs (1.54: + 8 BHL; 1.62: + 6 CSM; 1.63: + 6 TOUR; 1.68: + 12 DST)");
     CHECK(np > 0 && names[0] == "Start Here", "program 0 is Start Here");
     {
         bool len = true, uniq = true;
@@ -80,13 +80,13 @@ int main(int argc, char** argv)
             else
             {
                 pastCore = true;
-                if (f != "TOUR" && names[(size_t)p] != f + " Init")   // 1.63: TOUR (guided tours) has no Init
+                if (f != "TOUR" && f != "DST" && names[(size_t)p] != f + " Init")   // 1.63: TOUR (guided tours), 1.68: DST have no Init
                 { inits = false; printf("      family %s opens with %s\n", f.c_str(), names[(size_t)p].c_str()); }
             }
         }
         CHECK(runs, "every family in one run");
         CHECK(coreFirst, "core families (Start Here is their Init) before the engine families");
-        CHECK(inits, "every engine family opens with its Init (TOUR: none)");
+        CHECK(inits, "every engine family opens with its Init (TOUR, DST: none)");
         printf("      %d families\n", (int)seen.size());
     }
 
@@ -99,7 +99,7 @@ int main(int argc, char** argv)
             probe.prog(p);
             for (int m = 0; m < 4; ++m)
             {
-                const bool ok = probe.get(kM1 + m) == 0.0f && idx(probe, kD1 + 6 * m, 41) != 0
+                const bool ok = probe.get(kM1 + m) == 0.0f && idx(probe, kD1 + 6 * m, 49) != 0
                                 && std::fabs(probe.get(kD1 + 6 * m + 1) - 0.5f) > 1e-4f;
                 if (!ok) { if (bad < 8) printf("      %s: Macro %d not routed\n", names[(size_t)p].c_str(), m + 1); ++bad; }
             }

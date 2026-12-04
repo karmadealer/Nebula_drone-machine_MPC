@@ -252,8 +252,8 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     }
 
     applyMacros(ctx ? ctx->numFrames : 0);
-    // 1.65 POWER (Express): the drive and ensemble share of the gesture (the cutoff / level / detune share is in
-    // modTick()), from the value the last control tick left. 0 = nothing touched.
+    // 1.65 POWER (Express; 1.68: any route): the drive and ensemble share of the gesture (the cutoff / level / detune
+    // share is in modTick()), from the value the last control tick left. 0 = nothing touched.
     if (powerCur_ != 0.0f)
     {
         drive_ = clamp(drive_ + 0.30f * powerCur_, 0.0f, 1.0f);
@@ -391,15 +391,16 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     flyNote_ = clamp(getInt(kFlyNote), 0, 127);
 
     // Express (1.7): routes and smoothing of pad pressure / mod wheel.
-    // 1.65: POWER (the last choice, Move::kNumDest) is no matrix destination: its depth goes to exPow_ and the
-    // route itself to Off, so everything that reads exDst_ / exAmt_ sees what it saw in 1.64.
+    // 1.65: POWER (Move::kPower, 41) from pressure / the wheel goes to exPow_ (unslewed, as in 1.65) and the route
+    // itself to Off, so everything that reads exDst_ / exAmt_ sees what it saw in 1.64. 1.68: a mod slot or macro
+    // routed to POWER sums into modCur_[kPower] like any destination; modTick() adds that to the gesture.
     for (int r = 0; r < 4; ++r)
     {
-        const int d = clamp(getInt(kPrsDst1 + 2 * r), 0, (int)Move::kNumDest);
+        const int d = clamp(getInt(kPrsDst1 + 2 * r), 0, (int)Move::kNumDest - 1);
         const float a = clamp(pv(kPrsDst1 + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
-        exPow_[r] = d == Move::kNumDest ? a : 0.0f;
-        exDst_[r] = d == Move::kNumDest ? 0 : d;
-        exAmt_[r] = d == Move::kNumDest ? 0.0f : a;
+        exPow_[r] = d == Move::kPower ? a : 0.0f;
+        exDst_[r] = d == Move::kPower ? 0 : d;
+        exAmt_[r] = d == Move::kPower ? 0.0f : a;
     }
     // 1.38 macros: value and routes (a route counts only with a destination and a depth).
     macroOn_ = false;
@@ -434,11 +435,13 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // the stages, which latch their targets on the 32 / 128 grid, see the same values whatever the
     // block size). No route = nothing touched (bit-exact 1.35). A route to a mix opens its stage at 0.
     {
-        bool ext = false, pl = false, col = false, e155 = false;
+        bool ext = false, pl = false, col = false, e155 = false, e168 = false;
         auto see = [&](int d)
         {
+            if (d == Move::kPower) return;   // 1.68: POWER is played in modTick() / above, never here
             ext = true; pl = pl || d == Move::kPulse; col = col || d <= Move::kResoMix;
-            e155 = e155 || d >= Move::kFirst155Dest;   // 1.55
+            e155 = e155 || (d >= Move::kFirst155Dest && d < Move::kPower);   // 1.55
+            e168 = e168 || d >= Move::kFirst168Dest;                          // 1.68
         };
         for (int s = 0; s < Move::kSlots; ++s)
             if (slotSrc_[s] != 0 && slotAmt_[s] != 0.0f && slotDst_[s] >= Move::kFirstExtDest) see(slotDst_[s]);
@@ -449,6 +452,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
                 if (macroAmt_[m][r] != 0.0f && macroDst_[m][r] >= Move::kFirstExtDest) see(macroDst_[m][r]);
         extMod_ = ext; pulseExt_ = pl; colour_.modOn = col;
         ext155_ = e155;
+        ext168_ = e168;
         if (ext)
         {
             extBase_[3] = tex_.mixT; extBase_[4] = tex_.scanT; extBase_[5] = water_.levelT; extBase_[6] = strumAmtT_;
@@ -460,6 +464,12 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
                 b.sus = ampSus_; b.ac = atkCurve_; b.rc = relCurve_;
                 b.m1 = fltT_.m1; b.m2 = fltT_.m2; b.route = clamp(getInt(kFltRoute), 0, 1);
                 b.f2oct = flt2Oct_; b.fm = fltFmT_; b.bl = shimBlend_; b.shMode = shimMode_;
+            }
+            if (e168)   // 1.68: the values just read (after the moods and POWER), as the bases of apply168()
+            {
+                Base168& b = b168_;
+                b.atk = ampAtk_; b.rel = ampRel_; b.fatk = clamp(pv(kFenvAtk), 1.0f, 20000.0f);
+                b.drive = drive_; b.city = city_.levelT; b.rate = city_.rate; b.dist = city_.distT;
             }
             applyExtMod();
         }
@@ -722,6 +732,40 @@ inline void Nebula::applyExtMod()
     strumAmtT_ = clamp(extBase_[6] + 0.6f * m[Move::kStrum], 0.0f, 1.0f);
     pulseRing_[(clock_ / (uint64_t)kChunk) & (uint64_t)(kRing - 1)] = 0.6f * m[Move::kPulse];
     if (ext155_) apply155();
+    if (ext168_) apply168();
+}
+
+// 1.68: routes to Amp Atk, Amp Rel, FEnv Atk, Drive, City Lvl, Evt Rate and Distance, on the control grid (from
+// applyExtMod(), so per block in readParams() and after every modTick()). Only while a route uses one of them
+// (ext168_): no route = every value exactly as readParams() read it (bit-exact 1.67).
+//   The three times scale by 2^(4 m) (a route at 100 % = x16 / 16), quantised to 1/24 octave so the envelopes are
+//   recomputed only on a real step; Amp Atk / Amp Rel reach the voices through setEnv() (a stage already running
+//   takes the new rate from where it is), FEnv Atk through the filter envelope's attack step. Clamped to the knobs'
+//   own ranges. Drive +0.6 m (Tape Drive, read per block by the bus). City Lvl / Evt Rate / Distance +0.6 m (the
+//   stage glides its targets; a City Lvl route never switches CITY on: with CITY off it does nothing).
+inline void Nebula::apply168()
+{
+    const float* m = modCur_;
+    const Base168& b = b168_;
+    auto scale = [](float base, float x, float lo, float hi)
+    {
+        if (x == 0.0f) return base;
+        const float q = std::round(clamp(x, -1.5f, 1.5f) * 96.0f) * (1.0f / 24.0f);   // octaves, 1/24 steps
+        return clamp(base * std::exp2(q), lo, hi);
+    };
+    const float atk = scale(b.atk, m[Move::kAmpAtk], 1.0f, 20000.0f);
+    const float rel = scale(b.rel, m[Move::kAmpRel], 10.0f, 30000.0f);
+    if (!sameBits(atk, ampAtk_) || !sameBits(rel, ampRel_))
+    {
+        ampAtk_ = atk; ampRel_ = rel;
+        for (auto& v : voices_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
+    }
+    const float fatk = scale(b.fatk, m[Move::kFenvAtkD], 1.0f, 20000.0f);
+    fenvAtkStep_ = std::min(1.0f, ((float)kChunk / sr_) / (fatk * 0.001f));
+    drive_ = clamp(b.drive + 0.6f * m[Move::kDriveD], 0.0f, 1.0f);
+    city_.levelT = clamp(b.city + 0.6f * m[Move::kCityLvlD] * muteG_[6], 0.0f, 1.0f);   // the base is muted already
+    city_.rate = clamp(b.rate + 0.6f * m[Move::kEvtRateD], 0.0f, 1.0f);
+    city_.distT = clamp(b.dist + 0.6f * m[Move::kCityDistD], 0.0f, 1.0f);
 }
 
 // 1.55: routes to Cross FM, XFM Tone, Sub1 / Sub2 Lvl, Sub Div, Amp Sus, Atk / Rel Curve, Flt Mode,

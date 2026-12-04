@@ -40,11 +40,17 @@ struct Move
                 // Flt FM) and the shimmer extensions (Blend, Mode stepped).
                 kXfm, kXfmTone, kSub1Lvl, kSub2Lvl, kSubDiv, kEnvSus, kAtkCrv, kRelCrv,
                 kFlt1Mode, kFlt2Md, kFlt2Ofs, kFltFmD, kShimBl, kShimMd,
+                // 1.68: POWER keeps index 41, where the 1.65 Press / Wheel lists had it (one list for every
+                // route now: a mod slot or a macro plays the gesture too), then the swell times, Tape Drive and
+                // the City (applied in apply168() on the control grid, only while a route uses one).
+                kPower, kAmpAtk, kAmpRel, kFenvAtkD, kDriveD, kCityLvlD, kEvtRateD, kCityDistD,
                 kNumDest };
     static constexpr int kFirstExtDest = kVowel;     // destinations read per block in readParams()
     static constexpr int kLegacyDest = kGrainMix;   // destinations up to 1.18 (11 choices)
     static constexpr int kDest152 = kHorizon;       // destinations up to 1.52 (26 choices; soundHash)
     static constexpr int kFirst155Dest = kXfm;      // 1.55: the destinations applyExtMod() handles behind ext155_
+    static constexpr int kDest167 = kPower;         // mod-slot / macro destinations up to 1.67 (41 choices)
+    static constexpr int kFirst168Dest = kAmpAtk;   // 1.68: the destinations apply168() handles behind ext168_
     enum Shape { kSine = 0, kTri, kSaw, kSquare, kSH, kSmooth };
     // Gravity: Earth : Mars : Jupiter orbital periods.
     static constexpr double kRatio2 = 1.88, kRatio3 = 11.86;
