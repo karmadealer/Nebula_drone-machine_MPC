@@ -471,8 +471,8 @@ inline void Nebula::parameterChanged(int index, float plain)
 }
 
 // 1.50 telling values: the 1.21-1.49 text (formatPlain), then, for a continuous parameter, a word for
-// what its value does to the sound before the number ("Warm 2.2 kHz"; NebulaText.h tell(), tables
-// in design/ui-phase1-map.md). UI thread only, like every value text: no effect on the sound.
+// what its value does to the sound before the number ("Warm 2.2 kHz"; NebulaText.h tell()
+// and its word tables). UI thread only, like every value text: no effect on the sound.
 inline bool Nebula::formatValue(int index, float plain, std::string& out)
 {
     if (!formatPlain(index, plain, out)) return false;

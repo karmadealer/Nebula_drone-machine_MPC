@@ -184,7 +184,7 @@ inline void tell(const Word (&w)[N], float plain, std::string& out)
     out.insert(0, t);
 }
 
-// Word tables shared by Nebula and Nebula FX (design/ui-phase1-map.md, "Telling values").
+// Word tables shared by Nebula and Nebula FX ("telling values").
 // Tone
 inline constexpr Word kWCutoff[5]  = {{300.0f, "Dull"}, {900.0f, "Dark"}, {3000.0f, "Warm"}, {8000.0f, "Open"}, {0.0f, "Airy"}};   // Hz
 inline constexpr Word kWReso[4]    = {{12.0f, "Smooth"}, {45.0f, "Peaky"}, {75.0f, "Ringing"}, {0.0f, "Whistle"}};

@@ -265,9 +265,7 @@ the plan's reference instrument was only an idea of the sound).
 
 ## 1.64.0 — extras (plan 2026-12-03, phase 3b)
 
-Eleven parameters appended after Init Layer (386–396), schema 46, version 7400. Night runner session (phase 3b; the
-first 04:36 session stalled at 04:54 with the engine written and uncommitted, the runner resumed it at 06:40: line
-endings of the touched files put back as committed, the rest finished here).
+Eleven parameters appended after Init Layer (386–396), schema 46, version 7400. (phase 3b).
 - **Layout**: `kMutDir` (386) is a MUTATE setting like Mutate Amt (`scnSet_[kMutDir] = 0`, never in a program: it
   sits between `kInitLayer` and the tail). `kTideTime … kSatRange` (387–396) are program values: the tail of
   `rhyProg_` continues there (`kX3First`, `kNumX3`, `tailParam(k)`, `tailIdx(i)`, `isTail(i)`; `kNumTail` = rhythm +
@@ -326,7 +324,7 @@ endings of the touched files put back as committed, the rest finished here).
 ## 1.63.0 — UI pack (plan 2026-12-03, phase 3a)
 
 One parameter appended after Mute Cosmos, schema still 45 (Init Layer holds no state: it always rests at None, an
-older project simply has it at its default), version 7300. Night runner session (phase 3a).
+older project simply has it at its default), version 7300 (phase 3a).
 - **Parameter 385 Init Layer** (`kInitLayer`, choice None / Water / Stars / Grain / Strings / Texture / Cosmos,
   live): `isLive(i)` is now `kLiveFirst <= i < kRhyFirst || i >= kMuteCosmos`; `scnSet_[kInitLayer] = 0` (so not in
   progSet_ either), never in a program (it is after `kTailEnd`). `liveParamChanged()` → `initLayer(k)` on the
@@ -378,7 +376,7 @@ older project simply has it at its default), version 7300. Night runner session 
 
 ## 1.62.0 — Cosmos (plan 2026-12-03, phase 2)
 
-16 parameters appended after Step 16, schema 45, version 7200. Night runner session (phase 2).
+16 parameters appended after Step 16, schema 45, version 7200 (phase 2).
 - **Parameters 369–384**: COSMOS (bool), Cosmos Level (70), Cosmos Key (80), Cosmos Width (70), Whistlers (40),
   Whistle Fall (0.5–6 s, 2), Mag Chorus (30), Chorus Rise (50), Pulsar (0), Pulsar Rate (choice: 0.25 Hz, 0.5 Hz,
   CP 1919 = 0.748 Hz, 1, 2, 4 Hz, Vela 11.19 Hz, Crab 29.95 Hz; default CP 1919), Euc Pulsar (Off, 1–16 hits),
@@ -572,7 +570,7 @@ One parameter appended, schema 42.
   place), caption "HOLD & HAWKING SPARKS"; family motion (like Star / Drop Density); Q-Link 3 of the page = 297.
 - **Spark voice: FM ratio 2:1** (`BlackHole::tick21`, a copy of `Stars::tick` with the modulator at 2x the
   carrier; the Constellation keeps 3:1): harmonic partials (f, 3f, 5f...) instead of the 3:1 clang, `sparkGain`
-  0.27 -> 0.2 (level-matched). Chosen by the user by ear ("C - armonica") among six level-matched renders (spark
+  0.27 -> 0.2 (level-matched). Chosen by ear among six level-matched renders (spark
   layer -22.8 dB re the drone; ARP Init, chord C-G-E, COLLAPSE at 3 s, 33 s, Sparks 100 %): A 1.58, B FM only at
   the onset, C ratio 2:1, D 60 ms swell + 4-7 Hz deeper tremolo, E a second carrier +8 ct, F 3.5 kHz low-pass;
   in `design/sparks-1.59/` (local, not in git) with the prototype header and the render harness.
@@ -603,7 +601,7 @@ No new parameter, schema unchanged.
   ARP Init the 1/4D delay and the shimmer reverb multiplied them.
 - Measured (ARP Init, chord, Horizon 100, 5-30 s): band above 2.5 kHz -48.1 -> -53.8 dB RMS, 20 ms peak
   -34.7 -> -40.3 dB; whole signal -24.7 -> -24.9 dB.
-- **Softer spark voice** (the user found them "a strike on crystal"; chosen by ear from rendered WAVs in
+- **Softer spark voice** (they sounded like "a strike on crystal"; chosen by ear from rendered WAVs in
   `design/sparks-1.58/` (local, not in git): a soft bell an octave down, drone grains, tuned noise and two sine twinkles all
   vanished or lost the character, so the 1.53 bell was softened in steps): attack 3 -> 25 ms (30 ms on a
   stolen slot), FM index 0.55 -> 0.36, a per-spark one-pole low-pass at 6 kHz, and a tremolo 1 - 0.35 x
@@ -731,7 +729,7 @@ Night 2026-12-01 phase 4. No parameter, id, order or schema change; the destinat
   `tests/tgttest.cpp`: the list (41, Horizon 26, names), depth 0 = no route bit for bit, each destination moves the
   sound with no click (square LFO 1.5 Hz; second-difference peak within 1.5x of the destination held at both ends
   by a macro), routes open modules at 0, Amp Sus never ends the drone, MUTATE moves every target / keeps them off
-  in Init / keeps Attack and Release. Whole suite: see the phase 4 note in design/night-plan-2026-12-01.md.
+  in Init / keeps Attack and Release.
 - Version 1.55.0 (6500).
 
 ## 1.54.0 — the BHL family
@@ -869,7 +867,7 @@ impact (centroid 4-9 kHz, -12..+4 dB vs the bubble) + bubble with sigma ~ 0.065 
 pitch rise 1-3 %, 40-85 % of drops make a bubble; caves RT60 1.0-1.6 s, ~flat, first echoes 25-95 ms; rain on
 a puddle ~60 hits/s, 97 % without a tone, spectrum peaking at 8 kHz, 1-2.3 dB gusts over 1-3 s. Note: van den
 Doel's damping 0.13/r + 0.0072 r^-1.5 is in radius; in f (r = 3/f) it is 0.043 f + 0.0014 f^1.5.
-Phase 2 (water_demo_v5/v6/v7.py, A/B by ear on the user's side): physical synthetic drops (v5) rang
+Phase 2 (water_demo_v5/v6/v7.py, A/B by ear): physical synthetic drops (v5) rang
 ("rain on an aluminium sheet": identical 1 ms noise ticks, 1.8-7 kHz pings, a short 4-line FDN); v6 granular
 splashes / real CC0 splash grains were still less natural than the 1.51 Real replica, which was kept; v7
 (the Real drop in an 8-line FDN cave, over the recorded rain) was approved for Cave and Rain.
@@ -1528,7 +1526,7 @@ Mean of the 59 programs, performance core: Eco −5.3 %, Normal −5.2 %, High �
 between −2 % and −9 %). The desktop cores reorder instructions themselves, so they gain less than
 the in-order A55 should; the arm64 gain is to be measured on the Live III.
 
-1.47.0: UI & navigation (phase 1 of the 1.47+ plan, `design/ui-phase1-map.md`). 27 pages → 23,
+1.47.0: UI & navigation (phase 1 of the 1.47+ plan). 27 pages → 23,
 at most four per function key (was up to six presses: LOOPER was the sixth page of LAYERS): PLAY
 QUICK / LOOPER / MACROS / MAC B-C, SOUND ENGINE / TEXTURE / FILTER / OSC MOD, LAYERS HARMONY / STARS
 / CLOUD / WATER, FX (was SPACE) FX / REVERB / RESONATE, MOTION EVOLVE / ORBIT / MUTATE / MOVE, MOD LFO

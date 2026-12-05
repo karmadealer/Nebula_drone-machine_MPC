@@ -1,6 +1,6 @@
 """skin_art.py - Nebula's "Proposta A" artwork for the MPC skin, rendered with numpy.
 
-Ports plugins/Nebula/design/index.html (the browser mock-up agreed with the user) to PNGs
+Ports the browser mock-up of that design to PNGs
 in the exact pixel sizes the skin draws them (the MPC never scales film strips or buttons):
 
     bg_<page>.jpg              1280 x 628   nebula, four glass panels, NEBULA logo (per page seed)

@@ -1,6 +1,6 @@
-"""make_skins.py - Nebula's Plugin Skins in the agreed "Proposta A" design (design/index.html).
+"""make_skins.py - Nebula's Plugin Skins in the agreed "Proposta A" design.
 
-The MPC has six function keys. 1.47 (UI phase 1, design/ui-phase1-map.md) groups Nebula's 23
+The MPC has six function keys. 1.47 (UI phase 1) groups Nebula's 23
 pages on them, at most four per key (pressing the same function key again cycles its sub-tabs,
 docs/ui-reference.md 3.5; Q-Links.json Tab = key, SubTab = sub-tab):
     1 PLAY    LIVE (1.60) / QUICK / HORIZON (the Black Hole) / LOOPER / SET LIST (1.60)
