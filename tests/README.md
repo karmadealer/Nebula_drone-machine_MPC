@@ -903,6 +903,13 @@ Keep harnesses here; never put build outputs in this folder.
   POWER, a 1.68 project keeps its routes and a 1.68 CSM project its own XY (*Bright*); (8) the scalar build within
   −80 dB. `cpu`: Start Here with an LFO → Cos Lvl route while COSMOS is off (≤ ×1.03) and CSM Pulsar Clock with every
   Cosmos destination modulated (≤ ×1.10), vector and scalar builds.
+- **skyprogtest.exe `<new.dll>` [`<1.69 reference dll>`|`-`] [`wav <folder>`]** (1.70 SKY programs, build like
+  dsttest; ~2 min, with the reference ~4 min): (1) 188 programs, the eight SKY programs 180–187 right after DST;
+  (2) each runs its feature (Endless / Satellite / Tide routes) and no other; (3) the feature is heard: the render
+  minus the same render with the feature off (Endless 0, Satellite 0, Tide routes at depth 0) ≥ −12 dB (Tide ≥ −20 dB);
+  (4) 30 s finite, peak < 0.9, levels within 3 dB of the family median, the tail falls 40 dB within 30 s; (5) SKY Tide
+  Swell: the 2–8 kHz share moves ≥ 3 dB over one 8-bar wave; (6) with the reference: programs 0–179 bit for bit.
+  `wav <folder>`: one render per SKY program (chord 30 s, release 8 s). ordertest counts 188 programs.
 - **1.69**: still 418 parameters (schema 51); the destination lists have 56 choices. gaptest, macrotest, srctest,
   srccaptest, xytest, ordertest, bintest, reartest, bhtest, tgttest, brasstest and dsttest count 56; xytest: the CSM
   programs and TOUR Cosmos Radio route X to Whistler, Mag Chor or Cos Tone.

@@ -1444,7 +1444,8 @@
         "**Ogni preset ha le sue quattro Macro** (pagina QUICK, seconda colonna), a 0 = il suono del preset: **Macro 1** Bright (Dark su un preset brillante), **Macro 2** Shine, **Macro 3** Layer o Wide, **Macro 4** il modulo del preset (Water, Texture, Grain, Strings, Pulse, Strum, Vowel, Ring) oppure Echo / Reverb. Cambiare preset tiene HOLD e il drone: il suono scivola verso quello nuovo. Quality, Morph e Freeze Mode non cambiano con i preset. I progetti della 1.47 e precedenti si riaprono con lo stesso preset.",
         "**TOUR** (1.63, sei preset in fondo alla lista): ognuno è una visita guidata a una parte dello strumento, già accesa: il nome dice la pagina da aprire (ritmo, Euclid, Cosmos, ARP, Buco Nero, Steps). Dalla 1.63 il **pad XY** di ogni preset suona il modulo della sua famiglia (WTR acqua, GRN grani, ARP Strum, BHL Horizon …); a riposo (0 %) ogni preset suona come prima.",
         "**CSM** (1.62): dalla 1.69 il **pad XY** suona il cielo: X porta più whistlers (CSM Init, Whistler Night, Pulsar Clock) o più cinguettii (Dawn Chorus); in Deep Field, Shortwave Ghosts e TOUR Cosmos Radio X schiarisce il cielo (Cos Tone). Y resta lo spazio.",
-        "**DST** (1.68, dodici preset dopo TOUR): una città di notte, ottoni caldi sotto la pioggia. Tutti usano la voce ottoni (Sub Parabola, LP24 Warm, inviluppo del filtro con Bite), Ping-Pong, Ens Vintage, Rev Vast, la città (CITY) e un po' di pioggia (WATER). La **pressione** suona POWER. Macro: **1 Swell** (attacco e coda più lunghi), **2 Water** (più pioggia), **3 Power** (più brillante, forte e saturo), **4 City** (la città più forte, più eventi, più vicina). **XY**: X gonfia gli ottoni, Y porta la pioggia."
+        "**DST** (1.68, dodici preset dopo TOUR): una città di notte, ottoni caldi sotto la pioggia. Tutti usano la voce ottoni (Sub Parabola, LP24 Warm, inviluppo del filtro con Bite), Ping-Pong, Ens Vintage, Rev Vast, la città (CITY) e un po' di pioggia (WATER). La **pressione** suona POWER. Macro: **1 Swell** (attacco e coda più lunghi), **2 Water** (più pioggia), **3 Power** (più brillante, forte e saturo), **4 City** (la città più forte, più eventi, più vicina). **XY**: X gonfia gli ottoni, Y porta la pioggia.",
+        "**SKY** (1.70, otto preset dopo DST): mettono in primo piano **Endless** (un coro di ottave che sale o scende per sempre), la linea **Satellite** e la sorgente lenta **Tide**, sopra un pad tranquillo. Macro e XY sono quelli standard; Endless e Satellite si regolano sulle loro pagine (EVOLVE, STARS), la velocità della marea con Tide Bars / Tide Time."
       ],
       "programs": {
         "Start Here": "**Comincia da qui.** Il pad classico di Nebula (fino alla 1.47 *Init Nebula*): saw e triangolo una quinta sopra, filtro morbido, riverbero ampio. È anche l'Init delle famiglie base.",
@@ -1626,7 +1627,15 @@
         "DST Frozen Rain": "Ottone vitreo e freddo, nevischio e uno shimmer alto nella sala.",
         "DST Night Flyby": "Traffico vicino, ogni tanto una sirena; premi FLYBY (MOVE) e un'auto passa sopra gli ottoni.",
         "DST Neon Market": "Ottone caldo tra le bancarelle: voci, ronzio di neon, piccoli eventi di ogni tipo.",
-        "DST Refinery Flame": "Ottone scuro e saturo accanto alla raffineria: l'impianto ruggisce, fiamme dai camini."
+        "DST Refinery Flame": "Ottone scuro e saturo accanto alla raffineria: l'impianto ruggisce, fiamme dai camini.",
+        "SKY Endless Rise": "Un coro di ottave che sale per sempre, in glissando, sopra una quinta tranquilla.",
+        "SKY Endless Fall": "Lo stesso coro che scende per sempre, più scuro, in minore, nel riverbero Vast.",
+        "SKY Shepard Stairs": "Una scala che non finisce mai: la salita infinita a gradini della scala, più veloce.",
+        "SKY Satellite": "Una voce morbida che vaga lenta sopra un drone fermo, sempre in tonalità.",
+        "SKY Night Orbit": "Una linea più lenta e scivolata su due ottave, poche stelle intorno.",
+        "SKY Tide Swell": "Un'onda ogni 8 battute del tempo dell'MPC apre e chiude filtro e spazio.",
+        "SKY Long Tide": "Una marea di 3 minuti per i pezzi lunghi: brillantezza e larghezza respirano piano.",
+        "SKY Ascension": "Tutto insieme: la salita infinita, il Satellite sopra, una marea di 16 battute sul filtro."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

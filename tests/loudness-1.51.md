@@ -252,3 +252,16 @@ program | dB vs input: noise drums sine | dB vs prog 0: noise drums sine | peak 
 | 177 | DST Night Flyby | -8.0 | -19.84 | -18.87 | -8.75 |
 | 178 | DST Neon Market | -7.4 | -19.76 | -18.60 | -8.75 |
 | 179 | DST Refinery Flame | -7.6 | -19.84 | -18.63 | -8.84 |
+
+1.70.0: the SKY family, measured the same way.
+
+| # | Program | Master dB | LUFS | ST max | TP dBFS |
+|---|---|---|---|---|---|
+| 180 | SKY Endless Rise | -2.1 | -19.78 | -18.29 | -7.80 |
+| 181 | SKY Endless Fall | -1.1 | -19.77 | -18.31 | -8.07 |
+| 182 | SKY Shepard Stairs | -1.9 | -19.82 | -18.41 | -8.67 |
+| 183 | SKY Satellite | -6.8 | -19.81 | -18.26 | -8.17 |
+| 184 | SKY Night Orbit | -5.8 | -19.84 | -18.30 | -8.33 |
+| 185 | SKY Tide Swell | -6.5 | -19.78 | -16.89 | -6.75 |
+| 186 | SKY Long Tide | -8.0 | -19.81 | -18.33 | -9.44 |
+| 187 | SKY Ascension | -5.4 | -19.75 | -18.22 | -8.20 |

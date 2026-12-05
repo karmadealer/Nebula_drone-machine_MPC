@@ -4,6 +4,18 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.70.0 — SKY: endless rise, a satellite, the tides
+- **8 new factory programs**, the **SKY** family, at the end of the list. Each one puts a sound you may not have
+  found yet right up front:
+  - **Endless**: *Endless Rise*, *Endless Fall* and *Shepard Stairs*, a choir of octaves that climbs (or sinks)
+    forever and never arrives, as a glide or in steps of the scale.
+  - **Satellite**: *Satellite* and *Night Orbit*, one soft voice wandering slowly over the drone, in key.
+  - **Tide**: *Tide Swell* breathes every 8 bars of the MPC's tempo (the filter and the space open and close);
+    *Long Tide* is a 3-minute tide for long pieces.
+  - *Ascension* plays all three at once.
+- As loud as the other programs, with the usual four macros and XY pad. Your projects and the other programs play
+  exactly as before. Nebula FX is unchanged.
+
 ## 1.69.0 — Cosmos in the mod
 - **The Cosmos can move now.** Macros, mod slots, the XY pad, pad pressure and the wheel can reach **Cos Lvl**,
   **Whistler**, **Mag Chor**, **Pulsar**, **Cos Hiss**, **Static** and **Cos Tone** (at the end of every

@@ -1516,6 +1516,58 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                                    {kCityTone, 40}, {kWaterLvl, 10}});
     }
 
+    // ---- 1.70: the SKY family: programs that play the 1.64 extras, each one obvious within seconds. Endless (the
+    // Shepard-Risset layer, EVOLVE), Satellite (the slow melodic line, STARS) and the Tide mod source (MOD 1-8, Src
+    // Tide; Tide Bars on the MPC tempo or Tide Time in minutes). A calm pad under each, so the feature leads. The
+    // macros are the standard set (Endless / Satellite are levels, not mod destinations); XY: brightness and space.
+    // Appended after DST (numbers 180-187). Levels as the other families (loudtest: -19.8 LUFS).
+    {
+        using PV = std::vector<std::pair<int, float>>;
+        const PV pad = {
+            {kOsc1Wave, 1}, {kOsc1Morph, 45}, {kOsc2Wave, 2}, {kOsc2Fine, 6}, {kOsc2Level, 25},
+            {kUnison, 3}, {kDetune, 9}, {kSpread, 80}, {kCutoff, 1600}, {kReso, 10},
+            {kAttack, 3000}, {kRelease, 10000}, {kChordLvl, 35}, {kStability, 95},
+            {kRevSize, 88}, {kRevMix, 45}, {kBloom, 60}, {kEvoDepth, 15}, {kVoices, 6}};
+        auto sky = [&](const char* name, const PV& own)
+        {
+            PV v = pad;
+            v.insert(v.end(), own.begin(), own.end());   // later pairs win
+            prog(name, v);
+        };
+        // Endless Rise: a choir of octaves climbing forever over a quiet fifth, a gentle glissando.
+        sky("SKY Endless Rise", {{kMaster, -2.1f}, {kRoot, 2}, {kScale, 4}, {kDroneVox, 1},
+                                 {kOsc1Level, 30}, {kOsc2Level, 12}, {kChordLvl, 20}, {kEndless, 100}, {kEndDir, 0}, {kEndTime, 24}, {kEndMode, 0}});
+        // Endless Fall: the same choir sinking forever, darker, in the minor key.
+        sky("SKY Endless Fall", {{kMaster, -1.1f}, {kCutoff, 1100}, {kRoot, 9}, {kScale, 1}, {kDroneVox, 7},
+                                 {kOsc1Level, 30}, {kOsc2Level, 12}, {kChordLvl, 20}, {kEndless, 100}, {kEndDir, 1}, {kEndTime, 30}, {kEndMode, 0}, {kRevMode, 2}});
+        // Shepard Stairs: the endless rise in steps of the scale, faster: a staircase that never ends.
+        sky("SKY Shepard Stairs", {{kMaster, -1.9f}, {kRoot, 0}, {kScale, 2}, {kDroneVox, 2},
+                                   {kOsc1Level, 30}, {kOsc2Level, 12}, {kChordLvl, 20}, {kEndless, 100}, {kEndDir, 0}, {kEndTime, 10}, {kEndMode, 1},
+                                   {kDlyDiv, 12}, {kDlyFb, 30}, {kDlyMix, 12}});
+        // Satellite: one soft voice wandering slowly over a still drone, in key.
+        sky("SKY Satellite", {{kMaster, -6.8f}, {kRoot, 4}, {kScale, 5}, {kDroneVox, 4},
+                              {kOsc1Level, 55}, {kSatellite, 95}, {kSatPace, 4.0f}, {kSatGlide, 35}, {kSatRange, 1}});
+        // Night Orbit: a slower, gliding line over two octaves, faint stars around it.
+        sky("SKY Night Orbit", {{kMaster, -5.8f}, {kCutoff, 1300}, {kRoot, 7}, {kScale, 2}, {kDroneVox, 3},
+                                {kOsc1Level, 55}, {kSatellite, 95}, {kSatPace, 8.0f}, {kSatGlide, 70}, {kSatRange, 1},
+                                {kStarOn, 1}, {kStarLvl, 30}, {kStarDens, 25}});
+        // Tide Swell: one slow wave every 8 bars of the MPC tempo opens the filter and the space, then closes them.
+        sky("SKY Tide Swell", {{kMaster, -6.5f}, {kCutoff, 1200}, {kRoot, 5}, {kScale, 1}, {kDroneVox, 3},
+                               {kTideBars, 1},
+                               {kM1Src, Move::kSrcTide}, {kM1Src + 1, Move::kCutoff}, {kM1Src + 2, 45},
+                               {kM1Src + 3, Move::kSrcTide}, {kM1Src + 4, Move::kRevSend}, {kM1Src + 5, 30}});
+        // Long Tide: a 3-minute tide for long pieces: brightness and width breathe so slowly you only notice the change.
+        sky("SKY Long Tide", {{kMaster, -8.0f}, {kRoot, 11}, {kScale, 2}, {kDroneVox, 8}, {kTideTime, 3.0f},
+                              {kM1Src, Move::kSrcTide}, {kM1Src + 1, Move::kCutoff}, {kM1Src + 2, 50},
+                              {kM1Src + 3, Move::kSrcTide}, {kM1Src + 4, Move::kWidth}, {kM1Src + 5, 40}});
+        // Ascension: everything at once: the endless rise, the satellite line above it, a 16-bar tide on the filter.
+        sky("SKY Ascension", {{kMaster, -5.4f}, {kRoot, 2}, {kScale, 4}, {kDroneVox, 3},
+                              {kOsc1Level, 50}, {kChordLvl, 25}, {kEndless, 85}, {kEndDir, 0}, {kEndTime, 30}, {kEndMode, 0},
+                              {kSatellite, 80}, {kSatPace, 6.0f}, {kSatGlide, 50}, {kSatRange, 2},
+                              {kTideBars, 2},
+                              {kM1Src, Move::kSrcTide}, {kM1Src + 1, Move::kCutoff}, {kM1Src + 2, 40}});
+    }
+
     // 1.48: the MPC's preset list in sound families (kProgOrder below); old projects are mapped.
     orderPrograms();
 
@@ -1934,6 +1986,10 @@ static const struct ProgOrder { const char* from; const char* to; } kProgOrder[]
     {"DST Last Sunrise", nullptr}, {"DST Skyline", nullptr}, {"DST Deep Sector", nullptr}, {"DST Acid Sky", nullptr},
     {"DST Rooftop Rain", nullptr}, {"DST Frozen Rain", nullptr}, {"DST Night Flyby", nullptr},
     {"DST Neon Market", nullptr}, {"DST Refinery Flame", nullptr},
+    // 1.70: the SKY family, after DST (numbers 180-187).
+    {"SKY Endless Rise", nullptr}, {"SKY Endless Fall", nullptr}, {"SKY Shepard Stairs", nullptr},
+    {"SKY Satellite", nullptr}, {"SKY Night Orbit", nullptr}, {"SKY Tide Swell", nullptr},
+    {"SKY Long Tide", nullptr}, {"SKY Ascension", nullptr},
 };
 
 inline void Nebula::orderPrograms()

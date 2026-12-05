@@ -11,7 +11,7 @@ The full reference for every control of Nebula. New to Nebula? Start with the [R
 - **[Layers](#layers)**: [Constellation](#constellation) · [Satellite](#satellite) · [Water](#water) · [Cosmos](#cosmos) · [City](#city) · [Grain](#grain) · [Colour](#colour) · [Sympathetic strings](#sympathetic-strings)
 - **[Effects and space](#effects-and-space)**: [Delay, ensemble and the Vast reverb](#delay-ensemble-and-the-vast-reverb) · [Reverb modes](#reverb-modes) · [Shimmer voices](#shimmer-voices) · [Spectral Freeze](#spectral-freeze) · [Mono Bass](#mono-bass) · [Binaural space](#binaural-space)
 - **[Motion](#motion)**: [Evolution](#evolution) · [Endless and the Tide](#endless-and-the-tide) · [Movement](#movement) · [Mod sources](#mod-sources) · [More targets for MUTATE and the mod matrix](#more-targets-for-mutate-and-the-mod-matrix) · [Brass and city destinations](#brass-and-city-destinations) · [Cosmos destinations](#cosmos-destinations) · [Rhythm](#rhythm) · [Pulse](#pulse) · [Strum](#strum) · [Program Morph](#program-morph)
-- **[Reference](#reference)**: [Parameters](#parameters) · [Programs](#programs) · [DST programs](#dst-programs) · [Safety](#safety) · [CPU](#cpu) · [Small gaps closed](#small-gaps-closed) · [Not implemented yet](#not-implemented-yet) · [Build](#build) · [Printing the drone](#printing-the-drone) · [Credits and licences](#credits-and-licences)
+- **[Reference](#reference)**: [Parameters](#parameters) · [Programs](#programs) · [DST programs](#dst-programs) · [SKY programs](#sky-programs) · [Safety](#safety) · [CPU](#cpu) · [Small gaps closed](#small-gaps-closed) · [Not implemented yet](#not-implemented-yet) · [Build](#build) · [Printing the drone](#printing-the-drone) · [Credits and licences](#credits-and-licences)
 
 ## Getting around
 
@@ -2205,7 +2205,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
 Every saved preset / project remembers which version of Nebula wrote it; older ones load with the newer features
-neutral, so they sound as they did. There are **180 factory programs** (1.68), in the families below.
+neutral, so they sound as they did. There are **188 factory programs** (1.70), in the families below.
 
 **1.48: the list goes by sound family.** **Start Here** first, then the core families (NEB, the moods DRM / COS /
 MEL / FRZ / ABY, MOV movement, EXP expression: Start Here is their Init), then one family per module, each opened
@@ -2264,6 +2264,7 @@ The MAC programs keep their own designed macros.
 | 156–161 | CSM Init, Whistler Night, Dawn Chorus, Pulsar Clock, Deep Field, Shortwave Ghosts | Cosmos (1.62): the space-radio stage over each drone (see below) |
 | 162–167 | TOUR Gate and Duck, Euclid Sky, Cosmos Radio, Arp Steps, Black Hole, Step Cloud | Guided tours (1.63): one part of the instrument already on (see above) |
 | 168–179 | DST Colony Brass, Neon Tower, Pyramid Hall, Last Sunrise, Skyline, Deep Sector, Acid Sky, Rooftop Rain, Frozen Rain, Night Flyby, Neon Market, Refinery Flame | A city at night (1.68): warm brass in the rain (see [DST programs](#dst-programs)) |
+| 180–187 | SKY Endless Rise, Endless Fall, Shepard Stairs, Satellite, Night Orbit, Tide Swell, Long Tide, Ascension | Endless, Satellite and the Tide up front (1.70, see [SKY programs](#sky-programs)) |
 
 **Loudness (1.51).** Every factory program plays at −19.8 LUFS ±1 LU (integrated, ITU-R BS.1770, a 3-note chord
 held 30 s with the transport running; measured by `tests/loudtest.cpp`, table in
@@ -2346,6 +2347,30 @@ Init.
 | DST Night Flyby | F minor | Traffic, close, sirens | Traffic close by; FLYBY sends a car over the brass |
 | DST Neon Market | G Dorian | Crowd, close | A warm brass among the stalls: voices, neon, small events |
 | DST Refinery Flame | C# Phrygian | Plant, flames | A driven dark brass; flames burst from the stacks |
+
+[↑ Contents](#contents)
+
+### SKY programs
+
+> 📍 the end of the program list, after DST (programs 180–187) · since 1.70
+Eight programs that put three sounds right up front: [Endless](#endless-and-the-tide) (a choir of octaves that rises or falls
+forever), the [Satellite](#satellite) line and the slow [Tide](#endless-and-the-tide) mod source. A calm pad plays under each one, so the
+feature leads. Like TOUR and DST, the family has no Init.
+- **Macros and XY pad**: the usual set (Macro 1 tone, 2 shine, 3 layer or width, 4 echo or reverb; XY brightness and
+  space). Endless and Satellite are levels on their pages (EVOLVE, STARS): turn them there.
+- **The Tide programs** use mod slots with Src *Tide*: change Tide Bars or Tide Time (EVOLVE) to make the wave
+  faster or slower.
+
+| Program | Key | Feature | Sound |
+|---|---|---|---|
+| SKY Endless Rise | D Lydian | Endless, Rise, Glide | A choir of octaves climbing forever over a quiet fifth |
+| SKY Endless Fall | A minor | Endless, Fall, Glide | The same choir sinking forever, darker, in the Vast reverb |
+| SKY Shepard Stairs | C Dorian | Endless, Rise, Scale | A staircase that never ends, in steps of the scale |
+| SKY Satellite | E minor pentatonic | Satellite | One soft voice wandering slowly over a still drone |
+| SKY Night Orbit | G Dorian | Satellite, Stars | A slower, gliding line over two octaves, faint stars |
+| SKY Tide Swell | F minor | Tide, 8 bars | The filter and the space open and close every 8 bars |
+| SKY Long Tide | B Dorian | Tide, 3 min | Brightness and width breathe so slowly you only notice the change |
+| SKY Ascension | D Lydian | All three | The endless rise, the satellite above it, a 16-bar tide on the filter |
 
 [↑ Contents](#contents)
 

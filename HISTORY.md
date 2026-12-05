@@ -4,6 +4,27 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.70.0 — SKY programs
+
+No new parameter (still 418), schema 51 (unchanged), version 8000. Eight factory programs, nothing else in the
+engine: the 1.64 extras (Endless, Satellite, the Tide mod source) had no program that used them.
+- **Programs** (NebulaSetup.h, a `sky()` helper over one shared calm pad, like `dst()`): SKY Endless Rise, Endless
+  Fall, Shepard Stairs (Endless 100 %, Rise / Fall, Glide / Scale; Osc1 Level 30, Osc2 12, Chord Level 20 so the
+  layer leads), Satellite, Night Orbit (Satellite 95 %, Osc1 Level 55; Night Orbit + CONSTELL at 30 %), Tide Swell
+  (Tide Bars 8, Mod1 Tide → Cutoff +45 %, Mod2 Tide → Rev Send +30 %), Long Tide (Tide Time 3 min, Tide → Cutoff +50 %,
+  → Width +40 %), Ascension (Endless 85 %, Satellite 80 %, Tide Bars 16 → Cutoff +40 %). Appended after DST in
+  `kProgOrder` (180–187); the family has no Init (ordertest exempts SKY like TOUR / DST). Macros: the standard set
+  from prog() (Endless / Satellite are not mod destinations); XY: the generic pair (Cutoff, Rev Send).
+- **Levels**: loudtest −19.75 … −19.84 LUFS (table in tests/loudness-1.51.md); Masters −1.1 … −8.0 dB (the Endless
+  programs need more gain: a quiet pad under a −16 dB layer).
+- **Skin**: only the Morph Target list grows (188 rows, `listrow_84x32`); still 32 pages. Previews
+  `design/preview-1.70/`. Italian cheat sheet: the SKY family and its eight programs.
+- **Tests**: new **`tests/skyprogtest.cpp`** (list and order; each program runs its feature and no other; the
+  feature is heard: the render minus the same render with it off ≥ −12 dB, Tide ≥ −20 dB; finite, peak, levels within
+  3 dB of the family median, tail −40 dB in 30 s; the Tide Swell's 2–8 kHz share moves ≥ 3 dB over 16 s; with the
+  1.69 DLL, programs 0–179 bit for bit; `wav <folder>`). ordertest counts 188. regress (148 × 2) bit-identical vs
+  1.69.0.
+
 ## 1.69.0 — Cosmos in the mod
 
 No new parameter (still 418), schema 51, version 7900. The Cosmos becomes a modulation destination (deferred in 1.62 /
