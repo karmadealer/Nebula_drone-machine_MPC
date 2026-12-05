@@ -3,14 +3,15 @@
 //
 // Usage: skyprogtest <nebula.dll> [<1.69 nebula_ref.dll> | -] [wav <folder>]
 //
-// (1) list: 188 programs, the eight SKY programs right after DST (180-187), in their order;
+// (1) list: 191 programs, the eight SKY programs right after DST (183-190 since 1.71; 180-187 in 1.70), in their order;
 // (2) each SKY program runs the feature its name promises (Endless on with its direction / mode, Satellite on,
 //     Tide routes in the mod matrix) and nothing it does not;
 // (3) the feature is heard: the render minus the same render with the feature off (Endless 0, Satellite 0, the
 //     Tide routes at depth 0) is no more than 20 dB below the render (Tide programs: 26 dB, a slow wave);
 // (4) 30 s with a chord: finite, peak < 0.9, level within 3 dB of the family's median, the tail falls 40 dB in 30 s;
 // (5) the Tide Swell's filter really breathes with the 8-bar wave: its high band moves >= 3 dB over 16 s;
-// (6) with the reference: every program up to 179 renders bit for bit as in 1.69 (2 s chord + 1 s release).
+// (6) with the reference: every program of the reference except DST (which 1.71 rewrote), found by name, renders bit
+//     for bit (2 s chord + 1 s release).
 // "wav <folder>": one render per SKY program (a chord 30 s, the release 8 s) at its real level, 16-bit stereo.
 #include "nebharness.h"
 
@@ -107,10 +108,10 @@ int main(int argc, char** argv)
     // (1) list.
     {
         Inst a;
-        CHECK(a.numPrograms() == 188, "188 programs (1.70: + 8 SKY)");
-        bool ok = g_sky0 == 180 && a.progName(179) == "DST Refinery Flame";
+        CHECK(a.numPrograms() == 191, "191 programs (1.70: + 8 SKY; 1.71: + 3 DST)");
+        bool ok = g_sky0 == 183 && a.progName(182) == "DST Cathedral Voices";
         for (int k = 0; k < 8; ++k) ok = ok && a.progName(g_sky0 + k) == kSky[k].name;
-        CHECK(ok, "the SKY programs are 180-187, right after DST, in order");
+        CHECK(ok, "the SKY programs are 183-190, right after DST, in order");
     }
 
     // (2) - (4) per program.
@@ -170,20 +171,28 @@ int main(int argc, char** argv)
         CHECK(hi - lo >= 3.0, "SKY Tide Swell: the 8-bar tide moves the brightness >= 3 dB");
     }
 
-    // (6) every older program bit for bit.
+    // (6) every program of the reference, found by name (numbers move when a family grows), except DST (1.71
+    //     rewrote it), bit for bit.
     if (g_ref)
     {
-        int bad = 0;
-        for (int p = 0; p < 180; ++p)
+        Inst r0(g_ref), n0;
+        int bad = 0, same = 0;
+        for (int q = 0; q < r0.numPrograms(); ++q)
         {
+            const std::string nm = r0.progName(q);
+            if (nm.rfind("DST ", 0) == 0) continue;
+            int p = -1;
+            for (int k = 0; k < n0.numPrograms(); ++k) if (n0.progName(k) == nm) { p = k; break; }
+            if (p < 0) { printf("      %s missing\n", nm.c_str()); ++bad; continue; }
             Inst a, b(g_ref);
-            a.prog(p); b.prog(p);
+            a.prog(p); b.prog(q);
             std::vector<float> L, R, L2, R2;
             play(a, 2.0, L, R); a.chordOff(); a.render(S, L, R);
             play(b, 2.0, L2, R2); b.chordOff(); b.render(S, L2, R2);
-            if (L != L2 || R != R2) { if (bad < 8) printf("      program %d differs\n", p); ++bad; }
+            if (L != L2 || R != R2) { if (bad < 8) printf("      %s differs\n", nm.c_str()); ++bad; } else ++same;
         }
-        CHECK(bad == 0, "programs 0-179 render bit for bit as in 1.69");
+        printf("      %d programs compared by name\n", same + bad);
+        CHECK(bad == 0, "every program of the reference except DST renders bit for bit (by name)");
     }
     return finish();
 }

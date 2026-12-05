@@ -23,7 +23,7 @@ shape it with a few knobs. It runs on the MPC itself (standalone), no computer n
   30 seconds.
 - **Made for playing live.** Four macros on every preset, an XY pad, pad pressure, eight scenes that glide
   into each other, a set list, a looper and a Black Hole you can fall into.
-- **188 factory presets** in sound families, all at the same loudness. Start with **Start Here**.
+- **191 factory presets** in sound families, all at the same loudness. Start with **Start Here**.
 
 ## Install
 
@@ -92,8 +92,8 @@ Each part in one line; the link takes you to all the details.
 **Sound**
 - [Filter](docs/MANUAL.md#multimode-filter) and [envelopes](docs/MANUAL.md#amp-envelope): from soft pads to
   plucks and [swelling brass](docs/MANUAL.md#brass-voice).
-- [DST presets](docs/MANUAL.md#dst-programs): warm brass in a rainy night city; press the pads harder and it
-  opens up.
+- [DST presets](docs/MANUAL.md#dst-programs): big warm brass, strings, choirs and bells in the old film-score
+  manner; press the pads harder and the brass opens up.
 - [SKY presets](docs/MANUAL.md#sky-programs): a sound that rises forever, a slow melody wandering over the drone,
   tides that breathe over minutes.
 - [Cross FM](docs/MANUAL.md#cross-fm) and [subharmonics](docs/MANUAL.md#subharmonics-and-polyrhythms): grit,

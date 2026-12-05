@@ -265,3 +265,26 @@ program | dB vs input: noise drums sine | dB vs prog 0: noise drums sine | peak 
 | 185 | SKY Tide Swell | -6.5 | -19.78 | -16.89 | -6.75 |
 | 186 | SKY Long Tide | -8.0 | -19.81 | -18.33 | -9.44 |
 | 187 | SKY Ascension | -5.4 | -19.75 | -18.22 | -8.20 |
+
+1.71.0: the DST family as the instrument alone (no CITY, no WATER), measured the same way. The seven unchanged voices
+kept their Masters (within 0.1 LU of 1.70).
+
+| # | Program | Master dB | LUFS | ST max | TP dBFS |
+|---|---|---|---|---|---|
+| 168 | DST Colony Brass | -7.9 | -19.88 | -18.79 | -8.53 |
+| 169 | DST Neon Tower | -8.0 | -19.82 | -18.73 | -9.05 |
+| 170 | DST Pyramid Hall | -10.7 | -19.82 | -18.72 | -8.37 |
+| 171 | DST Last Sunrise | -7.9 | -19.86 | -18.56 | -9.67 |
+| 172 | DST Skyline | -7.9 | -19.86 | -19.16 | -8.50 |
+| 173 | DST Deep Sector | -7.0 | -19.81 | -18.62 | -7.95 |
+| 174 | DST Acid Sky | -8.4 | -19.83 | -18.86 | -9.02 |
+| 175 | DST Soft Horns | -6.7 | -19.79 | -18.51 | -8.90 |
+| 176 | DST Frozen Glass | -7.4 | -19.81 | -18.63 | -8.65 |
+| 177 | DST Midnight Reed | -6.9 | -19.76 | -19.18 | -8.93 |
+| 178 | DST Ghost Voices | -11.7 | -19.80 | -18.34 | -8.00 |
+| 179 | DST Polar Bells | -8.0 | -19.73 | -18.90 | -2.78 |
+| 180 | DST Memory Strings | -9.1 | -19.83 | -19.19 | -8.34 |
+| 181 | DST Final Flight | -8.3 | -19.79 | -18.80 | -7.02 |
+| 182 | DST Cathedral Voices | -11.3 | -19.79 | -19.50 | -9.81 |
+
+SKY moved to 183-190 (levels unchanged).

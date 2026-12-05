@@ -150,7 +150,7 @@ int main(int argc, char** argv)
         int tours = 0;
         for (int p = 0; p < a.numPrograms(); ++p) tours += starts(a.progName(p), "TOUR ") ? 1 : 0;
         printf("      %d programs, TOUR from %d (CSM Shortwave Ghosts = %d), %d TOUR programs\n", a.numPrograms(), first, csm, tours);
-        CHECK(tours == 6 && first == csm + 1 && first + 6 + 12 + 8 == a.numPrograms(), "six TOUR programs appended after CSM (every older number unchanged; 1.68: + 12 DST, 1.70: + 8 SKY after them)");
+        CHECK(tours == 6 && first == csm + 1 && first + 6 + 15 + 8 == a.numPrograms(), "six TOUR programs appended after CSM (every older number unchanged; 1.68 / 1.71: + 15 DST, 1.70: + 8 SKY after them)");
         bool good = true;
         for (int p = first; p >= 0 && p < first + 6; ++p)
         {

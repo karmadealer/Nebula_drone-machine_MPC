@@ -490,7 +490,7 @@ and can change the routes like any other:
   or Reso Mix +40 %; **FLT** Y → Reso +30 %; **MOV** Y → Width +60 %; **TOUR** X → the program's own module (water,
   texture, grain (+ Y spray), strings (+ Y decay), pulse or strum).
 - **DST programs** (1.68): X swells the brass (Amp Atk +60 %, FEnv Atk +60 %, Amp Rel +50 %, like Macro 1; the
-  value says *Swell*), Y brings the rain (Wtr Lvl +100 %).
+  value says *Swell*), Y more reverb (Rev Send +50 %; until 1.70 the rain).
 - **CSM programs** (1.69) play the sky: X brings more events, the chirps on Dawn Chorus (Mag Chor +50 %, *Chirps*),
   the whistlers on CSM Init, Whistler Night and Pulsar Clock (Whistler +50 %, *Whistle*); on Deep Field and
   Shortwave Ghosts, where hiss or static lead, and on TOUR Cosmos Radio, X brightens the sky (Cos Tone +60 %,
@@ -1316,7 +1316,7 @@ synthesised (no recordings). Off by default: with CITY off every program and pro
   width and event rate while CITY is on (they belong to the FX family: Lock FX keeps them), and Mut Dir leans it
   darker / brighter, wider, calmer / livelier. Init Layer has a CITY pad.
 - Since 1.68 the mod slots, macros, pressure and wheel can move **City Lvl**, **Evt Rate** and **Distance** (see
-  [Brass and city destinations](#brass-and-city-destinations)); the **DST programs** all play the City.
+  [Brass and city destinations](#brass-and-city-destinations)); until 1.70 the **DST programs** all played the City.
 
 [↑ Contents](#contents)
 
@@ -1913,8 +1913,7 @@ They sit at the end of every destination list, and the mod slots, macros, pressu
   *Events*, *Far* (*Near* when negative).
 - Saved projects, scenes and the MUTATE history keep their routes exactly. With no route to them nothing changes
   and nothing extra runs.
-- The DST programs use them all: Macro 1 Swell, Macro 3 Power, Macro 4 City, XY X the swell (see
-  [DST programs](#dst-programs)).
+- The DST programs use Macro 1 Swell, Macro 3 Power and XY X the swell (see [DST programs](#dst-programs)).
 
 [↑ Contents](#contents)
 
@@ -2205,7 +2204,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
 Every saved preset / project remembers which version of Nebula wrote it; older ones load with the newer features
-neutral, so they sound as they did. There are **188 factory programs** (1.70), in the families below.
+neutral, so they sound as they did. There are **191 factory programs** (1.71), in the families below.
 
 **1.48: the list goes by sound family.** **Start Here** first, then the core families (NEB, the moods DRM / COS /
 MEL / FRZ / ABY, MOV movement, EXP expression: Start Here is their Init), then one family per module, each opened
@@ -2263,8 +2262,8 @@ The MAC programs keep their own designed macros.
 | 148–155 | BHL Init, Slow Fall, Accretion Disk, Hawking Sparks, White Hole, Spaghetti, Event Horizon, Singularity | Black Hole (1.54): each plays at its own Horizon; Macro 1 moves Horizon, COLLAPSE falls in (see below) |
 | 156–161 | CSM Init, Whistler Night, Dawn Chorus, Pulsar Clock, Deep Field, Shortwave Ghosts | Cosmos (1.62): the space-radio stage over each drone (see below) |
 | 162–167 | TOUR Gate and Duck, Euclid Sky, Cosmos Radio, Arp Steps, Black Hole, Step Cloud | Guided tours (1.63): one part of the instrument already on (see above) |
-| 168–179 | DST Colony Brass, Neon Tower, Pyramid Hall, Last Sunrise, Skyline, Deep Sector, Acid Sky, Rooftop Rain, Frozen Rain, Night Flyby, Neon Market, Refinery Flame | A city at night (1.68): warm brass in the rain (see [DST programs](#dst-programs)) |
-| 180–187 | SKY Endless Rise, Endless Fall, Shepard Stairs, Satellite, Night Orbit, Tide Swell, Long Tide, Ascension | Endless, Satellite and the Tide up front (1.70, see [SKY programs](#sky-programs)) |
+| 168–182 | DST Colony Brass, Neon Tower, Pyramid Hall, Last Sunrise, Skyline, Deep Sector, Acid Sky, Soft Horns, Frozen Glass, Midnight Reed, Ghost Voices, Polar Bells, Memory Strings, Final Flight, Cathedral Voices | Big warm brass, strings, choirs and bells in the film-score manner (1.68; 1.71 the instrument alone, see [DST programs](#dst-programs)) |
+| 183–190 | SKY Endless Rise, Endless Fall, Shepard Stairs, Satellite, Night Orbit, Tide Swell, Long Tide, Ascension | Endless, Satellite and the Tide up front (1.70, see [SKY programs](#sky-programs)) |
 
 **Loudness (1.51).** Every factory program plays at −19.8 LUFS ±1 LU (integrated, ITU-R BS.1770, a 3-note chord
 held 30 s with the transport running; measured by `tests/loudtest.cpp`, table in
@@ -2314,45 +2313,49 @@ attack on the sustained engine (kept as in 1.34); since 1.35 the amp envelope ha
 
 ### DST programs
 
-> 📍 the end of the program list, after TOUR (programs 168–179) · since 1.68
-Twelve programs of a city at night: big, warm brass in the rain. Each one plays the [brass voice](#brass-voice),
-the Ping-Pong echoes with Dly Sat, the Vintage ensemble and the Vast reverb
-([Delay, ensemble and the Vast reverb](#delay-ensemble-and-the-vast-reverb)), a little rain from
-[Water](#water) and the [City](#city), all at once, as loud as the other families. Like TOUR, the family has no
-Init.
+> 📍 after TOUR (programs 168–182) · since 1.68 (1.71: the instrument alone, 15 programs)
+Big, warm brass and its relatives, in the film-score manner of the early 80s. Each one plays the
+[brass voice](#brass-voice), the Ping-Pong echoes with Dly Sat, the Vintage ensemble and the Vast reverb
+([Delay, ensemble and the Vast reverb](#delay-ensemble-and-the-vast-reverb)), as loud as the other families. No rain
+and no City: since 1.71 the family is the instrument alone (turn on [Water](#water) or the [City](#city) yourself to
+add them). Like TOUR, the family has no Init.
 - **Pressure plays POWER** (Press Dest 1, +60 %): lean on the pads and the brass opens up and gets louder.
-- **The macros are one gesture each**, the same in all twelve:
+- **The macros are one gesture each**, the same in all fifteen:
 
   | Macro | Name | What it does |
   |---|---|---|
-  | 1 | Swell | Slower to bloom, a longer tail (Amp Atk, FEnv Atk, Amp Rel) |
-  | 2 | Water | More rain, a little more reverb |
+  | 1 | Swell | Slower to bloom, a longer tail (Amp Atk, FEnv Atk, Amp Rel); on Polar Bells the struck bell turns bowed |
+  | 2 | Reverb | More of the vast hall, a little wider |
   | 3 | Power | Brighter, louder, driven (POWER, Drive) |
-  | 4 | City | The city louder, busier and closer |
+  | 4 | Echo | Longer ping-pong echoes, a little more reverb |
 
-- **The XY pad**: X swells the brass (like Macro 1), Y brings the rain.
-- Hold a chord with HOLD and play with Macro 1 and pressure first; then try FLYBY (MOVE page) on Night Flyby.
+- **The XY pad**: X swells the brass (like Macro 1), Y more reverb.
+- Hold a chord with HOLD and play with Macro 1 and pressure first. Midnight Reed is for single notes: play a slow
+  melody.
 
-| Program | Key | Street | Sound |
-|---|---|---|---|
-| DST Colony Brass | D minor | Traffic, far | The signature: two detuned saws through the warm filter, blipping open on every chord |
-| DST Neon Tower | A Dorian | Neon | A brighter, higher brass (a square an octave up), a touch of shimmer |
-| DST Pyramid Hall | E Phrygian | Plant, very far | A slow dark chord swelling into the largest hall |
-| DST Last Sunrise | G Lydian | Wind, no events | A warm major brass, slow to open, a little worn tape |
-| DST Skyline | F Dorian | Rooftop, full width | The widest: a long ping-pong, the vintage ensemble at full width |
-| DST Deep Sector | C Phrygian | Plant, far, metal | A low dark drone an octave down, the sub forward, driven |
-| DST Acid Sky | D# minor | Neon, sparks | A resonant filter that bites hard, saturated echoes |
-| DST Rooftop Rain | A# Dorian | Rooftop | A soft brass pad up on the roof in steady rain |
-| DST Frozen Rain | B minor pentatonic | Wind | A glassy, cold brass, sleet and a shimmer high in the hall |
-| DST Night Flyby | F minor | Traffic, close, sirens | Traffic close by; FLYBY sends a car over the brass |
-| DST Neon Market | G Dorian | Crowd, close | A warm brass among the stalls: voices, neon, small events |
-| DST Refinery Flame | C# Phrygian | Plant, flames | A driven dark brass; flames burst from the stacks |
+| Program | Key | Sound |
+|---|---|---|
+| DST Colony Brass | D minor | The signature: two detuned saws through the warm filter, blipping open on every chord |
+| DST Neon Tower | A Dorian | A brighter, higher brass (a square an octave up), a touch of shimmer |
+| DST Pyramid Hall | E Phrygian | A slow dark chord swelling into the largest hall |
+| DST Last Sunrise | G Lydian | A warm major brass, slow to open, a little worn tape |
+| DST Skyline | F Dorian | The widest: a long ping-pong, the vintage ensemble at full width |
+| DST Deep Sector | C Phrygian | A low dark drone an octave down, the sub forward, driven |
+| DST Acid Sky | D# minor | A resonant filter that bites hard, saturated echoes |
+| DST Soft Horns | A# Dorian | A mellow horn section, quick to speak (1.71; was Rooftop Rain) |
+| DST Frozen Glass | B minor pentatonic | A glassy, cold brass, a shimmer high in the hall (was Frozen Rain) |
+| DST Midnight Reed | F minor | One breathy reed voice per note, a late deep vibrato: for slow melodies (1.71; was Night Flyby) |
+| DST Ghost Voices | G Dorian | The brass turned into a soft choir (formants), slow to bloom (1.71; was Neon Market) |
+| DST Polar Bells | C# minor pentatonic | Struck cross-FM bells ringing in the vast hall (1.71; was Refinery Flame) |
+| DST Memory Strings | A minor | Polysynth strings, the vintage ensemble deep and wide (1.71) |
+| DST Final Flight | D | The fanfare: fast, bright, the envelope snapping open (1.71) |
+| DST Cathedral Voices | E minor | A great choir in the vast hall, a little shimmer above (1.71) |
 
 [↑ Contents](#contents)
 
 ### SKY programs
 
-> 📍 the end of the program list, after DST (programs 180–187) · since 1.70
+> 📍 the end of the program list, after DST (programs 183–190; 180–187 in 1.70) · since 1.70
 Eight programs that put three sounds right up front: [Endless](#endless-and-the-tide) (a choir of octaves that rises or falls
 forever), the [Satellite](#satellite) line and the slow [Tide](#endless-and-the-tide) mod source. A calm pad plays under each one, so the
 feature leads. Like TOUR and DST, the family has no Init.

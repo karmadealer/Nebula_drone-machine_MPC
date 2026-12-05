@@ -3,7 +3,7 @@
 //
 //   ordertest.exe <new.dll> [<1.47 reference dll>|-] [levels]
 //
-// 1. List: 188 programs (148 until 1.53, 156 until 1.61, 162 until 1.62, 168 until 1.67, 180 until 1.69), program 0 "Start Here", names <= 24 characters and unique, each family
+// 1. List: 191 programs (148 until 1.53, 156 until 1.61, 162 until 1.62, 168 until 1.67, 180 until 1.69, 188 in 1.70), program 0 "Start Here", names <= 24 characters and unique, each family
 //    (the name's first word) in one run, the core families (NEB DRM COS MEL FRZ ABY MOV EXP) right
 //    after Start Here, every other family opened by its "<FAM> Init".
 // 2. Macros: every program sets Macro 1-4 to 0 and routes A of all four (Dest != Off, Amt != 0).
@@ -51,7 +51,7 @@ int main(int argc, char** argv)
     const int np = probe.numPrograms();
     std::vector<std::string> names;
     for (int p = 0; p < np; ++p) names.push_back(probe.progName(p));
-    CHECK(np == 188, "188 programs (1.54: + 8 BHL; 1.62: + 6 CSM; 1.63: + 6 TOUR; 1.68: + 12 DST; 1.70: + 8 SKY)");
+    CHECK(np == 191, "191 programs (1.54: + 8 BHL; 1.62: + 6 CSM; 1.63: + 6 TOUR; 1.68: + 12 DST; 1.70: + 8 SKY; 1.71: + 3 DST)");
     CHECK(np > 0 && names[0] == "Start Here", "program 0 is Start Here");
     {
         bool len = true, uniq = true;

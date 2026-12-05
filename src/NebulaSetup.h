@@ -1418,13 +1418,16 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
                           {kGrainMix, 45}, {kGrainDens, 14}, {kGrainSpray, 35},
                           {kM1Src, Move::kSrcSteps}, {kM1Src + 1, Move::kCutoff}, {kM1Src + 2, 35}, {kSeqGlide, 40}});
 
-    // ---- 1.68: the DST family (plan 2026-12-04 "Distopia", phase 4): a city at night, brass in the rain. Every
-    // program plays the 1.65 brass voice (Sub Shape Parabola, LP24 Warm, the filter envelope with Bite, Vel Bright,
-    // Key Track, a delayed Vox LFO vibrato), the 1.66 effects (Ping-Pong with Dly Sat, Ens Vintage, Rev Vast) and the
-    // 1.67 City over a little WATER rain. Pressure plays POWER. The macros are one gesture each: Macro 1 Swell (Amp
-    // Atk, FEnv Atk, Amp Rel longer), Macro 2 Rain (Water Level, a little more reverb), Macro 3 Power (POWER + Tape
-    // Drive), Macro 4 City (City Level, Event Rate, Distance closer); the XY pad: X swell, Y rain (prog(), DST).
-    // Appended after TOUR (numbers 168-179). Levels as the other families (loudtest: -19.8 LUFS).
+    // ---- 1.68: the DST family: big warm brass in the film-score manner of the early 80s. Every program plays the
+    // 1.65 brass voice (Sub Shape Parabola, LP24 Warm, the filter envelope with Bite, Vel Bright, Key Track, a delayed
+    // Vox LFO vibrato) and the 1.66 effects (Ping-Pong with Dly Sat, Ens Vintage, Rev Vast). 1.71: the family is the
+    // instrument alone: no WATER rain and no CITY any more (they stay one turn away), five programs that only
+    // differed by their surroundings became sounds of their own (Soft Horns, Frozen Glass, Midnight Reed, Ghost
+    // Voices, Polar Bells) and three were added (Memory Strings, Final Flight, Cathedral Voices). Pressure plays
+    // POWER. The macros are one gesture each: Macro 1 Swell (Amp Atk, FEnv Atk, Amp Rel longer), Macro 2 Space (Rev
+    // Send, Width), Macro 3 Power (POWER + Tape Drive), Macro 4 Echo (Dly Feedback, a little more reverb); the XY pad:
+    // X swell, Y space (prog(), DST). Numbers 168-182 (the 1.71 three after the twelve). Levels as the other
+    // families (loudtest: -19.8 LUFS).
     {
         using PV = std::vector<std::pair<int, float>>;
         const PV base = {
@@ -1439,16 +1442,12 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
             {kDlyMode, 1}, {kDlySync, 1}, {kDlyDiv, 12}, {kDlyFb, 35}, {kDlySat, 35}, {kDlyMix, 16}, {kDlyTone, 3000},
             {kRevMode, 2}, {kRevSize, 85}, {kRevMix, 45}, {kRevDamp, 50}, {kBloom, 60}, {kShimmer, 0},
             {kDrive, 20}, {kStability, 90}, {kEvoDepth, 20}, {kVoices, 6},
-            {kWaterOn, 1}, {kWaterScene, 1}, {kWaterLvl, 20}, {kDropDens, 45},
-            {kCityOn, 1}, {kCityLvl, 45}, {kCityScene, 0}, {kCityTone, 45}, {kEvtRate, 15}, {kEvtMix, 50},
-            {kCityDist, 60}, {kCityWidth, 80},
             {kPrsDst1, Move::kPower}, {kPrsAmt1, 60},
             {mac(0, 0), Move::kAmpAtk}, {mac(0, 0) + 1, 60}, {mac(0, 1), Move::kFenvAtkD}, {mac(0, 1) + 1, 60},
             {mac(0, 2), Move::kAmpRel}, {mac(0, 2) + 1, 50},
-            {mac(1, 0), Move::kWaterLvl}, {mac(1, 0) + 1, 100}, {mac(1, 1), Move::kRevSend}, {mac(1, 1) + 1, 20},
+            {mac(1, 0), Move::kRevSend}, {mac(1, 0) + 1, 45}, {mac(1, 1), Move::kWidth}, {mac(1, 1) + 1, 30},
             {mac(2, 0), Move::kPower}, {mac(2, 0) + 1, 70}, {mac(2, 1), Move::kDriveD}, {mac(2, 1) + 1, 40},
-            {mac(3, 0), Move::kCityLvlD}, {mac(3, 0) + 1, 60}, {mac(3, 1), Move::kEvtRateD}, {mac(3, 1) + 1, 50},
-            {mac(3, 2), Move::kCityDistD}, {mac(3, 2) + 1, -60}};
+            {mac(3, 0), Move::kDlyFb}, {mac(3, 0) + 1, 60}, {mac(3, 1), Move::kRevSend}, {mac(3, 1) + 1, 20}};
         auto dst = [&](const char* name, const PV& own)
         {
             PV v = base;
@@ -1456,71 +1455,100 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
             prog(name, v);
         };
         // Colony Brass: the signature: two detuned saws through the warm 24 dB filter, the envelope blipping
-        // open on every chord, ping-pong echoes and the vast hall; traffic far below.
+        // open on every chord, ping-pong echoes and the vast hall.
         dst("DST Colony Brass", {{kMaster, -7.9f}, {kRoot, 2}, {kScale, 1}, {kDroneVox, 1}, {kChordLvl, 40}});
-        // Neon Tower: a brighter, higher brass (square an octave up) under buzzing neon.
+        // Neon Tower: a brighter, higher brass (square an octave up), a touch of shimmer.
         dst("DST Neon Tower", {{kMaster, -8.0f}, {kOsc2Wave, 3}, {kOsc2Oct, 1}, {kOsc2Fine, 4}, {kOsc2Level, 30},
                                {kCutoff, 1600}, {kFenvAmt, 2.0f}, {kEnvBite, 50}, {kRoot, 9}, {kScale, 2}, {kDroneVox, 3},
-                               {kChordLvl, 35}, {kDlyDiv, 9}, {kShimmer, 15}, {kAir, 45},
-                               {kCityScene, 5}, {kCityLvl, 45}, {kCityDist, 40}, {kEvtMix, 35}});
-        // Pyramid Hall: a slow dark chord swelling into the largest hall; a distant plant hums under it.
+                               {kChordLvl, 35}, {kDlyDiv, 9}, {kShimmer, 15}, {kAir, 45}});
+        // Pyramid Hall: a slow dark chord swelling into the largest hall.
         dst("DST Pyramid Hall", {{kMaster, -10.7f}, {kCutoff, 800}, {kFenvAmt, 2.0f}, {kFenvAtk, 1500}, {kFenvFall, 5000},
                                  {kFenvSus, 45}, {kEnvBite, 20}, {kAttack, 1800}, {kRelease, 12000}, {kRoot, 4}, {kScale, 3},
                                  {kDroneVox, 3}, {kVoicing, 1}, {kChordLvl, 45}, {kRevSize, 100}, {kRevMix, 55}, {kBloom, 75},
-                                 {kDlyMix, 10}, {kCityScene, 4}, {kCityLvl, 40}, {kCityDist, 85}, {kEvtRate, 5}});
-        // Last Sunrise: a warm major brass, slow to open, wind over the rooftops at dawn.
+                                 {kDlyMix, 10}});
+        // Last Sunrise: a warm major brass, slow to open, a little worn tape.
         dst("DST Last Sunrise", {{kMaster, -7.9f}, {kOsc2Wave, 1}, {kOsc2Oct, 1}, {kOsc2Level, 30}, {kCutoff, 1300},
                                  {kFenvAmt, 3.0f}, {kFenvAtk, 900}, {kFenvFall, 4000}, {kFenvSus, 50}, {kEnvBite, 25},
                                  {kAttack, 1200}, {kRelease, 9000}, {kRoot, 7}, {kScale, 4}, {kDroneVox, 10}, {kChordLvl, 40},
-                                 {kMemory, 20}, {kShimmer, 10}, {kCityScene, 2}, {kCityLvl, 40}, {kEvtRate, 0},
-                                 {kWaterLvl, 10}});
-        // Skyline: the widest of them: a long ping-pong over the whole city, vintage ensemble at full width.
+                                 {kMemory, 20}, {kShimmer, 10}});
+        // Skyline: the widest of them: a long ping-pong, the vintage ensemble at full width.
         dst("DST Skyline", {{kMaster, -7.9f}, {kUnison, 5}, {kDetune, 16}, {kSpread, 100}, {kCutoff, 1250},
                             {kRoot, 5}, {kScale, 2}, {kDroneVox, 3}, {kVoicing, 2}, {kChordLvl, 40}, {kEnsMix, 70},
-                            {kEnsDepth, 75}, {kDlyFb, 45}, {kDlyMix, 22}, {kCityScene, 6}, {kCityLvl, 45}, {kCityWidth, 100},
-                            {kCityDist, 50}});
-        // Deep Sector: a low dark drone an octave down, the sub forward, metal clinking in the dark.
+                            {kEnsDepth, 75}, {kDlyFb, 45}, {kDlyMix, 22}});
+        // Deep Sector: a low dark drone an octave down, the sub forward, driven.
         dst("DST Deep Sector", {{kMaster, -7.0f}, {kOsc1Oct, -1}, {kOsc2Oct, -1}, {kOsc2Fine, 9}, {kSubLevel, 50},
                                 {kCutoff, 600}, {kReso, 20}, {kFenvAmt, 2.0f}, {kFenvFall, 3500}, {kFenvSus, 30}, {kEnvBite, 30},
                                 {kAttack, 900}, {kRelease, 9000}, {kRoot, 0}, {kScale, 3}, {kDroneVox, 1}, {kChordLvl, 35},
-                                {kRevSize, 95}, {kDrive, 30}, {kCityScene, 4}, {kCityLvl, 40}, {kCityDist, 80}, {kEvtRate, 25},
-                                {kEvtMix, 10}, {kCityTone, 35}});
-        // Acid Sky: a resonant warm filter that bites hard, saturated echoes, sparks in a poisoned sky.
+                                {kRevSize, 95}, {kDrive, 30}});
+        // Acid Sky: a resonant warm filter that bites hard, saturated echoes.
         dst("DST Acid Sky", {{kMaster, -8.4f}, {kOsc2Wave, 3}, {kOsc2Level, 35}, {kCutoff, 900}, {kReso, 55},
                              {kFenvAmt, 3.5f}, {kFenvAtk, 120}, {kFenvFall, 1200}, {kFenvSus, 25}, {kEnvBite, 70},
                              {kVelBright, 60}, {kRoot, 3}, {kScale, 1}, {kDroneVox, 1}, {kChordLvl, 30}, {kDlyDiv, 9},
-                             {kDlySat, 60}, {kDlyFb, 45}, {kDrive, 35}, {kCityScene, 5}, {kCityLvl, 45}, {kEvtRate, 30},
-                             {kEvtMix, 35}, {kCityTone, 60}});
-        // Rooftop Rain: a soft brass pad up on the roof in steady rain; the street far below.
-        dst("DST Rooftop Rain", {{kMaster, -7.7f}, {kCutoff, 1000}, {kFenvAmt, 1.5f}, {kFenvAtk, 700}, {kEnvBite, 15},
-                                 {kAttack, 1500}, {kRelease, 10000}, {kRoot, 10}, {kScale, 2}, {kDroneVox, 4}, {kChordLvl, 40},
-                                 {kWaterLvl, 45}, {kDropDens, 55}, {kCityScene, 6}, {kCityLvl, 40}, {kEvtRate, 5}});
-        // Frozen Rain: a glassy cold brass, sleet and a shimmer high in the hall.
-        dst("DST Frozen Rain", {{kMaster, -7.4f}, {kOsc2Wave, 1}, {kOsc2Oct, 1}, {kOsc2Level, 35}, {kCutoff, 1700},
-                                {kFenvAmt, 1.5f}, {kFenvAtk, 500}, {kEnvBite, 20}, {kAttack, 1200}, {kRelease, 11000},
-                                {kRoot, 11}, {kScale, 5}, {kDroneVox, 2}, {kChordLvl, 40}, {kShimmer, 30}, {kRevDamp, 30},
-                                {kAir, 50}, {kWaterLvl, 40}, {kDropDens, 60}, {kCityScene, 2}, {kCityLvl, 35}, {kEvtRate, 5},
-                                {kCityTone, 60}});
-        // Night Flyby: traffic close by, a siren now and then; FLYBY sends a car over the brass (press FLYBY).
-        dst("DST Night Flyby", {{kMaster, -8.0f}, {kCutoff, 1200}, {kRoot, 5}, {kScale, 1}, {kDroneVox, 1}, {kChordLvl, 40},
-                                {kFlySpeed, 60}, {kFlyDist, 30}, {kFlyDir, 2}, {kCityScene, 0}, {kCityLvl, 55}, {kCityDist, 30},
-                                {kEvtRate, 25}, {kEvtMix, 85}});
-        // Neon Market: a warm brass among the stalls: voices, neon buzz, all kinds of small events.
-        dst("DST Neon Market", {{kMaster, -7.4f}, {kOsc2Wave, 1}, {kOsc2Level, 35}, {kCutoff, 1400}, {kEnvBite, 35},
-                                {kRoot, 7}, {kScale, 2}, {kDroneVox, 4}, {kChordLvl, 40}, {kCityScene, 1}, {kCityLvl, 55},
-                                {kCityDist, 35}, {kEvtRate, 35}, {kEvtMix, 50}, {kWaterLvl, 10}});
-        // Refinery Flame: a driven dark brass by the refinery: the plant roars, flames burst from the stacks.
-        dst("DST Refinery Flame", {{kMaster, -7.6f}, {kOsc1Oct, -1}, {kCutoff, 750}, {kReso, 25}, {kFenvAmt, 3.0f},
-                                   {kEnvBite, 55}, {kDrive, 45}, {kRoot, 1}, {kScale, 3}, {kDroneVox, 1}, {kChordLvl, 35},
-                                   {kDlySat, 55}, {kCityScene, 4}, {kCityLvl, 50}, {kCityDist, 45}, {kEvtRate, 40}, {kEvtMix, 75},
-                                   {kCityTone, 40}, {kWaterLvl, 10}});
+                             {kDlySat, 60}, {kDlyFb, 45}, {kDrive, 35}});
+        // Soft Horns (until 1.70 Rooftop Rain): a mellow horn section, triangle under the saw, a short soft blip,
+        // close voicing; quick to speak, unlike the slow swells.
+        dst("DST Soft Horns", {{kMaster, -6.7f}, {kOsc2Wave, 1}, {kOsc2Level, 45}, {kUnison, 3}, {kDetune, 10},
+                               {kCutoff, 700}, {kFenvAmt, 1.5f}, {kFenvAtk, 180}, {kFenvFall, 1500}, {kFenvSus, 40},
+                               {kEnvBite, 15}, {kKeyTrack, 70}, {kAttack, 250}, {kRelease, 5000}, {kRoot, 10}, {kScale, 2},
+                               {kDroneVox, 4}, {kChordLvl, 40}, {kRevSize, 75}, {kRevMix, 38}, {kDlyMix, 10}});
+        // Frozen Glass (until 1.70 Frozen Rain): a glassy cold brass, a shimmer high in the hall.
+        dst("DST Frozen Glass", {{kMaster, -7.4f}, {kOsc2Wave, 1}, {kOsc2Oct, 1}, {kOsc2Level, 35}, {kCutoff, 1700},
+                                 {kFenvAmt, 1.5f}, {kFenvAtk, 500}, {kEnvBite, 20}, {kAttack, 1200}, {kRelease, 11000},
+                                 {kRoot, 11}, {kScale, 5}, {kDroneVox, 2}, {kChordLvl, 40}, {kShimmer, 30}, {kRevDamp, 30},
+                                 {kAir, 50}});
+        // Midnight Reed (until 1.70 Night Flyby): one breathy, reedy voice per note (a square with a little saw and
+        // breath noise), no chord tones, the vibrato coming in late and deep: a slow melody at night.
+        dst("DST Midnight Reed", {{kMaster, -6.9f}, {kOsc1Wave, 3}, {kOsc1Morph, 30}, {kOsc2Wave, 2}, {kOsc2Level, 20},
+                                  {kUnison, 2}, {kDetune, 6}, {kSpread, 50}, {kSubLevel, 15}, {kNoiseLevel, 10}, {kNoiseTone, 3500},
+                                  {kCutoff, 950}, {kReso, 20}, {kFenvAmt, 2.0f}, {kFenvAtk, 200}, {kFenvFall, 1800}, {kFenvSus, 45},
+                                  {kEnvBite, 25}, {kVelBright, 70}, {kAttack, 120}, {kRelease, 3500}, {kVlfoRate, 5.5f},
+                                  {kVlfoDelay, 0.6f}, {kM1Src + 2, 6}, {kRoot, 5}, {kScale, 1}, {kDroneVox, 0}, {kChordLvl, 0},
+                                  {kDlyDiv, 9}, {kDlyFb, 30}, {kDlyMix, 20}, {kEnsMix, 30}});
+        // Ghost Voices (until 1.70 Neon Market): the brass turned into a soft choir: the formant filter on "oo"
+        // drifting towards "ah", a slow bloom, the vintage ensemble.
+        dst("DST Ghost Voices", {{kMaster, -11.7f}, {kOsc2Fine, 9}, {kOsc2Level, 50}, {kUnison, 5}, {kDetune, 16},
+                                 {kCutoff, 2400}, {kFenvAmt, 1.0f}, {kFenvAtk, 1500}, {kEnvBite, 0}, {kAttack, 2500},
+                                 {kRelease, 10000}, {kRoot, 7}, {kScale, 2}, {kDroneVox, 3}, {kVoicing, 1}, {kChordLvl, 40},
+                                 {kNoiseLevel, 8}, {kEnsMix, 70}, {kVowel, 80}, {kVowelMove, 35}, {kFmtMix, 75}, {kDlyMix, 10}});
+        // Polar Bells (until 1.70 Refinery Flame): struck metal over the brass: self cross-FM sines, a fast blip
+        // and a long ringing fall, shimmer in the vast hall.
+        dst("DST Polar Bells", {{kMaster, -8.0f}, {kOsc1Wave, 0}, {kOsc2Wave, 0}, {kOsc2Oct, 1}, {kOsc2Semi, 7},
+                                {kOsc2Fine, 0}, {kOsc2Level, 30}, {kUnison, 2}, {kDetune, 5}, {kSubLevel, 0}, {kCutoff, 3500},
+                                {kFenvAmt, 2.0f}, {kFenvAtk, 5}, {kFenvFall, 3000}, {kFenvSus, 20}, {kEnvBite, 50},
+                                {kAttack, 10}, {kRelease, 9000}, {kXfmAmt, 55}, {kXfmMode, 2}, {kXfmTone, 75},
+                                // Swell: slower and softer (less cross FM): the struck bell turns bowed.
+                                {mac(0, 0) + 1, 100}, {mac(0, 1) + 1, 100}, {mac(0, 2), Move::kXfm}, {mac(0, 2) + 1, -40},
+                                {kRoot, 1}, {kScale, 5}, {kDroneVox, 2}, {kChordLvl, 30}, {kShimmer, 25}, {kRevSize, 95},
+                                {kRevMix, 50}, {kEnsMix, 35}});
+        // ---- 1.71: three more in the same manner.
+        // Memory Strings: the polysynth strings of the time: two saws, a gentle filter, the vintage ensemble deep
+        // and wide, a slow bow.
+        dst("DST Memory Strings", {{kMaster, -9.1f}, {kOsc2Fine, 12}, {kOsc2Level, 55}, {kUnison, 5}, {kDetune, 18},
+                                   {kSubLevel, 15}, {kCutoff, 2200}, {kReso, 8}, {kFenvAmt, 0.8f}, {kFenvAtk, 1200},
+                                   {kEnvBite, 0}, {kVelBright, 25}, {kAttack, 1600}, {kRelease, 9000}, {kRoot, 9},
+                                   {kScale, 1}, {kDroneVox, 8}, {kVoicing, 1}, {kChordLvl, 40}, {kEnsMix, 85}, {kEnsDepth, 80},
+                                   {kDlyMix, 8}});
+        // Final Flight: the brass fanfare: fast and bright, the envelope snapping wide open, resonance and a bold
+        // bite, eighth-note ping-pong.
+        dst("DST Final Flight", {{kMaster, -8.3f}, {kUnison, 5}, {kDetune, 15}, {kCutoff, 1400}, {kReso, 30},
+                                 {kFenvAmt, 4.0f}, {kFenvAtk, 40}, {kFenvFall, 900}, {kFenvSus, 40}, {kEnvBite, 75},
+                                 {kVelBright, 70}, {kAttack, 30}, {kRelease, 4000}, {kRoot, 2}, {kScale, 0}, {kDroneVox, 1},
+                                 {kChordLvl, 40}, {kDlyDiv, 9}, {kDlyFb, 40}, {kDlyMix, 20}, {kDrive, 30},
+                                 {mac(0, 0) + 1, 100}, {mac(0, 1) + 1, 100}});   // Swell: the fanfare turns into a slow swell
+        // Cathedral Voices: a great choir in the vast hall: "ah" formants, an octave of voices, a slow bloom and a
+        // little shimmer above.
+        dst("DST Cathedral Voices", {{kMaster, -11.3f}, {kOsc2Oct, 1}, {kOsc2Fine, 5}, {kOsc2Level, 35}, {kUnison, 6},
+                                     {kDetune, 18}, {kCutoff, 3000}, {kFenvAmt, 0.5f}, {kEnvBite, 0}, {kAttack, 3500},
+                                     {kRelease, 12000}, {kNoiseLevel, 10}, {kRoot, 4}, {kScale, 1}, {kDroneVox, 3},
+                                     {kVoicing, 2}, {kChordLvl, 45}, {kVowel, 20}, {kVowelMove, 20}, {kFmtMix, 85},
+                                     {kRevSize, 100}, {kRevMix, 55}, {kBloom, 80}, {kShimmer, 20}, {kDlyMix, 6}});
     }
 
     // ---- 1.70: the SKY family: programs that play the 1.64 extras, each one obvious within seconds. Endless (the
     // Shepard-Risset layer, EVOLVE), Satellite (the slow melodic line, STARS) and the Tide mod source (MOD 1-8, Src
     // Tide; Tide Bars on the MPC tempo or Tide Time in minutes). A calm pad under each, so the feature leads. The
     // macros are the standard set (Endless / Satellite are levels, not mod destinations); XY: brightness and space.
-    // Appended after DST (numbers 180-187). Levels as the other families (loudtest: -19.8 LUFS).
+    // Appended after DST (numbers 180-187; 183-190 since 1.71). Levels as the other families (loudtest: -19.8 LUFS).
     {
         using PV = std::vector<std::pair<int, float>>;
         const PV pad = {
@@ -1984,9 +2012,11 @@ static const struct ProgOrder { const char* from; const char* to; } kProgOrder[]
     // 1.68: the DST family, after TOUR (numbers 168-179; the existing 168 unchanged).
     {"DST Colony Brass", nullptr}, {"DST Neon Tower", nullptr}, {"DST Pyramid Hall", nullptr},
     {"DST Last Sunrise", nullptr}, {"DST Skyline", nullptr}, {"DST Deep Sector", nullptr}, {"DST Acid Sky", nullptr},
-    {"DST Rooftop Rain", nullptr}, {"DST Frozen Rain", nullptr}, {"DST Night Flyby", nullptr},
-    {"DST Neon Market", nullptr}, {"DST Refinery Flame", nullptr},
-    // 1.70: the SKY family, after DST (numbers 180-187).
+    {"DST Soft Horns", nullptr}, {"DST Frozen Glass", nullptr}, {"DST Midnight Reed", nullptr},   // 1.71: renamed and
+    {"DST Ghost Voices", nullptr}, {"DST Polar Bells", nullptr},                                       // rewritten (were
+    // Rooftop Rain, Frozen Rain, Night Flyby, Neon Market, Refinery Flame); 1.71: three more (180-182).
+    {"DST Memory Strings", nullptr}, {"DST Final Flight", nullptr}, {"DST Cathedral Voices", nullptr},
+    // 1.70: the SKY family, after DST (numbers 180-187; 183-190 since 1.71).
     {"SKY Endless Rise", nullptr}, {"SKY Endless Fall", nullptr}, {"SKY Shepard Stairs", nullptr},
     {"SKY Satellite", nullptr}, {"SKY Night Orbit", nullptr}, {"SKY Tide Swell", nullptr},
     {"SKY Long Tide", nullptr}, {"SKY Ascension", nullptr},
@@ -2170,14 +2200,14 @@ inline void Nebula::prog(const char* name, const std::vector<std::pair<int, floa
                 else if (lead >= 3) { xd = Move::kCosToneD; xa = 60.0f; }
                 else { xd = Move::kWhisD; xa = 50.0f; }
             }
-            // 1.68 DST: X = the swell (Amp Atk, FEnv Atk, Amp Rel longer, as Macro 1), Y = the rain (Water Level, as
-            // Macro 2). The lowest of the four slots holds Amp Atk, so XY X's value text says "Swell".
-            if (fam == "DST" && water && fs[3] >= 0)
+            // 1.68 DST: X = the swell (Amp Atk, FEnv Atk, Amp Rel longer, as Macro 1); 1.71: Y = space (Rev Send, as
+            // Macro 2; until 1.70 the rain). The lowest of the four slots holds Amp Atk, so XY X's value text says "Swell".
+            if (fam == "DST" && fs[3] >= 0)
             {
-                slot(fs[3], Move::kSrcXyX, Move::kAmpAtk, 60.0f);
+                slot(fs[3], Move::kSrcXyX, Move::kAmpAtk, m1Amt);   // 1.71: as Macro 1 (60 %; Polar Bells 100 %)
                 slot(fs[2], Move::kSrcXyX, Move::kFenvAtkD, 60.0f);
                 slot(fs[1], Move::kSrcXyX, Move::kAmpRel, 50.0f);
-                slot(fs[0], Move::kSrcXyY, Move::kWaterLvl, 100.0f);
+                slot(fs[0], Move::kSrcXyY, Move::kRevSend, 50.0f);
                 fs[0] = fs[1] = -1;   // done: the generic pair below writes nothing
             }
         }

@@ -903,6 +903,10 @@ Keep harnesses here; never put build outputs in this folder.
   POWER, a 1.68 project keeps its routes and a 1.68 CSM project its own XY (*Bright*); (8) the scalar build within
   −80 dB. `cpu`: Start Here with an LFO → Cos Lvl route while COSMOS is off (≤ ×1.03) and CSM Pulsar Clock with every
   Cosmos destination modulated (≤ ×1.10), vector and scalar builds.
+- **1.71 dsttest**: 15 DST programs (168–182), no CITY / WATER, macros Swell / Reverb / Power / Echo, XY Swell /
+  Reverb; the Swell attack window is 50 ms on programs with Amp Attack < 100 ms; random blocks < −75 dB (POWER's drive /
+  ensemble share is read per block since 1.65). skyprogtest: SKY 183–190; with the reference every program except
+  DST, found by name, bit for bit; ordertest 191 programs; uitest 6 TOUR + 15 DST + 8 SKY after CSM.
 - **skyprogtest.exe `<new.dll>` [`<1.69 reference dll>`|`-`] [`wav <folder>`]** (1.70 SKY programs, build like
   dsttest; ~2 min, with the reference ~4 min): (1) 188 programs, the eight SKY programs 180–187 right after DST;
   (2) each runs its feature (Endless / Satellite / Tide routes) and no other; (3) the feature is heard: the render

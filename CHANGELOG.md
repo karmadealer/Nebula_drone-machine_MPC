@@ -4,6 +4,18 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.71.0 — DST: the brass alone
+- **The DST presets are now the instrument alone**: big warm brass with its echoes, ensemble and vast reverb, no
+  rain and no city noise around it (turn on WATER or the CITY yourself when you want them).
+- **New sounds in the family**: five presets that only differed by their surroundings became sounds of their own:
+  *Soft Horns*, *Frozen Glass*, *Midnight Reed* (a breathy reed for slow melodies), *Ghost Voices* (a soft choir)
+  and *Polar Bells*. Three more: *Memory Strings*, *Final Flight* (a fanfare) and *Cathedral Voices*. 15 DST
+  presets in all.
+- The macros are **Swell**, **Reverb**, **Power** and **Echo**; the XY pad swells the brass (X) and adds reverb (Y).
+  Pressure still plays POWER.
+- The SKY presets move three places down the list (183–190). A project saved with a DST preset opens with its own
+  saved sound; the other presets play exactly as before. Nebula FX is unchanged.
+
 ## 1.70.0 — SKY: endless rise, a satellite, the tides
 - **8 new factory programs**, the **SKY** family, at the end of the list. Each one puts a sound you may not have
   found yet right up front:

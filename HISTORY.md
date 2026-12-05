@@ -4,6 +4,34 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.71.0 — DST, the brass alone
+
+No new parameter (still 418), schema 51 (unchanged), version 8100. Factory programs only.
+- **DST** (NebulaSetup.h): the shared base loses WATER (Rain) and CITY. Macro 2 Water → *Reverb* (Rev Send +45 %,
+  Width +30 %), Macro 4 City → *Echo* (Dly Feedback +60 %, Rev Send +20 %); Macro 1 Swell, Macro 3 Power and Press
+  Dest 1 POWER unchanged. XY (prog()): the DST rule no longer needs WATER; Y = Rev Send +50 % (was Water Level), X's
+  Amp Atk route takes Macro 1's amount (60 %; Polar Bells 100 %). Seven programs keep their voice (Colony Brass, Neon
+  Tower, Pyramid Hall, Last Sunrise, Skyline, Deep Sector, Acid Sky; loudtest within 0.1 LU of 1.70, Masters kept).
+  Five that only differed by their surroundings were rewritten and renamed in place (numbers 175–179): Rooftop Rain →
+  Soft Horns, Frozen Rain → Frozen Glass (same voice), Night Flyby → Midnight Reed (square + breath, no chord tones,
+  VLFO depth 6, delay 0.6 s), Neon Market → Ghost Voices (Formant Mix 75, Vowel 80 moving), Refinery Flame → Polar
+  Bells (self cross-FM sines, Amp Attack 10 ms; Macro 1 Amp Atk / FEnv Atk +100 % and Cross FM −40 % in place of Amp
+  Rel: the struck bell turns bowed). Final Flight's Macro 1 Amp Atk / FEnv Atk +100 % (ordertest: a 30 ms attack at
+  +60 % changed too little over 2–6 s). Three appended to the family: Memory
+  Strings, Final Flight, Cathedral Voices (180–182), so SKY moves to 183–190 (`kProgOrder`). Projects store their
+  values, so a project saved on a DST program keeps its own sound.
+- **Levels**: loudtest −19.73 … −19.88 LUFS (table in tests/loudness-1.51.md).
+- **Known (since 1.65)**: the drive / ensemble share of POWER is read once per block in readParams() (powerCur_
+  from the last modTick), so with Macro 3 / pressure on POWER the output depends very slightly on the block size
+  (−76 dB on Midnight Reed with random blocks, −82 dB on Colony Brass, same in 1.70). dsttest's random-block limit
+  is −75 dB; moving that share onto the control grid is left for the engine refactor.
+- **Tests**: dsttest counts 15 DST programs and checks no CITY / WATER, macros Swell / Reverb / Power / Echo, XY Swell
+  / Reverb (the attack window is 50 ms on programs with Amp Attack < 100 ms); skyprogtest: SKY at 183–190, programs
+  every program of the 1.70 reference except DST bit for bit, found by name (176 programs); ordertest 191; uitest
+  6 + 15 + 8 after CSM. regress (148 × 2) bit-identical vs 1.70; regressq compares by number, so it reports exactly the
+  DST programs (168–182) and the SKY programs at their new numbers (183–187 vs 1.70's 180–187), nothing else. Whole
+  suite, skin_check, ui_audit, validate PASS.
+
 ## 1.70.0 — SKY programs
 
 No new parameter (still 418), schema 51 (unchanged), version 8000. Eight factory programs, nothing else in the
