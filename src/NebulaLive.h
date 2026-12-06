@@ -101,6 +101,7 @@ inline void Nebula::storeScene(int s)
 // sec <= 0: the targets are written at once (Jump). Audio thread (or reset(), audio stopped).
 inline void Nebula::glideTo(const float* to, const uint8_t* set, float sec, int curve, uint64_t start)
 {
+    exDrop();   // 1.76: the slots become the new sound's
     glN_ = 0;
     for (int i = 0; i < kNumParams; ++i)
     {
@@ -365,6 +366,7 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
         else if (jb && !jRun_ && jState_.load(std::memory_order_relaxed) == 2) journeyStart(gc);   // waiting for scenes
     }
     if (glActive_) glideStep(gc);
+    if (!isBed_) exTick();   // 1.76
     if (jRun_ && !glActive_) journeyNext(gc);
 
     // Layer mutes: each gain moves to 0 / 1 in Mute Fade (on the grid clock).
@@ -453,7 +455,7 @@ inline bool Nebula::liveMoving() const
     return glActive_ || jRun_ || muteMoving_ || (pendWait_ && (pendScene_ || pendFav_ || pendSnd_ || pendPair_ || pendMut_ || colPend_))
         || sceneReq_.load(std::memory_order_relaxed) != 0 || favReq_.load(std::memory_order_relaxed) != 0
         || sndReq_.load(std::memory_order_relaxed) != 0 || pairReq_.load(std::memory_order_relaxed) != 0
-        || mutReq_.load(std::memory_order_relaxed);
+        || exReq_.load(std::memory_order_relaxed) >= 0 || mutReq_.load(std::memory_order_relaxed);
 }
 
 // ---- reset() -----------------------------------------------------------------------------------------
@@ -476,6 +478,7 @@ inline void Nebula::liveReset(bool fresh)
         pendScene_ = pendFav_ = pendSnd_ = pendPair_ = 0; pendMut_ = colPend_ = pendWait_ = false;
         sceneReq_.store(0, std::memory_order_relaxed); favReq_.store(0, std::memory_order_relaxed);
         sndReq_.store(0, std::memory_order_relaxed); pairReq_.store(0, std::memory_order_relaxed);
+        exReset();                     // 1.76
         quiet(kSndFor, 0.0f);          // 1.74: on the SOLO's sounds
         soundSync(currentProgram());   // 1.73: the SOUNDS page opens on the project's program
         for (int k = 0; k < kMutes; ++k) muteG_[k] = getBool(muteParam(k)) ? 0.0f : 1.0f;
@@ -550,6 +553,7 @@ inline void Nebula::liveParamChanged(int index, float plain, bool inRun)
         requestDisplayUpdate();
         return;
     }
+    if (index >= kExample) { exChanged(index, plain); return; }   // 1.76
     if (index == kDuoPair && plain >= 0.5f) { pairReq_.store((int)std::lround(plain), std::memory_order_release); requestDisplayUpdate(); }   // 1.75
     if (index > kSound) return;   // 1.74 DUO: read by the audio thread
     const int v = (int)std::lround(plain), type = clamp(getInt(kSndType), 0, nebsounds::kTypes - 1), n = sndN_[type];

@@ -113,6 +113,7 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
     out.push_back(1);
     out.push_back((uint8_t)kRoles);
     for (int r = 0; r < kRoles; ++r) out.push_back((uint8_t)(duoPub_[r >> 2].load(std::memory_order_relaxed) >> (8 * (r & 3))));
+    exSave(out);   // v54 (1.76)
     if (locked) mutating_.store(false, std::memory_order_release);
 }
 
@@ -128,10 +129,11 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     auto oldDest = [&](int i, float o) -> float
     {
         // 1.69: 49 -> 56 choices (every list): one saved at schema 50 is read through the 49-choice list.
-        if (v >= 51) return o;
+        // 1.76: 56 -> 57 (Volume): likewise up to schema 53.
+        if (v >= 54) return o;
         int n = 0;
-        const int mod = v >= 50 ? Move::kDest168 : Move::kDest167;
-        const int ex = v >= 50 ? Move::kDest168 : Move::kDest167 + (v >= 47 ? 1 : 0);
+        const int mod = v >= 51 ? Move::kDest175 : v >= 50 ? Move::kDest168 : Move::kDest167;
+        const int ex = v >= 50 ? mod : Move::kDest167 + (v >= 47 ? 1 : 0);
         if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1) n = mod;
         else if (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 0) n = mod;
         else if (i >= kPrsDst1 && i < kPrsDst1 + 8 && ((i - kPrsDst1) & 1) == 0) n = ex;
@@ -139,6 +141,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
         const int idx = clamp((int)std::lround(clamp(o, 0.0f, 1.0f) * (float)(n - 1)), 0, n - 1);
         return param(i).toNormalised((float)idx);
     };
+    exSlot_.store(0, std::memory_order_release);   // 1.76: the project's (v54) or none
     uint8_t voicing[kRoles] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};   // 1.74
     int count = 0;
     size_t pos = 8;
@@ -290,7 +293,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                                 scn_[s][kRevMode].store(param(kRevMode).toNormalised(o >= 0.5f ? 1.0f : 0.0f),
                                                                         std::memory_order_relaxed);
                                             }
-                                            if (v < 51)   // 1.68 / 1.69: the destinations, through their 41- / 42- / 49-choice lists
+                                            if (v < 54)   // 1.68 / 1.69 / 1.76: the destinations, through their 41- / 42- / 49- / 56-choice lists
                                                 for (int i = 0; i < kNumParams && i < np; ++i)
                                                 {
                                                     const float o = scn_[s][i].load(std::memory_order_relaxed);
@@ -302,7 +305,11 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                         }
                                         // v52 (1.74): the BED's voicing.
                                         if (v >= 52 && size >= z + 2 + (size_t)kRoles && data[z] == 1 && data[z + 1] == kRoles)
+                                        {
                                             for (int q2 = 0; q2 < kRoles; ++q2) voicing[q2] = data[z + 2 + (size_t)q2];
+                                            z += 2 + (size_t)kRoles;
+                                            if (v >= 54) exLoad(data + z, size - z);   // 1.76: the example on trial
+                                        }
                                     }
                                 }
                             }
@@ -392,9 +399,11 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     // list grew: the framework also stores the plain value and goes by it when the two no longer agree.
     if (v == 52)
     {
-        for (int i = kDuoProg; i < kNumParams; ++i) quiet(i, param(i).def);
+        for (int i = kDuoProg; i < kExample; ++i) quiet(i, param(i).def);
         loadedExtra_[4] = 53;
     }
+    // 1.75 and older: no modulation example (the copy keeps its schema: its scenes use the 56-choice lists).
+    if (v < 54) for (int i = kExample; i < kNumParams; ++i) quiet(i, param(i).def);
     loadedPending_.store(true, std::memory_order_release);
     stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
     loadingState_.store(false, std::memory_order_release);
@@ -458,6 +467,7 @@ inline void Nebula::parameterChanged(int index, float plain)
         const bool was = (index == kMutBack ? lastBackBtn_ : lastFwdBtn_).exchange(on, std::memory_order_relaxed);
         if (!inRun && on != was && !mutating_.exchange(true, std::memory_order_acquire))
         {
+            exOff();   // 1.76
             if (index == kMutBack && histPos_ > 0) histApply(--histPos_, false);
             else if (index == kMutFwd && histPos_ < histN_) histApply(histPos_++, true);
             histPublish();
@@ -468,6 +478,7 @@ inline void Nebula::parameterChanged(int index, float plain)
     }
     if (!inRun || index != kQuality - 1) return;
     const int pr = currentProgram();
+    exDrop();   // 1.76: the slots are the program's (a state load writes its own example later in the run)
     writeRun_.store(-1, std::memory_order_relaxed);   // the Colour / Sync writes below are not a run
     // 1.23: a program (or a state load, which sets its own history afterwards) starts a new history.
     if (histLock()) { histClear(); mutating_.store(false, std::memory_order_release); }
@@ -804,8 +815,10 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
             "Cross FM", "Tone", "Sub", "Sub", "Sub Div", "Sustain", "Attack", "Release",   // 1.55
             "Filter", "Filter 2", "Filter 2", "Flt FM", "Shimmer", "Shimmer",
             "Power", "Swell", "Tail", "Swell", "Drive", "City", "Events", "Far",   // 1.68
-            "Cosmos", "Whistle", "Chirps", "Pulsar", "Hiss", "Static", "Glow"};   // 1.69
+            "Cosmos", "Whistle", "Chirps", "Pulsar", "Hiss", "Static", "Glow",   // 1.69
+            "Louder"};   // 1.76
         out = (d == Move::kCutoff && a < 0.0f) ? "Dark" : w[d];
+        if (d == Move::kVolume && a < 0.0f) out = "Softer";      // 1.76
         if (d == Move::kAmpAtk && a < 0.0f) out = "Snap";        // 1.68: shorter attacks
         if (d == Move::kCityDistD && a < 0.0f) out = "Near";     // 1.68: the City comes closer
         if (d == Move::kCosToneD && a < 0.0f) out = "Dim";       // 1.69: a darker sky

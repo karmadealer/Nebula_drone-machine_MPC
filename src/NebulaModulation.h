@@ -205,6 +205,7 @@ inline void Nebula::evolveTick(bool advance)
 inline void Nebula::modTick(bool advance)
 {
     bool jump = forceGlide_;                      // state load
+    if (exGlide_.load(std::memory_order_relaxed)) { exGlide_.store(false, std::memory_order_relaxed); jump = true; }   // 1.76: an example on / off
     if (advance)
     {
         if (captureReq_) { modCap_ = mod_; srcCap_ = getSrc(); srcCapValid_ = true; }   // 1.44: + the sources

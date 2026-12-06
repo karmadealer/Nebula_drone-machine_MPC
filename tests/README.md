@@ -930,3 +930,9 @@ Keep harnesses here; never put build outputs in this folder.
   Left Hand and Pads bit for bit 1.74, and projects saved by 1.74.
 - **1.74**: 433 parameters (schema 52). soundstest accepts more than 421.
 - **1.75**: 436 parameters (schema 53).
+- **extest.exe `<new.dll>` [`<1.75 reference dll>`|`-`] [`levels`]** (1.76 modulation examples, build like duotest; about a
+  minute): every example on every program takes a free slot 1-6 and a free LFO and nothing else, slots 7 / 8 untouched,
+  OFF puts back every bit; KEEP, no room, MUTATE, scenes, Seamless, Morph, project round trip, a 1.75 project and scene,
+  480 taps without a click (against the same render without taps), block sizes, DUO, the Volume destination. `levels`:
+  how far each example moves the sound on all programs and whether the mean level shifts (a table, ~10 min).
+- **1.76**: 439 parameters (schema 54); the destination lists have 57 choices, and the tests that set one count 57.

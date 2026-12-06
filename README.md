@@ -128,6 +128,7 @@ Each part in one line; the link takes you to all the details.
 **Motion**
 - [Evolution](docs/MANUAL.md#evolution): slow change you can capture, recall and re-roll; MUTATE with undo.
 - [Movement](docs/MANUAL.md#movement): LFOs, slow planets and a comet that flies past you.
+- [Modulation](docs/MANUAL.md#modulation-in-plain-words): tap an example, hear it, see how it is made.
 - [Rhythm](docs/MANUAL.md#rhythm): a step gate, Euclidean patterns and ducking, in time with the MPC.
 - [Endless](docs/MANUAL.md#endless-and-the-tide): a rise or fall that never ends.
 

@@ -689,6 +689,13 @@ def render_sound_button(path, w, h, on, arrow=0):
     write_png(path, cv.rows())
 
 
+def render_tag(path, w, h, rgb):
+    """1.76: a solid small pill over a column caption (the slot an example took)."""
+    cv = Canvas(w, h)
+    cv.over(hexrgb(rgb), cov(sd_rrect(cv, 0, 0, w, h, 4)))
+    write_png(path, cv.rows())
+
+
 def render_list_card(path, w, h):
     """1.22.1 list card: the drop-down's own background (title row + choice rows), over the dim layer."""
     cv = Canvas(w, h)

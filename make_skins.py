@@ -74,6 +74,8 @@ import skin_build  # noqa: E402
 # footer gets a SOLO / BED switch (Sound For: touch only, the page's four Q-Links are its column 1).
 # 1.75: DUO gains DUO Pair, Progression (dimmed unless DUO Chords is Auto) and Chord Bars; Pedal moves to column 4. DUO
 # Split and BED Octave, set once, move to HARMONY's two free cells.
+# 1.76 (clearer modulation): still 32 pages. MOD 1-4 and MOD 5-8 get a strip of ready-made examples in their free row 4
+# (EXAMPLES); their cells say WHO MOVES / WHAT MOVES / HOW MUCH (HINTS).
 GROUPS = [["LIVE", "QUICK", "SOUNDS", "DUO", "HOR LOOP"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP CITY"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
@@ -121,9 +123,9 @@ CAPTIONS = {
     "ORBIT": ["ORBIT · REPEAT IN BARS", "PULSE · RHYTHMIC GATE", "STRUM · CHORD STRUMS", "POLYRHYTHM & WATER"],
     "MUTATE": ["MUTATE · NEW VARIANT", "LOCKS · KEEP THESE", "KEY & WHICH WAY", "MORPH · BLEND PROGRAM"],
     "MOVE": ["GRAVITY · SWAY & 3D", "FLYBY · PASSING SOUND", "PATH · SPEED & RANGE", "DIRECTION · VIBRATO"],
-    "LFO": ["LFO 1 · SLOW SHAPE", "LFO 2 · SLOW SHAPE", "LFO 3 · SLOW SHAPE", "LFO 4 · SLOW SHAPE"],
-    "MOD 1-4": ["SLOT 1 · SOURCE > DEST", "SLOT 2 · SOURCE > DEST", "SLOT 3 · SOURCE > DEST", "SLOT 4 · SOURCE > DEST"],
-    "MOD 5-8": ["SLOT 5 · SOURCE > DEST", "SLOT 6 · SOURCE > DEST", "SLOT 7 · SOURCE > DEST", "SLOT 8 · SOURCE > DEST"],
+    "LFO": ["LFO 1 · A MOVING HAND", "LFO 2 · A MOVING HAND", "LFO 3 · A MOVING HAND", "LFO 4 · A MOVING HAND"],
+    "MOD 1-4": ["MOD 1 · ONE MOVEMENT", "MOD 2 · ONE MOVEMENT", "MOD 3 · ONE MOVEMENT", "MOD 4 · ONE MOVEMENT"],
+    "MOD 5-8": ["MOD 5 · ONE MOVEMENT", "MOD 6 · ONE MOVEMENT", "MOD 7 · THE XY PAD, X", "MOD 8 · THE XY PAD, Y"],
     "EXPRESS": ["PRESSURE · PRESS HARD", "WHEEL · MOD WHEEL", "AUTO SOURCES · RATES", "RESPONSE · HOW FAST"],
 }
 for _pg, _caps in CAPTIONS.items():
@@ -263,7 +265,7 @@ PADROWS = {"DUO": (1, "BED Chord", "CHORDS OF THE KEY", ("1", "2", "3", "4", "5"
            "MIXER": (3, "Init Layer", "TAP: RESET ITS SETTINGS", ("Water", "Stars", "Grain", "Strings", "Texture", "Cosmos", "City"))}
 
 # 1.63: tap-only parameters (no Q-Link: a turn would reset a layer at every step).
-NO_QLINK = ("Init Layer", "Sound For")
+NO_QLINK = ("Init Layer", "Sound For", "KEEP")
 
 # 1.63: a module's switch / Mix sits on the top row of its column (its first Q-Link) wherever it is shown.
 # Exceptions: a second module sharing a column under the first one (FX: Ensemble under Tape Drive; MOVE:
@@ -304,8 +306,8 @@ TRY = {
     "FX": "Try: Dly Mix up, Dly Mode Ping-Pong, then Dly Sat for dark, thick repeats; Ens Mode Vintage: a warble.",
     "REVERB": "Try: Rev Mode Vast with Rev Size large: a huge hall. Shimmer up, then Freeze to hold the tail.",
     "RESONATE": "Try: Str Mix up for strings that ring with the drone; Formant Mix for a vowel.",
-    "MAC B-C": "Try: give Macro 2 a second target here, then turn it on LIVE.",
-    "EVOLVE": "Try: Endless up: a rise that never ends. Tide: route it on MOD 1-4 to Cutoff for a slow tide.",
+    "MAC B-C": "One macro can move three things. Try: Mac2 Dest B on Volume, Amt B -50 %, then turn Macro 2 on LIVE.",
+    "EVOLVE": "Try: Endless up: a rise that never ends. Tide: on MOD 1-4 choose Src Tide, Dest Cutoff for a slow tide.",
     "ORBIT": "Try: Pulse up for a gate on the tempo; Strum up to play the chord one note at a time.",
     "MUTATE": "Try: Mut Dir on Darker, then press MUTATE a few times: each press leans darker. MUT BACK goes back.",
     "MOVE": "Try: Gravity up for a slow sway; FLYBY sends a sound past you. VLFO Delay: vibrato grows into each note.",
@@ -313,17 +315,55 @@ TRY = {
     "RHYTHM": "Try: Step Gate up with the MPC playing; Duck on 1/4 makes the drone breathe on the beat.",
     "STEPS": "Try: pull some steps down for a groove; route Steps on MOD to move anything in time.",
     "ARP CITY": "Try: CITY on, City Scene Crowd, Event Rate up: a night market around the drone. Distance: far away.",
-    "MACROS": "Try: turn Macro 1 slowly while you play; the routes on the right say what it moves.",
-    "LFO": "Try: LFO1 Rate slow, then route LFO 1 to Cutoff on MOD 1-4 for a slow sweep.",
-    "MOD 1-4": "Try: Src XY X, Dest Water (or any): the XY pad on LIVE plays it.",
-    "MOD 5-8": "Try: Src Steps, Dest Cutoff: the filter follows the 16 steps of STEPS.",
+    "MACROS": "Here the hand is yours: turn Macro 1 slowly. Dest says what it moves, Amt how much.",
+    "LFO": "An LFO is a hand that turns a knob for you. Try: tap Wave on MOD 1-4, then change that LFO's Rate here.",
+    "MOD 1-4": "Try: hold a chord, tap Breath. Then change Dest to Cutoff: the same hand now turns another knob.",
+    "MOD 5-8": "Slots 7 and 8 are the XY pad of LIVE in every factory sound. Try: Src Steps, Dest Cutoff on a free slot.",
     "EXPRESS": "Try: Press Dest 1 on POWER, then press the pads harder: brighter, louder, wider, all at once.",
 }
 
 
+# 1.76 the examples of src/NebulaExample.h, in its order: name, two words, what plays.
+EXAMPLES = {
+    "pages": {"MOD 1-4": 1, "MOD 5-8": 5},
+    "none": "EXAMPLES: hold a chord and tap one. It fills a free MOD, so you can see how it is made. With DUO it moves the SOLO.",
+    "room": "No free MOD or LFO in this sound (or JOURNEY is running). Set one Src to Off, or try another sound.",
+    "list": [
+        ("Breath", "loud, soft", "BREATH: an LFO moves Volume, louder and softer every 7 seconds. Turn Depth for more or less."),
+        ("Wave", "bright, dark", "WAVE: an LFO moves Cutoff, brighter and darker every 8 seconds. Turn Depth for more or less."),
+        ("Sway", "left, right", "SWAY: an LFO moves Pan, from left to right and back every 7 seconds."),
+        ("Drift", "old tape", "DRIFT: an LFO with a Smooth random shape moves Pitch: the tuning wanders like an old tape."),
+        ("Tremolo", "fast volume", "TREMOLO: the same as Breath with a fast LFO. Find its Rate on the LFO page."),
+        ("Vibrato", "fast pitch", "VIBRATO: a fast LFO moves Pitch a little. Depth is small: 9 % is already plenty."),
+        ("Flicker", "candle", "FLICKER: an LFO that jumps at random (S&H) moves Volume, like a candle."),
+        ("Pulse", "on the beat", "PULSE: an LFO locked to the MPC (Sync, 1/4) moves Volume. Depth is negative: it starts loud and falls."),
+    ],
+}
+
+HINTS = {}   # 1.76: which question a control answers
+for _n in range(1, 9):
+    HINTS.update({"Mod%d Src" % _n: "WHO MOVES", "Mod%d Dest" % _n: "WHAT MOVES", "Mod%d Depth" % _n: "HOW MUCH"})
+for _n in range(1, 5):
+    for _r in "ABC":
+        HINTS.update({"Mac%d Dest %s" % (_n, _r): "WHAT MOVES", "Mac%d Amt %s" % (_n, _r): "HOW MUCH"})
+    HINTS["LFO%d Rate" % _n] = "HOW FAST"
+for _n in ("Press", "Wheel"):
+    for _r in "12":
+        HINTS.update({"%s Dest %s" % (_n, _r): "WHAT MOVES", "%s Amt %s" % (_n, _r): "HOW MUCH"})
+
+
+def check_examples():
+    """The strip's buttons and the engine's list are the same, in the same order."""
+    import re
+    with open(os.path.join(HERE, "src", "NebulaExample.h"), encoding="utf-8") as f:
+        eng = re.findall(r'^    \{"(\w+)",', f.read(), re.M)
+    if eng != [e[0] for e in EXAMPLES["list"]]:
+        raise SystemExit("make_skins: EXAMPLES does not match src/NebulaExample.h: %s" % eng)
+
+
 # 1.60: switches whose value text is a running state (the dump may catch them as a choice): drawn Off / On.
 BOOLS = ("JOURNEY", "FADE OUT", "Safety", "STORE", "Mute Water", "Mute Stars", "Mute Grain",
-         "Mute Strings", "Mute Texture", "Mute Cosmos", "Mute City", "DUO")
+         "Mute Strings", "Mute Texture", "Mute Cosmos", "Mute City", "DUO", "KEEP")
 
 # Lists of the factory programs (the MPC's names and order).
 PROGRAM_LISTS = ("Morph Target", "BED Sound") + tuple("Fav %d" % n for n in range(1, 9))
@@ -331,6 +371,7 @@ PROGRAM_LISTS = ("Morph Target", "BED Sound") + tuple("Fav %d" % n for n in rang
 
 def main():
     check_mix_top()
+    check_examples()
     missing = [p for g in GROUPS for p in g if p not in TRY]
     if missing:
         raise SystemExit("make_skins: no try line for %s" % ", ".join(missing))
@@ -338,7 +379,7 @@ def main():
                              constellation=("STARS",), blackhole=("HOR LOOP",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
                              flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS, group_names=GROUP_NAMES,
                              calls=CALLS, fixed=True, xypads=XYPADS, padrows=PADROWS, bools=BOOLS,
-                             program_lists=PROGRAM_LISTS, no_qlink=NO_QLINK, tries=TRY, sounds="SOUNDS")
+                             program_lists=PROGRAM_LISTS, no_qlink=NO_QLINK, tries=TRY, sounds="SOUNDS", examples=EXAMPLES, hints=HINTS)
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 

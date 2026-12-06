@@ -4,6 +4,22 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.76.0 — Modulation examples
+
+Three live parameters appended (436 Example, 437 Example In, 438 KEEP; 439 in all), schema 54, version 8600.
+- **NebulaExample.h** (new): the table of the eight examples and their life. `exGo()` runs on the audio thread between
+  blocks: first free slot of 1-6, highest free LFO, the seven normalised values they held kept in `exBak_` (saved with the
+  project), so OFF restores every bit. A program, scene or journey drops the example (`exDrop`), MUTATE and its history
+  take it off first (`exOff`), KEEP leaves it in the sound. A tap during a Seamless or scene glide waits for its end.
+- **Volume** (`Move::kVolume`, 56): a gain after Master and before the BED and the limiter, ramped over the FX tick. The
+  destination lists grew from 56 to 57. Scenes and the MUTATE history of schemas 51-53 are mapped to the new list.
+- **Skin**: the strip, the golden tag on the slot in use (`ex_tag.png`), the hint over each cell (`HINTS`). All texts are
+  fixed and switched by IndexedEnabling. Still 32 pages; KEEP has no Q-Link.
+- **Room**: 190 of the 191 factory programs can take an example; MOV Tidal Pulse uses all four LFOs.
+- **Tests**: extest (new). With no example chosen the output is bit for bit 1.75 (regress, regressq).
+  Whole suite, skin_check, ui_audit, validate PASS (not run in full: shimbench, stresstest, bench, as in 1.75).
+- Not yet tried on the MPC Live III.
+
 ## 1.75.0 — DUO: Auto, Follow, pairs
 
 Three live parameters appended (433 Progression, 434 Chord Bars, 435 DUO Pair; 436 in all), schema 53, version 8500.

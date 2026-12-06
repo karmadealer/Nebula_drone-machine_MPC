@@ -610,7 +610,11 @@
         {"param": "Mod1 Depth", "widget": "knob", "polarity": "bipolar"},
         {"param": "Mod2 Depth", "widget": "knob", "polarity": "bipolar"},
         {"param": "Mod3 Depth", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Mod4 Depth", "widget": "knob", "polarity": "bipolar"}
+        {"param": "Mod4 Depth", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Example", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "KEEP", "widget": "switch"}
       ]
     },
     {
@@ -627,7 +631,11 @@
         {"param": "Mod5 Depth", "widget": "knob", "polarity": "bipolar"},
         {"param": "Mod6 Depth", "widget": "knob", "polarity": "bipolar"},
         {"param": "Mod7 Depth", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Mod8 Depth", "widget": "knob", "polarity": "bipolar"}
+        {"param": "Mod8 Depth", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Example", "widget": "knob"},
+        "empty",
+        "empty",
+        {"param": "KEEP", "widget": "switch"}
       ]
     },
     {

@@ -184,8 +184,7 @@ Ricetta: Drone Voices *Sus2*, Root *A*, Scale *Dorian*, Tuning *Just*, Harm Drif
 - **FLYBY**: il drone ti passa accanto come una cometa (effetto Doppler, panorama e onda di
   riverbero). Si attiva con il tasto o, con *Fly Source = Note*, con un pad (di default C1, nota 36),
   così puoi metterlo in sequenza.
-- **LFO 1–4** e **MOD 1–8**: matrice di modulazione per chi vuole andare più a fondo
-  (sorgente → destinazione → profondità).
+- **LFO 1–4** e **MOD 1–8**: la modulazione, spiegata qui sotto.
 - **LFOn Sync** (1.13, pagina LFO): *On* = l'LFO va a tempo, un ciclo ogni **LFOn Div** (da 1/16
   a 16/1, anche puntati *D* e terzine *T*; 4/1 = 4 battute). Con il sequencer in play l'LFO segue
   la posizione del brano (stessa battuta = stesso valore); da fermo continua al tempo da dove si
@@ -193,6 +192,28 @@ Ricetta: Drone Voices *Sus2*, Root *A*, Scale *Dorian*, Tuning *Just*, Harm Drif
 
 Ricetta: LFO 1 *Sine*, Sync *On*, Div *2/1*; MOD 1: *LFO 1* → *Cutoff*, Depth 30 %: il filtro
 respira ogni due battute.
+
+### La modulazione in parole semplici (1.76)
+Modulare vuol dire **avere una mano che gira una manopola per te**. Lo schermo fa sempre le stesse tre domande:
+- **WHO MOVES** (Src): di chi è la mano? Un LFO (va avanti e indietro da solo), un pianeta, il tuo dito sul pad XY.
+- **WHAT MOVES** (Dest): quale manopola gira? Volume, Cutoff, Pitch, Pan…
+- **HOW MUCH** (Depth o Amt): quanto la gira? 10 % appena, 100 % tutta; sotto zero = al contrario.
+
+Una colonna di MOD 1-4 è un movimento. Quanto va veloce lo decidi sulla pagina LFO.
+
+**Comincia dagli esempi**: tieni un accordo e, in basso su **MOD 1-4** (tasto 6 premuto tre volte), tocca **Breath**,
+**Wave**, **Sway**, **Drift**, **Tremolo**, **Vibrato**, **Flicker** o **Pulse**. L'etichetta dorata mostra la colonna
+che ha riempito: guarda com'è fatta e cambiala. **OFF** rimette tutto com'era; **KEEP** lo tiene nel suono.
+Gli esempi non toccano mai quello che il suono sta usando, né MOD 7 e 8 (il pad XY). Con DUO muovono solo il SOLO.
+Cambiando preset o scena l'esempio se ne va: se ti piace, premi prima KEEP.
+
+**Tre movimenti da fare a mano** (preset *Start Here*, tieni un accordo)
+1. **Il suono respira** (la mano è un LFO). Pagina LFO: LFO 4 *Sine*, Rate circa 0,14 Hz (7 s). MOD 1-4, una colonna con
+   Src Off: Src *LFO 4*, Dest *Volume*, Depth 50 %. Poi cambia Dest in *Cutoff*: stessa mano, altra manopola.
+2. **Premi più forte e si apre** (la mano è il tuo dito). Pagina EXPRESS: Press Dest 1 *Cutoff*, Press Amt 1 +40 %.
+   Premi il pad dopo che la nota è partita.
+3. **Una manopola, due cose** (la mano è una Macro). MACROS: Mac1 Dest A *Cutoff*, Amt A +60 %. MAC B-C (tasto 4): Mac1
+   Dest B *Volume*, Amt B −40 %. Gira la Macro 1: il suono si schiarisce e intanto fa un passo indietro.
 
 ## 6. Constellation: le "stelle" (pagina STARS, tasto 3 premuto due volte)
 Una voce interna che suona note lente e sparse nella tonalità del drone, come stelle che si

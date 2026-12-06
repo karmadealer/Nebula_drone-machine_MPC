@@ -13,7 +13,8 @@
         "RE-EVOLVE",
         "MUTATE",
         "FLYBY",
-        "LOOP REC"
+        "LOOP REC",
+        "KEEP"
       ],
       "intro": {
         "cosa": [
@@ -93,11 +94,11 @@
         },
         "MACROS": {
           "scopo": "Una riga per macro: Mood, Macro, la sua destinazione A e quanto la muove (Macro 1 → Cutoff +60 %). Destinazione e quantità stanno sempre una accanto all'altra. Dalla 1.60 è la prima pagina del tasto MOD.",
-          "prova": "gira piano la Macro 1 mentre suoni; a destra le destinazioni dicono cosa muove."
+          "prova": "qui la mano è la tua: gira piano la Macro 1. Dest dice cosa muove, Amt quanto."
         },
         "MAC B-C": {
           "scopo": "Le destinazioni B e C delle 4 macro, con la loro quantità: una riga per macro, come MACROS.",
-          "prova": "dai alla Macro 2 un secondo bersaglio qui, poi girala su LIVE."
+          "prova": "Mac2 Dest B su Volume, Amt B -50 %, poi gira la Macro 2 su LIVE."
         },
         "ENGINE": {
           "scopo": "I due oscillatori e il sub: forma d'onda, intonazione, volume e posizione stereo. **Sub Shape** (1.65, ultima cella in basso a destra) sceglie la forma del sub: Sine o Parabola, più tonda e piena.",
@@ -175,17 +176,18 @@
           "prova": "Gravity su per un'oscillazione lenta; FLYBY ti fa passare accanto un suono. VLFO Delay: il vibrato cresce dentro ogni nota."
         },
         "LFO": {
-          "scopo": "Quattro LFO lenti, sorgenti per la matrice di modulazione: una colonna per LFO.",
+          "scopo": "Quattro LFO: ognuno è una mano che gira una manopola per te. Qui decidi la forma e quanto va veloce: una colonna per LFO.",
           "nota": "Gli LFO non fanno nulla da soli: vanno collegati a una destinazione nelle pagine MOD.",
-          "prova": "LFO1 Rate lento, poi in MOD 1-4 manda LFO 1 su Cutoff per una spazzata lenta."
+          "prova": "tocca Wave su MOD 1-4, poi cambia qui il Rate di quell'LFO."
         },
         "MOD 1-4": {
-          "scopo": "Matrice di modulazione, slot 1–4: in ogni colonna scegli chi muove (Src), cosa (Dest) e quanto (Depth).",
-          "prova": "Src XY X, Dest Water (o altro): il pad XY di LIVE lo suona."
+          "scopo": "**La modulazione: una mano che gira una manopola per te.** Ogni colonna è un movimento: chi muove (Src, WHO MOVES), cosa (Dest, WHAT MOVES), quanto (Depth, HOW MUCH).",
+          "prova": "tieni un accordo e tocca Breath. Poi cambia Dest in Cutoff: la stessa mano gira un'altra manopola.",
+          "nota": "In basso (1.76) otto **esempi**: tieni un accordo e toccane uno. Riempie una colonna libera, così vedi com'è fatto. OFF rimette tutto com'era; KEEP lo tiene. Non tocca mai ciò che il suono usa, né MOD 7 e 8 (pad XY). Preset e scene lo tolgono. Con DUO muove il SOLO. **Tre da fare a mano**: (1) *il suono respira*: LFO 4 Sine, Rate 7 s; Src LFO 4, Dest Volume, Depth 50 %. (2) *Premi e si apre*: su EXPRESS Press Dest 1 Cutoff, Amt +40 %. (3) *Una manopola, due cose*: Mac1 Dest A Cutoff +60 % su MACROS, Mac1 Dest B Volume -40 % su MAC B-C, poi gira la Macro 1."
         },
         "MOD 5-8": {
-          "scopo": "Matrice di modulazione, slot 5–8: come MOD 1-4. Più slot sulla stessa destinazione si sommano.",
-          "prova": "Src Steps, Dest Cutoff: il filtro segue i 16 passi di STEPS."
+          "scopo": "Come MOD 1-4, colonne 5–8. MOD 7 e MOD 8 sono il pad XY di LIVE in tutti i preset. Più colonne sulla stessa destinazione si sommano.",
+          "prova": "su una colonna libera Src Steps, Dest Cutoff: il filtro segue i 16 passi di STEPS."
         },
         "EXPRESS": {
           "scopo": "Fa suonare il drone con le dita: la pressione dei pad e la mod wheel muovono due destinazioni ciascuna; poi le sorgenti libere Chaos, Walk e Vox LFO (si scelgono in Mod Src) e la risposta di pressione e Follow.",
@@ -896,7 +898,7 @@
         },
         "Mod# Dest": {
           "cosa": "Cosa viene mosso.",
-          "valori": "Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, Grn Mix/Size/Dens/Spry, Str Mix/Dcy/Brt, Vowel, Fmt Mix, Reso Mix, Tex Mix/Scan, Wtr Lvl, Pulse, Strum, Horizon, Cross FM … Shm Mode (1.55); 1.68: POWER, Amp Atk (attacco), Amp Rel (coda), FEnv Atk (attacco dell'inviluppo filtro), Drive, City Lvl, Evt Rate, Distance; 1.69 il cosmo: Cos Lvl (volume), Whistler e Mag Chor (quanto spesso), Pulsar, Cos Hiss, Static (volume dei tre strati), Cos Tone (cielo più scuro o più chiaro)"
+          "valori": "Off, Pitch, Detune, Cutoff, Reso, Layer, Pan, Width, Rev Send, Dly Fdbk, Shimmer, Grn Mix/Size/Dens/Spry, Str Mix/Dcy/Brt, Vowel, Fmt Mix, Reso Mix, Tex Mix/Scan, Wtr Lvl, Pulse, Strum, Horizon, Cross FM … Shm Mode (1.55); 1.68: POWER, Amp Atk (attacco), Amp Rel (coda), FEnv Atk (attacco dell'inviluppo filtro), Drive, City Lvl, Evt Rate, Distance; 1.69 il cosmo: Cos Lvl (volume), Whistler e Mag Chor (quanto spesso), Pulsar, Cos Hiss, Static (volume dei tre strati), Cos Tone (cielo più scuro o più chiaro); 1.76: Volume (tutto il suono, riverbero compreso; -100 % = silenzio)"
         },
         "Mod# Depth": {
           "cosa": "Quanto e in che verso (100 % su Pitch = ±2 semitoni, su Cutoff = ±3 ottave).",
@@ -1504,6 +1506,14 @@
         "Sound For": {
           "cosa": "Su SOUNDS: scegli il suono del solo o della base (solo tocco).",
           "valori": "SOLO, BED"
+        },
+        "Example": {
+          "cosa": "Gli otto esempi di modulazione da toccare: Breath (respiro), Wave (chiaro e scuro), Sway (sinistra e destra), Drift (vecchio nastro), Tremolo, Vibrato, Flicker (candela), Pulse (a tempo).",
+          "consiglio": "OFF rimette tutto com'era."
+        },
+        "KEEP": {
+          "cosa": "Tiene l'esempio nel suono, così puoi provarne un altro.",
+          "no_default": true
         }
       },
       "programs_intro": [

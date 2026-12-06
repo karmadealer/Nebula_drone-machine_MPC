@@ -139,7 +139,9 @@ inline Nebula::Nebula(bool isBed) : mpc::Plugin(makeInfo()), looper_(!isBed, &Ne
                                            "City Lvl", "Evt Rate", "Distance",
                                            // 1.69: appended (Move::kCosLvlD ...): the Cosmos
                                            "Cos Lvl", "Whistler", "Mag Chor", "Pulsar", "Cos Hiss",
-                                           "Static", "Cos Tone"};
+                                           "Static", "Cos Tone",
+                                           // 1.76: appended (Move::kVolume)
+                                           "Volume"};
     for (int i = 0; i < Move::kSlots; ++i)
     {
         const std::string n = std::to_string(i + 1);
@@ -1935,6 +1937,14 @@ inline Nebula::Nebula(bool isBed) : mpc::Plugin(makeInfo()), looper_(!isBed, &Ne
         addParam(choiceParam("duopair",   "DUO Pair",     pairs, 0));
         pairInit();
     }
+    // 1.76 modulation examples (appended; live).
+    {
+        std::vector<std::string> ex{"None"};
+        for (const auto& x : nebex::kEx) ex.push_back(x.name);
+        addParam(choiceParam("modex",     "Example",      ex, 0));
+        addParam(choiceParam("modexin",   "Example In",   {"None", "Mod 1", "Mod 2", "Mod 3", "Mod 4", "Mod 5", "Mod 6", "No room"}, 0));
+        addParam(boolParam  ("modexkeep", "KEEP",         false));
+    }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     soundInit();
     liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)
@@ -2324,6 +2334,7 @@ inline float Nebula::shapeGain(float p)
 
 inline void Nebula::mutate()
 {
+    exOff();   // 1.76: an example on trial is not part of the sound that mutates
     // 1.23: the values before this press; the step is stored below if the press changed any.
     float before[kNumParams];
     for (int i = 0; i < kNumParams; ++i) before[i] = getNormalised(i);

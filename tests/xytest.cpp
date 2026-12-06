@@ -12,7 +12,7 @@
 // (6) with a 1.56 reference DLL: its project loads with the pad at rest and its own slots.
 #include "nebharness.h"
 
-static const int nSrc = 16, nDst = 56;   // 1.69: + Cos Lvl .. Cos Tone; 1.68: + POWER .. Distance;   // 1.61: + Steps; 1.64: + Tide
+static const int nSrc = 16, nDst = 57;   // 1.76: + Volume; 1.69: + Cos Lvl .. Cos Tone; 1.68: + POWER .. Distance;   // 1.61: + Steps; 1.64: + Tide
 static const int kSrcXyX = 12, kSrcXyY = 13, kCutoff = 3, kRevSend = 8, kHorizon = 26;
 
 static int slotOf(Inst& a, int src)   // first mod slot (0-7) whose Src is src, -1 none

@@ -10,7 +10,7 @@ The full reference for every control of Nebula. New to Nebula? Start with the [R
 - **[Harmony](#harmony)**: [Harmony & tuning](#harmony--tuning) · [Chord progressions](#chord-progressions)
 - **[Layers](#layers)**: [Constellation](#constellation) · [Satellite](#satellite) · [Water](#water) · [Cosmos](#cosmos) · [City](#city) · [Grain](#grain) · [Colour](#colour) · [Sympathetic strings](#sympathetic-strings)
 - **[Effects and space](#effects-and-space)**: [Delay, ensemble and the Vast reverb](#delay-ensemble-and-the-vast-reverb) · [Reverb modes](#reverb-modes) · [Shimmer voices](#shimmer-voices) · [Spectral Freeze](#spectral-freeze) · [Mono Bass](#mono-bass) · [Binaural space](#binaural-space)
-- **[Motion](#motion)**: [Evolution](#evolution) · [Endless and the Tide](#endless-and-the-tide) · [Movement](#movement) · [Mod sources](#mod-sources) · [More targets for MUTATE and the mod matrix](#more-targets-for-mutate-and-the-mod-matrix) · [Brass and city destinations](#brass-and-city-destinations) · [Cosmos destinations](#cosmos-destinations) · [Rhythm](#rhythm) · [Pulse](#pulse) · [Strum](#strum) · [Program Morph](#program-morph)
+- **[Motion](#motion)**: [Evolution](#evolution) · [Endless and the Tide](#endless-and-the-tide) · [Modulation in plain words](#modulation-in-plain-words) · [Movement](#movement) · [Mod sources](#mod-sources) · [More targets for MUTATE and the mod matrix](#more-targets-for-mutate-and-the-mod-matrix) · [Brass and city destinations](#brass-and-city-destinations) · [Cosmos destinations](#cosmos-destinations) · [Rhythm](#rhythm) · [Pulse](#pulse) · [Strum](#strum) · [Program Morph](#program-morph)
 - **[Reference](#reference)**: [Parameters](#parameters) · [Programs](#programs) · [DST programs](#dst-programs) · [SKY programs](#sky-programs) · [Safety](#safety) · [CPU](#cpu) · [Small gaps closed](#small-gaps-closed) · [Not implemented yet](#not-implemented-yet) · [Build](#build) · [Printing the drone](#printing-the-drone) · [Credits and licences](#credits-and-licences)
 
 ## Getting around
@@ -144,7 +144,7 @@ What each page holds, column by column (the column caption in capitals, then its
 
 - **MACROS** (one row per macro): MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A
 - **LFO**: one column per LFO: Shape, Sync, Rate (Sync Off) or Div (Sync On)
-- **MOD 1-4**, **MOD 5-8**: one column per slot: Src, Dest, Depth
+- **MOD 1-4**, **MOD 5-8**: one column per slot: Src, Dest, Depth. Bottom row of both (1.76): the eight examples, OFF and KEEP
 - **EXPRESS**: PRESSURE Press Dest 1, Press Amt 1, Press Dest 2, Press Amt 2 · WHEEL (the same for the wheel) ·
   FREE SOURCES Chaos Rate, Walk Rate, VLFO Rate, VLFO Shape · RESPONSE Press Glide, Press Curve, Follow Time,
   Follow Gain
@@ -168,6 +168,7 @@ top row of its column, added a *Try:* line under the panels of every page and th
 **1.67** renamed ARP to ARP CITY: the City fills its free slots (still 32 pages). **1.73** put SOUNDS in the place of
 SET LIST. **1.74** joined HORIZON and LOOPER in HOR LOOP (their Macros and MOMENT columns are on QUICK) and added DUO.
 **1.75** moved DUO Split and BED Octave to HARMONY, to make room on DUO for the pairs and the progressions.
+**1.76** put the modulation examples in the free bottom row of MOD 1-4 and MOD 5-8 (still 32 pages).
 
 **Where things went in 1.47 (old → new).**
 
@@ -455,7 +456,7 @@ Four performance knobs, each driving three destinations at once: one turn opens 
 the filter, brings in the grains.
 - **Macro 1–4** (0–100 %, default 0 = no effect): the second column of QUICK and of MACROS (1.47; the first
   row of MACROS / MACRO AMT in 1.38–1.46). A macro without a route A is drawn dimmed.
-- **Mac1–4 Dest A / B / C**: any of the 56 mod destinations (Pitch … Strum, Horizon since 1.53, Cross FM … Shm Mode
+- **Mac1–4 Dest A / B / C**: any of the 57 mod destinations (Pitch … Strum, Horizon since 1.53, Cross FM … Shm Mode
   since 1.55, POWER … Distance since 1.68, see [Brass and city destinations](#brass-and-city-destinations), Cos Lvl …
   Cos Tone since 1.69, see [Cosmos destinations](#cosmos-destinations); Off = unused).
   **Mac1–4 Amt A / B / C** (±100 %): depth of each route; Macro 100 % × Amt 100 % = one full unit of
@@ -502,7 +503,7 @@ and can change the routes like any other:
 - **Every other program**: XY X → **Cutoff** (+40 %, brighter; −40 %, darker, for a bright program, like the
   standard Macro 1), XY Y → **Rev Send** +50 % (more space). At rest (0 %) none of these routes changes the
   sound: every program plays as in 1.62 bit for bit.
-Route XY X / XY Y anywhere else (any of the 56 destinations, ±100 %) for your own gestures: diagonal = both.
+Route XY X / XY Y anywhere else (any of the 57 destinations, ±100 %) for your own gestures: diagonal = both.
 Their value texts say what they move, from the first slot routed from them: *Horizon 40 %*, *Bright 40 %*,
 *Dark 40 %*, *Reverb 40 %* (no route: *40 %*). Saved with the project; a program change brings the pad back
 to rest (both 0 %, like the macros); MUTATE never moves them nor their routes, and never puts a route in
@@ -522,7 +523,7 @@ Pad pressure and the mod wheel shape the drone while you play.
 - **Mod wheel** = MIDI CC 1. It keeps its last value (like a real wheel).
 - Each source has two routes: **Press Dest 1/2** + **Press Amt 1/2**, **Wheel Dest 1/2** +
   **Wheel Amt 1/2** (±100 %). The destinations are the mod-matrix ones (since 1.68 one list for mod slots,
-  macros, pressure and wheel, 56 choices since 1.69: Pitch … Shm Mode, then POWER, Amp Atk, Amp Rel, FEnv Atk,
+  macros, pressure and wheel, 57 choices since 1.76: Pitch … Shm Mode, then POWER, Amp Atk, Amp Rel, FEnv Atk,
   Drive, City Lvl, Evt Rate, Distance, then the Cosmos: Cos Lvl … Cos Tone), with the same scaling and safety
   limits as a matrix slot at the same depth; they add to
   the matrix, Gravity and Flyby. **POWER** (1.65) is the brass swell in one gesture (see Brass voice).
@@ -1915,6 +1916,60 @@ sound for a moment after a recall).
 
 [↑ Contents](#contents)
 
+### Modulation in plain words
+
+> 📍 MOD 1-4 and MOD 5-8 pages, function key 6, third and fourth page · since 1.76
+Modulation is **a hand that turns a knob for you**. Every movement answers three questions, and the screen asks them in
+the same words on every page:
+
+| On screen | The question | For example |
+|---|---|---|
+| **WHO MOVES** (Src) | Whose hand is it? | an LFO (a hand that goes back and forth by itself), a slow planet, the steps, your finger on the XY pad |
+| **WHAT MOVES** (Dest) | Which knob does it turn? | Volume, Cutoff, Pitch, Pan … |
+| **HOW MUCH** (Depth, Amt) | How far does it turn it? | 10 % a hint, 100 % all the way; below zero = the other way round |
+
+One column of MOD 1-4 is one movement. **MOD** sets who, what and how much; the **LFO** page sets how fast and in which
+shape. With a macro, pad pressure or the wheel the hand is yours, so there you only choose what moves and how much.
+
+**The quickest way to learn it: tap an example.** Hold a chord and tap one in the bottom row.
+
+| Example | You hear | How it is made |
+|---|---|---|
+| **Breath** | louder and softer, every 7 seconds | slow LFO, Volume, 55 % |
+| **Wave** | brighter and darker, every 8 seconds | slow LFO, Cutoff, 100 % |
+| **Sway** | from left to right and back | slow LFO, Pan, 100 % |
+| **Drift** | the tuning wanders like an old tape | Smooth random LFO, Pitch, 12 % |
+| **Tremolo** | a fast throb | fast LFO, Volume, 40 % |
+| **Vibrato** | a singer's vibrato | fast LFO, Pitch, 9 % |
+| **Flicker** | a candle | LFO that jumps at random (S&H), Volume, 45 % |
+| **Pulse** | a push on every beat | LFO in time with the MPC (Sync, 1/4), Volume, −45 % |
+
+- The example fills a **free** column and a golden tag shows which one. Turn its Depth, change its Dest, find its LFO on
+  the LFO page: that is how you make your own.
+- **OFF** puts everything back exactly as it was. Tap another example to swap.
+- **KEEP** makes it part of your sound. Then you can add a second one.
+- It never takes a column or an LFO the sound is using, and never MOD 7 or 8, which belong to the [XY pad](#xy-pad). If
+  nothing is free the screen says so: set a Src to Off, or try another sound.
+- An example is only being tried on. A new program, a scene or a JOURNEY takes it away, and MUTATE removes it first.
+  Press KEEP if you want it to stay. A scene you STORE while it plays includes it.
+- It is saved with the project, and you can still take it off after reopening. With [DUO](#duo) on it moves the SOLO only.
+- Not every sound shows every example equally. Wave does little where the filter is already wide open, and on a few pure
+  tones with a big reverb (Soft Glow, Music Box) Drift and Vibrato also make the sound a little louder. Turn Depth down.
+
+**Three movements to build yourself** (start from *Start Here*, hold a chord)
+
+1. **The sound breathes** (the hand is an LFO). LFO page: LFO 4 *Sine*, Rate about 0.14 Hz (7 s). MOD 1-4, a column
+   whose Src is Off: Src *LFO 4*, Dest *Volume*, Depth 50 %. Now change Dest to *Cutoff*: same hand, another knob.
+2. **Press harder, it opens** (the hand is your finger). EXPRESS page: Press Dest 1 *Cutoff*, Press Amt 1 +40 %. Press
+   the pad after the note has started. Then try Press Dest 1 *Volume*.
+3. **One knob, two things** (the hand is a macro). MACROS page: Mac1 Dest A *Cutoff*, Amt A +60 %. MAC B-C page (function
+   key 4): Mac1 Dest B *Volume*, Amt B −40 %. Turn Macro 1: the sound gets brighter and steps back at the same time.
+
+**Volume** is a destination since 1.76, the last one in every list (57 choices): the level of the whole sound, reverb and
+echoes included. +100 % is twice as loud (the limiter still protects you), −100 % is silence.
+
+[↑ Contents](#contents)
+
 ### Movement
 
 > 📍 MOVE page, function key 5, fourth page · LFO / MOD pages, function key 6
@@ -2005,7 +2060,7 @@ Follow has no state of its own (it follows the bus: it replays when the sound do
 Five modules that came after the mod matrix (1.31–1.35) can now be moved by an LFO, a planet, a macro,
 pad pressure or the wheel, and MUTATE varies them.
 - **14 destinations appended** to every Dest list (Mod1–8, Mac1–4 A / B / C, Press 1–2, Wheel 1–2;
-  41 choices then, 49 since 1.68, 56 since 1.69; every older one keeps its place, so saved routes keep their meaning):
+  41 choices then, 49 since 1.68, 56 since 1.69, 57 since 1.76; every older one keeps its place, so saved routes keep their meaning):
   **Cross FM** (+0.6 per unit of the 0–100 % range), **XFM Tone** (+0.5), **Sub1 Lvl** / **Sub2 Lvl**
   (+0.6 of the level range), **Sub Div** (stepped: both subharmonics move along / 2 / 3 / 4 / 6 / 8 / 12 / 16,
   ±3 steps from the knob's division), **Amp Sus** (+0.6 of the range; a route never takes Sustain under
@@ -2297,7 +2352,7 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 242 | Water Sync | Off / 1/4 / 1/8 / 1/16 / 1/8T | Off |
 | 243–248 | Chaos Rate / Walk Rate / Follow Time / Follow Gain / VLFO Rate / VLFO Shape | 0.01–5, 0.01–5 Hz, 10 ms–3 s, 0–100 %, 0.02–10 Hz, Sine / Triangle | 0.2, 0.2 Hz, 300 ms, 50 %, 0.8 Hz, Sine |
 | 249–252 | Macro 1–4 | 0–100 % | 0 % |
-| 253–276 | Mac1–4 Dest A / Amt A / Dest B / Amt B / Dest C / Amt C | the 56 mod destinations (1.53: + Horizon; 1.55: + Cross FM … Shm Mode; 1.68: + POWER … Distance; 1.69: + Cos Lvl … Cos Tone), ±100 % | Off, 0 % |
+| 253–276 | Mac1–4 Dest A / Amt A / Dest B / Amt B / Dest C / Amt C | the 57 mod destinations (1.53: + Horizon; 1.55: + Cross FM … Shm Mode; 1.68: + POWER … Distance; 1.69: + Cos Lvl … Cos Tone; 1.76: + Volume), ±100 % | Off, 0 % |
 | 277–279 | Chord Prog / Prog Bars / Prog Glide | Off, I-IV, I-V, I-vi-IV-V, I-IV-vi-V, i-VI-III-VII, ii-V-I, Circle, Drift · 1 / 2 / 4 / 8 bars · 10 ms–8 s | Off, 2 bars, 1.5 s |
 | 280–286 | Loop / LOOP REC / Loop Bars / Loop Speed / Loop Rev / Loop Level / Loop Grain | Off/On, press, 1–16 bars, 25–200 %, Off/On, 0–100 %, 0–100 % | Off, -, 4 bars, 100 %, Off, 70 %, 0 % |
 | 287–288 | Binaural / 3D Depth | Off/On, 0–100 % | Off, 70 % |
@@ -2341,6 +2396,7 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 425–428 | Pedal / Chord Glide / Drama / Make Room | Off/On · 50 ms–10 s · 0–100 % · 0 (Off)–100 % (−10 dB) | On, 1.5 s, 50 %, 40 % |
 | 429–432 | BED Volume / BED Octave / BED Sound / Sound For | −40..6 dB · Low/Normal/High · the factory programs · SOLO/BED | −4 dB, Normal, Deep Space Drone, SOLO |
 | 433–435 | Progression / Chord Bars / DUO Pair (1.75) | 13 progressions · 1, 2, 4, 8 Bars · None, 12 pairs | Long Night, 2 Bars, None |
+| 436–438 | Example / Example In / KEEP (1.76; live: never in a program or scene) | None, 8 examples · Off, MOD 1–6, No room (shown, not set) · button | None, Off, Off |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -2581,6 +2637,7 @@ The measurements, version by version, are in [HISTORY](../HISTORY.md#cpu-measure
 [↑ Contents](#contents)
 
 ### Not implemented yet
+1.76 examples: no examples of your own; one on trial at a time (KEEP, then the next); Morph does not fade an example; not yet tested on the MPC Live III.
 1.75 DUO: no progressions of your own and no saved pairs of your own (the project keeps the current one); Follow hears the notes you play, not audio; Auto counts in bars of the MPC's time signature; the BED has no macros or scenes of its own and plays factory programs only; not yet tested on the MPC Live III.
 1.73 SOUNDS: factory programs only (the plugin cannot see your own MPC presets); the types were chosen from names and descriptions; not yet tested on the MPC Live III.
 1.69 Cosmos destinations: Cosmos Key, Width, Whistle Fall, Chorus Rise, Pulsar Rate / Tone and Euc Pulsar are not destinations (seven controls are); MUTATE does not vary the Cosmos yet; the City's scene, tone, width and event mix, Dly Mode, Dly Sat, Ens Mode and Rev Mode are still not destinations; not yet tested on the MPC Live III.

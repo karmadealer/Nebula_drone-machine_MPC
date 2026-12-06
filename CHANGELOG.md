@@ -4,6 +4,14 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.76.0 — Modulation you can understand
+- **Eight examples to tap** on MOD 1-4 and MOD 5-8: Breath, Wave, Sway, Drift, Tremolo, Vibrato, Flicker, Pulse. Hold a
+  chord, tap one, and see how it is made. Tap **OFF** and your sound is exactly as it was; **KEEP** makes it stay.
+- **Plain words on the screen**: WHO MOVES, WHAT MOVES, HOW MUCH, the same on MOD, MACROS, MAC B-C and EXPRESS.
+- **Volume is now something you can move**, from an LFO, a macro, pad pressure, the wheel or the XY pad.
+- The manual explains modulation in one page, with
+  [three movements to build yourself](docs/MANUAL.md#modulation-in-plain-words).
+
 ## 1.75.0 — DUO leads itself
 - **DUO Chords: Auto**: a dark progression plays under you, in time with the MPC, one chord every 1, 2, 4 or 8 bars.
   Thirteen to choose from. Tap a chord and it takes over, then Auto goes on.

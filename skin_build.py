@@ -249,6 +249,83 @@ def sounds_page(lists, table, defs_used):
     return out
 
 
+# 1.76 modulation examples (build(examples=...)): a strip across row 4 of the MOD pages. Ten buttons (OFF, the eight
+# examples: radio Buttons on Example; KEEP: a pad) under one line that says what plays. Every text is fixed and shown by
+# IndexedEnabling on Example / Example In, so nothing waits for the MPC to read a text again. The slot the example took
+# carries a golden caption (Example In). Example is also the page's Q-Link in column 1 row 4; KEEP is touch only.
+EXAMPLES = None          # {"pages": {page: first slot}, "list": [(name, hint, line), ...], "none": line, "room": line}
+EX_IN = 8                # choices of Example In: None, Mod 1..6, No room
+EX_X, EX_W, EX_GAP, EX_Y, EX_H = 10, 113, 7, 42, 82
+
+
+def ex_x(k):
+    return EX_X + k * (EX_W + EX_GAP) + (8 if k > 0 else 0) + (8 if k > 8 else 0)
+
+
+def ex_text(text, colour, size, just="left verticallyCentred", w=1200, h=28, bg=""):
+    return component_definition([], [entry("text", "Label", label("Text", colour, size, just, text, style="SemiBold"),
+                                           bounds(0, 0, w, h), "No", "Show", "Always")], "00000000", bg_image=bg)
+
+
+def ex_buttons_def():
+    on, off = sound_button(EX_W, EX_H)
+    kids = []
+    for k, (name, hint) in enumerate([("OFF", "as it was")] + [(n, h) for n, h, _l in EXAMPLES["list"]]):
+        x = ex_x(k)
+        kids += [entry("ex name %d" % k, "Label", label("Text", INK, 23.0, "horizontallyCentred verticallyCentred", name, style="SemiBold"),
+                       bounds(x, 12, EX_W, 34), "No", "Show", "Always"),
+                 entry("ex hint %d" % k, "Label", label("Text", MUTED, 15.0, "horizontallyCentred verticallyCentred", hint),
+                       bounds(x, 46, EX_W, 24), "No", "Show", "Always"),
+                 entry("ex %d" % k, "Button", gen_ui.button_data(on, off, k, len(EXAMPLES["list"]) + 1), bounds(x, 0, EX_W, EX_H), "No", "Show", "Always")]
+    return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
+
+
+def ex_keep_def():
+    on, off = sound_button(EX_W, EX_H)
+    kids = [entry("keep name", "Label", label("Text", STATUS_INK, 23.0, "horizontallyCentred verticallyCentred", "KEEP", style="SemiBold"),
+                  bounds(0, 12, EX_W, 34), "No", "Show", "Always"),
+            entry("keep hint", "Label", label("Text", MUTED, 15.0, "horizontallyCentred verticallyCentred", "make it mine"),
+                  bounds(0, 46, EX_W, 24), "No", "Show", "Always"),
+            entry("keep", "Button", gen_ui.button_data(on, off, 1, 1), bounds(0, 0, EX_W, EX_H), "No", "Show", "Always")]
+    return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
+
+
+def examples_strip(page, table, defs_used):
+    ex, where, keep = (table.by_name[n].handle for n in ("Example", "Example In", "KEEP"))
+    n = len(EXAMPLES["list"]) + 1
+    x0, y0 = art.COL_X[0], art.PANEL_Y + 3 * art.CELL_H
+    out = []
+
+    def cell(name, fn, box, handle, focus="No", when=None):
+        defs_used.setdefault(name, {"base": "sounds", "fn": fn})
+        out.append(entry(name, name, obj(("version", 1), ("handleName", "Data")), bounds(*box), focus, "Hide", "Always",
+                         remap=[("Data", handle)], invalidating=when))
+    is_ex = lambda k: "IndexedEnabling/%d/%d/%s" % (k, n, ex)
+    is_in = lambda k: "IndexedEnabling/%d/%d/%s" % (k, EX_IN, where)
+    line = (x0 + 18, y0 + 9, 1080, 28)
+    cell("example none", lambda: ex_text(EXAMPLES["none"], MUTED, 19.0, w=1080), line, ex, when=[is_ex(0), is_in(0)])
+    cell("example no room", lambda: ex_text(EXAMPLES["room"], STATUS_INK, 19.0, w=1080), line, ex, when=[is_in(EX_IN - 1)])
+    for k, (_n, _h, txt) in enumerate(EXAMPLES["list"]):
+        cell("example line %d" % (k + 1), lambda txt=txt: ex_text(txt, INK, 19.0, w=1080), line, ex, when=[is_ex(k + 1)])
+    for s in range(1, EX_IN - 1):
+        cell("example in %d" % s, lambda s=s: ex_text("in MOD %d" % s, STATUS_INK, 21.0, "right verticallyCentred", w=120),
+             (x0 + 1228 - 18 - 120, y0 + 9, 120, 28), where, when=[is_in(s)])
+    cell("example buttons", ex_buttons_def, (x0, y0 + EX_Y, ex_x(8) + EX_W, EX_H), ex, "Yes")
+    cell("example keep", ex_keep_def, (x0 + ex_x(9), y0 + EX_Y, EX_W, EX_H), keep, "Yes")
+    first = EXAMPLES["pages"][page]
+    tag = need("ex_tag.png", lambda p: art.render_tag(p, art.COL_W - 36, 22, theme.CALL_RGB))
+    for c in range(4):
+        if first + c < EX_IN - 1:
+            cell("example here", lambda: ex_text("THE EXAMPLE IS HERE", "ff140c22", 16.0, "horizontallyCentred verticallyCentred", art.COL_W - 36, 22, tag),
+                 (art.COL_X[c] + 18, COLCAP_Y, art.COL_W - 36, 22), where, when=[is_in(first + c)])
+    return out
+
+
+# 1.76 cell hints (build(hints=...)): {parameter: words} beside a list's name or above a knob's: what this control
+# answers (WHO MOVES, WHAT MOVES, HOW MUCH).
+HINTS = {}
+
+
 def xy_rect(col):
     """(x, y, w, h) of the XYPad widget in column col (rows 3-4, under the hint line)."""
     x0, y0 = art.COL_X[col], art.PANEL_Y + 2 * art.CELL_H
@@ -291,6 +368,7 @@ FAMILIES = {
                "Leg1 Curve", "Leg2 Curve", "Leg3 Curve", "Leg4 Curve", "Quantize", "Seamless", "Set List",
                "Sound Type", "Sound Page", "Sound", "Sound For",   # 1.73 SOUNDS page (1.74: for the SOLO / the BED)
                "Chord Glide",   # 1.74 DUO
+               "Example", "Example In",   # 1.76
                "Fav 1", "Fav 2", "Fav 3", "Fav 4", "Fav 5", "Fav 6", "Fav 7", "Fav 8", "Pad Notes", "CC Map",
                # 1.61 rhythm: step gate, grid, Euclid layers, Duck, Strum upgrades, the 16 step levels
                "Step Gate", "Step Div", "Steps", "Step Shape", "Swing", "Step Chance", "Human", "Seq Glide",
@@ -327,6 +405,7 @@ FAMILIES = {
              "Pulsar Tone", "Cosmos Tone",   # 1.62
              # 1.65 brass voice: the sub's wave and the per-voice filter envelope and offsets
              "Sub Shape", "Flt Env Amt", "Flt Env Atk", "Flt Env Fall", "Flt Env Sus", "Env Bite", "Vel Bright", "Key Track",
+             "KEEP",   # 1.76
              "Drama", "BED Sound", "DUO Pair",   # 1.74 DUO; 1.75: + DUO Pair
              "Dly Sat",   # 1.66: the colour of the repeats (like Tape Drive)
              "City Scene", "City Tone", "Event Mix"],   # 1.67 City: which street, its colour, which events
@@ -415,7 +494,11 @@ def accent_img(fam, dim):
     return "fam_%s.png" % fam
 
 
-def knob_def(overlay, bipolar, fam, dim=False, bg="", call=False, long=False):
+def hint_label(text, box, just, dim):
+    return entry("hint", "Label", label("Text", DIM_INK if dim else VIOLET_HI, 15.0, just, text, style="SemiBold"), bounds(*box), "No", "Show", "Always")
+
+
+def knob_def(overlay, bipolar, fam, dim=False, bg="", call=False, long=False, hint=None):
     strip = knob_strip(bipolar, fam, dim)
     k = art.KNOB
     knob = gen_ui.knob_filmstrip_data(strip, art.FRAMES)
@@ -424,6 +507,8 @@ def knob_def(overlay, bipolar, fam, dim=False, bg="", call=False, long=False):
                 accent(fam, 121, 34, dim)]
     children += name_value((132, 30, 152, 32), (132, 64, 152, 38), value_h=19.0 if long else 28.0,
                            name_colour=DIM_INK if dim else INK, value_colour=DIM_INK if dim else (CALL_INK if call else INK))
+    if hint:
+        children.append(hint_label(hint, (132, 10, 152, 20), "left verticallyCentred", dim))
     return component_definition(control_actions(overlay), children, "00000000", bg_image=bg)
 
 
@@ -527,14 +612,16 @@ def radio_def(overlay, choices, talk, fam, status=False, dim=False, bg="", call=
     return component_definition(control_actions(overlay, double_click=False), children, "00000000", bg_image=bg)
 
 
-def list_def(overlay, fam, dim=False, bg="", call=False):
+def list_def(overlay, fam, dim=False, bg="", call=False, hint=None):
     box = need("list_box_dim.png", lambda p: art.render_list_box(p, True)) if dim else "list_box.png"
     children = [focus_child(), accent(fam, 6, 13, dim),
                 entry("name", "Label", label("Name", DIM_INK if dim else INK, 21.0, "left verticallyCentred", style="SemiBold"),
-                      bounds(22, 10, 250, 30), "No", "Show", "Always"),
+                      bounds(22, 10, 150 if hint else 250, 30), "No", "Show", "Always"),
                 entry("box", "Image", image_data(box), bounds(18, 52, art.LIST_W, art.LIST_H), "No", "Show", "Always"),
                 entry("value", "Label", label("Value", DIM_INK if dim else (CALL_INK if call else "ffffffff"), 27.0, "left verticallyCentred", style="SemiBold"),
                       bounds(36, 52, 196, art.LIST_H), "No", "Show", "Always")]
+    if hint:
+        children.append(hint_label(hint, (172, 10, 98, 30), "right verticallyCentred", dim))
     # 1.22.1: a touch opens the control's list panel (handle "Open" = its Local switch, list_panel_def)
     # and selects the Q-Link; Enter / data-wheel push still opens the knob overlay.
     acts = [action("Mouse Down", "Toggle Switch", "Open", ""), action("Mouse Down", "Q-Link", "Data", ""),
@@ -643,6 +730,9 @@ def def_spec(ctl):
     # 1.72: a knob over program names (SET LIST favourites) shows them smaller, so they fit the cell
     spec["long"] = base.startswith("knob") and max(map(len, ctl.param.choices or [""])) > 16
     name += " " + fam + (" Menu" if menu else "") + (" long" if spec["long"] else "")
+    spec["hint"] = HINTS.get(ctl.param.name)   # 1.76
+    if spec["hint"]:
+        name += " " + spec["hint"]
     return name, spec
 
 
@@ -699,6 +789,9 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
     snd = SOUNDS_PAGE if SOUNDS_PAGE and SOUNDS_PAGE[0] == page.name else None
     if snd:   # 1.73
         rows = [4, 4, 4, 4]
+    exs = EXAMPLES if EXAMPLES and page.name in EXAMPLES["pages"] else None
+    if exs:   # 1.76: row 4 is the examples strip, its own panel
+        rows = [3, 3, 3, 3]
     panels = []
     dims = []
     for c, cap in enumerate(captions):
@@ -719,6 +812,8 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
             if ctl.param.name != "Seamless":
                 continue
             x, y = art.COL_X[2], art.PANEL_Y + 3 * art.CELL_H
+        if exs and r == 3:   # 1.76
+            continue
         if ctl.widget == "text":
             children.append(entry("text %d" % i, "Label", label("Text", INK, 26.0, "horizontallyCentred verticallyCentred", ctl.text),
                                   bounds(x, y, art.COL_W, art.CELL_H), "No", "Show", "Always", remap=TEXT_REMAP, invalidating=invalidating))
@@ -786,6 +881,8 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
                                   invalidating=(invalidating or []) + [dim_condition(ctl.param)]))
     if snd:
         children += sounds_page(snd[1], table, defs_used)
+    if exs:
+        children += examples_strip(page.name, table, defs_used)
     if xy:   # 1.57: the XY pad (rows 3-4 of its column) and its hint line
         col, xn, yn = xy
         px, py = table.by_name[xn], table.by_name[yn]
@@ -859,7 +956,7 @@ def build_definition(name, spec):
     overlay = "knob overlay" if spec["menu"] else ("knob overlay bipolar" if "Bi" in base else "knob overlay")
     if base.startswith("knobUni") or base.startswith("knobBi"):
         bip = base.startswith("knobBi")
-        return knob_def(overlay, bip, fam, dim, bg, call, spec["long"])
+        return knob_def(overlay, bip, fam, dim, bg, call, spec["long"], spec.get("hint"))
     if base in ("faderUni", "faderBi"):
         return fader_def(overlay, base == "faderBi", fam, dim, bg, call)
     if base in ("toggle", "toggleStatus"):
@@ -867,7 +964,7 @@ def build_definition(name, spec):
     if base.startswith("radio"):
         return radio_def(overlay, spec["choices"], spec["talk"], fam, spec.get("status", False), dim, bg, call)
     if base == "sliderWithFocus":
-        return list_def(overlay, fam, dim, bg, call)
+        return list_def(overlay, fam, dim, bg, call, spec.get("hint"))
     raise SystemExit("skin_build: no design for component %s" % name)
 
 
@@ -910,7 +1007,7 @@ def talking_params(params):
 
 def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None,
           flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False, blackhole=(), xypads=None,
-          padrows=None, bools=(), program_lists=("Morph Target",), no_qlink=(), tries=None, sounds=None):
+          padrows=None, bools=(), program_lists=("Morph Target",), no_qlink=(), tries=None, sounds=None, examples=None, hints=None):
     """Writes TUI.json, Q-Links.json and the PNGs into out_dir (wiped first).
 
     groups: function keys -> page names (sub-tabs), in ui.json page order.
@@ -930,7 +1027,10 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     program_lists (1.60): parameters whose choices are the factory programs (the MPC's order and names,
         params.json "programs"; 1.48-1.59 took the prog() calls' order, which 1.48 changed).
     """
-    global SOUNDS_PAGE
+    global SOUNDS_PAGE, EXAMPLES
+    EXAMPLES = examples   # 1.76
+    HINTS.clear()
+    HINTS.update(hints or {})
     SOUNDS_PAGE = (sounds, sound_lists(project_dir)) if sounds else None   # 1.73: the page that lists the sounds by type
     STATUS.clear()
     STATUS.update(status)
@@ -1037,7 +1137,8 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         bg_caps = [caps[c] if rows[c] else "" for c in range(4)]
         tint = tints[key] if tints else None
         px = render_page_background(os.path.join(out_dir, bg), seed, bg_caps, rows, page.name in constellation, flow, lit, tint,
-                                    page.name in blackhole, xy_rect(XYPADS[page.name][0]) if page.name in XYPADS else None)
+                                    page.name in blackhole, xy_rect(XYPADS[page.name][0]) if page.name in XYPADS else None,
+                                    strip=bool(EXAMPLES and page.name in EXAMPLES["pages"]))
         for c, r, crop, call in dims_here:   # 1.30: the dim / call twins' opaque backgrounds, cut from this page
             x0, y0 = art.COL_X[c], art.PANEL_Y + r * art.CELL_H
             cell = px[y0:y0 + art.CELL_H, x0:x0 + art.COL_W]
@@ -1127,10 +1228,15 @@ def call_halo(cell):
     return cv.rows()
 
 
-def render_page_background(path, seed, caps, rows, constellation, flow=None, lit=(), tint=None, blackhole=False, xy=None):
+def render_page_background(path, seed, caps, rows, constellation, flow=None, lit=(), tint=None, blackhole=False, xy=None, strip=False):
     cv = art.Canvas(art.W, art.H)
     art.paint_space(cv, seed, constellation, tint, blackhole)
     draw_panels_rows(cv, caps, rows)
+    if strip:   # 1.76: the examples' own panel
+        import numpy as np
+        sd = art.sd_rrect(cv, art.COL_X[0], art.PANEL_Y + 3 * art.CELL_H + 6, art.COL_X[3] + art.COL_W - art.COL_X[0], art.CELL_H - 6, 18)
+        cv.over(art.hexrgb(theme.GLASS), art.cov(sd) * 0.7)
+        cv.over(art.hexrgb(CALL_RGB), art.cov(np.abs(sd) - 0.6) * 0.4)
     if xy:   # 1.57: the XY pad's well
         art.draw_xy_well(cv, *xy)
     art.draw_logo(cv, 26, LOGO_Y)

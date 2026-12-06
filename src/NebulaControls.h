@@ -293,6 +293,18 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         slotDst_[s] = clamp(getInt(kM1Src + 3 * s + 1), 0, Move::kNumDest - 1);
         slotAmt_[s] = clamp(pv(kM1Src + 3 * s + 2) * 0.01f, -1.0f, 1.0f);
     }
+    // 1.76: an example is heard as it is whatever Morph does (Morph would fade a route its target does not have).
+    if (const int ex = exSlot_.load(std::memory_order_relaxed); ex >= 1 && ex <= kExSlots)
+    {
+        const int l = exLfo_.load(std::memory_order_relaxed);
+        slotAmt_[ex - 1] = clamp(get(kM1Src + 3 * ex - 1) * 0.01f, -1.0f, 1.0f);
+        if (!lfoSync_[l])
+        {
+            const float hz = clamp(get(kLfo1Shape + 2 * l + 1), 0.002f, 5.0f);
+            modInc_[l] = (double)hz * (double)kChunk / (double)sr_;
+            modEdge_[l] = hz * 0.05f;
+        }
+    }
     // 1.57 XY pad positions (sources 12 / 13), glided in modTick().
     xyT_[0] = clamp(pv(kXyX) * 0.01f, 0.0f, 1.0f);
     xyT_[1] = clamp(pv(kXyY) * 0.01f, 0.0f, 1.0f);
@@ -443,11 +455,11 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         bool ext = false, pl = false, col = false, e155 = false, e168 = false, e169 = false, pul = false;
         auto see = [&](int d)
         {
-            if (d == Move::kPower) return;   // 1.68: POWER is played in modTick() / above, never here
+            if (d == Move::kPower || d == Move::kVolume) return;   // 1.68: POWER is played in modTick() / above, never here
             ext = true; pl = pl || d == Move::kPulse; col = col || d <= Move::kResoMix;
             e155 = e155 || (d >= Move::kFirst155Dest && d < Move::kPower);          // 1.55
             e168 = e168 || (d >= Move::kFirst168Dest && d < Move::kFirst169Dest);   // 1.68
-            e169 = e169 || d >= Move::kFirst169Dest;                                 // 1.69
+            e169 = e169 || (d >= Move::kFirst169Dest && d < Move::kVolume);                                 // 1.69
             pul = pul || d == Move::kPulsarD;
         };
         for (int s = 0; s < Move::kSlots; ++s)
@@ -665,6 +677,7 @@ inline void Nebula::layoutUnison()
     fxMod_.shim = clamp(shimBase_ * (1.0f + 0.5f * lane_[6] * mov) + modCur_[Move::kShimmer] * 0.6f, 0.0f, 1.0f);
     fxMod_.rev = modCur_[Move::kRevSend];
     fxMod_.fb = modCur_[Move::kDlyFb] * 0.5f;
+    fxMod_.vol = modCur_[Move::kVolume];   // 1.76
 }
 
 // 1.49 CPU Guard, after every block while it is on (process()): seconds = the block's own process()
@@ -737,6 +750,7 @@ inline void Nebula::fxTick(const FxMod& m)
     reverb_.set(revSize_, revPre_, revDamp_, m.bloom, m.shim, freeze_);
     ensDepthCur_ = m.ens;
     revSend1_ = clamp(1.0f + m.rev, 0.0f, 2.5f);
+    volG1_ = clamp(1.0f + m.vol, 0.0f, 2.0f);   // 1.76
 }
 
 // 1.36: the knob values (extBase_, read per block) + the routes' slewed values (modCur_), clamped:

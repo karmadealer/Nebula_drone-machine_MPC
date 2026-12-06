@@ -48,6 +48,8 @@ struct Move
                 // Cosmos Level, how often whistlers / chorus chirps come, the pulsar / hiss / static levels and
                 // Cosmos Tone. A route never switches COSMOS on: with COSMOS off they do nothing.
                 kCosLvlD, kWhisD, kChorusD, kPulsarD, kHissD, kStaticD, kCosToneD,
+                // 1.76: the level of the whole sound, reverb and echoes included (the output, before the limiter).
+                kVolume,
                 kNumDest };
     static constexpr int kFirstExtDest = kVowel;     // destinations read per block in readParams()
     static constexpr int kLegacyDest = kGrainMix;   // destinations up to 1.18 (11 choices)
@@ -57,6 +59,7 @@ struct Move
     static constexpr int kFirst168Dest = kAmpAtk;   // 1.68: the destinations apply168() handles behind ext168_
     static constexpr int kDest168 = kCosLvlD;       // destinations up to 1.68 (49 choices, every list)
     static constexpr int kFirst169Dest = kCosLvlD;  // 1.69: the destinations apply169() handles behind ext169_
+    static constexpr int kDest175 = kVolume;        // destinations up to 1.75 (56 choices, every list)
     enum Shape { kSine = 0, kTri, kSaw, kSquare, kSH, kSmooth };
     // Gravity: Earth : Mars : Jupiter orbital periods.
     static constexpr double kRatio2 = 1.88, kRatio3 = 11.86;

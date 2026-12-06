@@ -999,6 +999,10 @@ public:
         kDuoProg,     // 1.75 Progression: the chords Auto walks through
         kDuoBars,     // 1.75 Chord Bars: bars per chord (Auto); the shortest time a chord stays (Follow)
         kDuoPair,     // 1.75 DUO Pair: None / a ready-made SOLO + BED with key, chords and feel
+        // ---- 1.76 modulation examples (NebulaExample.h); live: never in a program, a scene or MUTATE. ----
+        kExample,     // 1.76 Example: None / a ready-made movement on trial in a free mod slot
+        kExIn,        // 1.76 Example In: the slot it took (shown by the MOD pages, never set by hand)
+        kExKeep,      // 1.76 KEEP: the example becomes part of the sound
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -1080,7 +1084,9 @@ public:
     //      destinations normalised over 49 (schema 50) or 41 / 42 (older): loadExtraState() maps them).
     // v52: + u8 1, u8 6, 6 x u8 (the notes of the BED's chord, 255 = none): 1.74 DUO (older: DUO Off, its defaults).
     // v53: same layout; marks the 1.75 DUO parameters (Progression, Chord Bars, DUO Pair; older: their defaults).
-    static constexpr uint32_t kSchemaVersion = 53;
+    // v54: + u8 1, u8 slot (0 none), u8 LFO, 7 x f32 (1.76: the example on trial and what its slot and LFO held);
+    //      marks the 1.76 destination lists (57 choices; older scenes / MUTATE history: over 56).
+    static constexpr uint32_t kSchemaVersion = 54;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -1088,7 +1094,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8500;   // 1.75.0 (1*1000 + 75*100 + 0, monotonic)
+        i.version = 8600;   // 1.76.0 (1*1000 + 76*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1208,6 +1214,7 @@ public:
             progDeg_ = progSemis_ = progFold_ = 0; diaOn_ = false;        // 1.42
             for (auto& v : voices_) { v.dia = v.diaT = 0.0f; for (auto& s : v.slots) s.dia = s.diaT = 0.0f; }
             revSend0_ = revSend1_ = 1.0f; lastFbMod_ = 0.0f;
+            volG0_ = volG1_ = 1.0f;
             mixSnap_ = true;
             for (auto& sv : stars_) sv = Stars::Voice();
             starLast_ = (int64_t)std::floor(star_.pos);
@@ -1600,7 +1607,7 @@ public:
             const uint64_t c = blockClock_ + (uint64_t)i;
             if ((c % kFxTick) == 0)
             {
-                revSend0_ = revSend1_;
+                revSend0_ = revSend1_; volG0_ = volG1_;
                 fxTick(fxRing_[(c / kFxTick) & (kRing - 1)]);   // sets revSend1_
                 // 1.13.3: an Ens Depth jump > 0.05 (knob, program change) glides over the next
                 // 128 samples (the ensemble delay times stepped); evolution moves stay per tick.
@@ -1714,6 +1721,11 @@ public:
             const float g = master_.process();
             l = sanitize(dcL_.process(l)) * g;
             r = sanitize(dcR_.process(r)) * g;
+            if (volG0_ != 1.0f || volG1_ != 1.0f)   // 1.76 Volume routes (the SOLO's: before the BED joins)
+            {
+                const float vg = volG0_ + (volG1_ - volG0_) * ((float)((c % kFxTick) + 1) * (1.0f / kFxTick));
+                l *= vg; r *= vg;
+            }
             if (duoMix_) { l += duoBuf_[0][i]; r += duoBuf_[1][i]; }   // 1.74: the BED, before the one output stage
             if (liveOut_) liveOutSample(l, r);   // 1.60 FADE OUT, Safety (skipped while both are off)
             limiter_.process(l, r);
@@ -1761,7 +1773,7 @@ private:
     };
     // Evolved FX values, stored per 128-sample tick so the FX loop sees them at the right sample.
     // rev / fb: mod matrix offsets of the reverb send and delay feedback (0 = none).
-    struct FxMod { float ens = 0.5f, bloom = 0.5f, shim = 0.15f, rev = 0.0f, fb = 0.0f; };
+    struct FxMod { float ens = 0.5f, bloom = 0.5f, shim = 0.15f, rev = 0.0f, fb = 0.0f, vol = 0.0f; };
     // Constellation step clock (steps): everything needed to replay the stars.
     struct StarState { double pos = 0.0; };
     // Phase 5 modulator phases (cycles): everything needed to replay the LFOs and Gravity.
@@ -2291,6 +2303,7 @@ private:
     float busPan0_ = 0.0f, busPan1_ = 0.0f, busWid0_ = 1.0f, busWid1_ = 1.0f, busGain0_ = 1.0f, busGain1_ = 1.0f;
     float lastFbMod_ = 0.0f;
     float revSend0_ = 1.0f, revSend1_ = 1.0f;   // reverb send gain at the previous / current FX tick
+    float volG0_ = 1.0f, volG1_ = 1.0f;         // 1.76: the Volume destination, likewise
     // 1.13.2: delay mix, ensemble mix, reverb dry, reverb wet: value used, target, ramp step / samples left.
     float mixCur_[4] = {0.0f, 0.0f, 1.0f, 0.0f}, mixTgt_[4] = {0.0f, 0.0f, 1.0f, 0.0f}, mixStep_[4] = {};
     int mixLeft_[4] = {};
@@ -2610,6 +2623,20 @@ private:
     int pendPair_ = 0;
     int pairSolo_[nebduo::kNumPairs] = {}, pairBed_[nebduo::kNumPairs] = {};   // program numbers
     std::string chordName(int c) const;
+    // 1.76 modulation examples (NebulaExample.h).
+    static constexpr int kExSlots = 6, kExNoRoom = 7, kExVals = 7, kExKeepReq = 100;
+    std::atomic<int> exReq_{-1}, exSlot_{0}, exLfo_{0}, exOn_{0};
+    std::atomic<float> exBak_[kExVals] = {};
+    std::atomic<bool> exGlide_{false};
+    static void exParams(int slot, int lfo, int* p);
+    void exDrop();
+    void exOff();
+    void exGo(int e);
+    void exTick();
+    void exChanged(int index, float plain);
+    void exReset();
+    void exSave(std::vector<uint8_t>& out) const;
+    void exLoad(const uint8_t* d, size_t size);
     int sndShown() const { return getInt(kSndFor) == 1 ? clamp(getInt(kBedProg), 0, (int)progNames_.size() - 1) : sndCur_.load(std::memory_order_relaxed); }
     // The outer instance.
     const bool isBed_;
@@ -2693,6 +2720,7 @@ private:
 };
 
 // Member function definitions, by responsibility (Phase 12 split; pure move, 1.12.4).
+#include "NebulaExample.h"      // 1.76 modulation examples
 #include "NebulaSetup.h"        // constructor: parameters, factory programs; MUTATE
 #include "NebulaState.h"        // extra state save / load, parameterChanged, formatValue
 #include "NebulaControls.h"     // readParams, mood macros, unison layout, FX tick

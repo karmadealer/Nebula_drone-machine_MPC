@@ -107,7 +107,7 @@ int main(int argc, char** argv)
     iWalk = P("Progression"); iBars = P("Chord Bars"); iPair = P("DUO Pair");
 
     {
-        CHECK(iDuo == 421 && numParams() == 436 && iPair == 435, "parameters 421-435");
+        CHECK(iDuo == 421 && numParams() >= 436 && iPair == 435, "parameters 421-435");
         Inst a; a.chord(); sec(a, 0.5);
         CHECK(N(a).bed_ == nullptr && N(a).bedSt_ == 0 && a.textNow(iDuo) == "Off", "DUO off: no second engine is made");
         const long long m0 = g_bytes;
