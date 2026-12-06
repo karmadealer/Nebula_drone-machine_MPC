@@ -68,7 +68,7 @@
         ],
         "schermo": [
           "**Colore di famiglia**: la barretta colorata accanto al nome dice che tipo di controllo è (tabella qui sotto). In questa scheda la stessa barretta è sul lato sinistro di ogni casella della griglia, e nella tabella la famiglia è scritta sotto il nome del controllo, così si legge anche stampata in bianco e nero.",
-          "**Segno di collegamento** (due anelli accanto al nome, qui ○○): quel parametro compare su più pagine ed è **lo stesso valore**, non una copia, sempre nella stessa cella. Stability su HARMONY e su EVOLVE è la stessa manopola: girarla su una pagina la cambia anche sull'altra.",
+          "**Controlli condivisi** (in questa scheda ○○, sullo schermo nessun segno dalla 1.72): quel parametro compare su più pagine ed è **lo stesso valore**, non una copia, sempre nella stessa cella. Stability su HARMONY e su EVOLVE è la stessa manopola: girarla su una pagina la cambia anche sull'altra.",
           "**Valori parlanti**: alcuni switch dicono cosa fanno, e la scheda li riporta come appaiono sullo schermo: Hold Mode *Latch: holds* (tiene l'accordo), Freeze *On: frozen* (riverbero congelato), Evo Freeze *On: paused* (evoluzione ferma), i Sync *On: tempo* (segue il tempo dell'MPC) o *Off: free* (velocità libera). Tempi, frequenze e livelli hanno l'unità (450 ms, 2.2 kHz, −6.0 dB).",
           "**Testi di stato**: HOLD (*Off / Armed / Held n*), CAPTURE (*Exact / Approx*), RECALL (*Ready*), RE-EVOLVE (*Gen n*) e MUT BACK / MUT FWD (*n steps / None*) mostrano lo stato in grande, in giallo caldo, accanto al nome. L'MPC lo rilegge quando ridisegna il controllo (una pressione, un cambio pagina), non da solo mentre suoni.",
           "**Schermo più parlante (1.30)**: l'**arco** di ogni manopola (e il riempimento dei fader) è nel colore di famiglia del controllo; i pulsanti momentanei hanno un'**icona** (CAPTURE ◉, RECALL ↺, RE-EVOLVE ⟲, RELEASE ■, MUT BACK |◀, MUT FWD ▶|, MUTATE ✦, FLYBY una cometa); nei selettori a 2–4 scelte (Hold Mode, HOLD, forme d'onda…) il **nome di ogni scelta è dentro il suo riquadro**; i valori hanno unità o nomi (*40 %*, *+4 ct*, *-35 %*, Osc Morph *Saw* → *Saw>Sqr 40%*, Pan *L 40 / C / R 40*, *Off* dove lo 0 spegne uno strato, *Mono* a larghezza 0).",
@@ -1642,7 +1642,7 @@
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",
-        "skin_art": "plugins/Nebula/skin_art.py"
+        "skin_art": "plugins/Nebula/skin_theme.py"
       }
     },
     {
@@ -1710,7 +1710,7 @@
           "In Program Mode le 16 Q-Link sono i primi 16 parametri: Output, Dry/Wet, Input, Rev Mix, Size, Shimmer, Bloom, Freeze, Dly Mix, Dly Fdbk, Ens Mix, Tape Drive, Evo Depth, Evo Speed, Air, Low Cut."
         ],
         "schermo": [
-          "Come in Nebula: la **barretta colorata** accanto al nome è la famiglia del controllo (tabella qui sotto; nella griglia di questa scheda è sul lato sinistro della casella, e nella tabella la famiglia è scritta sotto il nome del controllo). I **due anelli** (qui ○○) segnano un parametro che compare su più pagine con **lo stesso valore**: la pagina MAIN ripete i controlli di SPACE, ECHO, TAPE ed EVOLVE.",
+          "Come in Nebula: la **barretta colorata** accanto al nome è la famiglia del controllo (tabella qui sotto; nella griglia di questa scheda è sul lato sinistro della casella, e nella tabella la famiglia è scritta sotto il nome del controllo). Il segno ○○ (solo in questa scheda) indica un parametro che compare su più pagine con **lo stesso valore**: la pagina MAIN ripete i controlli di SPACE, ECHO, TAPE ed EVOLVE.",
           "**Valori parlanti**: Freeze *On: frozen*, Evo Freeze *On: paused*, Orbit *On: loops*, Dly Sync ed Evo Sync *On: tempo* / *Off: free*, Rev Mode *Lush: wide*, Freeze Mode *Classic: loop* / *Spectral: still*, Quality *Eco: low CPU*. Tempi, frequenze e livelli hanno l'unità.",
           "**Valori che descrivono il suono (1.11, come Nebula 1.50)**: Size *Room* → *Hall* → *Church* → *Cosmos*, Rev Damp *Bright* → *Warm* → *Dark*, Dly Fdbk *Single* → *Echoes* → *Long* → *Endless*, Tape Drive *Warm* → *Hot* → *Crushed*, Width *Narrow* → *Wide* → *Huge*, Grain Size *Dust* → *Grains* → *Smear*, i Mix *Touch* → *Blend* → *Rich* → *Full*, sempre con il numero accanto. Solo testi: suono identico.",
           "**Testi di stato e schermo 1.9**: CAPTURE (*Stored*), RECALL (*Ready*) e RE-EVOLVE (*Gen n*) mostrano lo stato in grande, in giallo caldo; i pulsanti momentanei hanno un'icona; nei selettori il nome della scelta è dentro il riquadro; gli archi delle manopole sono nel colore di famiglia; i valori hanno unità o nomi (*40 %*, Dry/Wet *Dry* / *Wet*, *Off* dove lo 0 spegne uno stadio, Width *Mono* a 0). Con Grain Mix, Str Mix, Dly Mix, Ens Mix o Morph a 0 i controlli di quello stadio appaiono attenuati (funzionano lo stesso)."
@@ -2054,7 +2054,7 @@
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",
-        "skin_art": "plugins/Nebula/skin_art.py"
+        "skin_art": "plugins/Nebula/skin_theme.py"
       }
     }
   ]

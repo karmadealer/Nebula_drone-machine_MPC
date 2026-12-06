@@ -4,6 +4,14 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.72.0 — Metal knobs
+- **New knobs and faders**: violet turned metal with a bright notch, and a soft white halo that grows as you turn
+  up. The arc keeps its colour. A module that is off has no halo, so you see at a glance what is playing.
+- **Cleaner pages**: the two little rings beside some controls are gone. Those controls are still shared: the same
+  knob on two pages is one value. Values now use that space, and the
+  long preset names on SET LIST fit better.
+- Same sound, same projects. Nebula FX 1.12.0 gets the same look.
+
 ## 1.71.0 — DST: the brass alone
 - **The DST presets are now the instrument alone**: big warm brass with its echoes, ensemble and vast reverb, no
   rain and no city noise around it (turn on WATER or the CITY yourself when you want them).

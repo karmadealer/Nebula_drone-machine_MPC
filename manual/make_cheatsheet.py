@@ -515,7 +515,7 @@ class Sheet:
                  ("interruttore", "acceso / spento, resta com'è"),
                  ("selettore / menu", "sceglie tra valori fissi"),
                  ("pulsante", "agisce a ogni pressione: ignora se sembra acceso o spento"),
-                 ("%s condiviso" % LINK_MARK, "sullo schermo: due anelli accanto al nome. È lo stesso parametro su più pagine: cambiarlo qui lo cambia ovunque"),
+                 ("%s condiviso" % LINK_MARK, "solo in questa scheda: è lo stesso parametro su più pagine: cambiarlo qui lo cambia ovunque"),
                  ("solo se …", "il controllo compare solo con quell'impostazione")]
         cells = [[Paragraph("<b>%s</b>" % esc(a), st["tiny"]), Paragraph(esc(b), st["tiny"])] for a, b in items]
         half = (len(cells) + 1) // 2
@@ -682,7 +682,7 @@ class Sheet:
         return out
 
 
-LINK_MARK = "○○"     # the skin's linked mark: two rings beside the name
+LINK_MARK = "○○"     # a parameter on more than one page (this sheet only; the skin has no mark since 1.72)
 FAMILY_ORDER = ["key", "space", "motion", "level", "tone"]
 FAMILY_IT = {
     "key": ("tonalità", "oro", "Root, Scale, Tuning, accordi, ottave e semitoni, intervalli"),
@@ -694,7 +694,7 @@ FAMILY_IT = {
 
 
 class Families:
-    """FAMILIES / FAMILY_PATTERNS from skin_build.py and FAMILY_RGB from skin_art.py (read, not imported)."""
+    """FAMILIES / FAMILY_PATTERNS from skin_build.py and FAMILY_RGB from skin_theme.py (read, not imported)."""
 
     def __init__(self, names=None, patterns=None, rgb=None):
         self.names = names or {}
@@ -719,7 +719,7 @@ def load_families(root, cfg):
     if not cfg:
         return Families()
     build = os.path.join(root, cfg.get("skin_build", "plugins/Nebula/skin_build.py"))
-    art = os.path.join(root, cfg.get("skin_art", "plugins/Nebula/skin_art.py"))
+    art = os.path.join(root, cfg.get("skin_art", "plugins/Nebula/skin_theme.py"))
     if not os.path.isfile(build):
         return Families()
     return Families(literal_assign(build, "FAMILIES"), literal_assign(build, "FAMILY_PATTERNS"),

@@ -1,7 +1,7 @@
 """make_skins.py - Nebula FX's Plugin Skins in Nebula's "Proposta A" design.
 
 Reuses plugins/Nebula/skin_build.py and skin_art.py (nebula background, glass panel per Q-Link
-column, planet knobs, pads, segments). One page per function key (1.3: MAIN has a second sub-tab,
+column, metal knobs, pads, segments). One page per function key (1.3: MAIN has a second sub-tab,
 MORPH: press MAIN again; 1.4: GRAIN = function key 6, 1.7: STRINGS = key 6 pressed again; 1.10: MACROS / MACRO AMT after MORPH, MOD / SOURCES after EVOLVE; other pages keep their seeds); Program Mode Q-Links stay the
 first 16 parameters (Output ... Low Cut, chosen in the code for that).
 

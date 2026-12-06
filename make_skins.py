@@ -16,7 +16,7 @@ Every page shows the signal flow (FLOW, top right) with its own stages lit, and 
 value is a state (STATUS: Held n, Exact / Approx, Gen n, n steps) as status pads.
 
 ui.json stays the source of which parameter sits where; skin_build.py draws the pages (nebula
-background, glass panel per Q-Link column, planet knobs, pads, segments) with skin_art.py.
+background, glass panel per Q-Link column, metal knobs, pads, segments) with skin_art.py / skin_knobs.py, looks in skin_theme.py.
 After changing ui.json or parameters:
     python tools/build.py plugins/Nebula          (writes build/params.json)
     python plugins/Nebula/make_skins.py           (regenerates plugins/Nebula/skins/)

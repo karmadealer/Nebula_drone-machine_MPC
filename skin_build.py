@@ -7,13 +7,12 @@ the generator's grid and kit graphics with the agreed design:
   * each page: a nebula background JPEG (skin_art.render_background) with one glass panel per
     Q-Link column that has controls, column captions, the NEBULA logo and a subtitle;
   * columns 292 px wide at x = 26 / 338 / 650 / 962, rows 133 px high from y = 70;
-  * knobs = planet film strips (one violet hue per column), faders = glowing track + cap,
+  * knobs and faders = lit metal film strips (skin_knobs.py, looks in skin_theme.py),
     bool switches = performance pads under a name / value row, 2-4 way choices = segment buttons
     under a row of choice captions (no text is ever drawn on a button: touch), menus = a value box;
   * the Q-Link focus rectangle (qlinkBoundsData) = the column's glass panel;
   * 1.21: every control has a family accent bar (FAMILIES: key, space, motion, level, tone) beside
-    its name, a control that appears on more than one page carries a "linked" mark (two rings, in
-    its family colour: the same value as on the other pages), switches / choices with a talking
+    its name (1.72: the two-ring mark of controls on more than one page is gone), switches / choices with a talking
     value ("Latch: holds", NebulaText.h) show it beside their name, the segment captions are
     children of their control and the column captions sit above the panel (touch rule below);
     skin_check.check() fails the build if any Label / Image overlaps a button, knob or control cell;
@@ -40,13 +39,15 @@ sys.path.insert(0, HERE)
 import gen_ui  # noqa: E402
 import skin_art as art  # noqa: E402
 import skin_check  # noqa: E402
+import skin_knobs as knobs  # noqa: E402
+import skin_theme as theme  # noqa: E402
 from gen_ui import Obj, obj, entry, component_definition, action, control_actions  # noqa: E402
 
-INK = "fff4efff"
-MUTED = "ffa99fc4"
-VIOLET_HI = "ffd2b6ff"
-ACCENT = "ffa46bff"
-OVERLAY_BG = "ff0b0716"
+INK = theme.INK
+MUTED = theme.MUTED
+VIOLET_HI = theme.VIOLET_HI
+ACCENT = theme.ACCENT
+OVERLAY_BG = theme.OVERLAY_BG
 FONT = "Titillium Web"
 
 # Cell layout of the switches (cell = 292 x 133). Text rows end above the buttons (touch rule, pad_def).
@@ -72,7 +73,7 @@ SUBTITLE_W_FLOW = FLOW_X0 - 8 - (26 + 176 + 16)   # the subtitle ends before the
 # because its On text is "Armed", shows it right of its name). The texts come from formatValue,
 # which the MPC asks for when it redraws the control (a press, a page change): never pushed from
 # the audio thread (1.12: the MPC does not re-read values written by process()).
-STATUS_INK = "ffffdf9e"
+STATUS_INK = theme.STATUS_INK
 STATUS = set()
 
 # 1.30 dim twins (build(dims=...)): {switch parameter: [controls]}. While the switch is off (choice /
@@ -90,7 +91,7 @@ STATUS = set()
 # touch and no focus.
 TEXT_REMAP = [("Data", "Parameter 0")]
 
-DIM_INK = "ff8d84a6"
+DIM_INK = theme.DIM_INK
 DIM_STEPS = 101           # quantisation of a continuous 0..100 % switch: step 0 = exactly 0
 DIM_OF = {}               # control name -> switch parameter name
 SEGT_Y = 52               # 1.30 segment buttons (with the choice name inside) from y 52 to 118
@@ -98,14 +99,14 @@ SEGT_Y = 52               # 1.30 segment buttons (with the choice name inside) f
 # 1.47 call twins (build(calls=...)): a module switch that is off gets a second copy of its control over
 # it, like a dim twin (same parameter and actions, IndexedEnabling on itself at step 0), drawn with a
 # golden halo cut into its background (call_halo) and its value ("Off") in CALL_INK.
-CALL_INK = "ffffd58a"
+CALL_INK = theme.CALL_INK
 
 # 1.50.1 unused twins: a ui.json "visibleWhen" control (Star Rate / Star Div, Dly Time / Dly Div, LFO n
 # Rate / Div, Orbit Len, Orbit Div, Mono Freq, Planet) is no longer hidden while its switch picks the
 # other choice: a dimmed copy (the dim twin's design) is shown in its cell instead, one per other step
 # of the switch. Its Q-Link turns it on every page anyway, so the screen now shows what the Q-Links
 # move; the bright control is shown while it is the one in use, as before.
-CALL_RGB = "ffc861"
+CALL_RGB = theme.CALL_RGB
 CALLS = set()
 
 # 1.57 XY pads (build(xypads=...)): {page: (column, x parameter, y parameter)}. The column's first two
@@ -270,14 +271,8 @@ def accent(fam, x, y, dim=False):
     return entry("family", "Image", image_data(accent_img(fam, dim)), bounds(x, y, art.FAM_W, art.FAM_H), "No", "Show", "Always")
 
 
-def link_mark(fam, x, y):
-    """Linked-control mark (1.21): this parameter is also on another page (same value)."""
-    return entry("linked", "Image", image_data("link_%s.png" % fam), bounds(x, y, art.LINK, art.LINK), "No", "Show", "Always")
-
-
 # 1.30 artwork variants, rendered on demand into the art cache by build() (name -> render function).
 ART = {}
-PLANET_COL = 1   # 1.30: one planet body hue for every column; the arc carries the family colour
 
 
 def need(name, fn):
@@ -285,18 +280,14 @@ def need(name, fn):
     return name
 
 
-def planet_strip(bipolar, fam, dim):
-    ub = "b" if bipolar else "u"
-    if dim:
-        return need("planet_%s_dim.png" % ub, lambda p: art.render_planet(p, PLANET_COL, bipolar, None, True))
-    return need("planet_%s_%s.png" % (ub, fam), lambda p: art.render_planet(p, PLANET_COL, bipolar, fam))
+def knob_strip(bipolar, fam, dim):
+    name = "knob_%s_%s.png" % ("b" if bipolar else "u", "dim" if dim else fam)
+    return need(name, lambda p: knobs.render_knob(p, bipolar, fam, dim))
 
 
 def fader_strip(bipolar, fam, dim):
-    ub = "b" if bipolar else "u"
-    if dim:
-        return need("fader_%s_dim.png" % ub, lambda p: art.render_fader(p, bipolar, None, True))
-    return need("fader_%s_%s.png" % (ub, fam), lambda p: art.render_fader(p, bipolar, fam))
+    name = "fader_%s_%s.png" % ("b" if bipolar else "u", "dim" if dim else fam)
+    return need(name, lambda p: knobs.render_fader(p, bipolar, fam, dim))
 
 
 def accent_img(fam, dim):
@@ -305,28 +296,24 @@ def accent_img(fam, dim):
     return "fam_%s.png" % fam
 
 
-def knob_def(overlay, col, bipolar, fam, linked, dim=False, bg="", call=False):
-    strip = planet_strip(bipolar, fam, dim)
+def knob_def(overlay, bipolar, fam, dim=False, bg="", call=False, long=False):
+    strip = knob_strip(bipolar, fam, dim)
     k = art.KNOB
     knob = gen_ui.knob_filmstrip_data(strip, art.FRAMES)
     children = [focus_child(),
                 entry("knob", "Knob", knob, bounds(10, (art.CELL_H - k) // 2, k, k), "No", "Show", "Always"),
                 accent(fam, 121, 34, dim)]
-    children += name_value((132, 30, 152, 32), (132, 64, 152, 38), value_h=28.0,
+    children += name_value((132, 30, 152, 32), (132, 64, 152, 38), value_h=19.0 if long else 28.0,
                            name_colour=DIM_INK if dim else INK, value_colour=DIM_INK if dim else (CALL_INK if call else INK))
-    if linked and not dim:
-        children.append(link_mark(fam, 262, 5))
     return component_definition(control_actions(overlay), children, "00000000", bg_image=bg)
 
 
-def fader_def(overlay, bipolar, fam, linked, dim=False, bg="", call=False):
+def fader_def(overlay, bipolar, fam, dim=False, bg="", call=False):
     strip = fader_strip(bipolar, fam, dim)
     children = [focus_child(), accent(fam, 6, 22, dim)]
-    children += name_value((18, 18, 150, 32), (124, 18, 128 if linked else 150, 32), value_just="right verticallyCentred",
+    children += name_value((18, 18, 150, 32), (124, 18, 150, 32), value_just="right verticallyCentred",
                            value_colour=DIM_INK if dim else (CALL_INK if call else VIOLET_HI), value_h=24.0,
                            name_colour=DIM_INK if dim else INK)
-    if linked and not dim:
-        children.append(link_mark(fam, 258, 23))
     children.append(entry("fader", "Knob", gen_ui.knob_filmstrip_data(strip, art.FRAMES, "Horizontal"),
                           bounds(18, 64, art.FADER_W, art.FADER_H), "No", "Show", "Always"))
     return component_definition(control_actions(overlay), children, "00000000", bg_image=bg)
@@ -349,7 +336,7 @@ def pad_images(icon, dim):
     return tuple(out)
 
 
-def pad_def(overlay, fam, linked, status=False, icon=None, dim=False, bg="", call=False):
+def pad_def(overlay, fam, status=False, icon=None, dim=False, bg="", call=False):
     """Bool switch as a performance pad: name (left) and value (right) above the pad, nothing on it.
     1.21: value 18 pt and wider ("On: frozen"); the link mark ends the header row.
     1.29 status pad: name 18 pt, value 26 pt SemiBold in STATUS_INK (the state is the point).
@@ -361,14 +348,12 @@ def pad_def(overlay, fam, linked, status=False, icon=None, dim=False, bg="", cal
         children += [entry("name", "Label", label("Name", ink, 18.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
                            bounds(18, 8, 112, 30), "No", "Show", "Always"),
                      entry("value", "Label", label("Value", DIM_INK if dim else STATUS_INK, 26.0, "right verticallyCentred", style="SemiBold"),
-                           bounds(130, 4, 122 if linked else 144, 38), "No", "Show", "Always")]
+                           bounds(130, 4, 144, 38), "No", "Show", "Always")]
     else:
         children += [entry("name", "Label", label("Name", ink, 21.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
                            bounds(18, 8, 130, 30), "No", "Show", "Always"),
                      entry("value", "Label", label("Value", DIM_INK if dim else (CALL_INK if call else VIOLET_HI), 18.0, "right verticallyCentred"),
-                           bounds(148, 8, 104 if linked else 126, 30), "No", "Show", "Always")]
-    if linked and not dim:
-        children.append(link_mark(fam, 258, 12))
+                           bounds(148, 8, 126, 30), "No", "Show", "Always")]
     on_img, off_img = pad_images(icon, dim)
     children.append(entry("pad", "Button", gen_ui.button_data(on_img, off_img, 1, 1),
                           bounds(18, y, art.PAD_W, art.PAD_H), "No", "Show", "Always"))
@@ -388,7 +373,7 @@ def seg_images(n, dim):
     return tuple(out)
 
 
-def radio_def(overlay, choices, talk, fam, linked, status=False, dim=False, bg="", call=False):
+def radio_def(overlay, choices, talk, fam, status=False, dim=False, bg="", call=False):
     """2-4 way choice: name on top, the segment buttons below it. 1.21: one definition per
     parameter (the captions are the control's own children); a talking value ("Latch: holds") sits
     right of the name, which then moves left.
@@ -402,17 +387,15 @@ def radio_def(overlay, choices, talk, fam, linked, status=False, dim=False, bg="
         children += [entry("name", "Label", label("Name", ink, 18.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
                            bounds(18, 6, 112, 28), "No", "Show", "Always"),
                      entry("value", "Label", label("Value", DIM_INK if dim else STATUS_INK, 24.0, "right verticallyCentred", style="SemiBold"),
-                           bounds(130, 2, 122 if linked else 144, 34), "No", "Show", "Always")]
+                           bounds(130, 2, 144, 34), "No", "Show", "Always")]
     elif talk:
         children += [entry("name", "Label", label("Name", ink, 21.0, "left verticallyCentred", style="SemiBold"),
                            bounds(18, 6, 120, 28), "No", "Show", "Always"),
                      entry("value", "Label", label("Value", DIM_INK if dim else (CALL_INK if call else VIOLET_HI), 18.0, "right verticallyCentred"),
-                           bounds(138, 6, 114 if linked else 136, 28), "No", "Show", "Always")]
+                           bounds(138, 6, 136, 28), "No", "Show", "Always")]
     else:
         children.append(entry("name", "Label", label("Name", ink, 21.0, "horizontallyCentred verticallyCentred", style="SemiBold"),
                               bounds(18, 6, 256, 28), "No", "Show", "Always"))
-    if linked and not dim:
-        children.append(link_mark(fam, 258, 9))
     for i, (choice, x) in enumerate(zip(choices, xs)):   # under the buttons: earlier siblings
         children.append(entry("caption %d" % i, "Label",
                               label("Text", ink, 19.0 if n < 4 else 16.0, "horizontallyCentred verticallyCentred", choice,
@@ -425,16 +408,14 @@ def radio_def(overlay, choices, talk, fam, linked, status=False, dim=False, bg="
     return component_definition(control_actions(overlay, double_click=False), children, "00000000", bg_image=bg)
 
 
-def list_def(overlay, fam, linked, dim=False, bg="", call=False):
+def list_def(overlay, fam, dim=False, bg="", call=False):
     box = need("list_box_dim.png", lambda p: art.render_list_box(p, True)) if dim else "list_box.png"
     children = [focus_child(), accent(fam, 6, 13, dim),
                 entry("name", "Label", label("Name", DIM_INK if dim else INK, 21.0, "left verticallyCentred", style="SemiBold"),
-                      bounds(22, 10, 230 if linked else 250, 30), "No", "Show", "Always"),
+                      bounds(22, 10, 250, 30), "No", "Show", "Always"),
                 entry("box", "Image", image_data(box), bounds(18, 52, art.LIST_W, art.LIST_H), "No", "Show", "Always"),
                 entry("value", "Label", label("Value", DIM_INK if dim else (CALL_INK if call else "ffffffff"), 27.0, "left verticallyCentred", style="SemiBold"),
                       bounds(36, 52, 196, art.LIST_H), "No", "Show", "Always")]
-    if linked and not dim:
-        children.append(link_mark(fam, 258, 14))
     # 1.22.1: a touch opens the control's list panel (handle "Open" = its Local switch, list_panel_def)
     # and selects the Q-Link; Enter / data-wheel push still opens the knob overlay.
     acts = [action("Mouse Down", "Toggle Switch", "Open", ""), action("Mouse Down", "Q-Link", "Data", ""),
@@ -466,7 +447,7 @@ def list_geom(n):
         return LIST_ROWS_MAX_LONG, LIST_ROW_H_LONG, LIST_GAP_LONG
     return LIST_ROWS_MAX, LIST_ROW_H, LIST_GAP
 LIST_PAD, LIST_HEAD, LIST_MARGIN = 10, 46, 8
-LIST_DIM = "a6040209"    # the dim layer over the page while a list is open
+LIST_DIM = theme.LIST_DIM    # the dim layer over the page while a list is open
 LIST_ROW_SIZES = set()   # (w, h) of the row images the panels use; build() renders them
 LIST_CARD_SIZES = set()  # (w, h) of the card images
 
@@ -522,19 +503,16 @@ def list_panel_def(choices, col, row):
     return component_definition([action("Mouse Down", "Toggle Switch", "Open", "")], children, LIST_DIM)
 
 
-def def_spec(ctl, col, shared):
-    """(component name, spec) for a control. Knobs differ by column (hue); every control by family and
-    linked mark; radios by parameter (their captions are children)."""
+def def_spec(ctl):
+    """(component name, spec) for a control. Controls differ by family,
+    radios by parameter (their captions are children)."""
     d = ctl.definition
     menu = d.endswith("Menu")
     base = d[:-4] if menu else d
-    if base in ("knobUni", "knobBi"):
-        base = "%s%d" % (base, col)
     if base == "toggle" and ctl.param.name in STATUS:
         base = "toggleStatus"
     fam = family_of(ctl.param.name)
-    linked = ctl.param.name in shared
-    spec = {"base": base, "menu": menu, "family": fam, "linked": linked, "choices": None, "talk": bool(ctl.param.talk),
+    spec = {"base": base, "menu": menu, "family": fam, "choices": None, "talk": bool(ctl.param.talk),
             "icon": art.ICONS.get(ctl.param.name) if base in ("toggle", "toggleStatus") else None}
     name = base
     if spec["icon"]:
@@ -543,7 +521,9 @@ def def_spec(ctl, col, shared):
         spec["choices"] = list(ctl.param.choices)
         spec["status"] = ctl.param.name in STATUS
         name += " " + ctl.param.name
-    name += " " + fam + (" linked" if linked else "") + (" Menu" if menu else "")
+    # 1.72: a knob over program names (SET LIST favourites) shows them smaller, so they fit the cell
+    spec["long"] = base.startswith("knob") and max(map(len, ctl.param.choices or [""])) > 16
+    name += " " + fam + (" Menu" if menu else "") + (" long" if spec["long"] else "")
     return name, spec
 
 
@@ -578,7 +558,7 @@ def dim_condition(sw):
     return "IndexedEnabling/0/%d/%s" % (n, sw.handle)
 
 
-def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=None, lit=(), table=None):
+def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(), table=None):
     children = [entry("background", "Image", image_data(bg_file), bounds(0, 0, art.W, art.H), "No", "Show", "Always")]
     lw = art.logo_width()
     children.append(entry("subtitle", "Label", label("Text", MUTED, 17.0, "left bottom", subtitle, case="Upper Case"),
@@ -624,15 +604,15 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
             nch = len(pnames) + 1 if pnames else (len(ctl.param.choices) if ctl.param.is_discrete else 9)
             fam = family_of(ctl.param.name)
             for half in (0, 1):
-                dname = "pads %s %d %s%s" % (ctl.param.name, half, fam, " linked" if ctl.param.name in shared else "")
+                dname = "pads %s %d %s" % (ctl.param.name, half, fam)
                 if dname not in defs_used:
                     defs_used[dname] = {"base": "padRow", "half": half, "n": nch, "family": fam, "hint": pr[2],
-                                        "linked": ctl.param.name in shared, "names": pnames}
+                                        "names": pnames}
                 children.append(entry(ctl.param.name if half == 0 else ctl.param.name + " 5-8", dname, obj(("version", 1), ("handleName", "Data")),
                                       bounds(x, y + half * art.CELL_H, art.COL_W, art.CELL_H), "Yes" if half == 0 else "No", "Hide", "Always",
                                       remap=[("Data", ctl.param.handle)]))
             continue
-        name, spec = def_spec(ctl, c, shared)
+        name, spec = def_spec(ctl)
         if name not in defs_used:
             defs_used[name] = spec
         remap = [("Data", ctl.param.handle)]
@@ -698,7 +678,7 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, shared, flow=Non
     return component_definition([], children, "ff05030b"), qb, rows, dims
 
 
-def pad_row_def(half, n, fam, hint, linked, names=None):
+def pad_row_def(half, n, fam, hint, names=None):
     """1.60: one half of an eight-pad row (pad_rows: PADROWS). Half 0 = the parameter's own cell: name,
     value and pads 1-4 (steps 1-4 of n); half 1 = the hint line and pads 5-8. The pad numbers are Labels
     drawn under the see-through buttons (earlier siblings, like the segment captions). 1.63: names = the
@@ -710,9 +690,7 @@ def pad_row_def(half, n, fam, hint, linked, names=None):
                      entry("name", "Label", label("Name", INK, 21.0, "left verticallyCentred", style="SemiBold"),
                            bounds(18, 6, 112, 28), "No", "Show", "Always"),
                      entry("value", "Label", label("Value", STATUS_INK, 21.0, "right verticallyCentred", style="SemiBold"),
-                           bounds(130, 6, 122 if linked else 144, 28), "No", "Show", "Always")]
-        if linked:
-            children.append(link_mark(fam, 258, 9))
+                           bounds(130, 6, 144, 28), "No", "Show", "Always")]
     else:
         children.append(entry("hint", "Label", label("Text", MUTED, 15.0, "horizontallyCentred verticallyCentred", hint, case="Upper Case"),
                               bounds(18, 10, 256, 26), "No", "Show", "Always"))
@@ -740,23 +718,23 @@ def build_definition(name, spec):
     if spec["base"] == "listPanel":
         return list_panel_def(spec["choices"], spec["col"], spec["row"])
     if spec["base"] == "padRow":
-        return pad_row_def(spec["half"], spec["n"], spec["family"], spec["hint"], spec["linked"], spec.get("names"))
-    base, fam, linked = spec["base"], spec["family"], spec["linked"]
+        return pad_row_def(spec["half"], spec["n"], spec["family"], spec["hint"], spec.get("names"))
+    base, fam = spec["base"], spec["family"]
     dim, bg, call = spec.get("dim", False), spec.get("bg", ""), spec.get("call", False)
     # 1.22.1: a list's Enter / data-wheel push opens the knob overlay (the MPC's MenuOverlay opens
     # empty); a touch opens its list panel (list_def, list_panel_def).
     overlay = "knob overlay" if spec["menu"] else ("knob overlay bipolar" if "Bi" in base else "knob overlay")
     if base.startswith("knobUni") or base.startswith("knobBi"):
         bip = base.startswith("knobBi")
-        return knob_def(overlay, int(base[-1]), bip, fam, linked, dim, bg, call)
+        return knob_def(overlay, bip, fam, dim, bg, call, spec["long"])
     if base in ("faderUni", "faderBi"):
-        return fader_def(overlay, base == "faderBi", fam, linked, dim, bg, call)
+        return fader_def(overlay, base == "faderBi", fam, dim, bg, call)
     if base in ("toggle", "toggleStatus"):
-        return pad_def(overlay, fam, linked, base == "toggleStatus", spec.get("icon"), dim, bg, call)
+        return pad_def(overlay, fam, base == "toggleStatus", spec.get("icon"), dim, bg, call)
     if base.startswith("radio"):
-        return radio_def(overlay, spec["choices"], spec["talk"], fam, linked, spec.get("status", False), dim, bg, call)
+        return radio_def(overlay, spec["choices"], spec["talk"], fam, spec.get("status", False), dim, bg, call)
     if base == "sliderWithFocus":
-        return list_def(overlay, fam, linked, dim, bg, call)
+        return list_def(overlay, fam, dim, bg, call)
     raise SystemExit("skin_build: no design for component %s" % name)
 
 
@@ -795,16 +773,6 @@ def talking_params(params):
             if p.kind == "choice" and [c.lower() for c in p.choices] == ["off", "on"]:
                 p.kind = "bool"
     return params
-
-
-def shared_params(pages):
-    """Parameters that appear on more than one page (each gets the linked mark)."""
-    seen = {}
-    for page in pages:
-        for ctl in page.controls:
-            if ctl.param is not None:
-                seen.setdefault(ctl.param.name, set()).add(page.name)
-    return {n for n, pg in seen.items() if len(pg) > 1}
 
 
 def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None,
@@ -916,7 +884,6 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
 
     defs_used = {}
     tabs = []
-    shared = shared_params(pages)
     for ti, page in enumerate(pages):
         caps = captions.get(page.name, ["", "", "", ""])
         bg = "bg_%s.jpg" % page.name.lower().replace(" ", "").replace("-", "_")
@@ -927,7 +894,7 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         subtitle = subtitles.get(page.name, page.name)
         if group_names:
             subtitle = "%s  \u00b7  %s" % (group_names[key], subtitle)
-        comp, qb, rows, dims_here = tab_component(page, bg, caps, subtitle, defs_used, shared, flow, lit, table)
+        comp, qb, rows, dims_here = tab_component(page, bg, caps, subtitle, defs_used, flow, lit, table)
         seed = (seeds or {}).get(page.name, 7 + 13 * ti)
         bg_caps = [caps[c] if rows[c] else "" for c in range(4)]
         tint = tints[key] if tints else None
@@ -1059,7 +1026,7 @@ def draw_flow(cv, flow, lit):
     for (_a, xa, wa), (_b, xb, _wb) in zip(pills[1:-1], pills[2:]):
         gx = (xa + wa + xb) / 2
         d = np.minimum(art.sd_segment(cv, gx - 2.5, cy - 4.5, gx + 2.5, cy), art.sd_segment(cv, gx + 2.5, cy, gx - 2.5, cy + 4.5))
-        cv.over(art.hexrgb("bea0ff"), art.cov(d - 0.8) * 0.6)
+        cv.over(art.hexrgb(theme.LINE), art.cov(d - 0.8) * 0.6)
     # pills
     for name, x, w in pills:
         sd = art.sd_rrect(cv, x, FLOW_Y, w, FLOW_H, FLOW_H / 2)
@@ -1068,8 +1035,8 @@ def draw_flow(cv, flow, lit):
             cv.over(art.hexrgb("6c3fd6"), art.cov(sd) * 0.95)
             cv.over(art.hexrgb("e2ccff"), art.cov(np.abs(sd) - 0.6) * 0.85)
         else:
-            cv.over(art.hexrgb("120a24"), art.cov(sd) * 0.85)
-            cv.over(art.hexrgb("bea0ff"), art.cov(np.abs(sd) - 0.5) * 0.25)
+            cv.over(art.hexrgb(theme.CAPTION), art.cov(sd) * 0.85)
+            cv.over(art.hexrgb(theme.LINE), art.cov(np.abs(sd) - 0.5) * 0.25)
 
 
 def draw_panels_rows(cv, caps, rows):
@@ -1079,13 +1046,13 @@ def draw_panels_rows(cv, caps, rows):
             continue
         h = rows[c] * art.CELL_H
         sd = art.sd_rrect(cv, x, art.PANEL_Y, art.COL_W, h, 18)
-        cv.over(art.hexrgb("140c28"), art.cov(sd) * 0.55)
+        cv.over(art.hexrgb(theme.GLASS), art.cov(sd) * 0.55)
         cv.over(art.hexrgb("ffffff"), art.cov(np.abs(sd + 1.5) - 0.5) * (cv.y < art.PANEL_Y + 20) * 0.06)
-        cv.over(art.hexrgb("bea0ff"), art.cov(np.abs(sd) - 0.5) * 0.22)
+        cv.over(art.hexrgb(theme.LINE), art.cov(np.abs(sd) - 0.5) * 0.22)
         if caps[c]:
             pill = art.cov(art.sd_rrect(cv, x + 18, COLCAP_Y, art.cap_width(caps[c]), 22, 4))
-            cv.over(art.hexrgb("120a24"), pill)
-            cv.over(art.hexrgb("bea0ff"), art.cov(np.abs(art.sd_rrect(cv, x + 18, COLCAP_Y, art.cap_width(caps[c]), 22, 4)) - 0.5) * 0.22)
+            cv.over(art.hexrgb(theme.CAPTION), pill)
+            cv.over(art.hexrgb(theme.LINE), art.cov(np.abs(art.sd_rrect(cv, x + 18, COLCAP_Y, art.cap_width(caps[c]), 22, 4)) - 0.5) * 0.22)
 
 
 def gen_ui_find(node, key, acc=None):

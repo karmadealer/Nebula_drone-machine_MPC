@@ -4,6 +4,21 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.72.0 / Nebula FX 1.12.0 — metal knobs, one theme file
+
+Skin only: no new parameter, schema 51, version 8200 (FX 2200), engine untouched.
+- **skin_theme.py** (new): every family colour, flat colour, text ink, light, halo and knob / fader material.
+- **skin_knobs.py** (new): knobs and faders as height fields lit by a small studio, 4x supersampled; same sizes and
+  65 frames as before. The metal is static, only notch, arc and halo change per frame. Dim strips have no halo.
+- **skin_art.py**: planet, old fader and link drawings removed; `fresh_cache()` empties build/skin_art when a drawing
+  source changes (no more deleting it by hand).
+- **skin_build.py**: the linked mark is gone (`link_mark`, `shared_params`, the `linked` argument); the value boxes
+  that made room for it end at the pad's right edge (x 274). A knob over names longer than 16 characters (Fav 1-8) uses a 19 pt value; knob definitions are no longer
+  one per column. Pages, cells, Q-Links and touch areas unchanged.
+- **Checks**: skin_check, ui_audit (both plugins), validate PASS (0 warnings); page backgrounds, pads and segments byte for byte
+  as 1.71. host_sim: seed 7 PASS, seed 1234 fails only on JOURNEY / FADE OUT not restored (by design, 1.60); FX PASS.
+  Not seen on the Live III yet.
+
 ## 1.71.0 — DST, the brass alone
 
 No new parameter (still 418), schema 51 (unchanged), version 8100. Factory programs only.
