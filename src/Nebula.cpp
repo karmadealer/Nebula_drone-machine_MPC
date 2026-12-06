@@ -431,6 +431,7 @@
 #include "NebulaBinaural.h"     // 1.41 binaural space (1.44: a shared header)
 #include "NebulaSources.h"      // 1.37 Chaos / Walk maths (1.44: a shared header)
 #include "NebulaBlackHole.h"    // 1.53 Black Hole layers (darkening, accretion disk, Hawking sparks)
+#include "NebulaSounds.h"       // 1.73: the SOUNDS page (programs by type)
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
 
 #include <algorithm>
@@ -973,6 +974,11 @@ public:
         kCityDist,    // 1.67 Distance: close .. far (low-pass, a little quieter, narrower, a street-canyon echo)
         kCityWidth,   // 1.67 City Width
         kMuteCity,    // 1.67 Mute City: a live layer mute (never in a program or scene)
+        // ---- 1.73 SOUNDS page (NebulaSounds.h). Live, like the set list: what the page shows, never the sound. Always
+        // worked out again from the current program when a project opens, so their saved values do not matter. ----
+        kSndType,     // 1.73 Sound Type: which of the eight types the page lists (browsing: no program change)
+        kSndPage,     // 1.73 Sound Page: which twelve of them
+        kSound,       // 1.73 Sound: None / 1..36 in the type shown; a tap or a turn changes to that program
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -990,7 +996,7 @@ public:
     static constexpr int tailParam(int k) { return k < kTailEnd - kRhyFirst ? kRhyFirst + k : kX3First + (k - (kTailEnd - kRhyFirst)); }
     static constexpr bool isTail(int i) { return (i >= kRhyFirst && i < kTailEnd) || (i >= kX3First && i < kX3End); }
     static constexpr int tailIdx(int i) { return i < kTailEnd ? i - kRhyFirst : (kTailEnd - kRhyFirst) + (i - kX3First); }
-    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i == kMuteCosmos || i == kInitLayer || i == kMuteCity; }   // 1.62: + Mute Cosmos (1.63: + Init Layer; 1.67: + Mute City)
+    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i == kMuteCosmos || i == kInitLayer || i >= kMuteCity; }   // 1.62: + Mute Cosmos (1.63: + Init Layer; 1.67: + Mute City; 1.73: + SOUNDS)
     static constexpr int kNumLate = kLiveFirst - kLateFirst;   // program values: kLateFirst .. kSparks
     // 1.23: the old-project resets of the 1.15-1.22 stages ("every param from X to the end") stop
     // here, so they never write a later button (a button write is a press, see parameterChanged).
@@ -1060,7 +1066,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8200;   // 1.72.0 (1*1000 + 72*100 + 0, monotonic)
+        i.version = 8300;   // 1.73.0 (1*1000 + 73*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -2512,6 +2518,16 @@ private:
     void journeyStart(uint64_t gc);
     void journeyNext(uint64_t gc);
     void favGo(int f, uint64_t start);
+    void progGo(int pr, uint64_t start);   // 1.73: the set list's and the SOUNDS page's program change
+    // 1.73 SOUNDS page
+    void soundInit();
+    void soundView(int type);              // the page shows this type (and the sound playing, when it is one of its)
+    void soundSync(int pr);                // the page goes to program pr
+    int sndProg_[nebsounds::kTypes][nebsounds::kSndSlots] = {}, sndN_[nebsounds::kTypes] = {};
+    std::vector<int> sndType_, sndSlot_;   // per program: its type (-1 = on no page), its slot 1..36
+    std::vector<const char*> sndLabel_;    // per program: its name on the page
+    std::atomic<int> sndCur_{0}, sndReq_{0};   // the program chosen last; a tapped program + 1 (0 = none)
+    int pendSnd_ = 0;
     void sceneGo(int s, uint64_t start);
     void liveTick(const mpc::ProcessContext& ctx);
     bool liveMoving() const;

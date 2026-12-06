@@ -38,6 +38,7 @@ inline void Nebula::liveInit()
     scnSet_[kMuteCosmos] = 0;   // 1.62: a live mute (the Cosmos parameters before it are sound)
     scnSet_[kInitLayer] = 0;    // 1.63: a live pad row (a tap, never a value of the sound)
     scnSet_[kMuteCity] = 0;     // 1.67: a live mute (the City parameters before it are sound)
+    for (int i = kSndType; i <= kSound; ++i) scnSet_[i] = 0;   // 1.73: the SOUNDS page (what it shows)
     scnSet_[kMutDir] = 0;       // 1.64: a MUTATE setting (like Mutate Amt)
     // What a program change writes (parameterChanged): its values before Quality, Colour, the Sync
     // parameters (to their defaults), Grain / Strings / Texture / Water, the late values.
@@ -236,10 +237,51 @@ inline void Nebula::journeyNext(uint64_t gc)
     dispReq_ = true;
 }
 
-// A set-list favourite (1..8): its program, gliding over Seamless (0: at once). Audio thread.
+// ---- 1.73 SOUNDS page ----------------------------------------------------------------------------------
+inline void Nebula::soundInit()
+{
+    sndType_.assign(progNames_.size(), -1);
+    sndSlot_.assign(progNames_.size(), 0);
+    sndLabel_.assign(progNames_.size(), "");
+    for (const nebsounds::Sound& s : nebsounds::kSounds)
+        for (size_t p = 0; p < progNames_.size(); ++p)
+            if (progNames_[p] == s.program && sndType_[p] < 0 && sndN_[s.type] < nebsounds::kSndSlots)
+            {
+                sndProg_[s.type][sndN_[s.type]++] = (int)p;
+                sndType_[p] = s.type; sndSlot_[p] = sndN_[s.type]; sndLabel_[p] = s.label;
+                break;
+            }
+}
+
+// Any thread (quiet writes only).
+inline void Nebula::soundView(int type)
+{
+    const size_t pr = (size_t)sndCur_.load(std::memory_order_relaxed);
+    const int slot = pr < sndType_.size() && sndType_[pr] == type ? sndSlot_[pr] : 0;
+    quiet(kSndType, (float)type);
+    quiet(kSndPage, (float)(slot ? (slot - 1) / nebsounds::kPerPage : 0));
+    quiet(kSound, (float)slot);
+}
+
+inline void Nebula::soundSync(int pr)
+{
+    if (pr < 0 || pr >= (int)sndType_.size()) return;
+    sndCur_.store(pr, std::memory_order_relaxed);
+    soundView(sndType_[(size_t)pr] < 0 ? getInt(kSndType) : sndType_[(size_t)pr]);
+}
+
+// A set-list favourite (1..8). Audio thread.
 inline void Nebula::favGo(int f, uint64_t start)
 {
     const int pr = clamp(getInt(kFav1 + f - 1), 0, morph_.numPrograms() - 1);
+    progGo(pr, start);
+    soundSync(pr);
+}
+
+// Change to program pr, gliding over Seamless (0: at once). Audio thread.
+inline void Nebula::progGo(int pr, uint64_t start)
+{
+    pr = clamp(pr, 0, morph_.numPrograms() - 1);
     float to[kNumParams];
     for (int i = 0; i < kNumParams; ++i) to[i] = progSet_[i] ? morph_.progNorm(pr, i) : 0.0f;
     if (jRun_) journeyStop(false);
@@ -277,15 +319,18 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
     const int sReq = sceneReq_.exchange(0, std::memory_order_acq_rel);
     if (sReq > 0) { pendScene_ = sReq; if (jRun_) journeyStop(false); }
     const int fReq = favReq_.exchange(0, std::memory_order_acq_rel);
-    if (fReq > 0) pendFav_ = fReq;
+    if (fReq > 0) { pendFav_ = fReq; pendSnd_ = 0; }
+    const int nReq = sndReq_.exchange(0, std::memory_order_acq_rel);   // 1.73: the last tap wins
+    if (nReq > 0) { pendSnd_ = nReq; pendFav_ = 0; }
     if (mutReq_.exchange(false, std::memory_order_acq_rel)) pendMut_ = true;
-    if (pendScene_ || pendFav_ || pendMut_ || colPend_)
+    if (pendScene_ || pendFav_ || pendSnd_ || pendMut_ || colPend_)
     {
         const int64_t d = liveBarIn(ctx);
         pendWait_ = d > 0;
         if (d == 0)
         {
             if (pendFav_) { favGo(pendFav_, gc); pendFav_ = 0; }
+            if (pendSnd_) { progGo(pendSnd_ - 1, gc); pendSnd_ = 0; }   // the page shows it since the tap
             if (pendScene_) { sceneGo(pendScene_, gc); pendScene_ = 0; }
             if (colPend_) { bhPress_ = true; colPend_ = false; }
             if (pendMut_)
@@ -372,7 +417,7 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
     // Value texts (UI thread) and the MPC's redraw: the knobs move with a glide, the texts count down.
     sceneSnap_.store((glActive_ && !jRun_ ? 1000 + (int)(glP_ * 100.0f) : 0) + (pendScene_ && pendWait_ ? 2000 : 0), std::memory_order_relaxed);
     {   // 1.63: MUTATE / COLLAPSE waiting for the bar line (their texts say "Next bar")
-        const int w = (pendWait_ && pendMut_ ? 1 : 0) | (pendWait_ && colPend_ ? 2 : 0);
+        const int w = (pendWait_ && pendMut_ ? 1 : 0) | (pendWait_ && colPend_ ? 2 : 0) | (pendWait_ && pendSnd_ ? 4 : 0);
         if (w != barSnap_.load(std::memory_order_relaxed)) { barSnap_.store(w, std::memory_order_relaxed); dispReq_ = true; }
     }
     if (jRun_)
@@ -398,8 +443,9 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
 
 inline bool Nebula::liveMoving() const
 {
-    return glActive_ || jRun_ || muteMoving_ || (pendWait_ && (pendScene_ || pendFav_ || pendMut_ || colPend_))
+    return glActive_ || jRun_ || muteMoving_ || (pendWait_ && (pendScene_ || pendFav_ || pendSnd_ || pendMut_ || colPend_))
         || sceneReq_.load(std::memory_order_relaxed) != 0 || favReq_.load(std::memory_order_relaxed) != 0
+        || sndReq_.load(std::memory_order_relaxed) != 0
         || mutReq_.load(std::memory_order_relaxed);
 }
 
@@ -420,8 +466,10 @@ inline void Nebula::liveReset(bool fresh)
         jState_.store(0, std::memory_order_relaxed);
         fadeLast_ = false; fdU_ = 0.0f; fdRun_ = false; fdDone_ = false;
         safetyOn_ = false; liveOut_ = false;
-        pendScene_ = pendFav_ = 0; pendMut_ = colPend_ = pendWait_ = false;
+        pendScene_ = pendFav_ = pendSnd_ = 0; pendMut_ = colPend_ = pendWait_ = false;
         sceneReq_.store(0, std::memory_order_relaxed); favReq_.store(0, std::memory_order_relaxed);
+        sndReq_.store(0, std::memory_order_relaxed);
+        soundSync(currentProgram());   // 1.73: the SOUNDS page opens on the project's program
         for (int k = 0; k < kMutes; ++k) muteG_[k] = getBool(muteParam(k)) ? 0.0f : 1.0f;
         muteClock_ = gc; muteMoving_ = false;
         swEnd_ = 0;
@@ -434,6 +482,7 @@ inline void Nebula::liveReset(bool fresh)
     bool differs = false;
     if (prevValid_)
         for (int i = 0; i < kNumParams && !differs; ++i) differs = progSet_[i] && prevNorm_[i] != getNormalised(i);
+    if (progChanged) { pendSnd_ = 0; soundSync(currentProgram()); }   // 1.73: the MPC's own list moves the SOUNDS page
     if (!progChanged && !differs) return;   // a resume: nothing changed
     liveProg_ = currentProgram();
     if (jRun_ || getBool(kJourney)) journeyStop(false);
@@ -484,6 +533,24 @@ inline void Nebula::liveParamChanged(int index, float plain, bool inRun)
         if (f >= 1 && f <= 8) favReq_.store(f, std::memory_order_release);
     }
     if (index == kInitLayer) initLayer((int)std::lround(plain));
+    // 1.73 SOUNDS page: a type or a page only browses, a sound changes the program.
+    if (index < kSndType) return;
+    const int v = (int)std::lround(plain), type = clamp(getInt(kSndType), 0, nebsounds::kTypes - 1), n = sndN_[type];
+    if (index == kSndType) soundView(type);
+    else if (index == kSndPage) quiet(kSndPage, (float)clamp(v, 0, std::max(0, (n - 1) / nebsounds::kPerPage)));
+    else if (v >= 1 && v <= n)
+    {
+        const int pr = sndProg_[type][v - 1];
+        sndCur_.store(pr, std::memory_order_relaxed);
+        quiet(kSndPage, (float)((v - 1) / nebsounds::kPerPage));
+        sndReq_.store(pr + 1, std::memory_order_release);
+    }
+    else   // a turn past either end: back to the sound playing
+    {
+        const int pr = sndCur_.load(std::memory_order_relaxed);
+        quiet(kSound, (float)(sndType_[(size_t)pr] == type ? sndSlot_[(size_t)pr] : 0));
+    }
+    requestDisplayUpdate();
 }
 
 // 1.63 Init Layer: a tap on a MIXER pad (UI thread) puts one layer's settings back to their defaults, as
@@ -711,6 +778,13 @@ inline bool Nebula::liveText(int index, float plain, std::string& out)
             std::string nm = pr >= 0 && pr < (int)progNames_.size() ? progNames_[(size_t)pr] : std::string("?");
             if (nm.size() > 4 && nm[3] == ' ') nm = nm.substr(4);   // "DRM Velvet Sky" -> "Velvet Sky"
             out = std::to_string(iv) + " " + nm;
+            return true;
+        }
+        case kSound:
+        {   // 1.73: the sound playing, whatever the page lists; "Next:" while it waits for the bar line
+            const int pr = sndCur_.load(std::memory_order_relaxed);
+            out = (barSnap_.load(std::memory_order_relaxed) & 4) ? "Next: " : "";
+            out += pr >= 0 && pr < (int)sndLabel_.size() && sndLabel_[(size_t)pr][0] ? std::string(sndLabel_[(size_t)pr]) : progNames_[(size_t)pr];
             return true;
         }
         default: return false;   // choices: their names

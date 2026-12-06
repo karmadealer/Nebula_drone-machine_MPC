@@ -87,12 +87,13 @@ static int P(const char* name)
 static float maxStep(const std::vector<float>& a, size_t from, size_t to)
 { float m = 0; for (size_t i = from + 1; i < to && i < a.size(); ++i) m = std::max(m, std::fabs(a[i] - a[i - 1])); return m; }
 
-// Parameters equal except the three buttons (whose On / Off look means nothing).
+// Parameters equal except the three buttons (whose On / Off look means nothing) and, from 418 on, the 1.73 SOUNDS
+// page (what it shows follows the program at the next block).
 static int iMut, iBack, iFwd;
 static bool sameSound(const std::vector<float>& a, const std::vector<float>& b)
 {
     if (a.size() != b.size()) return false;
-    for (size_t i = 0; i < a.size(); ++i)
+    for (size_t i = 0; i < a.size() && i < 418; ++i)
         if ((int)i != iMut && (int)i != iBack && (int)i != iFwd && a[i] != b[i]) return false;
     return true;
 }

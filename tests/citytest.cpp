@@ -154,7 +154,7 @@ int main(int argc, char** argv)
     // (1) Layout, defaults, texts.
     {
         Inst a; a.prog(0);
-        CHECK(iOn == iEnsMode + 1 && iWid == iEnsMode + 8 && iMute == iEnsMode + 9 && a.e->numParams == iEnsMode + 10,
+        CHECK(iOn == iEnsMode + 1 && iWid == iEnsMode + 8 && iMute == iEnsMode + 9 && a.e->numParams >= iEnsMode + 10,
               "9 parameters appended after Ens Mode (CITY .. City Width), Mute City last");
         const bool def = a.get(iOn) == 0.0f && std::fabs(a.get(iLvl) - 0.7f) < 1e-6f && a.get(iScene) == 0.0f
                          && std::fabs(a.get(iTone) - 0.5f) < 1e-6f && std::fabs(a.get(iRate) - 0.3f) < 1e-6f

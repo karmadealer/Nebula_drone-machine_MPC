@@ -35,7 +35,7 @@ tasto per la pagina successiva (dopo l'ultima si torna alla prima):
 
 | Tasto | Gruppo | Pagine (pressioni 1 → 5) |
 |---|---|---|
-| 1 | PLAY | **LIVE** (1.60: azioni, Macro, scene, pad XY) / **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **HORIZON** (1.53: il buco nero, con le Macro) / **LOOPER** / **SET LIST** (1.60: 8 preset preferiti, Seamless) |
+| 1 | PLAY | **LIVE** (1.60: azioni, Macro, scene, pad XY) / **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **HORIZON** (1.53: il buco nero, con le Macro) / **LOOPER** / **SOUNDS** (1.73: i preset per tipo di suono, Seamless) |
 | 2 | SOUND | ENGINE / TEXTURE / **FILTER** (filtri + inviluppo del volume) / **OSC MOD** (subarmoniche, Cross FM, LFO del filtro) |
 | 3 | LAYERS | **HARMONY** (tonalità, accordi e progressioni) / STARS / **CLOUD** (Grain + Texture) / WATER / **MIXER** (1.60: mute degli strati, Swell In, FADE OUT, Safety, mappe MIDI) |
 | 4 | FX | FX / REVERB / **RESONATE** (Colour + corde simpatiche) / **MAC B-C** (destinazioni B e C delle macro; dalla 1.53 qui) |
@@ -653,7 +653,7 @@ a sinistra è il riposo (0 %); più ti allontani, più succede. È fatto per ges
 Prova: **BHL Slow Fall**, un accordo con HOLD, poi porta piano il dito dal basso a sinistra in alto a destra:
 il drone scende verso l'ottava e si apre nello spazio.
 
-## 6x. Dal vivo: scene, viaggio, scaletta (pagine LIVE, JOURNEY, SET LIST, MIXER; 1.60)
+## 6x. Dal vivo: scene, viaggio, suoni (pagine LIVE, JOURNEY, SOUNDS, MIXER; 1.60)
 **LIVE** è la pagina da palco (tasto 1, prima pressione): a sinistra **MUTATE, COLLAPSE, FADE OUT, JOURNEY**,
 poi le 4 **Macro**, poi **STORE**, HOLD e gli **8 pad delle scene**, a destra il **pad XY**.
 - **Salvare una scena**: accendi **STORE**, tocca un pad (1–8): il suono di adesso è salvato lì e STORE si spegne.
@@ -665,13 +665,13 @@ poi le 4 **Macro**, poi **STORE**, HOLD e gli **8 pad delle scene**, a destra il
   (Smooth, Linear, Slow In, Slow Out, Hold); **Jrny Loop** decide se ricomincia. Il valore è la mappa: *1>3 2:10*.
 - **A tempo**: **Quantize** (pagina JOURNEY) a 1, 2, 4 o 8 battute: con l'MPC in play, scene, MUTATE e COLLAPSE
   partono sulla battuta (il valore lo dice: *Scene 3 bar*).
-- **La scaletta** (pagina **SET LIST**, tasto 1 premuto cinque volte): 8 preset preferiti (**Fav 1–8**) sugli 8 pad.
-  Con **Seamless** (es. 8 s) il cambio preset scivola dal suono che senti al nuovo, senza salti: vale anche per
-  la lista preset dell'MPC.
+- **I suoni** (pagina **SOUNDS**, tasto 1 premuto cinque volte; 1.73): a sinistra tocca un tipo (Pads, Drones, Brass…),
+  a destra tocca un suono. Le frecce mostrano gli altri. *Now playing* dice sempre quale suono senti. Con **Seamless**
+  (es. 8 s) il cambio scivola dal suono che senti al nuovo, senza salti: vale anche per la lista preset dell'MPC.
 - **Il mixer** (pagina **MIXER**, tasto 3 premuto cinque volte): **Mute** di Water, Stars, Grain, Strings, Texture
   con dissolvenza (Mute Fade); **Swell In** fa nascere il drone piano dopo il silenzio; **FADE OUT** sfuma tutto,
   code comprese, in **Fade Time** (il finale); **Safety** trattiene i salti di volume (COLLAPSE, MUTATE).
-- **Pad e manopole esterne**: **Pad Notes** trasforma 28 note in pulsanti (scene, scaletta, mute, COLLAPSE, MUTATE,
+- **Pad e manopole esterne**: **Pad Notes** trasforma 28 note in pulsanti (scene, gli 8 preferiti, mute, COLLAPSE, MUTATE,
   FADE OUT, JOURNEY, STORE, HOLD); **CC Map** *MPK 70-77* mette le 8 manopole di un MPK mini su Macro 1–4, XY X,
   XY Y, Horizon e Space (si agganciano quando raggiungono il valore: niente salti). Le tabelle sono nel [manuale](docs/MANUAL.md#pad-map).
 - Tutto a riposo (None / Off): Nebula suona esattamente come prima.

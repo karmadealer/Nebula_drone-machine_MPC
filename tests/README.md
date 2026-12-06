@@ -917,3 +917,7 @@ Keep harnesses here; never put build outputs in this folder.
 - **1.69**: still 418 parameters (schema 51); the destination lists have 56 choices. gaptest, macrotest, srctest,
   srccaptest, xytest, ordertest, bintest, reartest, bhtest, tgttest, brasstest and dsttest count 56; xytest: the CSM
   programs and TOUR Cosmos Radio route X to Whistler, Mag Chor or Cos Tone.
+- **soundstest.exe `<new.dll>` [`<1.72 reference dll>`|`-`]** (1.73 SOUNDS page, build with `-Iframework
+  -Iplugins/Nebula/src`; a few seconds): every factory program on the page once, names all different; every button
+  loads its program with the values of the MPC's list; browsing is bit for bit silent in the sound; the ends of a list;
+  the MPC's list and the set list move the page; Seamless, Quantize (*Next:*); projects of 1.73 and (reference) 1.72.

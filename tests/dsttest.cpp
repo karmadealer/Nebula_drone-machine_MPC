@@ -5,7 +5,7 @@
 // Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/dsttest.cpp -o <tmp>/dsttest.exe
 // The scalar DLL (optional, a build with -DNEBULA_SCALAR: the arm32 path) must have another file name than the first.
 //
-// (1) layout: still 418 parameters; Mod / Mac / Press / Wheel Dest have 49 choices, POWER at 41 in all of them, then
+// (1) layout: 418 parameters or more; Mod / Mac / Press / Wheel Dest have 49 choices, POWER at 41 in all of them, then
 //     Amp Atk, Amp Rel, FEnv Atk, Drive, City Lvl, Evt Rate, Distance; the 12 DST programs right after TOUR (168-179);
 // (2) at rest, bit for bit: a macro routed to each new destination with the macro at 0, an LFO route to each at depth
 //     0, a City Lvl / Evt Rate / Distance route with CITY off (macro at 100), on Start Here and on a DST program;
@@ -170,7 +170,7 @@ int main(int argc, char** argv)
     // (1) layout.
     {
         Inst a;
-        CHECK(a.e->numParams == 418, "still 418 parameters (no new parameter)");
+        CHECK(a.e->numParams >= 418, "418 parameters or more (1.73 appends the SOUNDS page)");
         bool ok = true;
         for (int k = 0; k < 8; ++k)
         {

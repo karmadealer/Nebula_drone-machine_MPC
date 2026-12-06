@@ -4,6 +4,14 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.73.0 — SOUNDS: find a sound by type
+- **New page SOUNDS** (function key 1, fifth page), in place of SET LIST: pick a type (Pads, Drones, Brass, Choir &
+  Strings, Arp & Pulse, Water & Texture, Space, Start & Tour), then tap a sound. All 191 are there, twelve big buttons
+  at a time; the arrows turn the page.
+- **Now playing** always tells you the sound you hear, even while you look through another type.
+- **From the Q-Links too**: type, sound, page, and Seamless, which lets the old sound glide into the new one.
+- The favourites and their pads are off the screen. Pad Notes still plays your saved ones.
+
 ## 1.72.0 — Metal knobs
 - **New knobs and faders**: violet turned metal with a bright notch, and a soft white halo that grows as you turn
   up. The arc keeps its colour. A module that is off has no halo, so you see at a glance what is playing.

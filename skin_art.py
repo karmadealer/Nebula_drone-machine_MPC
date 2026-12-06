@@ -667,6 +667,28 @@ def render_list_row(path, w, h, on):
     write_png(path, cv.rows())
 
 
+def render_sound_button(path, w, h, on, arrow=0):
+    """1.73 SOUNDS page button (a radio Button): the 1.30 segment look at any size. Its name is a Label drawn under
+    it, so it stays see-through. arrow -1 / 1: a page arrow."""
+    cv = Canvas(w, h)
+    sd = sd_rrect(cv, 1, 1, w - 2, h - 2, 12)
+    inside = cov(sd)
+    if on:
+        g_rgb, _ = gradient(np.clip(cv.y / h, 0, 1), [(0, hexrgb("9a63ff"), 1), (1, hexrgb("5a2bbf"), 1)])
+        cv.over(g_rgb, inside * 0.34)
+        cv.over(hexrgb("ffffff"), cov(np.abs(sd + 2.5) - 0.6) * (cv.y < 14) * 0.25)
+        cv.over(hexrgb("efe4ff"), cov(np.abs(sd + 1) - 1.1) * 0.95)
+    else:
+        cv.over(hexrgb(theme.WELL), inside * 0.08)
+        cv.over(hexrgb(theme.VIOLET), cov(np.abs(sd + 1) - 1) * 0.5)
+    if arrow:
+        x, y = w / 2 - 6 * arrow, h / 2
+        d = np.minimum(sd_segment(cv, x, y - 13, x + 12 * arrow, y), sd_segment(cv, x + 12 * arrow, y, x, y + 13))
+        cv.over(hexrgb("efe4ff"), cov(d - 2.2))
+    cv.px[..., 3] = np.maximum(cv.px[..., 3], 0.06)
+    write_png(path, cv.rows())
+
+
 def render_list_card(path, w, h):
     """1.22.1 list card: the drop-down's own background (title row + choice rows), over the dim layer."""
     cv = Canvas(w, h)

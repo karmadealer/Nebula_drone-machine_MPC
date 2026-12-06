@@ -5,7 +5,7 @@
 // Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/cosdtest.cpp -o <tmp>/cosdtest.exe
 // The scalar DLL (optional, a build with -DNEBULA_SCALAR: the arm32 path) must have another file name than the first.
 //
-// (1) layout: still 418 parameters; Mod / Mac / Press / Wheel Dest have 56 choices: Distance 48, then Cos Lvl ..
+// (1) layout: 418 parameters or more; Mod / Mac / Press / Wheel Dest have 56 choices: Distance 48, then Cos Lvl ..
 //     Cos Tone (49-55) in all four lists; POWER still 41;
 // (2) at rest, bit for bit: a macro at 0 routed to each new destination, an XY X route at depth 100 with the pad at
 //     rest (the apply path runs, adds exactly 0), and with COSMOS off a macro at 100 routed to each (nothing happens);
@@ -144,7 +144,7 @@ int main(int argc, char** argv)
     // (1) layout.
     {
         Inst a;
-        CHECK(a.e->numParams == 418, "still 418 parameters (no new parameter)");
+        CHECK(a.e->numParams >= 418, "418 parameters or more (1.73 appends the SOUNDS page)");
         bool ok = true;
         for (int k = 0; k < 7; ++k)
         {

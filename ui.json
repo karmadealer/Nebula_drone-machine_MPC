@@ -86,24 +86,24 @@
       ]
     },
     {
-      "name": "SET LIST",
+      "name": "SOUNDS",
       "controls": [
-        {"param": "Fav 1", "widget": "knob", "overlay": "menu"},
-        {"param": "Fav 5", "widget": "knob", "overlay": "menu"},
-        {"param": "Seamless", "widget": "knob"},
-        {"param": "Variation", "widget": "knob"},
-        {"param": "Fav 2", "widget": "knob", "overlay": "menu"},
-        {"param": "Fav 6", "widget": "knob", "overlay": "menu"},
-        {"param": "HOLD", "widget": "switch"},
-        {"param": "CAPTURE", "widget": "switch"},
-        {"param": "Fav 3", "widget": "knob", "overlay": "menu"},
-        {"param": "Fav 7", "widget": "knob", "overlay": "menu"},
-        {"param": "Set List", "widget": "knob"},
-        {"param": "RECALL", "widget": "switch"},
-        {"param": "Fav 4", "widget": "knob", "overlay": "menu"},
-        {"param": "Fav 8", "widget": "knob", "overlay": "menu"},
+        {"param": "Sound Type", "widget": "knob"},
         "empty",
-        {"param": "RE-EVOLVE", "widget": "switch"}
+        "empty",
+        "empty",
+        {"param": "Sound", "widget": "knob"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "Sound Page", "widget": "knob"},
+        "empty",
+        "empty",
+        "empty",
+        {"param": "Seamless", "widget": "knob"},
+        "empty",
+        "empty",
+        "empty"
       ]
     },
     {

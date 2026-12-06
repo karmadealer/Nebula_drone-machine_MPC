@@ -3,7 +3,7 @@
 The MPC has six function keys. 1.47 (UI phase 1) groups Nebula's 23
 pages on them, at most four per key (pressing the same function key again cycles its sub-tabs,
 docs/ui-reference.md 3.5; Q-Links.json Tab = key, SubTab = sub-tab):
-    1 PLAY    LIVE (1.60) / QUICK / HORIZON (the Black Hole) / LOOPER / SET LIST (1.60)
+    1 PLAY    LIVE (1.60) / QUICK / HORIZON (the Black Hole) / LOOPER / SOUNDS (1.73)
     2 SOUND   ENGINE / TEXTURE / FILTER (+ amp envelope) / OSC MOD (+ filter LFO)
     3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER / COSMOS (1.62) / MIXER (1.60)
     4 FX      FX / REVERB / RESONATE (Colour + Strings) / MAC B-C
@@ -66,7 +66,9 @@ import skin_build  # noqa: E402
 # layer (CITY, City Scene, City Level, City Tone), column 2 under Accent the events and the distance (Event Rate, Event
 # Mix, Distance). City Width in COSMOS' last slot (column 4 row 4), Mute City on MIXER under Mute Cosmos; the Init Layer
 # pads gain City.
-GROUPS = [["LIVE", "QUICK", "HORIZON", "LOOPER", "SET LIST"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
+# 1.73 (SOUNDS): still 32 pages. SOUNDS takes SET LIST's place: the factory programs by type of sound, twelve buttons a
+# page (skin_build sounds_page). Fav 1-8 and Set List stay in the engine (old projects, Pad Notes), on no page.
+GROUPS = [["LIVE", "QUICK", "HORIZON", "LOOPER", "SOUNDS"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP CITY"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
 
@@ -87,7 +89,7 @@ CAP_MAX = 22
 CAPTIONS = {
     "QUICK": ["MOODS · ANY PROGRAM", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
     "LIVE": ["ACTION · ON THE BAR", "MACROS · THIS PROGRAM", "SCENES · TAP TO GLIDE", "XY PAD · THIS PROGRAM"],
-    "SET LIST": ["SET LIST · FAVS 1-4", "SET LIST · FAVS 5-8", "PLAY · TAP A FAVOURITE", "MOMENT · SAVE & RETURN"],
+    "SOUNDS": ["1 · TYPE OF SOUND", "2 · TAP A SOUND", "", ""],
     "MIXER": ["OUT · SWELL & FADE", "MUTE · LAYERS", "MUTE · MORE LAYERS", "MIDI · INIT A LAYER"],
     "COSMOS": ["COSMOS · SPACE RADIO", "WHISTLERS & CHORUS", "PULSAR · STAR CLOCK", "HISS, TONE, CITY WIDTH"],
     "JOURNEY": ["JOURNEY · SLOW TRIP", "LEG TIME · MINUTES", "SCENES 1-4 · THE TRIP", "LEG CURVE · HOW"],
@@ -123,7 +125,7 @@ for _pg, _caps in CAPTIONS.items():
         if len(_c) > CAP_MAX:
             raise SystemExit("make_skins: caption %r of %s is longer than %d characters" % (_c, _pg, CAP_MAX))
 SUBTITLES = {
-    "LIVE": "Live: Scenes, Macros & XY", "SET LIST": "Set List & Seamless Change", "MIXER": "Layer Mutes, Swell & Fade",
+    "LIVE": "Live: Scenes, Macros & XY", "SOUNDS": "Sounds by Type", "MIXER": "Layer Mutes, Swell & Fade",
     "JOURNEY": "Scenes & Journey", "RHYTHM": "Step Gate, Euclid & Duck", "STEPS": "16 Steps: Gate & Steps Mod",
     "ARP CITY": "Arp & City Ambience", "COSMOS": "Cosmos: Space Radio in Key",
     "QUICK": "Space Drone Machine", "HORIZON": "Black Hole & Macros", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
@@ -146,7 +148,7 @@ FLOW = {
     "chain": ["VOICES", "FILTER", "COLOUR", "GRAIN", "STRINGS", "LAYERS", "FX", "REVERB", "OUT"],
     "pages": {
         "LIVE": ["VOICES", "FILTER", "LAYERS", "FX", "REVERB", "OUT", "MOTION"],
-        "SET LIST": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
+        "SOUNDS": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "MIXER": ["VOICES", "GRAIN", "STRINGS", "LAYERS", "OUT"], "JOURNEY": ["MOTION"],
         "RHYTHM": ["VOICES", "LAYERS", "MOTION"], "STEPS": ["VOICES", "MOTION"], "ARP CITY": ["VOICES", "LAYERS", "MOTION"],
         "QUICK": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
@@ -172,7 +174,7 @@ STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop
 SEEDS = {"QUICK": 7, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "RESONATE": 72, "OSC MOD": 306, "CLOUD": 241,
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
          "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "MACROS": 345,
-         "MAC B-C": 358, "LOOPER": 384, "HORIZON": 410, "LIVE": 423, "SET LIST": 436, "MIXER": 449, "JOURNEY": 462,
+         "MAC B-C": 358, "LOOPER": 384, "HORIZON": 410, "LIVE": 423, "SOUNDS": 436, "MIXER": 449, "JOURNEY": 462,
          "RHYTHM": 475, "STEPS": 488, "ARP CITY": 501, "COSMOS": 514}
 
 
@@ -249,7 +251,6 @@ XYPADS = {"LIVE": (3, "XY X", "XY Y")}
 # 1.60 pad rows (skin_build.PADROWS): rows 3-4 of a column hold eight radio pads for a None / 1..8 choice.
 # 1.63: MIXER's Init Layer pads (named, one per layer: a tap resets that layer's settings).
 PADROWS = {"LIVE": (2, "Scene", "STORE + TAP: SAVE"), "JOURNEY": (2, "Scene", "STORE + TAP: SAVE"),
-           "SET LIST": (2, "Set List", "TAP: CHANGE PROGRAM"),
            "MIXER": (3, "Init Layer", "TAP: RESET ITS SETTINGS", ("Water", "Stars", "Grain", "Strings", "Texture", "Cosmos", "City"))}
 
 # 1.63: tap-only parameters (no Q-Link: a turn would reset a layer at every step).
@@ -280,7 +281,7 @@ TRY = {
     "QUICK": "Try: hold a chord, press HOLD, then turn Space and Dream slowly.",
     "HORIZON": "Try: press COLLAPSE and listen to the drone fall in; press it again to bounce back out.",
     "LOOPER": "Try: Loop on, LOOP REC for a few bars, then play the take back reversed at half speed.",
-    "SET LIST": "Try: pick 8 favourites, set Seamless to 4 s, then tap the pads: the tails carry on.",
+    "SOUNDS": "Try: pick a type, tap a sound. Seamless at 4 s lets the old sound glide into the new one.",
     "ENGINE": "Try: turn Osc1 Morph slowly; Osc2 Semi to +7 for an open fifth; Sub Shape Parabola for a rounder sub.",
     "TEXTURE": "Try: Drift up and Wow a little for a worn tape feel; Spread for width.",
     "FILTER": "Try: a long Amp Attack and Cutoff low: the drone opens as it swells. Flt Mode LP24 Warm: deeper.",
@@ -328,7 +329,7 @@ def main():
                              constellation=("STARS",), blackhole=("HORIZON",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
                              flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS, group_names=GROUP_NAMES,
                              calls=CALLS, fixed=True, xypads=XYPADS, padrows=PADROWS, bools=BOOLS,
-                             program_lists=PROGRAM_LISTS, no_qlink=NO_QLINK, tries=TRY)
+                             program_lists=PROGRAM_LISTS, no_qlink=NO_QLINK, tries=TRY, sounds="SOUNDS")
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 

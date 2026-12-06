@@ -207,10 +207,10 @@
           "nota": "Per salvare una scena: STORE acceso, poi tocca un pad (STORE si spegne da solo). Per suonarla: tocca il pad, il suono ci scivola in Scene Glide (pagina JOURNEY). Con Quantize acceso (pagina JOURNEY) e l'MPC in play, scene, MUTATE e COLLAPSE partono sulla battuta.",
           "prova": "salva una scena (STORE, poi un pad), cambia il suono, tocca il pad: torna scivolando."
         },
-        "SET LIST": {
-          "scopo": "**La scaletta** (1.60): 8 preset preferiti (**Fav 1–8**, una serie pronta che puoi cambiare) e 8 pad: un tocco e Nebula passa a quel preset (anche la lista dell'MPC lo segue). **Seamless** fa scivolare ogni cambio preset dal suono che senti al nuovo.",
-          "nota": "Con Seamless Off il cambio è come sempre (le code e le note tenute continuano). HOLD e MOMENT sono gli stessi di QUICK.",
-          "prova": "scegli 8 preferiti, Seamless a 4 s, poi tocca i pad: le code continuano."
+        "SOUNDS": {
+          "scopo": "**Tutti i suoni, per tipo** (1.73): tocca un tipo a sinistra, poi un suono a destra. Sono 12 alla volta: le frecce mostrano gli altri. **Now playing** dice sempre quale suono senti.",
+          "nota": "Guardare i tipi e le pagine non cambia il suono. Se scegli un preset dalla lista dell'MPC, la pagina lo segue. Con Quantize acceso e l'MPC in play, il cambio aspetta la battuta (*Next:*).",
+          "prova": "scegli un tipo, tocca un suono; con Seamless a 4 s il vecchio scivola nel nuovo."
         },
         "MIXER": {
           "scopo": "**Mixer dal vivo** (1.60): togli e rimetti gli strati (**Mute** Water, Stars, Grain, Strings, Texture, Cosmos e, dalla 1.67, City) con una dissolvenza; **Swell In** fa nascere il drone piano; **FADE OUT** sfuma tutto, code comprese, fino al silenzio; **Safety** protegge l'uscita dai salti di volume. In fondo le mappe MIDI per pad e manopole esterne. Dalla 1.63, sotto le mappe MIDI, i pad **Init Layer**: un tocco riporta uno strato alle impostazioni di partenza.",
@@ -1281,19 +1281,23 @@
           "valori": "Off / On; *Caught -3 dB* quando interviene"
         },
         "Seamless": {
-          "cosa": "Ogni cambio preset (scaletta o lista dell'MPC) scivola dal suono che senti al nuovo in questo tempo.",
+          "cosa": "Ogni cambio preset (da SOUNDS o dalla lista dell'MPC) scivola dal suono che senti al nuovo in questo tempo.",
           "valori": "Off … 30 s"
         },
-        "Set List": {
-          "cosa": "La scaletta: tocca un pad e Nebula passa a quel preferito (Fav 1–8).",
-          "valori": "None / 1–8 con il nome (*2 Velvet Sky*)"
+        "Sound Type": {
+          "cosa": "Il tipo di suono mostrato nella pagina. Non cambia ancora il preset.",
+          "valori": "Pads, Drones, Brass, Choir & Strings, Arp & Pulse, Water & Texture, Space, Start & Tour"
         },
-        "Fav #": {
-          "cosa": "Un preset preferito della scaletta (qualsiasi preset di fabbrica).",
-          "valori": "la lista dei preset"
+        "Sound": {
+          "cosa": "Scorre i suoni del tipo scelto e li carica. Sullo schermo sono i 12 pulsanti.",
+          "valori": "il nome del suono (*Colony Brass*)"
+        },
+        "Sound Page": {
+          "cosa": "Quali 12 suoni del tipo si vedono. Sullo schermo sono le due frecce.",
+          "valori": "Page 1 / 2 / 3"
         },
         "Pad Notes": {
-          "cosa": "Trasforma 28 note (da questa in su) nei pulsanti dal vivo: scene, scaletta, mute, COLLAPSE, MUTATE, FADE OUT, JOURNEY, STORE, HOLD. Quelle note non suonano più.",
+          "cosa": "Trasforma 28 note (da questa in su) nei pulsanti dal vivo: scene, gli 8 preferiti, mute, COLLAPSE, MUTATE, FADE OUT, JOURNEY, STORE, HOLD. Quelle note non suonano più.",
           "valori": "Off / C-2 (0) / C-1 (12) / C0 (24) / C1 (36) / C2 (48)",
           "consiglio": "Tabella completa nel manuale (docs/MANUAL.md, Pad map)."
         },

@@ -1899,7 +1899,17 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(floatParam ("citywidth", "City Width",   0.0f, 100.0f, x4Def(kCityWidth), "%", 0));
         addParam(boolParam  ("mutecity",  "Mute City",    false));   // live (isLive): never in a program or scene
     }
+    // 1.73 SOUNDS page (appended; live). Sound's default is None on purpose: the old-project resets write defaults,
+    // and None never changes the program.
+    {
+        std::vector<std::string> types(nebsounds::kTypeNames, nebsounds::kTypeNames + nebsounds::kTypes), slots = {"None"};
+        for (int k = 1; k <= nebsounds::kSndSlots; ++k) slots.push_back(std::to_string(k));
+        addParam(choiceParam("sndtype",   "Sound Type",   types, nebsounds::kTypes - 1));   // where Start Here is
+        addParam(choiceParam("sndpage",   "Sound Page",   {"Page 1", "Page 2", "Page 3"}, 0));
+        addParam(choiceParam("sound",     "Sound",        slots, 0));
+    }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
+    soundInit();
     liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
@@ -2628,6 +2638,7 @@ inline void Nebula::histApply(int step, bool forward)
         if (from[src] != to[src] || from[dst] != to[dst]) set(amt, 0.0f);
     }
     slotAmt[kMutate] = slotAmt[kMutBack] = slotAmt[kMutFwd] = true;   // buttons: never written here
+    slotAmt[kSndType] = slotAmt[kSndPage] = slotAmt[kSound] = true;   // 1.73: nor the SOUNDS page (a sound is a program change)
     for (int i = 0; i < kNumParams; ++i)
         if (!slotAmt[i] && from[i] != to[i]) setNormalised(i, to[i]);
     for (int m = 0; m < Move::kSlots; ++m)

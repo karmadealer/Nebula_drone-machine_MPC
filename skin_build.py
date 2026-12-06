@@ -137,6 +137,105 @@ TRY_Y, TRY_H, TRY_MAX = 604, 22, 110
 TRIES = {}
 
 
+# 1.73 SOUNDS page (build(sounds=page)): the factory programs by type (src/NebulaSounds.h). Column 1 = the eight
+# types; columns 2-4 = twelve sound buttons over a footer (page arrows, Seamless, the sound playing). Every text is
+# fixed: there is one button group per (type, page), shown by IndexedEnabling on Sound Type and Sound Page, so nothing
+# depends on the MPC reading a button text again. A sound button is a radio Button on Sound (None, 1..SND_SLOTS). The
+# four Q-Links (Sound Type, Sound, Sound Page, Seamless) are column 1 of ui.json; their rectangle is the whole page.
+SOUNDS_PAGE = None
+SND_PER, SND_PAGES = 12, 3
+SND_SLOTS = SND_PER * SND_PAGES
+SND_TYPE_H, SND_PITCH = 58, 66      # type buttons
+SND_BTN_W, SND_BTN_H, SND_ROW = 264, 88, 99   # sound buttons: 4 rows in the three upper cells
+SND_ARROW_W = 76
+
+
+def sound_lists(project_dir):
+    """[(type name, [sound label, ...]), ...] from src/NebulaSounds.h, in its order."""
+    with open(os.path.join(project_dir, "src", "NebulaSounds.h"), "r", encoding="utf-8") as f:
+        text = f.read()
+    types = re.findall(r'"([^"]+)"', re.search(r"kTypeNames\[kTypes\] = \{(.*?)\};", text, re.S).group(1))
+    out = [(t, []) for t in types]
+    for t, lab in re.findall(r'^\s+\{(\d), "[^"]+", "([^"]+)"\},', text, re.M):
+        out[int(t)][1].append(lab)
+    if len(types) != 8 or any(not 1 <= len(l) <= SND_SLOTS for _t, l in out):
+        raise SystemExit("skin_build: NebulaSounds.h needs 8 types of 1..%d sounds" % SND_SLOTS)
+    return out
+
+
+def sound_button(w, h, arrow=0):
+    names = ["snd%dx%d%s_%s.png" % (w, h, {0: "", -1: "l", 1: "r"}[arrow], k) for k in ("on", "off")]
+    return [need(n, lambda p, on=n.endswith("_on.png"): art.render_sound_button(p, w, h, on, arrow)) for n in names]
+
+
+def sound_types_def(lists):
+    on, off = sound_button(SND_BTN_W, SND_TYPE_H)
+    kids = []
+    for k, (t, _l) in enumerate(lists):
+        box = bounds(14, 4 + k * SND_PITCH, SND_BTN_W, SND_TYPE_H)
+        kids.append(entry("type name %d" % k, "Label", label("Text", INK, 25.0, "horizontallyCentred verticallyCentred", t, style="SemiBold"),
+                          box, "No", "Show", "Always"))
+        kids.append(entry("type %d" % k, "Button", gen_ui.button_data(on, off, k, len(lists)), box, "No", "Show", "Always"))
+    return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
+
+
+def sound_group_def(labels, first):
+    on, off = sound_button(SND_BTN_W, SND_BTN_H)
+    kids = []
+    for k, lab in enumerate(labels):
+        r, c = divmod(k, 3)
+        box = bounds(art.COL_X[c + 1] - art.COL_X[1] + 14, 8 + r * SND_ROW, SND_BTN_W, SND_BTN_H)
+        kids.append(entry("name %d" % (first + k), "Label", label("Text", INK, 25.0, "horizontallyCentred verticallyCentred", lab, style="SemiBold"),
+                          box, "No", "Show", "Always"))
+        kids.append(entry("sound %d" % (first + k), "Button", gen_ui.button_data(on, off, first + k, SND_SLOTS + 1), box, "No", "Show", "Always"))
+    return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
+
+
+def sound_arrows_def(page, pages):
+    """Page arrows: each is a radio Button on the page it leads to (round at the ends); one page: no arrows."""
+    y = (art.CELL_H - SND_BTN_H) // 2
+    kids = [entry("page", "Label", label("Text", INK, 26.0, "horizontallyCentred verticallyCentred", "%d / %d" % (page + 1, pages), style="SemiBold"),
+                  bounds(14 + SND_ARROW_W, y, SND_BTN_W - 2 * SND_ARROW_W, SND_BTN_H), "No", "Show", "Always")]
+    if pages > 1:
+        for d, x in ((-1, 14), (1, 14 + SND_BTN_W - SND_ARROW_W)):
+            _on, off = sound_button(SND_ARROW_W, SND_BTN_H, d)
+            kids.append(entry("back" if d < 0 else "next", "Button", gen_ui.button_data(off, off, (page + d) % pages, SND_PAGES),
+                              bounds(x, y, SND_ARROW_W, SND_BTN_H), "No", "Show", "Always"))
+    return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
+
+
+def sound_now_def():
+    kids = [entry("now", "Label", label("Text", MUTED, 17.0, "horizontallyCentred verticallyCentred", "Now playing", case="Upper Case"),
+                  bounds(14, 30, SND_BTN_W, 26), "No", "Show", "Always"),
+            entry("value", "Label", label("Value", STATUS_INK, 25.0, "horizontallyCentred verticallyCentred", style="SemiBold"),
+                  bounds(6, 58, art.COL_W - 12, 38), "No", "Show", "Always")]
+    return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
+
+
+def sounds_page(lists, table, defs_used):
+    """The SOUNDS page's entries (all but Seamless, an ordinary knob cell)."""
+    ty, pg, snd = (table.by_name[n].handle for n in ("Sound Type", "Sound Page", "Sound"))
+    out = []
+
+    def cell(name, fn, box, handle, focus, when=None):
+        defs_used.setdefault(name, {"base": "sounds", "fn": fn})
+        out.append(entry(name if when is None else "%s %s" % (name, when[0]), name, obj(("version", 1), ("handleName", "Data")), bounds(*box),
+                         focus, "Hide", "Always", remap=[("Data", handle)], invalidating=when[1] if when else None))
+    x1, y3 = art.COL_X[1], art.PANEL_Y + 3 * art.CELL_H
+    cell("sound types", lambda: sound_types_def(lists), (art.COL_X[0], art.PANEL_Y, art.COL_W, 4 * art.CELL_H), ty, "Yes")
+    for t, (tname, labels) in enumerate(lists):
+        pages = -(-len(labels) // SND_PER)
+        for p in range(pages):
+            when = ["IndexedEnabling/%d/%d/%s" % (t, len(lists), ty), "IndexedEnabling/%d/%d/%s" % (p, SND_PAGES, pg)]
+            part = labels[p * SND_PER:(p + 1) * SND_PER]
+            cell("sounds %s %d" % (tname, p + 1), lambda part=part, p=p: sound_group_def(part, p * SND_PER + 1),
+                 (x1, art.PANEL_Y, art.COL_X[3] + art.COL_W - x1, 3 * art.CELL_H), snd, "Yes", ("", when))
+            cell("sound arrows %d of %d" % (p + 1, pages), lambda p=p, pages=pages: sound_arrows_def(p, pages),
+                 (x1, y3, art.COL_W, art.CELL_H), pg, "Yes", (tname, when))
+    cell("sound now", sound_now_def, (art.COL_X[3], y3, art.COL_W, art.CELL_H), snd, "No")
+    return out
+
+
 def xy_rect(col):
     """(x, y, w, h) of the XYPad widget in column col (rows 3-4, under the hint line)."""
     x0, y0 = art.COL_X[col], art.PANEL_Y + 2 * art.CELL_H
@@ -174,6 +273,7 @@ FAMILIES = {
                # 1.60 live performance: scenes, journey, set list, quantize, MIDI maps
                "Scene", "STORE", "Scene Glide", "JOURNEY", "Jrny Loop", "Leg1 Time", "Leg2 Time", "Leg3 Time", "Leg4 Time",
                "Leg1 Curve", "Leg2 Curve", "Leg3 Curve", "Leg4 Curve", "Quantize", "Seamless", "Set List",
+               "Sound Type", "Sound Page", "Sound",   # 1.73 SOUNDS page
                "Fav 1", "Fav 2", "Fav 3", "Fav 4", "Fav 5", "Fav 6", "Fav 7", "Fav 8", "Pad Notes", "CC Map",
                # 1.61 rhythm: step gate, grid, Euclid layers, Duck, Strum upgrades, the 16 step levels
                "Step Gate", "Step Div", "Steps", "Step Shape", "Swing", "Step Chance", "Human", "Seq Glide",
@@ -577,6 +677,9 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
     pr = PADROWS.get(page.name)
     if pr:
         rows[pr[0]] = 4
+    snd = SOUNDS_PAGE if SOUNDS_PAGE and SOUNDS_PAGE[0] == page.name else None
+    if snd:   # 1.73
+        rows = [4, 4, 4, 4]
     panels = []
     dims = []
     for c, cap in enumerate(captions):
@@ -593,6 +696,10 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
             invalidating = ["IndexedEnabling/%d/%d/%s" % (idx, len(vp.choices), vp.handle)]
         if ctl.widget == "empty":
             continue
+        if snd:   # 1.73: only Seamless is an ordinary cell, in the footer
+            if ctl.param.name != "Seamless":
+                continue
+            x, y = art.COL_X[2], art.PANEL_Y + 3 * art.CELL_H
         if ctl.widget == "text":
             children.append(entry("text %d" % i, "Label", label("Text", INK, 26.0, "horizontallyCentred verticallyCentred", ctl.text),
                                   bounds(x, y, art.COL_W, art.CELL_H), "No", "Show", "Always", remap=TEXT_REMAP, invalidating=invalidating))
@@ -658,6 +765,8 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
             children.append(entry(ctl.param.name + " (on here)", cname, obj(("version", 1), ("handleName", "Data")),
                                   bounds(x, y, art.COL_W, art.CELL_H), "Yes", "Hide", "Always", remap=remap,
                                   invalidating=(invalidating or []) + [dim_condition(ctl.param)]))
+    if snd:
+        children += sounds_page(snd[1], table, defs_used)
     if xy:   # 1.57: the XY pad (rows 3-4 of its column) and its hint line
         col, xn, yn = xy
         px, py = table.by_name[xn], table.by_name[yn]
@@ -675,6 +784,8 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
                               remap=TEXT_REMAP))
     children += panels   # 1.22.1: last, so an open list panel is drawn over (and takes the touches of) the cells
     qb = [bounds(art.COL_X[c], art.PANEL_Y, art.COL_W, rows[c] * art.CELL_H) for c in range(4) if rows[c]]
+    if snd:   # 1.73: the four Q-Links work the whole page
+        qb = [bounds(art.COL_X[0], art.PANEL_Y, art.COL_X[3] + art.COL_W - art.COL_X[0], 4 * art.CELL_H)]
     return component_definition([], children, "ff05030b"), qb, rows, dims
 
 
@@ -715,6 +826,8 @@ def pad_row_def(half, n, fam, hint, names=None):
 
 
 def build_definition(name, spec):
+    if spec["base"] == "sounds":   # 1.73
+        return spec["fn"]()
     if spec["base"] == "listPanel":
         return list_panel_def(spec["choices"], spec["col"], spec["row"])
     if spec["base"] == "padRow":
@@ -777,7 +890,7 @@ def talking_params(params):
 
 def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None,
           flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False, blackhole=(), xypads=None,
-          padrows=None, bools=(), program_lists=("Morph Target",), no_qlink=(), tries=None):
+          padrows=None, bools=(), program_lists=("Morph Target",), no_qlink=(), tries=None, sounds=None):
     """Writes TUI.json, Q-Links.json and the PNGs into out_dir (wiped first).
 
     groups: function keys -> page names (sub-tabs), in ui.json page order.
@@ -797,6 +910,8 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     program_lists (1.60): parameters whose choices are the factory programs (the MPC's order and names,
         params.json "programs"; 1.48-1.59 took the prog() calls' order, which 1.48 changed).
     """
+    global SOUNDS_PAGE
+    SOUNDS_PAGE = (sounds, sound_lists(project_dir)) if sounds else None   # 1.73: the page that lists the sounds by type
     STATUS.clear()
     STATUS.update(status)
     CALLS.clear()
@@ -833,6 +948,9 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         if p.name in program_lists and not p.is_discrete and progs:
             p.kind = "choice"
             p.choices = list(progs)
+        if sounds and p.name == "Sound":   # 1.73: its text is the sound playing, never a fixed list
+            p.kind = "float"
+            p.choices = []
         if p.name in bools:
             p.kind = "bool"
             p.choices = ["Off", "On"]

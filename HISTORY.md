@@ -4,6 +4,29 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.73.0 — SOUNDS page
+
+Three parameters appended (418 Sound Type, 419 Sound Page, 420 Sound; 421 in all), schema 51 (unchanged), version 8300.
+- **NebulaSounds.h** (new): the 191 factory programs by type, {type, program, name on the page}. Read by the engine
+  (`soundInit()`, by program name) and by skin_build.py (`sound_lists()`, the button texts).
+- **Engine** (NebulaLive.h): the three are live parameters (`isLive`: never in a program, scene, Morph, MUTATE or the
+  sound hash). Type and page only browse. Sound (None, 1–36 in the type shown) asks the audio thread for a program
+  change through `progGo()`, split out of `favGo()`: same Seamless glide, same Quantize wait; the last tap wins.
+  `liveReset()` puts the page on the current program after a project load or a change from the MPC's list, so saved
+  values of the three are never used and no schema step is needed. Sound's default is None because the old-project
+  resets write defaults and None never changes the program.
+- **Skin**: every button text is fixed. One group of buttons per (type, page), 19 in all, is shown by IndexedEnabling on
+  Sound Type and Sound Page, so the page does not need the MPC to read a button text again. Only *Now playing* is a
+  live value text. Four Q-Links in column 1, their rectangle is the whole page. Without the eight Fav lists TUI.json
+  goes from 19.4 to 14.6 MB.
+- **Set List, Fav 1–8**: on no page; parameters, projects and Pad Notes +8..+15 as before.
+- **Tests**: new `tests/soundstest.cpp`; regress and regressq bit-identical vs 1.72.0. citytest, cosdtest and dsttest
+  accept more than 418 parameters, undotest compares the first 418. `histApply()` never writes the three. Whole suite, skin_check, ui_audit, validate PASS (not run: shimbench,
+  which needs two reverb headers).
+- **host_sim**: its state round-trip reports Sound Type, which follows the program on load, as it reports JOURNEY and
+  FADE OUT (always opened Off) on 1.72. By design; the rest passes.
+- Not yet tried on the MPC Live III. The types were chosen from names and descriptions, not by ear.
+
 ## 1.72.0 / Nebula FX 1.12.0 — metal knobs, one theme file
 
 Skin only: no new parameter, schema 51, version 8200 (FX 2200), engine untouched.

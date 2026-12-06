@@ -22,8 +22,9 @@ shape it with a few knobs. It runs on the MPC itself (standalone), no computer n
 - **Lush space.** Tape, ensemble, ping-pong delay, three reverbs with shimmer and freeze, tails up to
   30 seconds.
 - **Made for playing live.** Four macros on every preset, an XY pad, pad pressure, eight scenes that glide
-  into each other, a set list, a looper and a Black Hole you can fall into.
-- **191 factory presets** in sound families, all at the same loudness. Start with **Start Here**.
+  into each other, a looper and a Black Hole you can fall into.
+- **191 factory presets**, all at the same loudness. The **SOUNDS** page sorts them by type: pads, drones,
+  brass, choirs, space and more.
 
 ## Install
 
@@ -51,8 +52,8 @@ Nebula is an instrument, so it does not run on the MPC Sample. Its effect versio
    - the **Moods**: Drone (body), Space (reverb), Dream (wide and floating), Memory (old tape);
    - the **Macros**, set up by every preset: **1** brighter, **2** shimmer, **3** a second layer or wider,
      **4** the preset's own special sound. The value tells you what it does, e.g. "Bright 40 %".
-4. **Try the presets** while the drone holds: it glides to the new sound. They are grouped by family, each
-   starting with its **Init**.
+4. **Try the presets** while the drone holds: it glides to the new sound. On the **SOUNDS** page
+   (function key 1), pick a type and tap a sound.
 5. **Keep a moment.** When you like where it has drifted, press **CAPTURE**. **RECALL** takes you back,
    **RE-EVOLVE** goes somewhere new. Record the result with the MPC's Resample or Bounce.
 
@@ -63,7 +64,7 @@ the four columns of the page you're on.
 
 | Key | Group | What you'll find |
 |---|---|---|
-| 1 | PLAY | LIVE, QUICK, the Black Hole, the looper, your set list |
+| 1 | PLAY | LIVE, QUICK, the Black Hole, the looper, SOUNDS (presets by type) |
 | 2 | SOUND | Oscillators, voices, filters and envelopes |
 | 3 | LAYERS | Harmony, stars, grain and texture, water, cosmos, the mixer |
 | 4 | FX | Delay and ensemble, reverb and shimmer, vowels and strings, macro routes |
@@ -83,8 +84,8 @@ Each part in one line; the link takes you to all the details.
 - [Moods and macros](docs/MANUAL.md#moods-and-macros): a few knobs that move many things at once.
 - [XY pad](docs/MANUAL.md#xy-pad): one finger, two movements, set up for each preset.
 - [Pressure and mod wheel](docs/MANUAL.md#express): press the pads harder and the drone opens up.
-- [Live tools](docs/MANUAL.md#live-performance): scenes that glide, a slow journey through them, a set list
-  with seamless preset changes, mutes and fades.
+- [Live tools](docs/MANUAL.md#live-performance): scenes that glide, a slow journey through them, presets by
+  type with seamless changes, mutes and fades.
 - [Looper](docs/MANUAL.md#looper): record Nebula and play the take back under you, or turn it into a cloud.
 - [Black Hole](docs/MANUAL.md#black-hole): time slows, the pitch falls, the reverb freezes. COLLAPSE falls in
   and bounces back out.

@@ -44,7 +44,7 @@ controls.
 
 | Key | Group | Pages, in the order the key steps through them |
 |---|---|---|
-| 1 | PLAY | LIVE · QUICK · HORIZON · LOOPER · SET LIST |
+| 1 | PLAY | LIVE · QUICK · HORIZON · LOOPER · SOUNDS |
 | 2 | SOUND | ENGINE · TEXTURE · FILTER · OSC MOD |
 | 3 | LAYERS | HARMONY · STARS · CLOUD · WATER · COSMOS · MIXER |
 | 4 | FX | FX · REVERB · RESONATE · MAC B-C |
@@ -54,7 +54,7 @@ controls.
 What each page holds, column by column (the column caption in capitals, then its controls top to bottom):
 
 <details>
-<summary><b>1 · PLAY</b>: LIVE, QUICK, HORIZON, LOOPER, SET LIST</summary>
+<summary><b>1 · PLAY</b>: LIVE, QUICK, HORIZON, LOOPER, SOUNDS</summary>
 
 - **LIVE**: ACTION MUTATE, COLLAPSE, FADE OUT, JOURNEY · MACROS Macro 1–4 · SCENES STORE, HOLD, Scene, then 8
   scene pads · XY PAD XY X, XY Y, then the pad over rows 3–4
@@ -64,7 +64,8 @@ What each page holds, column by column (the column caption in capitals, then its
   HOLD & HAWKING SPARKS Master, HOLD, RELEASE, Sparks · MOMENT (as on QUICK)
 - **LOOPER**: LOOP Loop, LOOP REC, Loop Bars, Loop Level · PLAYBACK Loop Speed, Loop Rev, Loop Grain · HOLD ·
   MOMENT (as on QUICK)
-- **SET LIST**: Fav 1–4 · Fav 5–8 · Seamless, HOLD, Set List, then 8 pads · MOMENT
+- **SOUNDS**: eight types of sound · twelve sound buttons, with page arrows, Seamless and the sound playing under
+  them. Q-Links (first column): Sound Type, Sound, Sound Page, Seamless
 
 </details>
 
@@ -163,7 +164,8 @@ there), SET LIST, MIXER and JOURNEY, and MACROS moved to the front of MOD: 28 pa
 allows eight sub-tabs a key, 32 tabs). **1.61** added RHYTHM, STEPS and ARP at the end of MOTION (31 pages).
 **1.62** added COSMOS after WATER (32 pages, the MPC maximum). **1.63** put every module's switch / Mix on the
 top row of its column, added a *Try:* line under the panels of every page and the Init Layer pads on MIXER.
-**1.67** renamed ARP to ARP CITY: the City fills its free slots (still 32 pages).
+**1.67** renamed ARP to ARP CITY: the City fills its free slots (still 32 pages). **1.73** put SOUNDS in the place of
+SET LIST.
 
 **Where things went in 1.47 (old → new).**
 
@@ -197,7 +199,7 @@ top row of its column, added a *Try:* line under the panels of every page and th
 **One parameter, one Q-Link (1.47).** A parameter on more than one page sits in the same column
 and row (so on the same Q-Link) on every page: Master, HOLD, RELEASE, Hold Mode on QUICK and
 LOOPER; Variation, CAPTURE, RECALL, RE-EVOLVE on QUICK, LOOPER and EVOLVE; the Moods and Macros on
-QUICK and MACROS; Stability on HARMONY and EVOLVE. 1.60: the Macros also on LIVE and HORIZON; HOLD on LIVE, SET LIST and JOURNEY (where QUICK has it); MOMENT also on SET LIST; STORE and Scene on LIVE and JOURNEY; FADE OUT, MUTATE, COLLAPSE, JOURNEY each in one place per page they share. `skin_build.build(fixed=True)` stops the skin
+QUICK and MACROS; Stability on HARMONY and EVOLVE. 1.60: the Macros also on LIVE and HORIZON; HOLD on LIVE and JOURNEY (where QUICK has it); STORE and Scene on LIVE and JOURNEY; FADE OUT, MUTATE, COLLAPSE, JOURNEY each in one place per page they share. `skin_build.build(fixed=True)` stops the skin
 build if that is ever not true. The Moods now live only on QUICK / MACROS (1.46 also had Drone,
 Dream, Memory on TEXTURE and Space on STARS and REVERB, in other places).
 
@@ -535,7 +537,7 @@ Pad pressure and the mod wheel shape the drone while you play.
 
 ### Live performance
 
-> 📍 LIVE, SET LIST, MIXER, JOURNEY pages · since 1.60
+> 📍 LIVE, SOUNDS, MIXER, JOURNEY pages · since 1.60
 Four pages for playing Nebula on stage, 36 parameters appended after Sparks (298–333). All of them rest at
 Off / None, and then Nebula plays every factory program and every project exactly as 1.59 (bit for bit).
 
@@ -570,12 +572,25 @@ running.
 MUTATE and COLLAPSE wait for the next bar line of that length (the value says it: *Scene 3 bar*); stopped,
 they act at once.
 
-**SET LIST** (function key 1, fifth page): eight favourite programs (**Fav 1–8**, any factory program; the
-defaults are a ready set: Soft Glow, Velvet Sky, Deep Space Drone, Rainy Window, Still Aurora, Abyssal Tide,
-Breathing Cloud, Event Horizon) and eight pads: tap one and Nebula changes to that program (the MPC's
-program follows; the value reads *2 Velvet Sky*). **Seamless** (0–30 s, Off by default): any program
-change, from the set list or from the MPC's list, glides from the sound you hear to the new program over that
-time, instead of jumping; held notes, reverb and delay tails carry on. HOLD and MOMENT are on the page too.
+**SOUNDS** (function key 1, fifth page; 1.73): the 191 factory programs by type of sound.
+
+1. Tap a type on the left: Pads, Drones, Brass, Choir & Strings, Arp & Pulse, Water & Texture (bells and grain clouds
+   too), Space, Start & Tour (Start Here, the six tours, the Init of each module).
+2. Tap a sound. Nebula changes to it, and so does the MPC's own program list. The arrows show the next twelve.
+
+Looking through types and pages changes nothing you hear: *Now playing* keeps the name of the sound that plays. Choose
+a program in the MPC's list and this page follows. On the Q-Links, from top to bottom: **Sound Type**, **Sound** (walks
+through the type shown), **Sound Page**, **Seamless**. With Quantize on and the MPC playing, a sound waits for the bar
+line (*Next: Colony Brass*).
+
+The names here leave out the family letters. The ones that would be the same have an extra word: *Swell Choir Touch*
+(EXP), *Shine* (SHM), *Slow* (ENV); *Cosmic Choir Wide* (COS), *Vowel* (COL); *Event Horizon Hole* (BHL).
+
+**Seamless** (0–30 s, Off by default): any program change, from this page or from the MPC's list, glides from the sound
+you hear to the new program over that time, instead of jumping; held notes, reverb and delay tails carry on.
+
+The set list of 1.60–1.72 (eight favourites) is no longer on the screen. A project keeps its favourites, and Pad Notes
+still plays them (see [Pad map](#pad-map)).
 
 **MIXER** (function key 3, fifth page):
 - **Mute Water / Stars / Grain / Strings / Texture**: take a layer out and back, fading over **Mute Fade**
@@ -606,7 +621,7 @@ notes no longer play the drone: they press Nebula's live buttons. Notes outside 
 | Note (from the base) | Action |
 |---|---|
 | +0 … +7 | Scene 1–8 (with STORE on: store it) |
-| +8 … +15 | Set List 1–8 |
+| +8 … +15 | Favourite 1–8 (the 1.60 set list, see SOUNDS above) |
 | +16 … +20 | Mute Water, Stars, Grain, Strings, Texture (on / off) |
 | +21 | Mute Cosmos (on / off; 1.62; Mute City has no note: the 28 notes are taken) |
 | +22 | COLLAPSE (on / off) |
@@ -2168,7 +2183,7 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 311 | Quantize | Off / 1 / 2 / 4 / 8 Bars | Off |
 | 312–317 | Mute Water / Stars / Grain / Strings / Texture / Mute Fade | Off/On · 0.1–10 s | Off, 2 s |
 | 318–321 | Swell In / FADE OUT / Fade Time / Safety | 0 (Off)–60 s · Off/On · 5–120 s · Off/On | Off, Off, 30 s, Off |
-| 322–331 | Seamless / Set List / Fav 1–8 | 0 (Off)–30 s · None, 1–8 · the factory programs | Off, None, the set in *Live performance* |
+| 322–331 | Seamless / Set List / Fav 1–8 | 0 (Off)–30 s · None, 1–8 · the factory programs | Off, None, Soft Glow, Velvet Sky, Deep Space Drone, Rainy Window, Still Aurora, Abyssal Tide, Breathing Cloud, Event Horizon |
 | 332–333 | Pad Notes / CC Map | Off, C-2 (0) … C2 (48) · Off, MPK 70-77, CC 20-27, CC 102-109 | Off, Off |
 | 334–341 | Step Gate / Step Div / Steps / Step Shape / Swing / Step Chance / Human / Seq Glide (1.61) | 0–100 % · note values · 1–16 · Soft, Hard · 50–75 % · 0–100 % · 0–100 % · 0–100 % | Off, 1/16, 16, Soft, Straight, Always, Off, 20 % |
 | 342–345 | Euc Stars / Euc Drops / Euc Sparks / Euc Rotate | Off, 1–16 hits · 0–15 | Off, None |
@@ -2193,6 +2208,7 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 409–412 | CITY / City Level / City Scene / City Tone (1.67) | Off/On · 0 (Off)–100 % · Traffic … Rooftop · 0–100 % (Flat at 50) | Off, 70 %, Traffic, Flat |
 | 413–416 | Event Rate / Event Mix / Distance / City Width | 0 (Off)–100 % · Metal … Alarm · Close … Far · 0 (Mono)–100 % | 30 %, Mixed, 40 %, 70 % |
 | 417 | Mute City (live: never in a program or scene) | Off/On | Off |
+| 418–420 | Sound Type / Sound Page / Sound (1.73, the SOUNDS page; live) | the eight types · Page 1–3 · None, 1–36 in the type | follow the current program |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -2433,6 +2449,7 @@ The measurements, version by version, are in [HISTORY](../HISTORY.md#cpu-measure
 [↑ Contents](#contents)
 
 ### Not implemented yet
+1.73 SOUNDS: factory programs only (the plugin cannot see your own MPC presets); the types were chosen from names and descriptions; not yet tested on the MPC Live III.
 1.69 Cosmos destinations: Cosmos Key, Width, Whistle Fall, Chorus Rise, Pulsar Rate / Tone and Euc Pulsar are not destinations (seven controls are); MUTATE does not vary the Cosmos yet; the City's scene, tone, width and event mix, Dly Mode, Dly Sat, Ens Mode and Rev Mode are still not destinations; not yet tested on the MPC Live III.
 1.68 DST: the family has no Init; the City's other controls (scene, tone, width, event mix), Cosmos, Dly Mode, Dly Sat, Ens Mode and Rev Mode are still not mod-matrix / macro destinations; not yet tested on the MPC Live III.
 1.67 City: one street at a time (a scene brings a little of its neighbours, but two scenes cannot be chosen); Mute City has no pad note (the pad map's 28 notes are taken); the City is synthesised (no recordings); not yet tested on the MPC Live III.
