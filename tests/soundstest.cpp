@@ -33,7 +33,7 @@ int main(int argc, char** argv)
         CHECK(known && (int)progs.size() == nSounds && nSounds == a.numPrograms(), "every factory program is on the page once");
         CHECK((int)labels.size() == nSounds && fit, "names on the page all different, at most 36 a type");
         a.run(B);
-        CHECK(iType == 418 && iSound == 420 && numParams() == 421 && page(a, 7, 0, 1) && a.textNow(iSound) == "Start Here", "parameters 418-420; a new instance shows Start Here");
+        CHECK(iType == 418 && iSound == 420 && numParams() >= 421 && page(a, 7, 0, 1) && a.textNow(iSound) == "Start Here", "parameters 418-420; a new instance shows Start Here");
     }
     {
         Inst a; a.run(B);

@@ -4,6 +4,33 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.74.0 — DUO: two engines, chords under one finger
+
+Twelve live parameters appended (421–432, 433 in all), schema 52 (six voicing bytes after the 1.69 block), version 8400.
+- **Two engines** (NebulaDuo.h, new): the BED is a second `Nebula` object (`Nebula(bool isBed)`), so nothing is shared but
+  read-only tables and the texture audio. It is built by the looper's worker thread when DUO is first turned on, or in
+  prepare() / loadExtraState(). `bedSt_`: 0 off, 1 asked for, 2 ready (from then on the audio thread's alone), 3 no
+  memory. No allocation, lock or parsing in process().
+- **One grid**: while DUO runs, processMorph() cuts the block on the 128-sample grid, and `duoPiece()` runs both engines
+  and mixes the BED after the SOLO's Master and before FADE OUT, Safety, the limiter and the soft clip. The output does
+  not depend on the block size. With DUO off (and its 1.5 s fade over) none of this runs.
+- **Chords**: `duoTakes()` claims the Left Hand keys or the eight pad notes; `duoChordPcs()` gives the pitch classes;
+  `bedSet()` picks the voicing with the smallest total movement and the voices glide there. Chords reach the BED as
+  internal events, never as notes, so a glide does not retrigger. The
+  voicing is saved with the project as six bytes.
+- **Key**: the SOLO's Root / Scale / Tuning feed the BED. `progGo()` and the host's program change keep them while DUO
+  is on (`duoKeepKey()`). Redshift stays 0 in the BED.
+- **Pages**: still 32. HORIZON and LOOPER are one, HOR LOOP (a tab name has at most 8 characters). Sparks and Loop
+  Level / Loop Grain have new cells. Sound For has no Q-Link (`NO_QLINK`).
+- **Tests**: new `tests/duotest.cpp`. regress and regressq bit-identical vs 1.73.0 with DUO off. Whole suite, skin_check,
+  ui_audit, validate PASS (not run: shimbench, which needs two reverb headers; stresstest, bench and loudtest, which
+  only measure). ui_audit knows Sound For has no Q-Link. coltest's Eco timing check failed once under load, then passed
+  three times out of three.
+- **host_sim**: its state round-trip now reports STORE, which always opens Off. By design; the rest passes.
+- Desktop figures, one core, DUO off → on: COS Deep Space Drone 1.09 → 2.36 %, DST Colony Brass 1.31 → 2.89 %, MAC
+  Storm Front 1.04 → 2.39 %. Ready in 20–28 ms, 6.1 MB without the content files.
+- Not yet tried on the MPC Live III.
+
 ## 1.73.0 — SOUNDS page
 
 Three parameters appended (418 Sound Type, 419 Sound Page, 420 Sound; 421 in all), schema 51 (unchanged), version 8300.

@@ -59,12 +59,12 @@
         ],
         "flusso_note": "Con **Cross FM** (OSC MOD) le voci si modulano tra loro. Ogni voce aggiunge le note d'accordo di **Drone Voices** (HARMONY) e un fruscio che segue le note (Noise). Le **stelle** (STARS) entrano nel bus prima degli effetti. **Evoluzione, LFO, Gravity, Flyby, pressione dei pad e mod wheel** non fanno suono: muovono i parametri. Colour, Grain, Strings e Texture sono **spenti di fabbrica** (mix a 0) e non consumano CPU finché non li alzi.",
         "navigazione": [
-          "Le 23 pagine stanno su **sei tasti funzione**, al massimo quattro per tasto: **1 PLAY** (QUICK, LOOPER, MACROS, MAC B-C), **2 SOUND** (ENGINE, TEXTURE, FILTER, OSC MOD), **3 LAYERS** (HARMONY, STARS, CLOUD, WATER), **4 FX** (FX, REVERB, RESONATE), **5 MOTION** (EVOLVE, ORBIT, MUTATE, MOVE), **6 MOD** (LFO, MOD 1-4, MOD 5-8, EXPRESS). Premi un tasto per la sua prima pagina; **premi di nuovo lo stesso tasto** per passare alla pagina successiva del gruppo (dopo l'ultima si torna alla prima). Le pagine da palco sono la 1ª o la 2ª del loro tasto. In questa scheda ogni pagina riporta il suo tasto e quante volte premerlo.",
+          "Le 32 pagine stanno su **sei tasti funzione**: **1 PLAY** (LIVE, QUICK, SOUNDS, DUO, HOR LOOP), **2 SOUND** (ENGINE, TEXTURE, FILTER, OSC MOD), **3 LAYERS** (HARMONY, STARS, CLOUD, WATER, COSMOS, MIXER), **4 FX** (FX, REVERB, RESONATE, MAC B-C), **5 MOTION** (EVOLVE, ORBIT, MUTATE, MOVE, JOURNEY, RHYTHM, STEPS, ARP CITY), **6 MOD** (MACROS, LFO, MOD 1-4, MOD 5-8, EXPRESS). Premi un tasto per la sua prima pagina; **premi di nuovo lo stesso tasto** per passare alla pagina successiva del gruppo (dopo l'ultima si torna alla prima). In questa scheda ogni pagina riporta il suo tasto e quante volte premerlo.",
           "In alto a destra ogni pagina mostra il **flusso del segnale**: MOTION, poi VOICES → FILTER → COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT. Gli stadi su cui lavora la pagina sono accesi; le pagine di movimento e modulazione accendono MOTION e la linea sotto la catena, perché agiscono su tutto."
         ],
         "qlink": [
           "Ogni pagina è una griglia **4 × 4**, come le 16 Q-Link. Le Q-Link lavorano **a blocchi di quattro**: ogni **colonna** della griglia è un blocco, con il suo titolo in alto (per esempio SOUND, HOLD). **Tocca un controllo** sullo schermo: l'MPC seleziona la sua colonna e la incornicia con il rettangolo di focus; le quattro Q-Link girano i quattro controlli della colonna, dall'alto in basso. Sugli MPC con meno Q-Link i tasti di banco scelgono la colonna.",
-          "Nella griglia, sotto ogni controllo c'è il numero della Q-Link fisica (**Q13** in alto a sinistra … **Q4** in basso a destra). Un controllo che compare su più pagine sta **sempre nella stessa cella**, quindi sulla stessa Q-Link (Master, HOLD, CAPTURE… sono nello stesso punto su QUICK, LOOPER ed EVOLVE). Fuori dal plugin (Program Mode) le 16 Q-Link restano quelle di sempre: Drift, Wow, Evo Speed, Evo Depth, Osc1 Morph, Cutoff, Shimmer, i Moods e gli altri controlli espressivi. Un valore si cambia anche con la rotella dati dopo aver toccato il controllo."
+          "Nella griglia, sotto ogni controllo c'è il numero della Q-Link fisica (**Q13** in alto a sinistra … **Q4** in basso a destra). Un controllo che compare su più pagine sta **sempre nella stessa cella**, quindi sulla stessa Q-Link (Master e HOLD su QUICK e HOR LOOP, CAPTURE su QUICK ed EVOLVE). Fuori dal plugin (Program Mode) le 16 Q-Link restano quelle di sempre: Drift, Wow, Evo Speed, Evo Depth, Osc1 Morph, Cutoff, Shimmer, i Moods e gli altri controlli espressivi. Un valore si cambia anche con la rotella dati dopo aver toccato il controllo."
         ],
         "schermo": [
           "**Colore di famiglia**: la barretta colorata accanto al nome dice che tipo di controllo è (tabella qui sotto). In questa scheda la stessa barretta è sul lato sinistro di ogni casella della griglia, e nella tabella la famiglia è scritta sotto il nome del controllo, così si legge anche stampata in bianco e nero.",
@@ -88,18 +88,8 @@
       "pages": {
         "QUICK": {
           "scopo": "La pagina per suonare (seconda di PLAY dalla 1.60, dopo LIVE): i 4 **Moods** (Drone, Space, Dream, Memory: cambiano carattere a ogni programma), le 4 **Macro** del programma, poi Hold e i pulsanti per fotografare e cambiare l'evoluzione.",
-          "nota": "Una Macro senza destinazione A (Mac Dest A Off, pagina MACROS) appare grigia: funziona lo stesso, ma in quel programma non muove ancora nulla. HOLD, CAPTURE, RECALL e RE-EVOLVE mostrano il loro stato in grande accanto al nome (Held 2, Exact, Ready, Gen 14). Le colonne HOLD e MOMENT stanno nella stessa posizione anche su LOOPER ed EVOLVE.",
+          "nota": "Una Macro senza destinazione A (Mac Dest A Off, pagina MACROS) appare grigia: funziona lo stesso, ma in quel programma non muove ancora nulla. HOLD, CAPTURE, RECALL e RE-EVOLVE mostrano il loro stato in grande accanto al nome (Held 2, Exact, Ready, Gen 14). HOLD sta nella stessa posizione su HOR LOOP, MOMENT su EVOLVE.",
           "prova": "tieni un accordo, premi HOLD, poi gira piano Space e Dream."
-        },
-        "LOOPER": {
-          "scopo": "Looper / resampler: registra 1–16 battute del bus (fino a 64 s) e le risuona sotto quello che suoni (non si salva col progetto). A destra HOLD e MOMENT, come su QUICK.",
-          "nota": "Spento finché Loop è Off: l'interruttore spento ha l'alone dorato.",
-          "prova": "Loop on, LOOP REC per qualche battuta, poi riascolta la ripresa al contrario a metà velocità."
-        },
-        "HORIZON": {
-          "scopo": "Il **buco nero** (1.53, prima colonna): avvicinati con Horizon, cadici dentro con COLLAPSE; le 4 **Macro** del preset (1.60: il pad XY è passato su LIVE); poi HOLD con **Sparks** (1.59, quante scintille di Hawking) e MOMENT come su QUICK. Si arriva premendo PLAY tre volte.",
-          "nota": "A Horizon 0 il buco nero è spento (alone dorato) e Nebula suona come prima. COLLAPSE funziona anche da 0. Hold Mode qui non c'è: è su QUICK, stesso posto.",
-          "prova": "premi COLLAPSE e ascolta il drone cadere; premi di nuovo per rimbalzare fuori."
         },
         "MACROS": {
           "scopo": "Una riga per macro: Mood, Macro, la sua destinazione A e quanto la muove (Macro 1 → Cutoff +60 %). Destinazione e quantità stanno sempre una accanto all'altra. Dalla 1.60 è la prima pagina del tasto MOD.",
@@ -203,13 +193,13 @@
           "prova": "Press Dest 1 su POWER, poi premi i pad più forte: più brillante, più forte, più largo, tutto insieme."
         },
         "LIVE": {
-          "scopo": "**La pagina da palco** (1.60; Nebula si apre qui, QUICK è una pressione di PLAY più avanti). A sinistra le azioni **MUTATE, COLLAPSE, FADE OUT, JOURNEY**; poi le 4 **Macro**; poi **STORE**, HOLD e gli **8 pad delle scene**; a destra il **pad XY** (spostato qui da HORIZON).",
+          "scopo": "**La pagina da palco** (1.60; Nebula si apre qui, QUICK è una pressione di PLAY più avanti). A sinistra le azioni **MUTATE, COLLAPSE, FADE OUT, JOURNEY**; poi le 4 **Macro**; poi **STORE**, HOLD e gli **8 pad delle scene**; a destra il **pad XY**.",
           "nota": "Per salvare una scena: STORE acceso, poi tocca un pad (STORE si spegne da solo). Per suonarla: tocca il pad, il suono ci scivola in Scene Glide (pagina JOURNEY). Con Quantize acceso (pagina JOURNEY) e l'MPC in play, scene, MUTATE e COLLAPSE partono sulla battuta.",
           "prova": "salva una scena (STORE, poi un pad), cambia il suono, tocca il pad: torna scivolando."
         },
         "SOUNDS": {
           "scopo": "**Tutti i suoni, per tipo** (1.73): tocca un tipo a sinistra, poi un suono a destra. Sono 12 alla volta: le frecce mostrano gli altri. **Now playing** dice sempre quale suono senti.",
-          "nota": "Guardare i tipi e le pagine non cambia il suono. Se scegli un preset dalla lista dell'MPC, la pagina lo segue. Con Quantize acceso e l'MPC in play, il cambio aspetta la battuta (*Next:*).",
+          "nota": "Guardare i tipi e le pagine non cambia il suono. Se scegli un preset dalla lista dell'MPC, la pagina lo segue. Con Quantize acceso e l'MPC in play, il cambio aspetta la battuta (*Next:*). Dalla 1.74 **SOLO / BED** in basso sceglie per quale dei due motori di DUO è il suono.",
           "prova": "scegli un tipo, tocca un suono; con Seamless a 4 s il vecchio scivola nel nuovo."
         },
         "MIXER": {
@@ -236,6 +226,16 @@
           "scopo": "**L'arpeggio** (1.61): lo Strum diventa un arpeggiatore lento con **ordine** (Arp Pattern), **probabilità** (Arp Chance), **ratchet** (ripetizioni dentro il passo), **accento** sul primo passo e **Human**; lo Strum come su ORBIT. **La città** (1.67): nella colonna 4 lo strato (**CITY**, **City Scene**, **City Level**, **City Tone**), sotto Accent gli eventi (**Event Rate**, **Event Mix**) e la **Distance**.",
           "nota": "L'arpeggio vuole Strum acceso e un accordo in Drone Voices (HARMONY); As Mode segue Strum Mode. La città è spenta finché CITY è Off, suona finché il drone ha una nota; il ronzio (Holo Hum, Plant, Neon) segue la Root e Cosmos Key. Auto volanti: FLYBY (MOVE); pioggia e tuoni: WATER.",
           "prova": "CITY on, City Scene Crowd, Event Rate su: un mercato notturno intorno al drone. Distance: lontano."
+        },
+        "HOR LOOP": {
+          "scopo": "**Il buco nero e il looper** (1.74, insieme in una pagina). A sinistra avvicinati con Horizon e cadi dentro con COLLAPSE; poi il looper: registra 1–16 battute (fino a 64 s) e le risuona sotto quello che suoni. HOLD come su QUICK.",
+          "nota": "A Horizon 0 il buco nero è spento; COLLAPSE funziona anche da 0. Il looper è spento finché Loop è Off. La ripresa non si salva col progetto. Macro, CAPTURE e RECALL sono su QUICK.",
+          "prova": "premi COLLAPSE e ascolta il drone cadere; premi di nuovo per rimbalzare fuori. Con Loop on, riascolta una ripresa al contrario."
+        },
+        "DUO": {
+          "scopo": "**Un solo sopra un accordo vivo** (1.74): due Nebula complete. Il **BED** è la base, un grande accordo che resta; il **SOLO** è quello che suoni sopra. Un dito cambia l'accordo.",
+          "nota": "HOLD, bend, mod wheel, pressione, Macro, XY e scene muovono solo il SOLO. Stop dell'MPC: l'accordo resta. RELEASE lascia andare tutto. I due suoni si scelgono su SOUNDS con SOLO / BED.",
+          "prova": "accendi DUO, cambia accordo con un tasto basso e suona il solo con l'altra mano; poi alza Drama."
         }
       },
       "controls": {
@@ -281,7 +281,7 @@
           "consiglio": "Serve WATER acceso."
         },
         "Euc Sparks": {
-          "cosa": "Le scintille di Hawking (HORIZON) volano solo sui colpi di un pattern euclideo.",
+          "cosa": "Le scintille di Hawking (HOR LOOP) volano solo sui colpi di un pattern euclideo.",
           "valori": "Off, 1–16 colpi"
         },
         "Euc Rotate": {
@@ -1441,6 +1441,55 @@
         "Mute City": {
           "cosa": "Toglie (e rimette) la città con una dissolvenza (1.67). Non ha un pad in Pad Notes: la mappa è piena.",
           "valori": "Off / On"
+        },
+        "DUO": {
+          "cosa": "Accende il secondo motore: la base (BED) sotto il tuo solo.",
+          "valori": "Off, Loading, On",
+          "consiglio": "Spento non usa processore."
+        },
+        "DUO Chords": {
+          "cosa": "Da dove scegli gli accordi: i tasti bassi o otto pad (note 36–43).",
+          "valori": "Left Hand, Pads"
+        },
+        "DUO Split": {
+          "cosa": "La nota da cui comincia il solo. Sotto, un tasto = un accordo.",
+          "valori": "C1 … C5"
+        },
+        "BED Chord": {
+          "cosa": "L'accordo della base: i sette della scala, oppure Open (fondamentale e quinta).",
+          "valori": "Off, 1–7, Open; mostra il nome (*Cm*)",
+          "consiglio": "Prova 1, 6, 3, 7 in minore."
+        },
+        "Pedal": {
+          "cosa": "Il basso resta sulla Root mentre gli accordi si muovono sopra."
+        },
+        "Chord Glide": {
+          "cosa": "Quanto ci mettono le note a scivolare al prossimo accordo.",
+          "valori": "50 ms … 10 s"
+        },
+        "Drama": {
+          "cosa": "In giù scuro e lontano, a metà il suono com'è, in su aperto e con più note.",
+          "valori": "Buried, Dark, Natural, Open, Epic"
+        },
+        "Make Room": {
+          "cosa": "La base si fa da parte mentre suoni il solo, poi torna.",
+          "valori": "Off … -10 dB"
+        },
+        "BED Volume": {
+          "cosa": "Il livello della base. Master è quello del solo.",
+          "valori": "-40 … 6 dB"
+        },
+        "BED Octave": {
+          "cosa": "Sposta la base di un'ottava.",
+          "valori": "Low, Normal, High"
+        },
+        "BED Sound": {
+          "cosa": "Il preset della base.",
+          "consiglio": "Più comodo da SOUNDS, con BED acceso."
+        },
+        "Sound For": {
+          "cosa": "Su SOUNDS: scegli il suono del solo o della base (solo tocco).",
+          "valori": "SOLO, BED"
         }
       },
       "programs_intro": [
@@ -1618,7 +1667,7 @@
         "TOUR Euclid Sky": "**Tour Euclid**: stelle e gocce d'acqua intonate su due pattern euclidei a tempo (RHYTHM, terza colonna). Il pad XY X alza l'acqua.",
         "TOUR Cosmos Radio": "**Tour Cosmos**: un po' di ogni strato (whistler, dawn chorus, pulsar su 7 di 16, statica) sopra un drone in Fa minore (pagina COSMOS).",
         "TOUR Arp Steps": "**Tour ARP**: l'accordo come arpeggio lento, ordine Converge, ratchet e accenti (pagina ARP). XY X = Strum.",
-        "TOUR Black Hole": "**Tour del Buco Nero**: drone vicino all'orizzonte (pagina HORIZON); Macro 1 e XY X lo tirano dentro, scintille su 5 di 16.",
+        "TOUR Black Hole": "**Tour del Buco Nero**: drone vicino all'orizzonte (pagina HOR LOOP); Macro 1 e XY X lo tirano dentro, scintille su 5 di 16.",
         "TOUR Step Cloud": "**Tour Steps**: nuvola di grani la cui brillantezza segue i 16 passi (sorgente Steps nello slot 1 di MOD 1-4). XY X densità, XY Y sparpagliamento.",
         "DST Colony Brass": "**Il suono firma** (1.68): due saw scordate nel filtro caldo a 24 dB che si apre a ogni accordo, eco ping-pong, sala immensa.",
         "DST Neon Tower": "Ottone più brillante e alto (quadra un'ottava sopra), un tocco di shimmer.",

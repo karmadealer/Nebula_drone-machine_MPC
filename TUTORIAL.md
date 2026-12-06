@@ -35,7 +35,7 @@ tasto per la pagina successiva (dopo l'ultima si torna alla prima):
 
 | Tasto | Gruppo | Pagine (pressioni 1 → 5) |
 |---|---|---|
-| 1 | PLAY | **LIVE** (1.60: azioni, Macro, scene, pad XY) / **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **HORIZON** (1.53: il buco nero, con le Macro) / **LOOPER** / **SOUNDS** (1.73: i preset per tipo di suono, Seamless) |
+| 1 | PLAY | **LIVE** (1.60: azioni, Macro, scene, pad XY) / **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **SOUNDS** (1.73: i preset per tipo di suono, Seamless) / **DUO** (1.74: un solo sopra una base di accordi) / **HOR LOOP** (1.74: il buco nero e il looper insieme) |
 | 2 | SOUND | ENGINE / TEXTURE / **FILTER** (filtri + inviluppo del volume) / **OSC MOD** (subarmoniche, Cross FM, LFO del filtro) |
 | 3 | LAYERS | **HARMONY** (tonalità, accordi e progressioni) / STARS / **CLOUD** (Grain + Texture) / WATER / **MIXER** (1.60: mute degli strati, Swell In, FADE OUT, Safety, mappe MIDI) |
 | 4 | FX | FX / REVERB / **RESONATE** (Colour + corde simpatiche) / **MAC B-C** (destinazioni B e C delle macro; dalla 1.53 qui) |
@@ -44,11 +44,11 @@ tasto per la pagina successiva (dopo l'ultima si torna alla prima):
 
 **Dove sono finite le pagine della 1.46**: PERFORM è sparita (le 16 Q-Link del Program Mode sono le
 stesse di prima); AMP è dentro FILTER; CHORDS dentro HARMONY; SOURCES dentro EXPRESS; MACRO AMT è
-diventata MACROS (route A) + MAC B-C (route B e C); LOOPER è passata a PLAY (2ª pagina); RESONATE al
+diventata MACROS (route A) + MAC B-C (route B e C); LOOPER è passata a PLAY (dalla 1.74 dentro HOR LOOP); RESONATE al
 tasto 4, che ora si chiama **FX** (era SPACE). Osc1 Morph, Cutoff, Shimmer ed Evo Depth non sono più su
 QUICK: stanno nelle loro pagine (ENGINE, FILTER, REVERB, EVOLVE) e restano sulle Q-Link del Program Mode.
 Un controllo che compare su più pagine sta **sempre nella stessa cella**, quindi sulla stessa Q-Link
-(Master, HOLD, CAPTURE… nello stesso punto su QUICK, LOOPER ed EVOLVE).
+(Master e HOLD nello stesso punto su QUICK e HOR LOOP, CAPTURE su QUICK ed EVOLVE).
 
 In alto a destra ogni pagina mostra il **flusso del segnale** (MOTION, poi VOICES → FILTER →
 COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT) con accesi gli stadi su cui lavora la
@@ -88,8 +88,8 @@ controllo o cambi pagina.
 - **Segno di collegamento** (due anelli in alto a destra del controllo): quel parametro compare su
   più pagine ed è **lo stesso valore**, non una copia. Stability su HARMONY e su EVOLVE è la
   stessa manopola: se la giri su una pagina, cambia anche sull'altra. Lo stesso vale per Moods e
-  Macro (QUICK e MACROS), Master e HOLD (QUICK e LOOPER), Variation, CAPTURE, RECALL, RE-EVOLVE
-  (QUICK, LOOPER, EVOLVE): sempre nella stessa cella.
+  Macro (QUICK e MACROS), Master e HOLD (QUICK e HOR LOOP), Variation, CAPTURE, RECALL, RE-EVOLVE
+  (QUICK, EVOLVE): sempre nella stessa cella.
 - **Valori parlanti**: alcuni switch dicono cosa fanno. Per esempio Hold Mode "Latch: holds"
   (tiene l'accordo), Freeze "On: frozen" (riverbero congelato), Evo Freeze "On: paused"
   (evoluzione ferma), i Sync "On: tempo" (segue il tempo dell'MPC) o "Off: free" (velocità
@@ -158,7 +158,7 @@ drone **non lo interrompe**: il suono scivola verso quello nuovo.
 4. **RE-EVOLVE** crea una nuova variante dello stesso preset (*Gen n*); **Variation** decide quanto
    si allontana dall'originale.
 
-CAPTURE, RECALL, RE-EVOLVE e Variation sono anche su QUICK e LOOPER, nella stessa cella (colonna MOMENT).
+CAPTURE, RECALL, RE-EVOLVE e Variation sono anche su QUICK, nella stessa cella (colonna MOMENT).
 Il momento catturato si salva con il progetto. **Orbit** (pagina ORBIT, con il transport in play) lega
 l'evoluzione alla posizione del brano: la stessa battuta dà sempre lo stesso suono.
 
@@ -561,7 +561,7 @@ sull'accordo nuovo mentre quella che sta suonando tiene la sua nota. Con un Prog
 gocce prendono già le note dell'accordo e le corde suonano la scala, che contiene ogni accordo. Si somma
 al Redshift del buco nero. Prova: *PRG Pop Drone*, poi accendi CONSTELL (pagina STARS) e alza Str Mix.
 
-## 6s. Looper (pagina LOOPER, tasto 1 premuto quattro volte; 1.40, 1.43)
+## 6s. Looper (pagina HOR LOOP, tasto 1 premuto cinque volte; 1.40, 1.43)
 **LOOP REC** registra 1–16 battute di quello che suona Nebula (sulla battuta, se il sequencer va);
 **Loop** la fa suonare sotto quello che suoni dopo. **Loop Speed** (25–200 %, come un nastro), **Loop Rev**
 (al contrario), **Loop Level**, **Loop Grain** (la ripresa diventa una nuvola granulare). Dalla 1.43 una
@@ -577,10 +577,9 @@ testa: l'orecchio lontano sente il suono un po' dopo e più scuro. **3D Depth** 
 **dietro** di te: gli acuti si scuriscono come dietro l'orecchio. Usa le cuffie e prova *MOV Binaural
 Orbit* e *MOV Headphone Flyby*.
 
-## 6u. Il buco nero (pagina HORIZON, tasto 1 premuto tre volte; 1.53, preset BHL 1.54)
-Da QUICK premi ancora **PLAY**: sei sulla pagina **HORIZON** (sottotitolo *Black Hole & XY Pad*). La prima colonna è il buco
-nero, la seconda (dalla 1.57) il **pad XY** (vedi 6w), le ultime due sono quelle di QUICK (HOLD, il momento), ma in fondo
-alla terza, sulla riga di Redshift, c'è **Sparks** (1.59) al posto di Hold Mode (che resta su QUICK).
+## 6u. Il buco nero (pagina HOR LOOP, tasto 1 premuto cinque volte; 1.53, preset BHL 1.54)
+Premi **PLAY** (tasto 1) fino alla quinta pagina, **HOR LOOP**. La prima colonna è il buco nero, la seconda il looper, la
+terza HOLD come su QUICK, la quarta la riproduzione del loop con **Sparks** in fondo.
 - **Horizon** (0–100 %): quanto sei vicino al buco nero. A 0 Nebula suona esattamente come prima. Salendo
   il **tempo rallenta** (il respiro del filtro, l'evoluzione, gli LFO, Gravity, drift, wow e le stelle libere
   quasi si fermano, gli echi si allungano), l'**intonazione scende** (tutto insieme: drone, accordo, stelle,
@@ -665,7 +664,7 @@ poi le 4 **Macro**, poi **STORE**, HOLD e gli **8 pad delle scene**, a destra il
   (Smooth, Linear, Slow In, Slow Out, Hold); **Jrny Loop** decide se ricomincia. Il valore è la mappa: *1>3 2:10*.
 - **A tempo**: **Quantize** (pagina JOURNEY) a 1, 2, 4 o 8 battute: con l'MPC in play, scene, MUTATE e COLLAPSE
   partono sulla battuta (il valore lo dice: *Scene 3 bar*).
-- **I suoni** (pagina **SOUNDS**, tasto 1 premuto cinque volte; 1.73): a sinistra tocca un tipo (Pads, Drones, Brass…),
+- **I suoni** (pagina **SOUNDS**, tasto 1 premuto tre volte; 1.73): a sinistra tocca un tipo (Pads, Drones, Brass…),
   a destra tocca un suono. Le frecce mostrano gli altri. *Now playing* dice sempre quale suono senti. Con **Seamless**
   (es. 8 s) il cambio scivola dal suono che senti al nuovo, senza salti: vale anche per la lista preset dell'MPC.
 - **Il mixer** (pagina **MIXER**, tasto 3 premuto cinque volte): **Mute** di Water, Stars, Grain, Strings, Texture
@@ -678,6 +677,22 @@ poi le 4 **Macro**, poi **STORE**, HOLD e gli **8 pad delle scene**, a destra il
 Prova: *Start Here* con HOLD; STORE + pad 1. Alza Macro 1 e Macro 2, STORE + pad 2. Gira Macro 3 e il pad XY,
 STORE + pad 3. Ora tocca 1, 2, 3 e senti i passaggi; poi Leg Time 1 min e **JOURNEY**: Nebula viaggia da sola.
 Alla fine **FADE OUT**.
+
+## 6y. DUO: un solo sopra un accordo vivo (pagina DUO, tasto 1 premuto quattro volte; 1.74)
+Due Nebula complete insieme: il **BED** è la base (un grande accordo che resta), il **SOLO** è quello che suoni sopra.
+Ognuno ha il suo suono.
+1. Scegli **Root** e **Scale** (la tonalità), poi accendi **DUO**: la base parte con l'accordo acceso.
+2. **Cambia accordo con un dito**: un tasto sotto **DUO Split** (C3) oppure i pad 1–7 sullo schermo. L'accordo resta
+   anche se togli la mano. *Open* è solo fondamentale e quinta: né maggiore né minore.
+3. Suona il solo da C3 in su.
+4. Su **SOUNDS** tocca **SOLO** o **BED** in basso, poi un suono: scegli così tutti e due.
+- **Pedal** tiene fermo il basso mentre gli accordi si muovono. **Chord Glide**: quanto ci mettono le note a scivolare.
+- **Drama**: in giù scuro e lontano, a 50 % il suono com'è, in su più aperto e con più note.
+- **Make Room**: la base si fa un po' da parte mentre suoni il solo.
+- **BED Volume** è il livello della base, **Master** quello del solo. **RELEASE** lascia andare tutto.
+- Se preferisci i pad dell'MPC: **DUO Chords** su *Pads* (note 36–43 = accordi 1–7 e Open).
+- HOLD, bend, mod wheel, pressione, Macro, XY e scene muovono solo il SOLO. Tutto si salva col progetto.
+Prova: Root C, Scale Minor, BED *Deep Space Drone*, SOLO *Colony Brass*. Accordi 1, 6, 3, 7, uno ogni tanto; poi alza Drama.
 
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.

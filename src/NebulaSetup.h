@@ -6,7 +6,7 @@
 // Nebula.cpp includes it after the class definition. Moved verbatim in 1.12.4 (Phase 12).
 #pragma once
 
-inline Nebula::Nebula() : mpc::Plugin(makeInfo())
+inline Nebula::Nebula(bool isBed) : mpc::Plugin(makeInfo()), looper_(!isBed, &Nebula::bedJob, this), isBed_(isBed)
 {
     using namespace mpc;
     // 1.20: list Content/Textures/*.wav first (names only; the audio is loaded in prepare()): the
@@ -1908,6 +1908,23 @@ inline Nebula::Nebula() : mpc::Plugin(makeInfo())
         addParam(choiceParam("sndpage",   "Sound Page",   {"Page 1", "Page 2", "Page 3"}, 0));
         addParam(choiceParam("sound",     "Sound",        slots, 0));
     }
+    // 1.74 DUO (appended; live).
+    {
+        int deep = 0;
+        for (size_t i = 0; i < progNames_.size(); ++i) if (progNames_[i] == "COS Deep Space Drone") deep = (int)i;
+        addParam(boolParam  ("duo",       "DUO",          false));
+        addParam(choiceParam("duochords", "DUO Chords",   {"Left Hand", "Pads"}, 0));
+        addParam(intParam   ("duosplit",  "DUO Split",    36, 84, 60));
+        addParam(choiceParam("bedchord",  "BED Chord",    {"Off", "1", "2", "3", "4", "5", "6", "7", "Open"}, 1));
+        addParam(boolParam  ("pedal",     "Pedal",        true));
+        addParam(logParam   ("bedglide",  "Chord Glide",  50.0f, 10000.0f, 1500.0f, "ms", 0));
+        addParam(floatParam ("drama",     "Drama",        0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(floatParam ("makeroom",  "Make Room",    0.0f, 100.0f, 40.0f, "%", 0));
+        addParam(floatParam ("bedvol",    "BED Volume",   -40.0f, 6.0f, -4.0f, "dB", 1));
+        addParam(intParam   ("bedoct",    "BED Octave",   -1, 1, 0));
+        addParam(choiceParam("bedprog",   "BED Sound",    progNames_, deep));
+        addParam(choiceParam("sndfor",    "Sound For",    {"SOLO", "BED"}, 0));
+    }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     soundInit();
     liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)
@@ -2638,6 +2655,7 @@ inline void Nebula::histApply(int step, bool forward)
         if (from[src] != to[src] || from[dst] != to[dst]) set(amt, 0.0f);
     }
     slotAmt[kMutate] = slotAmt[kMutBack] = slotAmt[kMutFwd] = true;   // buttons: never written here
+    for (int i = kDuo; i < kNumParams; ++i) slotAmt[i] = true;        // 1.74: nor DUO
     slotAmt[kSndType] = slotAmt[kSndPage] = slotAmt[kSound] = true;   // 1.73: nor the SOUNDS page (a sound is a program change)
     for (int i = 0; i < kNumParams; ++i)
         if (!slotAmt[i] && from[i] != to[i]) setNormalised(i, to[i]);

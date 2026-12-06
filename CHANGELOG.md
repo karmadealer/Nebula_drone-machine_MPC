@@ -4,6 +4,18 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.74.0 — DUO: a solo over a living chord
+- **New page DUO** (function key 1, fourth page): two complete Nebulas. The **BED** holds a big chord, the **SOLO** is
+  what you play over it, each with its own sound.
+- **One finger changes the chord**: a low key, a pad, or the chord buttons on the screen. It stays until the next one,
+  and every note glides to its nearest neighbour.
+- **Pedal** keeps the bass still while the chords move. **Drama** goes from dark and far to huge and open. **Make Room**
+  lets the BED step back while you play.
+- **SOUNDS** has a SOLO / BED switch, so you can choose both sounds there. It is now the third page.
+- **The Black Hole and the looper share one page**, HOR LOOP. Every control is still there; the macros and the
+  CAPTURE / RECALL buttons that were beside them are on QUICK.
+- DUO is off until you turn it on, and then Nebula plays as before.
+
 ## 1.73.0 — SOUNDS: find a sound by type
 - **New page SOUNDS** (function key 1, fifth page), in place of SET LIST: pick a type (Pads, Drones, Brass, Choir &
   Strings, Arp & Pulse, Water & Texture, Space, Start & Tour), then tap a sound. All 191 are there, twelve big buttons

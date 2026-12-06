@@ -9,6 +9,7 @@
 // ---- Hold system -----------------------------------------------------------
 inline void Nebula::handleHoldControls(const mpc::ProcessContext& ctx)
 {
+    if (isBed_) return;   // 1.74: the BED has its own latch (NebulaDuo.h)
     const bool hold = getBool(kHold);
     const int mode = getInt(kHoldMode);
     const bool relBtn = getBool(kReleaseBtn);
@@ -48,6 +49,7 @@ inline void Nebula::handleHoldControls(const mpc::ProcessContext& ctx)
 
 inline void Nebula::handleMidi(const mpc::MidiEvent& ev)
 {
+    if (isBed_) { bedEvent(ev); return; }    // 1.74
     if (livePad(ev) || liveCc(ev)) return;   // 1.60 Pad Notes / CC Map (Off: nothing consumed)
     if (ev.isNoteOn()) noteOn(ev.note() & 0x7F, ev.velocity());
     else if (ev.isNoteOff())
@@ -163,6 +165,7 @@ inline Nebula::Voice* Nebula::findVoice(int n, bool includeHeld)
 
 inline int Nebula::allocVoice(int n, bool held)
 {
+    if (bedAlloc_ >= 0) return bedAlloc_;   // 1.74: the BED chose it
     // Same note already sounding (and not part of a drone we must keep): reuse it.
     const bool layerDrone = getBool(kHold) && getInt(kHoldMode) == kModeLayer && !held;
     if (Voice* v = findVoice(n, !layerDrone)) return (int)(v - voices_);
@@ -316,16 +319,17 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
     if (progCents_ != 0.0f) common += progCents_;   // 1.39 chord progression
     if (bhCents_ != 0.0f) common += bhCents_;       // 1.53 Black Hole redshift
     if (v.dia != 0.0f) common += v.dia;             // 1.42 Diatonic: this note's own move
+    if (v.gl != 0.0f) common += v.gl;               // 1.74 BED: gliding to its next note
     // 1.37 Vox LFO -> Pitch: each voice at its own phase (note x golden ratio), +-200 ct per unit.
     if (vlfoPitch_ != 0.0f)
     {
-        float vib = clamp(200.0f * vlfoPitch_ * vlfoValue(vlfoPh_ + 0.618034 * (double)(v.note < 0 ? 0 : v.note)), -1200.0f, 1200.0f);
+        float vib = clamp(200.0f * vlfoPitch_ * vlfoValue(vlfoPh_ + 0.618034 * (double)(isBed_ ? v.vibNote : v.note < 0 ? 0 : v.note)), -1200.0f, 1200.0f);
         // 1.65 VLFO Delay: the vibrato fades in (smoothstep) over the delay after this voice's note-on.
         if ((float)v.age < vlfoDelayTicks_) { const float r = (float)v.age / vlfoDelayTicks_; vib *= r * r * (3.0f - 2.0f * r); }
         common += vib;
     }
-    const float f1 = v.baseHz * std::exp2((cents1_ + common + v.drift[0] * drift_ * 18.0f) / 1200.0f);
-    const float f2 = v.baseHz * std::exp2((cents2_ + common + v.drift[1] * drift_ * 18.0f) / 1200.0f);
+    const float f1 = v.baseHz * std::exp2(((isBed_ ? cents1_ + v.oc1 : cents1_) + common + v.drift[0] * drift_ * 18.0f) / 1200.0f);
+    const float f2 = v.baseHz * std::exp2(((isBed_ ? cents2_ + v.oc2 : cents2_) + common + v.drift[1] * drift_ * 18.0f) / 1200.0f);
     const float inv = 1.0f / sr_;
     for (int k = 0; k < nUni_; ++k)
     {
@@ -390,7 +394,7 @@ inline void Nebula::voiceCut(Voice& v)
     float ofs = 0.0f;
     if (fenvAmt_ != 0.0f) ofs += fenvAmt_ * (v.fenv + v.fenvBite);
     if (velBright_ != 0.0f) ofs += velBright_ * 2.0f * clamp(2.0f * (v.vel - 0.55f) / 0.45f - 1.0f, -1.0f, 1.0f);
-    if (keyTrack_ != 0.0f && v.note >= 0) ofs += keyTrack_ * (float)(v.note - 60) * (1.0f / 12.0f);
+    if (keyTrack_ != 0.0f && v.note >= 0) ofs += keyTrack_ * ((float)(v.note - 60) + 0.01f * v.gl) * (1.0f / 12.0f);
     v.cutOfs = ofs;
     const float cut = clamp(std::exp2(cutLogNow_ + ofs), 30.0f, 19000.0f), reso = voiceReso();
     if (!sameBits(cut, v.cutSet) || !sameBits(reso, v.resSet))
@@ -1087,6 +1091,7 @@ inline void Nebula::controlTick()
     for (auto& v : voices_)
         if (v.env.isActive())
         {
+            if (isBed_) bedGlide(v);            // 1.74
             if (v.age < 0x40000000u) ++v.age;   // 1.65: control ticks since the note-on (VLFO Delay)
             if (fenvAmt_ != 0.0f) fenvTick(v);  // 1.65 filter envelope
             if (!lpSet && !fenvOn_)             // 1.65: with own cutoffs per voice (voiceCut) no shared one
@@ -1373,7 +1378,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                     }
                 }
             }
-            if (texRun) tex_.render(v.tx, texBank_, bl, br, n, phase);
+            if (texRun) tex_.render(v.tx, texShare_ ? *texShare_ : texBank_, bl, br, n, phase);
             if (xfmRun)
             {
                 // 1.34: this voice as a modulator (oscillator sum, mono, low-passed, scaled by its

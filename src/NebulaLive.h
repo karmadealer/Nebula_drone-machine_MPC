@@ -38,7 +38,7 @@ inline void Nebula::liveInit()
     scnSet_[kMuteCosmos] = 0;   // 1.62: a live mute (the Cosmos parameters before it are sound)
     scnSet_[kInitLayer] = 0;    // 1.63: a live pad row (a tap, never a value of the sound)
     scnSet_[kMuteCity] = 0;     // 1.67: a live mute (the City parameters before it are sound)
-    for (int i = kSndType; i <= kSound; ++i) scnSet_[i] = 0;   // 1.73: the SOUNDS page (what it shows)
+    for (int i = kSndType; i < kNumParams; ++i) scnSet_[i] = 0;   // 1.73: the SOUNDS page (what it shows); 1.74: DUO
     scnSet_[kMutDir] = 0;       // 1.64: a MUTATE setting (like Mutate Amt)
     // What a program change writes (parameterChanged): its values before Quality, Colour, the Sync
     // parameters (to their defaults), Grain / Strings / Texture / Water, the late values.
@@ -256,7 +256,7 @@ inline void Nebula::soundInit()
 // Any thread (quiet writes only).
 inline void Nebula::soundView(int type)
 {
-    const size_t pr = (size_t)sndCur_.load(std::memory_order_relaxed);
+    const size_t pr = (size_t)sndShown();   // 1.74: the SOLO's sound or the BED's
     const int slot = pr < sndType_.size() && sndType_[pr] == type ? sndSlot_[pr] : 0;
     quiet(kSndType, (float)type);
     quiet(kSndPage, (float)(slot ? (slot - 1) / nebsounds::kPerPage : 0));
@@ -267,6 +267,7 @@ inline void Nebula::soundSync(int pr)
 {
     if (pr < 0 || pr >= (int)sndType_.size()) return;
     sndCur_.store(pr, std::memory_order_relaxed);
+    if (getInt(kSndFor) == 1) return;   // 1.74: the page is showing the BED's sounds
     soundView(sndType_[(size_t)pr] < 0 ? getInt(kSndType) : sndType_[(size_t)pr]);
 }
 
@@ -285,7 +286,10 @@ inline void Nebula::progGo(int pr, uint64_t start)
     float to[kNumParams];
     for (int i = 0; i < kNumParams; ++i) to[i] = progSet_[i] ? morph_.progNorm(pr, i) : 0.0f;
     if (jRun_) journeyStop(false);
-    glideTo(to, progSet_, get(kSeamless), 1, start);
+    uint8_t set[kNumParams];
+    std::memcpy(set, progSet_, sizeof set);
+    if (duoKey_) for (int i : kDuoKey) set[i] = 0;   // 1.74: with DUO on the key stays
+    glideTo(to, set, get(kSeamless), 1, start);
     currentProgram_ = pr; liveProg_ = pr;
     if (getInt(kScene) != 0) quiet(kScene, 0.0f);
     dispReq_ = true;
@@ -308,9 +312,8 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
     const mpc::Transport& tr = ctx.transport;
     songPlaying_.store(tr.valid && tr.playing && tr.ppqValid, std::memory_order_relaxed);
     {   // MIDI pads / knobs: their note / CC range (read once per block)
-        static const int kPadBase[6] = {-1, 0, 12, 24, 36, 48};
         static const int kCcBase[4] = {-1, 70, 20, 102};
-        padBase_ = kPadBase[clamp(getInt(kPadNotes), 0, 5)];
+        padBase_ = padBaseNow();
         ccBase_ = kCcBase[clamp(getInt(kCcMap), 0, 3)];
     }
     liveProg_ = currentProgram();
@@ -469,6 +472,7 @@ inline void Nebula::liveReset(bool fresh)
         pendScene_ = pendFav_ = pendSnd_ = 0; pendMut_ = colPend_ = pendWait_ = false;
         sceneReq_.store(0, std::memory_order_relaxed); favReq_.store(0, std::memory_order_relaxed);
         sndReq_.store(0, std::memory_order_relaxed);
+        quiet(kSndFor, 0.0f);          // 1.74: on the SOLO's sounds
         soundSync(currentProgram());   // 1.73: the SOUNDS page opens on the project's program
         for (int k = 0; k < kMutes; ++k) muteG_[k] = getBool(muteParam(k)) ? 0.0f : 1.0f;
         muteClock_ = gc; muteMoving_ = false;
@@ -535,19 +539,31 @@ inline void Nebula::liveParamChanged(int index, float plain, bool inRun)
     if (index == kInitLayer) initLayer((int)std::lround(plain));
     // 1.73 SOUNDS page: a type or a page only browses, a sound changes the program.
     if (index < kSndType) return;
+    if (index == kSndFor || (index == kBedProg && getInt(kSndFor) == 1))   // 1.74: the page goes to the sound it is for
+    {
+        const int at = sndType_[(size_t)sndShown()];
+        soundView(at < 0 ? getInt(kSndType) : at);
+        requestDisplayUpdate();
+        return;
+    }
+    if (index > kSound) return;   // 1.74 DUO: read by the audio thread
     const int v = (int)std::lround(plain), type = clamp(getInt(kSndType), 0, nebsounds::kTypes - 1), n = sndN_[type];
     if (index == kSndType) soundView(type);
     else if (index == kSndPage) quiet(kSndPage, (float)clamp(v, 0, std::max(0, (n - 1) / nebsounds::kPerPage)));
     else if (v >= 1 && v <= n)
     {
         const int pr = sndProg_[type][v - 1];
-        sndCur_.store(pr, std::memory_order_relaxed);
         quiet(kSndPage, (float)((v - 1) / nebsounds::kPerPage));
-        sndReq_.store(pr + 1, std::memory_order_release);
+        if (getInt(kSndFor) == 1) quiet(kBedProg, (float)pr);   // 1.74: the BED's sound (duoPiece() changes to it)
+        else
+        {
+            sndCur_.store(pr, std::memory_order_relaxed);
+            sndReq_.store(pr + 1, std::memory_order_release);
+        }
     }
     else   // a turn past either end: back to the sound playing
     {
-        const int pr = sndCur_.load(std::memory_order_relaxed);
+        const int pr = sndShown();
         quiet(kSound, (float)(sndType_[(size_t)pr] == type ? sndSlot_[(size_t)pr] : 0));
     }
     requestDisplayUpdate();
@@ -782,9 +798,50 @@ inline bool Nebula::liveText(int index, float plain, std::string& out)
         }
         case kSound:
         {   // 1.73: the sound playing, whatever the page lists; "Next:" while it waits for the bar line
-            const int pr = sndCur_.load(std::memory_order_relaxed);
-            out = (barSnap_.load(std::memory_order_relaxed) & 4) ? "Next: " : "";
+            const bool bed = getInt(kSndFor) == 1;   // 1.74
+            const int pr = sndShown();
+            if (bed && !getBool(kDuo)) { out = "DUO is off"; return true; }
+            out = (bed ? duoWait_.load(std::memory_order_relaxed) : (barSnap_.load(std::memory_order_relaxed) & 4) != 0) ? "Next: " : "";
             out += pr >= 0 && pr < (int)sndLabel_.size() && sndLabel_[(size_t)pr][0] ? std::string(sndLabel_[(size_t)pr]) : progNames_[(size_t)pr];
+            return true;
+        }
+        // 1.74 DUO
+        case kDuo:
+        {
+            const int st = bedSt_.load(std::memory_order_relaxed);
+            out = plain < 0.5f ? "Off" : st == 3 ? "No RAM" : st == 1 ? "Loading" : "On";
+            return true;
+        }
+        case kDuoSplit:
+        {
+            static const char* const kN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+            out = std::string(kN[iv % 12]) + std::to_string(iv / 12 - 2) + " up: solo";
+            return true;
+        }
+        case kBedChord:
+            if (iv < 1) out = "Off";
+            else if (!getBool(kDuo)) return false;
+            else out = chordName(clamp(iv, 1, 8));
+            return true;
+        case kBedGlide: out = secs(plain * 0.001f); return true;
+        case kDrama:
+            std::snprintf(b, sizeof b, "%s %.0f%%", plain < 20.0f ? "Buried" : plain < 45.0f ? "Dark" : plain <= 55.0f ? "Natural" : plain < 80.0f ? "Open" : "Epic", plain);
+            out = b;
+            return true;
+        case kMakeRoom:
+            if (plain < 0.5f) { out = "Off"; return true; }
+            std::snprintf(b, sizeof b, "%s -%.0f dB", plain < 35.0f ? "Soft" : plain < 70.0f ? "Back" : "Far", plain * 0.1f);
+            out = b;
+            return true;
+        case kBedVol:
+            std::snprintf(b, sizeof b, "%.1f dB", plain);
+            out = b;
+            return true;
+        case kBedOct: out = iv < 0 ? "Low" : iv > 0 ? "High" : "Normal"; return true;
+        case kBedProg:
+        {
+            const int pr = clamp(iv, 0, (int)progNames_.size() - 1);
+            out = sndLabel_[(size_t)pr][0] ? std::string(sndLabel_[(size_t)pr]) : progNames_[(size_t)pr];
             return true;
         }
         default: return false;   // choices: their names

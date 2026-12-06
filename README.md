@@ -64,7 +64,7 @@ the four columns of the page you're on.
 
 | Key | Group | What you'll find |
 |---|---|---|
-| 1 | PLAY | LIVE, QUICK, the Black Hole, the looper, SOUNDS (presets by type) |
+| 1 | PLAY | LIVE, QUICK, SOUNDS (presets by type), DUO, the Black Hole and the looper |
 | 2 | SOUND | Oscillators, voices, filters and envelopes |
 | 3 | LAYERS | Harmony, stars, grain and texture, water, cosmos, the mixer |
 | 4 | FX | Delay and ensemble, reverb and shimmer, vowels and strings, macro routes |
@@ -86,6 +86,7 @@ Each part in one line; the link takes you to all the details.
 - [Pressure and mod wheel](docs/MANUAL.md#express): press the pads harder and the drone opens up.
 - [Live tools](docs/MANUAL.md#live-performance): scenes that glide, a slow journey through them, presets by
   type with seamless changes, mutes and fades.
+- [DUO](docs/MANUAL.md#duo): two sounds at once. One finger changes the big chord below, the other hand plays the solo.
 - [Looper](docs/MANUAL.md#looper): record Nebula and play the take back under you, or turn it into a cloud.
 - [Black Hole](docs/MANUAL.md#black-hole): time slows, the pitch falls, the reverb freezes. COLLAPSE falls in
   and bounces back out.

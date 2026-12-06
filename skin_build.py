@@ -205,10 +205,22 @@ def sound_arrows_def(page, pages):
 
 
 def sound_now_def():
-    kids = [entry("now", "Label", label("Text", MUTED, 17.0, "horizontallyCentred verticallyCentred", "Now playing", case="Upper Case"),
-                  bounds(14, 30, SND_BTN_W, 26), "No", "Show", "Always"),
-            entry("value", "Label", label("Value", STATUS_INK, 25.0, "horizontallyCentred verticallyCentred", style="SemiBold"),
-                  bounds(6, 58, art.COL_W - 12, 38), "No", "Show", "Always")]
+    """The sound playing (under the SOLO / BED switch)."""
+    kids = [entry("value", "Label", label("Value", STATUS_INK, 25.0, "horizontallyCentred verticallyCentred", style="SemiBold"),
+                  bounds(6, 0, art.COL_W - 12, 38), "No", "Show", "Always")]
+    return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
+
+
+def sound_for_def():
+    """1.74: whose sound the page chooses (DUO)."""
+    w, gap = 128, 8
+    on, off = sound_button(w, SND_TYPE_H)
+    kids = []
+    for k, t in enumerate(("SOLO", "BED")):
+        box = bounds(14 + k * (w + gap), 0, w, SND_TYPE_H)
+        kids.append(entry("for name %d" % k, "Label", label("Text", INK, 25.0, "horizontallyCentred verticallyCentred", t, style="SemiBold"),
+                          box, "No", "Show", "Always"))
+        kids.append(entry("for %d" % k, "Button", gen_ui.button_data(on, off, k, 2), box, "No", "Show", "Always"))
     return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
 
 
@@ -232,7 +244,8 @@ def sounds_page(lists, table, defs_used):
                  (x1, art.PANEL_Y, art.COL_X[3] + art.COL_W - x1, 3 * art.CELL_H), snd, "Yes", ("", when))
             cell("sound arrows %d of %d" % (p + 1, pages), lambda p=p, pages=pages: sound_arrows_def(p, pages),
                  (x1, y3, art.COL_W, art.CELL_H), pg, "Yes", (tname, when))
-    cell("sound now", sound_now_def, (art.COL_X[3], y3, art.COL_W, art.CELL_H), snd, "No")
+    cell("sound for", sound_for_def, (art.COL_X[3], y3 + 12, art.COL_W, SND_TYPE_H), table.by_name["Sound For"].handle, "Yes")
+    cell("sound now", sound_now_def, (art.COL_X[3], y3 + 12 + SND_TYPE_H + 8, art.COL_W, 38), snd, "No")
     return out
 
 
@@ -252,6 +265,7 @@ FAMILIES = {
             "Star Oct", "Str Range", "Tex Pitch", "Grain Pitch", "Shim Intvl", "Fly Note", "Mutate Harm", "Drop Notes",
             "Sub1 Div", "Sub2 Div", "Chord Prog", "Prog Bars", "Prog Mode", "Redshift",
             "Cosmos Key",   # 1.62: how much of the Cosmos lands on key notes
+            "BED Chord", "Pedal", "BED Octave", "DUO Split", "DUO Chords",   # 1.74 DUO
             "Sat Range", "Endless Mode"],   # 1.64: how far the Satellite wanders; Endless glides or steps in the key
     "space": ["Space", "Dream", "Rev Size", "Size", "Pre-Delay", "Rev Pre", "Damping", "Rev Damp", "Bloom", "Shimmer",
               "Freeze", "Freeze Mode", "Rev Mode", "Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Fdbk",
@@ -259,6 +273,7 @@ FAMILIES = {
               "Grain Spread", "Str Spread", "Tex Width", "Water Depth", "Submerge", "Water Width",
               "Mono Bass", "Mono Freq", "Shim Blend", "Shim Mode", "Binaural", "3D Depth", "Horizon",
               "Cosmos Width",   # 1.62
+              "Make Room",   # 1.74
               "Dly Mode", "Ens Mode",   # 1.66: where the echoes go, how the ensemble moves
               "Distance", "City Width"],   # 1.67 City: how far away the street is, how wide
     "motion": ["Evo Speed", "Evo Depth", "Randomness", "Stability", "Movement", "Variation", "Evo Freeze", "Orbit",
@@ -273,7 +288,8 @@ FAMILIES = {
                # 1.60 live performance: scenes, journey, set list, quantize, MIDI maps
                "Scene", "STORE", "Scene Glide", "JOURNEY", "Jrny Loop", "Leg1 Time", "Leg2 Time", "Leg3 Time", "Leg4 Time",
                "Leg1 Curve", "Leg2 Curve", "Leg3 Curve", "Leg4 Curve", "Quantize", "Seamless", "Set List",
-               "Sound Type", "Sound Page", "Sound",   # 1.73 SOUNDS page
+               "Sound Type", "Sound Page", "Sound", "Sound For",   # 1.73 SOUNDS page (1.74: for the SOLO / the BED)
+               "Chord Glide",   # 1.74 DUO
                "Fav 1", "Fav 2", "Fav 3", "Fav 4", "Fav 5", "Fav 6", "Fav 7", "Fav 8", "Pad Notes", "CC Map",
                # 1.61 rhythm: step gate, grid, Euclid layers, Duck, Strum upgrades, the 16 step levels
                "Step Gate", "Step Div", "Steps", "Step Shape", "Swing", "Step Chance", "Human", "Seq Glide",
@@ -298,6 +314,7 @@ FAMILIES = {
               "COSMOS", "Cosmos Level", "Whistlers", "Mag Chorus", "Pulsar", "Cosmic Hiss", "Radio Static", "Mute Cosmos",
               "Init Layer",
               "Endless", "Satellite",   # 1.64: the Shepard-Risset layer and the slow melodic line
+              "DUO", "BED Volume",   # 1.74
               "CITY", "City Level", "Mute City"],   # 1.67: the city ambience layer
     "tone": ["Cutoff", "Resonance", "Low Cut", "Air", "Tape Drive", "Noise Tone", "Osc1 Wave", "Osc2 Wave",
              "Osc1 Morph", "Osc2 Morph", "Unison", "Detune", "Vowel", "Fmt Shift", "Reso Decay", "Reso Bright",
@@ -309,6 +326,7 @@ FAMILIES = {
              "Pulsar Tone", "Cosmos Tone",   # 1.62
              # 1.65 brass voice: the sub's wave and the per-voice filter envelope and offsets
              "Sub Shape", "Flt Env Amt", "Flt Env Atk", "Flt Env Fall", "Flt Env Sus", "Env Bite", "Vel Bright", "Key Track",
+             "Drama", "BED Sound",   # 1.74 DUO
              "Dly Sat",   # 1.66: the colour of the repeats (like Tape Drive)
              "City Scene", "City Tone", "Event Mix"],   # 1.67 City: which street, its colour, which events
 }
@@ -811,7 +829,8 @@ def pad_row_def(half, n, fam, hint, names=None):
         if step >= n:
             continue
         if names:
-            cap = label("Text", INK, 13.0, "horizontallyCentred verticallyCentred", names[step - 1], style="SemiBold", case="Upper Case")
+            cap = label("Text", INK, 24.0 if len(names[step - 1]) < 2 else 13.0, "horizontallyCentred verticallyCentred", names[step - 1],
+                        style="SemiBold", case="Upper Case")
         else:
             cap = label("Text", INK, 24.0, "horizontallyCentred verticallyCentred", str(step), style="SemiBold")
         children.append(entry("caption %d" % step, "Label", cap, bounds(x + 2, SEGT_Y, w - 4, art.SEGT_H), "No", "Show", "Always"))

@@ -68,17 +68,29 @@ public:
     static constexpr float kToF = 4.0f / 32767.0f;
     static constexpr float kXfadeSec = 0.010f;
 
-    Looper() { startWorker(); }
+    // 1.74: worker false = the BED of DUO: no thread, never a take buffer. job = other slow work for the same thread
+    // (DUO makes its BED there), asked for with requestJob() (any thread, lock-free).
+    explicit Looper(bool worker = true, void (*job)(void*) = nullptr, void* arg = nullptr) : on1_(worker), job_(job), jobArg_(arg)
+    {
+        if (worker) startWorker();
+    }
+    void requestJob() { jobWant_.store(true, std::memory_order_release); }
     ~Looper()
     {
+        stopWorker();
+        delete[] buf_.load(std::memory_order_relaxed);
+    }
+    void stopWorker()
+    {
+        if (!thOk_) return;
         { std::lock_guard<std::mutex> lk(m_); quit_ = true; }
         cv_.notify_all();
 #if defined(_WIN32)
         if (th_.joinable()) th_.join();
 #else
-        if (thOk_) pthread_join(th_, nullptr);
+        pthread_join(th_, nullptr);
 #endif
-        delete[] buf_.load(std::memory_order_relaxed);
+        thOk_ = false;
     }
     Looper(const Looper&) = delete;
     Looper& operator=(const Looper&) = delete;
@@ -98,7 +110,7 @@ public:
         xf_ = std::max(16, (int)(kXfadeSec * sr));
         gainStep_ = 1.0f / (0.020f * sr);
         failed_.store(false, std::memory_order_relaxed);
-        if (now || !thOk_) { want_.store(true, std::memory_order_relaxed); allocLocked(); }
+        if (on1_ && (now || !thOk_)) { want_.store(true, std::memory_order_relaxed); allocLocked(); }
         reset();
     }
     // Any thread, lock-free: ask the worker for the buffer (nothing when it is there or asked for).
@@ -223,8 +235,31 @@ private:
         while (!quit_)
         {
             if (want_.load(std::memory_order_acquire) && !failed_.load(std::memory_order_acquire)) allocLocked();
+            if (jobWant_.exchange(false, std::memory_order_acq_rel) && job_ != nullptr)
+            {
+                lk.unlock();   // prepare() must not wait for it here
+                runJob();
+                lk.lock();
+                continue;
+            }
             cv_.wait_for(lk, std::chrono::milliseconds(10));
         }
+    }
+    // This thread's stack is small: the job gets a short-lived thread with 2 MB (given back when it ends).
+    void runJob()
+    {
+#if defined(_WIN32)
+        job_(jobArg_);
+#else
+        pthread_attr_t at;
+        pthread_t t;
+        if (pthread_attr_init(&at) != 0) return;
+        pthread_attr_setstacksize(&at, 2 * 1024 * 1024);
+        if (pthread_create(&t, &at, [](void* s) -> void* { Looper* l = static_cast<Looper*>(s); l->job_(l->jobArg_); return nullptr; }, this) == 0)
+            pthread_join(t, nullptr);
+        else jobWant_.store(true, std::memory_order_release);   // no thread now: the next round tries again
+        pthread_attr_destroy(&at);
+#endif
     }
     void startWorker()
     {
@@ -246,6 +281,10 @@ private:
     std::mutex m_;
     std::condition_variable cv_;
     bool quit_ = false, thOk_ = false;
+    const bool on1_;
+    void (*const job_)(void*);
+    void* const jobArg_;
+    std::atomic<bool> jobWant_{false};
 #if defined(_WIN32)
     std::thread th_;
 #else

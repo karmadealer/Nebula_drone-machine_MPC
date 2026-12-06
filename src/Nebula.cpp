@@ -442,6 +442,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 #include <utility>
 
 using namespace mpc::dsp;
@@ -979,6 +980,20 @@ public:
         kSndType,     // 1.73 Sound Type: which of the eight types the page lists (browsing: no program change)
         kSndPage,     // 1.73 Sound Page: which twelve of them
         kSound,       // 1.73 Sound: None / 1..36 in the type shown; a tap or a turn changes to that program
+        // ---- 1.74 DUO (NebulaDuo.h): a second engine, the BED, holds a chord under the SOLO. Live (never in a program,
+        // a scene, MUTATE or the CAPTURE hash); saved with the project. DUO Off: the 1.73 sound bit for bit. ----
+        kDuo,         // 1.74 DUO: the BED plays
+        kDuoChords,   // 1.74 DUO Chords: Left Hand (keys below DUO Split) / Pads (eight notes)
+        kDuoSplit,    // 1.74 DUO Split: the lowest note of the SOLO (Left Hand)
+        kBedChord,    // 1.74 BED Chord: Off / 1..7 of the key / Open; the chord that sounds (keys, pads and screen write it)
+        kPedal,       // 1.74 Pedal: the bass stays on the key's root
+        kBedGlide,    // 1.74 Chord Glide: how long the voices take to the next chord
+        kDrama,       // 1.74 Drama: dark and near .. wide, open, more notes (50 % = the program)
+        kMakeRoom,    // 1.74 Make Room: the BED steps back while the SOLO plays
+        kBedVol,      // 1.74 BED Volume
+        kBedOct,      // 1.74 BED Octave
+        kBedProg,     // 1.74 BED Sound: its factory program
+        kSndFor,      // 1.74 Sound For: the SOUNDS page chooses for the SOLO / the BED
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -1058,7 +1073,8 @@ public:
     //      destinations normalised over 41, Express over 42: loadExtraState() maps them).
     // v51: same layout; marks the 1.69 destination lists (56 choices; older scenes / MUTATE history store the
     //      destinations normalised over 49 (schema 50) or 41 / 42 (older): loadExtraState() maps them).
-    static constexpr uint32_t kSchemaVersion = 51;
+    // v52: + u8 1, u8 6, 6 x u8 (the notes of the BED's chord, 255 = none): 1.74 DUO (older: DUO Off, its defaults).
+    static constexpr uint32_t kSchemaVersion = 52;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -1066,7 +1082,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8300;   // 1.73.0 (1*1000 + 73*100 + 0, monotonic)
+        i.version = 8400;   // 1.74.0 (1*1000 + 74*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1074,7 +1090,8 @@ public:
     }
 
     // Defined in NebulaSetup.h.
-    Nebula();
+    explicit Nebula(bool isBed = false);   // 1.74: true = the second engine of DUO
+    ~Nebula() override;
 
     // ----- lifecycle ----------------------------------------------------------
     void prepare(double sampleRate, int /*maxBlockSize*/) override
@@ -1104,7 +1121,7 @@ public:
         spec_.prepare(sr_);   // 1.16: FFT / overlap-add buffers allocated here (never in process())
         strings_.prepare(sr_);   // 1.18: string delay lines allocated here
         // 1.20: Texture files decoded / resampled here (only when the rate changed), never in process().
-        texBank_.load(sr_);
+        if (!isBed_) texBank_.load(sr_);   // 1.74: the BED plays the outer instance's files
         tex_.prepare(sr_);
         water_.prepare(sr_);   // 1.22: echo lines allocated here (never in process())
         mono_.prepare(sr_);    // 1.25
@@ -1148,6 +1165,7 @@ public:
         }
         hardResetPending_ = true;
         reset();
+        if (!isBed_) duoPrepare();   // 1.74
     }
 
     void reset() override
@@ -1237,9 +1255,12 @@ public:
             // Program change: keep HOLD, its mode and the drone; everything else glides.
             set(kHold, lastHold_ ? 1.0f : 0.0f);
             set(kHoldMode, (float)lastMode_);
+            // 1.74: with DUO on the key (Root, Scale, Tuning, Planet) is the player's, so SOLO and BED stay together.
+            if (duoKeyOk_ && getBool(kDuo))
+                for (int k = 0; k < 4; ++k) values_[(size_t)kDuoKey[k]]->store(duoKeyN_[k], std::memory_order_relaxed);
         }
         // Edge-triggered buttons: a program change or state load is not a press.
-        lastRelBtn_ = getBool(kReleaseBtn);
+        lastRelBtn_ = duoRel_ = getBool(kReleaseBtn);
         lastCapBtn_ = getBool(kCapture);
         lastRecBtn_ = getBool(kRecall);
         lastReEvoBtn_ = getBool(kReEvolve);
@@ -1301,7 +1322,10 @@ public:
         // whatever the host's block size (every parameter is read once per piece). Otherwise
         // (Morph still): the whole block at once, the 1.13.3 path (bit-exact at Morph 0).
         // 1.60: likewise while a scene / program glide, a journey, a mute fade or a bar-quantized action runs.
-        if ((!morph_.moving(get(kMorph) * 0.01f, getInt(kMorphTgt)) && !liveMoving()) || ctx.numFrames <= kFxTick - (int)(clock_ % kFxTick))
+        // 1.74: likewise while DUO runs (duoPiece(): the BED renders piece by piece).
+        const bool duo = !isBed_ && (bedSt_.load(std::memory_order_relaxed) != 0 || getBool(kDuo));
+        if (!duo && duoKey_) duoKey_ = duoKeyOk_ = false;
+        if (!duo) if ((!morph_.moving(get(kMorph) * 0.01f, getInt(kMorphTgt)) && !liveMoving()) || ctx.numFrames <= kFxTick - (int)(clock_ % kFxTick))
         { processBlock(ctx); return; }
         const int n = ctx.numFrames;
         const double ppqPerSample = ctx.transport.tempoValid && ctx.transport.bpm > 1.0 ? ctx.transport.bpm / 60.0 / ctx.sampleRate : 0.0;
@@ -1327,7 +1351,7 @@ public:
                 sub.transport.samplePos = ctx.transport.samplePos + (double)o;
                 if (ctx.transport.ppqValid) sub.transport.ppqPos = ctx.transport.ppqPos + (double)o * ppqPerSample;
             }
-            processBlock(sub);
+            if (duo) duoPiece(sub); else processBlock(sub);
             o += m;
         }
     }
@@ -1684,6 +1708,7 @@ public:
             const float g = master_.process();
             l = sanitize(dcL_.process(l)) * g;
             r = sanitize(dcR_.process(r)) * g;
+            if (duoMix_) { l += duoBuf_[0][i]; r += duoBuf_[1][i]; }   // 1.74: the BED, before the one output stage
             if (liveOut_) liveOutSample(l, r);   // 1.60 FADE OUT, Safety (skipped while both are off)
             limiter_.process(l, r);
             L[i] = softClip(l);
@@ -1793,6 +1818,10 @@ private:
         int driftCnt[2] = {0, 0};
         Xorshift32 rng;
         TexVoice tx;                     // 1.20 Texture heads (own random generator)
+        // 1.74 the BED (NebulaDuo.h; all 0 in the SOLO): the glide to the note (cents, counted in control ticks), the
+        // oscillators' snap to the chord (cents), the note the vibrato phase belongs to, the voice's part in the chord.
+        float gl = 0.0f, glFrom = 0.0f, glT = 0.0f, glLen = 0.0f, oc1 = 0.0f, oc2 = 0.0f;
+        int vibNote = 0, role = 0;
     };
 
     // Defined in NebulaSetup.h.
@@ -2182,6 +2211,7 @@ private:
     {
         float c = wowCents_ + bendCents_ + v.tune + modCents_ + progCents_ + v.dia;
         if (bhCents_ != 0.0f) c += bhCents_;   // 1.53 redshift
+        if (v.gl != 0.0f) c += v.gl;           // 1.74 BED
         return v.baseHz * std::exp2(c / 1200.0f);
     }
     int texSlotOf(const char* file) const { const int i = texBank_.find(file); return i < 0 ? 0 : i; }
@@ -2335,7 +2365,7 @@ private:
     int progPc(int pitch) const { return diaOn_ ? pitch + diaShift(pitch) : pitch; }
     void diaTargets(Voice& v, bool snapNow);
     // 1.40 looper (NebulaLoop.h): state for the Loop status text, edge detection of the buttons.
-    Looper looper_;
+    Looper looper_;   // 1.74: built in the constructor's list (its worker also makes the BED)
     bool stagedPreLoop_ = false, lastLoopBtn_ = false, loopNoAuto_ = false, loopPressPending_ = false;   // 1.51.1: press waiting for the buffer
     std::atomic<int> loopStateSnap_{0};
     std::atomic<bool> loadShown_{false};   // 1.52.1: the Loop text was read as "Loading" (formatValue, UI thread)
@@ -2353,6 +2383,7 @@ private:
     bool stagedPreX3_ = false;     // 1.64: Mut Dir and every extra (Tide, Endless, Satellite) at default
     bool stagedPreX4_ = false;     // 1.65: every brass-voice parameter at default (Sub Shape Sine, filter envelope off ...)
     bool stagedPreX5_ = false;     // 1.66: every effects parameter at default (Dly Mode Stereo, Dly Sat 0, Ens Mode Normal)
+    bool stagedPreDuo_ = false;    // 1.74: DUO Off, its parameters at their defaults
     bool stagedPreCity_ = false;   // 1.67: every City parameter at default (CITY Off, not muted)
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
@@ -2541,6 +2572,61 @@ private:
     void liveOutEnd();
     bool liveText(int index, float plain, std::string& out);
     void initLayer(int k);   // 1.63 Init Layer (NebulaLive.h)
+    int padBaseNow() const   // the first note of Pad Notes (-1 = Off)
+    {
+        static const int kPadBase[6] = {-1, 0, 12, 24, 36, 48};
+        return kPadBase[clamp(getInt(kPadNotes), 0, 5)];
+    }
+
+    // ---- 1.74 DUO (NebulaDuo.h) ----
+    static constexpr int kRoles = 6;                 // bass, three of the triad, colour, top
+    static constexpr int kDuoKey[4] = {kRoot, kScale, kTuning, kPlanet};
+    void bedBuild();
+    static void bedJob(void* self);
+    void duoPrepare();
+    static uint16_t duoScale(int scale);
+    static void duoChordPcs(uint16_t mask, int c, int* o);
+    int duoDegree(int note) const;
+    void duoKeepKey();
+    void duoSend(int chord, int vel, int at);
+    bool duoTakes(const mpc::MidiEvent& ev, bool ready);
+    void duoPiece(mpc::ProcessContext& ctx);
+    std::string chordName(int c) const;
+    int sndShown() const { return getInt(kSndFor) == 1 ? clamp(getInt(kBedProg), 0, (int)progNames_.size() - 1) : sndCur_.load(std::memory_order_relaxed); }
+    // The outer instance.
+    const bool isBed_;
+    Nebula* bed_ = nullptr;
+    std::mutex bedM_;                                // makers of the BED only, never the audio thread
+    std::atomic<int> bedSt_{0};                      // 0 off, 1 asked for, 2 ready (the audio thread's), 3 no memory
+    double bedRate_ = 0.0;
+    uint8_t bedLoad_[kRoles] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};    // a loaded project's voicing (bedM_)
+    int bedProgCur_ = 0, bedGen_ = 0, duoGen_ = 0;
+    int duoChord_ = 0, duoLast_ = 1, duoShown_ = 0;
+    bool duoKey_ = false, duoKeyOk_ = false, duoRel_ = false, duoFd_ = false, duoMix_ = false;
+    float duoKeyN_[4] = {}, duoG_ = 0.0f, duoG0_ = 0.0f, duoG1_ = 0.0f, room_ = 0.0f, roomAtk_ = 0.02f, roomRel_ = 0.002f;
+    float duoBuf_[2][kFxTick] = {};
+    mpc::MidiEvent bedMidi_[kMaxMidiEvents];
+    int bedMidiN_ = 0;
+    std::atomic<bool> duoWait_{false};               // BED Sound waits for the bar line (text)
+    std::atomic<uint32_t> duoPub_[2] = {{0xFFFFFFFFu}, {0xFFFFFFFFu}};   // the notes of the roles (project)
+    // The BED itself.
+    const TextureBank* texShare_ = nullptr;
+    void bedEvent(const mpc::MidiEvent& ev);
+    void bedTick();
+    void bedVoices(bool hit);
+    void bedSet(int r, int note, bool hit);
+    void bedGlide(Voice& v);
+    void bedMod(float* raw) const;
+    float bedOscSnap(int note, int semi) const;
+    bool bedSounds() const;
+    int role_[kRoles] = {-1, -1, -1, -1, -1, -1};    // the voice of each role (-1 = silent)
+    uint8_t bedSaved_[kRoles] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};   // a project's voicing for the first chord
+    int bedChord_ = 0, bedUp_ = 0, bedAlloc_ = -1;
+    uint16_t bedMask_ = 0, bkMask_ = 0x05AD;         // the chord / the scale, above the key's root
+    int bkRoot_ = 0, bkTuning_ = 0, bkPlanet_ = 0, bkOct_ = 0;
+    bool bkPedal_ = true;
+    float bkGlide_ = 1500.0f, drama_ = 0.5f, dramaT_ = 0.5f, bloom_ = 0.0f, bloomT_ = 0.0f, roomDark_ = 0.0f;
+    uint32_t bedSig_ = 0;
 
     uint8_t scnSet_[kNumParams] = {};    // 1 = the sound: what a scene stores and a glide moves
     uint8_t progSet_[kNumParams] = {};   // 1 = also what a program change writes (set list, Seamless)
@@ -2595,5 +2681,6 @@ private:
 #include "NebulaModulation.h"   // evolution, movement (LFOs, Gravity, Flyby), stars, harmony
 #include "NebulaVoices.h"       // Hold system, MIDI, voice allocation, synthesis, render
 #include "NebulaLive.h"         // 1.60 scenes, journey, set list, quantize, mutes, swell / fade, safety, pads
+#include "NebulaDuo.h"          // 1.74 DUO: the second engine and its chords
 
 MPC_PLUGIN_ENTRY(Nebula)

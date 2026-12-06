@@ -78,7 +78,7 @@ def load_plugin(dll):
 
 
 # 1.63: tap-only pad rows that have no Q-Link by design (a turn would act at every step): make_skins NO_QLINK.
-TAP_ONLY = {"Init Layer"}
+TAP_ONLY = {"Init Layer", "Sound For"}   # 1.74: SOLO / BED on SOUNDS
 
 
 def audit(project, dll):

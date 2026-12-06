@@ -3,7 +3,7 @@
 The MPC has six function keys. 1.47 (UI phase 1) groups Nebula's 23
 pages on them, at most four per key (pressing the same function key again cycles its sub-tabs,
 docs/ui-reference.md 3.5; Q-Links.json Tab = key, SubTab = sub-tab):
-    1 PLAY    LIVE (1.60) / QUICK / HORIZON (the Black Hole) / LOOPER / SOUNDS (1.73)
+    1 PLAY    LIVE (1.60) / QUICK / SOUNDS (1.73) / DUO (1.74) / HOR LOOP (1.74: the Black Hole and the looper)
     2 SOUND   ENGINE / TEXTURE / FILTER (+ amp envelope) / OSC MOD (+ filter LFO)
     3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER / COSMOS (1.62) / MIXER (1.60)
     4 FX      FX / REVERB / RESONATE (Colour + Strings) / MAC B-C
@@ -68,7 +68,11 @@ import skin_build  # noqa: E402
 # pads gain City.
 # 1.73 (SOUNDS): still 32 pages. SOUNDS takes SET LIST's place: the factory programs by type of sound, twelve buttons a
 # page (skin_build sounds_page). Fav 1-8 and Set List stay in the engine (old projects, Pad Notes), on no page.
-GROUPS = [["LIVE", "QUICK", "HORIZON", "LOOPER", "SOUNDS"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
+# 1.74 (DUO): still 32 pages. HORIZON and LOOPER are one page, HOR LOOP (a tab name has at most 8 characters): column 1
+# the Black Hole, 2 the loop, 3 Master and HOLD, 4 playback and Sparks; what they repeated (macros, moment) is on QUICK.
+# DUO takes the free place: Root / Scale in their HARMONY cells, RELEASE in its QUICK cell, eight chord pads. The SOUNDS
+# footer gets a SOLO / BED switch (Sound For: touch only, the page's four Q-Links are its column 1).
+GROUPS = [["LIVE", "QUICK", "SOUNDS", "DUO", "HOR LOOP"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP CITY"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
 
@@ -96,8 +100,8 @@ CAPTIONS = {
     "RHYTHM": ["GATE · CHOPS THE DRONE", "GRID · STEP & SWING", "EUCLID · HITS IN KEY", "DUCK · BREATHE ON BEAT"],
     "STEPS": ["STEPS 1-4 · LEVEL", "STEPS 5-8 · LEVEL", "STEPS 9-12 · LEVEL", "STEPS 13-16 · LEVEL"],
     "ARP CITY": ["ARP · ORDER & CHANCE", "ACCENT & CITY EVENTS", "STRUM · CHORD STRUMS", "CITY · AMBIENCE LAYER"],
-    "HORIZON": ["BLACK HOLE · FALL IN", "MACROS · THIS PROGRAM", "HOLD & HAWKING SPARKS", "MOMENT · SAVE & RETURN"],
-    "LOOPER": ["LOOP · RECORD THE BUS", "PLAY IT BACK", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
+    "DUO": ["KEY & LEFT HAND", "DUO · TAP A CHORD", "BED · THE BASE BELOW", "FEEL · HOW IT MOVES"],
+    "HOR LOOP": ["BLACK HOLE · FALL IN", "LOOP · RECORD THE BUS", "HOLD · KEEP THE DRONE", "PLAYBACK & SPARKS"],
     "MACROS": ["MOODS · ANY PROGRAM", "MACRO · ONE KNOB", "TARGET A · WHAT MOVES", "DEPTH A · HOW FAR"],
     "MAC B-C": ["TARGET B · WHAT MOVES", "DEPTH B · HOW FAR", "TARGET C · WHAT MOVES", "DEPTH C · HOW FAR"],
     "ENGINE": ["OSC 1 · WAVE & LEVEL", "OSC 1 · PITCH & SUB", "OSC 2 · WAVE & LEVEL", "OSC 2 PITCH · SUB WAVE"],
@@ -128,7 +132,7 @@ SUBTITLES = {
     "LIVE": "Live: Scenes, Macros & XY", "SOUNDS": "Sounds by Type", "MIXER": "Layer Mutes, Swell & Fade",
     "JOURNEY": "Scenes & Journey", "RHYTHM": "Step Gate, Euclid & Duck", "STEPS": "16 Steps: Gate & Steps Mod",
     "ARP CITY": "Arp & City Ambience", "COSMOS": "Cosmos: Space Radio in Key",
-    "QUICK": "Space Drone Machine", "HORIZON": "Black Hole & Macros", "LOOPER": "Looper (up to 64 s)", "MACROS": "Moods, Macros & Route A",
+    "QUICK": "Space Drone Machine", "HOR LOOP": "Horizon & Looper", "DUO": "Solo over a Living Base", "MACROS": "Moods, Macros & Route A",
     "MAC B-C": "Macro Routes B & C", "ENGINE": "Engine", "TEXTURE": "Texture", "FILTER": "Filter & Amp Envelope",
     "OSC MOD": "Subs, Filter Env, FM & LFO", "HARMONY": "Harmony & Chords", "STARS": "Constellation & Satellite",
     "CLOUD": "Grain & Texture", "WATER": "Water", "FX": "Tape, Ensemble & Delay", "REVERB": "Shimmer Reverb",
@@ -152,8 +156,8 @@ FLOW = {
         "MIXER": ["VOICES", "GRAIN", "STRINGS", "LAYERS", "OUT"], "JOURNEY": ["MOTION"],
         "RHYTHM": ["VOICES", "LAYERS", "MOTION"], "STEPS": ["VOICES", "MOTION"], "ARP CITY": ["VOICES", "LAYERS", "MOTION"],
         "QUICK": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
-        "HORIZON": ["VOICES", "FILTER", "LAYERS", "FX", "REVERB", "MOTION"],
-        "LOOPER": ["LAYERS", "GRAIN", "OUT", "MOTION"], "MACROS": ["VOICES", "FILTER", "FX", "REVERB", "MOTION"], "MAC B-C": ["MOTION"],
+        "HOR LOOP": ["VOICES", "FILTER", "LAYERS", "GRAIN", "FX", "REVERB", "OUT", "MOTION"],
+        "DUO": ["VOICES", "FILTER", "REVERB", "OUT"], "MACROS": ["VOICES", "FILTER", "FX", "REVERB", "MOTION"], "MAC B-C": ["MOTION"],
         "ENGINE": ["VOICES"], "TEXTURE": ["VOICES", "FILTER"], "FILTER": ["FILTER"], "OSC MOD": ["VOICES", "FILTER"],
         "HARMONY": ["VOICES", "LAYERS"], "STARS": ["LAYERS"], "CLOUD": ["VOICES", "GRAIN"], "WATER": ["LAYERS"],
         "COSMOS": ["LAYERS"],
@@ -166,7 +170,7 @@ FLOW = {
 # 1.29 status pads: switches whose value text is a state (NebulaState.h formatValue).
 # 1.60: JOURNEY (where the trip is: "1>3 1:00"), FADE OUT ("Fading 0:12", "Silent") and Safety ("Caught -3 dB").
 STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop", "COLLAPSE",
-          "JOURNEY", "FADE OUT", "Safety")
+          "JOURNEY", "FADE OUT", "Safety", "DUO")
 
 # Background seeds: 7 + 13 x page index, except where pinned. Pages keep the seed (and the nebula)
 # they had before: QUICK = MAIN's, RESONATE = COLOUR's, CLOUD = GRAIN's; 1.47: FILTER keeps
@@ -174,7 +178,7 @@ STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop
 SEEDS = {"QUICK": 7, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "RESONATE": 72, "OSC MOD": 306, "CLOUD": 241,
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
          "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "MACROS": 345,
-         "MAC B-C": 358, "LOOPER": 384, "HORIZON": 410, "LIVE": 423, "SOUNDS": 436, "MIXER": 449, "JOURNEY": 462,
+         "MAC B-C": 358, "DUO": 384, "HOR LOOP": 410, "LIVE": 423, "SOUNDS": 436, "MIXER": 449, "JOURNEY": 462,
          "RHYTHM": 475, "STEPS": 488, "ARP CITY": 501, "COSMOS": 514}
 
 
@@ -220,6 +224,7 @@ DIMS = {
     "Ensemble": ["Ens Depth", "Ens Mode"],   # 1.66: + Ens Mode
     "Morph": ["Morph Target"],
     "Chord Prog": ["Prog Bars", "Prog Glide", "Prog Mode"],
+    "DUO": ["DUO Chords", "DUO Split", "Pedal", "BED Volume", "BED Sound", "BED Octave", "Drama", "Chord Glide", "Make Room"],   # 1.74
     "Loop": ["Loop Speed", "Loop Rev", "Loop Level", "Loop Grain"],
     "Binaural": ["3D Depth"],
     "Press Dest 1": ["Press Amt 1"], "Press Dest 2": ["Press Amt 2"],
@@ -239,7 +244,7 @@ for _n in range(1, 9):   # a mod slot whose Src is Off
 CALLS = ("WATER", "CONSTELL", "Grain Mix", "Tex Mix", "Str Mix", "Formant Mix", "Reso Mix", "Pulse", "Strum",
          "Sub1 Level", "Sub2 Level", "Cross FM", "Gravity", "Flt2 Mode", "Shimmer", "Drone Voices", "Dly Mix",
          "Ensemble", "Morph", "Chord Prog", "Loop", "Binaural", "Horizon", "Step Gate", "Duck", "COSMOS",
-         "Endless", "Satellite", "CITY")   # 1.64, 1.67
+         "Endless", "Satellite", "CITY", "DUO")   # 1.64, 1.67, 1.74
 
 
 # 1.57 XY pad: HORIZON's column 2 (it repeated QUICK's macros; every function key already holds four
@@ -250,11 +255,13 @@ XYPADS = {"LIVE": (3, "XY X", "XY Y")}
 
 # 1.60 pad rows (skin_build.PADROWS): rows 3-4 of a column hold eight radio pads for a None / 1..8 choice.
 # 1.63: MIXER's Init Layer pads (named, one per layer: a tap resets that layer's settings).
-PADROWS = {"LIVE": (2, "Scene", "STORE + TAP: SAVE"), "JOURNEY": (2, "Scene", "STORE + TAP: SAVE"),
+# 1.74: DUO's chord pads (the seven chords of the key and Open).
+PADROWS = {"DUO": (1, "BED Chord", "CHORDS OF THE KEY", ("1", "2", "3", "4", "5", "6", "7", "Open")),
+           "LIVE": (2, "Scene", "STORE + TAP: SAVE"), "JOURNEY": (2, "Scene", "STORE + TAP: SAVE"),
            "MIXER": (3, "Init Layer", "TAP: RESET ITS SETTINGS", ("Water", "Stars", "Grain", "Strings", "Texture", "Cosmos", "City"))}
 
 # 1.63: tap-only parameters (no Q-Link: a turn would reset a layer at every step).
-NO_QLINK = ("Init Layer",)
+NO_QLINK = ("Init Layer", "Sound For")
 
 # 1.63: a module's switch / Mix sits on the top row of its column (its first Q-Link) wherever it is shown.
 # Exceptions: a second module sharing a column under the first one (FX: Ensemble under Tape Drive; MOVE:
@@ -279,9 +286,9 @@ def check_mix_top():
 TRY = {
     "LIVE": "Try: store a scene (STORE, then a pad), change the sound, tap the pad: it glides back.",
     "QUICK": "Try: hold a chord, press HOLD, then turn Space and Dream slowly.",
-    "HORIZON": "Try: press COLLAPSE and listen to the drone fall in; press it again to bounce back out.",
-    "LOOPER": "Try: Loop on, LOOP REC for a few bars, then play the take back reversed at half speed.",
-    "SOUNDS": "Try: pick a type, tap a sound. Seamless at 4 s lets the old sound glide into the new one.",
+    "HOR LOOP": "Try: COLLAPSE: the drone falls in; press it again to come back. Loop on: play a take in reverse.",
+    "SOUNDS": "Try: pick a type, tap a sound. Tap BED to choose the base of DUO. Seamless: sounds glide over.",
+    "DUO": "Try: DUO on. One low key changes the chord, the other hand plays the solo. Then raise Drama.",
     "ENGINE": "Try: turn Osc1 Morph slowly; Osc2 Semi to +7 for an open fifth; Sub Shape Parabola for a rounder sub.",
     "TEXTURE": "Try: Drift up and Wow a little for a worn tape feel; Spread for width.",
     "FILTER": "Try: a long Amp Attack and Cutoff low: the drone opens as it swells. Flt Mode LP24 Warm: deeper.",
@@ -314,10 +321,10 @@ TRY = {
 
 # 1.60: switches whose value text is a running state (the dump may catch them as a choice): drawn Off / On.
 BOOLS = ("JOURNEY", "FADE OUT", "Safety", "STORE", "Mute Water", "Mute Stars", "Mute Grain",
-         "Mute Strings", "Mute Texture", "Mute Cosmos", "Mute City")
+         "Mute Strings", "Mute Texture", "Mute Cosmos", "Mute City", "DUO")
 
 # Lists of the factory programs (the MPC's names and order).
-PROGRAM_LISTS = ("Morph Target",) + tuple("Fav %d" % n for n in range(1, 9))
+PROGRAM_LISTS = ("Morph Target", "BED Sound") + tuple("Fav %d" % n for n in range(1, 9))
 
 
 def main():
@@ -326,7 +333,7 @@ def main():
     if missing:
         raise SystemExit("make_skins: no try line for %s" % ", ".join(missing))
     names = skin_build.build(HERE, os.path.join(HERE, "skins"), GROUPS, CAPTIONS, SUBTITLES,
-                             constellation=("STARS",), blackhole=("HORIZON",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
+                             constellation=("STARS",), blackhole=("HOR LOOP",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
                              flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS, group_names=GROUP_NAMES,
                              calls=CALLS, fixed=True, xypads=XYPADS, padrows=PADROWS, bools=BOOLS,
                              program_lists=PROGRAM_LISTS, no_qlink=NO_QLINK, tries=TRY, sounds="SOUNDS")

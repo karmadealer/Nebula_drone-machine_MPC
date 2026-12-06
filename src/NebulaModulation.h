@@ -325,6 +325,7 @@ inline void Nebula::modTick(bool advance)
         raw[Move::kRevSend] += g[2] * 0.3f * gravity_;
         raw[Move::kShimmer] += g[2] * 0.3f * gravity_;
     }
+    if (isBed_) bedMod(raw);   // 1.74: Drama, a new chord's bloom, Make Room
     // Flyby (a cut pass glides out through flyOff_).
     raw[Move::kPitch] += (fly_.cents + flyOff_[0]) * (1.0f / 200.0f);
     raw[Move::kPan] += fly_.pan + flyOff_[1];
@@ -866,7 +867,8 @@ inline void Nebula::colourSnapshot(Colour::Tick& t)
     {
         if (!v.env.isActive() || v.note < 0) continue;
         const float vw = v.env.level() * v.vel;
-        const float b = 100.0f * (float)v.note + v.tuneT + v.diaT + common;   // 1.42: + Diatonic
+        float b = 100.0f * (float)v.note + v.tuneT + v.diaT + common;   // 1.42: + Diatonic
+        if (v.gl != 0.0f) b += v.gl;   // 1.74 BED
         add(b + cents1Base_, vw * (0.25f + lvl1_));
         add(b + cents2Base_, vw * lvl2_);
         for (const auto& s : v.slots)
@@ -885,8 +887,10 @@ inline void Nebula::colourSnapshot(Colour::Tick& t)
 inline void Nebula::assignTones(Voice& v, bool snapNow)
 {
     int t[Harmony::kMaxTones + 1];
-    const int n = Harmony::tones(v.note, chordIdx_, voicing_, chordOct_, scaleMask_, root_,
-                                 harmDrift_, stab_, hU_[0], hU_[1], hU_[2], t);
+    // 1.74: in the BED only the triad's first voice carries the program's Drone Voices.
+    const bool own = !isBed_ || v.role == 1;
+    const int n = Harmony::tones(v.note, own ? chordIdx_ : 0, voicing_, chordOct_, scaleMask_, root_,
+                                 own ? harmDrift_ : 0.0f, stab_, hU_[0], hU_[1], hU_[2], t);
     const float gain = n > 0 ? 1.0f / std::sqrt((float)n) : 0.0f;
     const bool just = tuning_ != 0;
     v.tuneT = just ? centerCents_ + Harmony::justDev(v.note - centerPc_) : 0.0f;

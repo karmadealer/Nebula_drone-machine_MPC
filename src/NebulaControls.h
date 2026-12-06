@@ -144,7 +144,12 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     scaleMask_ = Harmony::scaleMask(getInt(kScale));
     harmDrift_ = clamp(pv(kHarmDrift) * 0.01f, 0.0f, 1.0f);
     tuning_ = clamp(getInt(kTuning), 0, 2);
-    if (tuning_ == 2) Harmony::planet(getInt(kPlanet), centerPc_, centerCents_);
+    int planet = getInt(kPlanet);
+    // 1.74 DUO: one key for both engines. SOLO: Scale Free counts as natural minor (Drone Voices and layers stay in the
+    // key of the chords). BED: the SOLO's key; its layers stay on the notes of the chord.
+    if (duoKey_ && scaleMask_ == 0) scaleMask_ = duoScale(0);
+    if (isBed_) { root_ = bkRoot_; scaleMask_ = bedMask_ != 0 ? bedMask_ : bkMask_; tuning_ = bkTuning_; planet = bkPlanet_; }
+    if (tuning_ == 2) Harmony::planet(planet, centerPc_, centerCents_);
     else { centerPc_ = root_; centerCents_ = 0.0f; }
     // 1.18 Strings (stage skipped while Str Mix is 0; values latched on the 128 grid), tuned to
     // the Harmony key just read: Root, Scale, Tuning (Just / Cosmic tonic).
@@ -156,7 +161,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     strings_.rangeT = clamp(getInt(kStrRange), 0, 2);
     strings_.detuneT = clamp(pv(kStrDetune) * 0.01f, 0.0f, 1.0f);
     strings_.countT = quality_ == kQEco ? SympStrings::kEco : (quality_ == kQHigh ? SympStrings::kHigh : SympStrings::kNormal);
-    strings_.rootT = root_; strings_.maskT = scaleMask_; strings_.tuningT = tuning_;
+    strings_.rootT = root_; strings_.maskT = isBed_ ? bkMask_ : scaleMask_; strings_.tuningT = tuning_;
     strings_.centerPcT = centerPc_; strings_.centerCentsT = centerCents_;
     // 1.20 Texture (stage skipped while Tex Mix is 0; values latched on the 32 grid).
     tex_.mixT = clamp(pv(kTexMix) * 0.01f, 0.0f, 1.0f) * muteG_[4];   // 1.60 Mute Texture (x 1: the same bits)
@@ -300,7 +305,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     }
     // 1.39 chord progression settings (the clock runs in progTick()).
     {
-        const int pat = clamp(getInt(kProgPat), 0, 8);
+        const int pat = isBed_ || duoKey_ ? 0 : clamp(getInt(kProgPat), 0, 8);   // 1.74: with DUO the chords are played
         if (pat != progPat_) { progStep_ = -1; if (pat != 0 && progPat_ == 0 && !starSong_) progPos_ = 0.0; }
         progPat_ = pat;
         progDia_ = getInt(kProgMode) == 1;   // 1.42
@@ -538,7 +543,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // 1.53 Black Hole: its settings, and the values it acts on as read above (bhApply() works from
     // these, at every control tick). While it is applied the block starts from them again here.
     bhKnob_ = clamp(pv(kHorizon) * 0.01f, 0.0f, 1.0f);
-    bhRed_ = clamp(pv(kRedshift), -12.0f, 0.0f);
+    bhRed_ = isBed_ ? 0.0f : clamp(pv(kRedshift), -12.0f, 0.0f);   // 1.74: the BED stays in tune
     bhFall_ = clamp(pv(kFallTime), 5.0f, 60.0f);
     bhSparks_ = clamp(pv(kSparks) * 0.01f, 0.0f, 1.0f);   // 1.59
     {
@@ -673,6 +678,7 @@ inline bool Nebula::guardBites(int level) const
     int uni = clamp(getInt(kUnison), 1, kMaxUni);
     if (quality_ == kQEco && uni > kEcoUni) uni = kEcoUni;
     const int vox = clamp(getInt(kVoices), 2, kMaxVoices);
+    if (bedSt_.load(std::memory_order_relaxed) == 2 && bed_->guardBites(level)) return true;   // 1.74: the BED is thinned too
     return kGuardUni[level] < uni || kGuardVox[level] < vox;
 }
 

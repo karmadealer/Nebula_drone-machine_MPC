@@ -44,52 +44,10 @@
       ]
     },
     {
-      "name": "HORIZON",
-      "controls": [
-        {"param": "Horizon", "widget": "knob"},
-        {"param": "Macro 1", "widget": "knob"},
-        {"param": "Master", "widget": "fader"},
-        {"param": "Variation", "widget": "knob"},
-        {"param": "COLLAPSE", "widget": "switch"},
-        {"param": "Macro 2", "widget": "knob"},
-        {"param": "HOLD", "widget": "switch"},
-        {"param": "CAPTURE", "widget": "switch"},
-        {"param": "Fall Time", "widget": "knob"},
-        {"param": "Macro 3", "widget": "knob"},
-        {"param": "RELEASE", "widget": "switch"},
-        {"param": "RECALL", "widget": "switch"},
-        {"param": "Redshift", "widget": "knob"},
-        {"param": "Macro 4", "widget": "knob"},
-        {"param": "Sparks", "widget": "knob"},
-        {"param": "RE-EVOLVE", "widget": "switch"}
-      ]
-    },
-    {
-      "name": "LOOPER",
-      "controls": [
-        {"param": "Loop", "widget": "switch"},
-        {"param": "Loop Speed", "widget": "knob"},
-        {"param": "Master", "widget": "fader"},
-        {"param": "Variation", "widget": "knob"},
-        {"param": "LOOP REC", "widget": "switch"},
-        {"param": "Loop Rev", "widget": "switch"},
-        {"param": "HOLD", "widget": "switch"},
-        {"param": "CAPTURE", "widget": "switch"},
-        {"param": "Loop Bars", "widget": "knob", "overlay": "menu"},
-        {"param": "Loop Grain", "widget": "knob"},
-        {"param": "RELEASE", "widget": "switch"},
-        {"param": "RECALL", "widget": "switch"},
-        {"param": "Loop Level", "widget": "knob"},
-        "empty",
-        {"param": "Hold Mode", "widget": "switch"},
-        {"param": "RE-EVOLVE", "widget": "switch"}
-      ]
-    },
-    {
       "name": "SOUNDS",
       "controls": [
         {"param": "Sound Type", "widget": "knob"},
-        "empty",
+        {"param": "Sound For", "widget": "knob"},
         "empty",
         "empty",
         {"param": "Sound", "widget": "knob"},
@@ -104,6 +62,48 @@
         "empty",
         "empty",
         "empty"
+      ]
+    },
+    {
+      "name": "DUO",
+      "controls": [
+        {"param": "Root", "widget": "slider", "overlay": "menu"},
+        {"param": "DUO", "widget": "switch"},
+        {"param": "BED Volume", "widget": "fader"},
+        {"param": "Drama", "widget": "knob"},
+        {"param": "Scale", "widget": "slider", "overlay": "menu"},
+        {"param": "Pedal", "widget": "switch"},
+        {"param": "BED Sound", "widget": "slider", "overlay": "menu"},
+        {"param": "Chord Glide", "widget": "knob"},
+        {"param": "DUO Chords", "widget": "switch"},
+        {"param": "BED Chord", "widget": "knob"},
+        {"param": "RELEASE", "widget": "switch"},
+        {"param": "Make Room", "widget": "knob"},
+        {"param": "DUO Split", "widget": "knob"},
+        "empty",
+        {"param": "BED Octave", "widget": "knob", "polarity": "bipolar"},
+        "empty"
+      ]
+    },
+    {
+      "name": "HOR LOOP",
+      "controls": [
+        {"param": "Horizon", "widget": "knob"},
+        {"param": "Loop", "widget": "switch"},
+        {"param": "Master", "widget": "fader"},
+        {"param": "Loop Speed", "widget": "knob"},
+        {"param": "COLLAPSE", "widget": "switch"},
+        {"param": "LOOP REC", "widget": "switch"},
+        {"param": "HOLD", "widget": "switch"},
+        {"param": "Loop Rev", "widget": "switch"},
+        {"param": "Fall Time", "widget": "knob"},
+        {"param": "Loop Bars", "widget": "knob", "overlay": "menu"},
+        {"param": "RELEASE", "widget": "switch"},
+        {"param": "Loop Grain", "widget": "knob"},
+        {"param": "Redshift", "widget": "knob"},
+        {"param": "Loop Level", "widget": "knob"},
+        {"param": "Hold Mode", "widget": "switch"},
+        {"param": "Sparks", "widget": "knob"}
       ]
     },
     {

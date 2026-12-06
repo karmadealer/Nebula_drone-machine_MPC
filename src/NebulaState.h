@@ -109,6 +109,10 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
         out.push_back(has ? 1 : 0);
         if (has) for (int i = 0; i < kNumParams; ++i) putF(scn_[s][i].load(std::memory_order_relaxed));
     }
+    // v52 (1.74): the notes of the BED's chord.
+    out.push_back(1);
+    out.push_back((uint8_t)kRoles);
+    for (int r = 0; r < kRoles; ++r) out.push_back((uint8_t)(duoPub_[r >> 2].load(std::memory_order_relaxed) >> (8 * (r & 3))));
     if (locked) mutating_.store(false, std::memory_order_release);
 }
 
@@ -135,6 +139,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
         const int idx = clamp((int)std::lround(clamp(o, 0.0f, 1.0f) * (float)(n - 1)), 0, n - 1);
         return param(i).toNormalised((float)idx);
     };
+    uint8_t voicing[kRoles] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};   // 1.74
     int count = 0;
     size_t pos = 8;
     if (v >= 2 && size >= 9)
@@ -295,6 +300,9 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                             scnHas_[s].store(true, std::memory_order_release);
                                             z += (size_t)np * 4;
                                         }
+                                        // v52 (1.74): the BED's voicing.
+                                        if (v >= 52 && size >= z + 2 + (size_t)kRoles && data[z] == 1 && data[z + 1] == kRoles)
+                                            for (int q2 = 0; q2 < kRoles; ++q2) voicing[q2] = data[z + 2 + (size_t)q2];
                                     }
                                 }
                             }
@@ -349,6 +357,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedPreX4_ = v < 47;
     stagedPreX5_ = v < 48;
     stagedPreCity_ = v < 49;
+    stagedPreDuo_ = v < 52;
     sceneShown_.store(getInt(kScene), std::memory_order_relaxed);
     // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
     mutCount_.store(mutLoaded, std::memory_order_relaxed);
@@ -381,6 +390,17 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     loadedPending_.store(true, std::memory_order_release);
     stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
     loadingState_.store(false, std::memory_order_release);
+    // 1.74: a project with DUO on is ready when it opens: its BED is made here (not while the audio thread plays one:
+    // then it goes over to the project's sound and chord by itself).
+    if (v >= 52 && getBool(kDuo))
+    {
+        std::lock_guard<std::mutex> lk(bedM_);
+        if (bedSt_.load(std::memory_order_acquire) != 2)
+        {
+            std::memcpy(bedLoad_, voicing, sizeof bedLoad_);
+            bedBuild();
+        }
+    }
 }
 
 // 1.10: the framework's setProgram() writes a program's values in parameter order, 0 to the
@@ -1343,6 +1363,9 @@ inline void Nebula::adoptEvoState()
     // Projects saved before 1.67 (schema < 49): every City parameter at its default (CITY Off, not muted).
     else if (stagedPreCity_)
         for (int i = kCityOn; i < kNumParams; ++i) set(i, param(i).def);
+    // Projects saved before 1.74 (schema < 52): DUO Off, everything of it at its default.
+    else if (stagedPreDuo_)
+        for (int i = kDuo; i < kNumParams; ++i) set(i, param(i).def);
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
     if (stagedPreOrder_)
     {
