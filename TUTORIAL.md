@@ -678,14 +678,27 @@ Prova: *Start Here* con HOLD; STORE + pad 1. Alza Macro 1 e Macro 2, STORE + pad
 STORE + pad 3. Ora tocca 1, 2, 3 e senti i passaggi; poi Leg Time 1 min e **JOURNEY**: Nebula viaggia da sola.
 Alla fine **FADE OUT**.
 
-## 6y. DUO: un solo sopra un accordo vivo (pagina DUO, tasto 1 premuto quattro volte; 1.74)
+## 6y. DUO: un solo sopra un accordo vivo (pagina DUO, tasto 1 premuto quattro volte; 1.74, 1.75)
 Due Nebula complete insieme: il **BED** è la base (un grande accordo che resta), il **SOLO** è quello che suoni sopra.
 Ognuno ha il suo suono.
+
+**Il modo più veloce** (1.75): gira **DUO Pair** su *Colony at Dusk* e suona. La coppia mette i due suoni, la tonalità e il
+modo in cui si muovono gli accordi.
+
+**Oppure fai da te:**
 1. Scegli **Root** e **Scale** (la tonalità), poi accendi **DUO**: la base parte con l'accordo acceso.
 2. **Cambia accordo con un dito**: un tasto sotto **DUO Split** (C3) oppure i pad 1–7 sullo schermo. L'accordo resta
    anche se togli la mano. *Open* è solo fondamentale e quinta: né maggiore né minore.
-3. Suona il solo da C3 in su.
+3. Suona il solo da C3 in su (**DUO Split** è su HARMONY).
 4. Su **SOUNDS** tocca **SOLO** o **BED** in basso, poi un suono: scegli così tutti e due.
+
+**Se vuoi tutte e due le mani libere** (1.75), cambia **DUO Chords**:
+- **Auto**: la base suona da sola una **Progression**, un accordo ogni **Chord Bars** battute, a tempo con l'MPC. Tocca un
+  accordo quando vuoi: prende il posto, poi Auto riprende.
+- **Follow**: la base segue il tuo solo. Fermati su una nota e l'accordo si sposta per starle sotto; le note veloci non lo
+  muovono. **Chord Bars** è il tempo minimo tra un accordo e l'altro.
+
+**Il resto**
 - **Pedal** tiene fermo il basso mentre gli accordi si muovono. **Chord Glide**: quanto ci mettono le note a scivolare.
 - **Drama**: in giù scuro e lontano, a 50 % il suono com'è, in su più aperto e con più note.
 - **Make Room**: la base si fa un po' da parte mentre suoni il solo.

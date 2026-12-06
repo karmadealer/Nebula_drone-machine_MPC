@@ -266,6 +266,7 @@ FAMILIES = {
             "Sub1 Div", "Sub2 Div", "Chord Prog", "Prog Bars", "Prog Mode", "Redshift",
             "Cosmos Key",   # 1.62: how much of the Cosmos lands on key notes
             "BED Chord", "Pedal", "BED Octave", "DUO Split", "DUO Chords",   # 1.74 DUO
+            "Progression", "Chord Bars",   # 1.75
             "Sat Range", "Endless Mode"],   # 1.64: how far the Satellite wanders; Endless glides or steps in the key
     "space": ["Space", "Dream", "Rev Size", "Size", "Pre-Delay", "Rev Pre", "Damping", "Rev Damp", "Bloom", "Shimmer",
               "Freeze", "Freeze Mode", "Rev Mode", "Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Fdbk",
@@ -326,7 +327,7 @@ FAMILIES = {
              "Pulsar Tone", "Cosmos Tone",   # 1.62
              # 1.65 brass voice: the sub's wave and the per-voice filter envelope and offsets
              "Sub Shape", "Flt Env Amt", "Flt Env Atk", "Flt Env Fall", "Flt Env Sus", "Env Bite", "Vel Bright", "Key Track",
-             "Drama", "BED Sound",   # 1.74 DUO
+             "Drama", "BED Sound", "DUO Pair",   # 1.74 DUO; 1.75: + DUO Pair
              "Dly Sat",   # 1.66: the colour of the repeats (like Tape Drive)
              "City Scene", "City Tone", "Event Mix"],   # 1.67 City: which street, its colour, which events
 }

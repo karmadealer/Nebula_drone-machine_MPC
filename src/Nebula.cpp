@@ -432,6 +432,7 @@
 #include "NebulaSources.h"      // 1.37 Chaos / Walk maths (1.44: a shared header)
 #include "NebulaBlackHole.h"    // 1.53 Black Hole layers (darkening, accretion disk, Hawking sparks)
 #include "NebulaSounds.h"       // 1.73: the SOUNDS page (programs by type)
+#include "NebulaDuoLead.h"      // 1.75 DUO: progressions, Follow, pairs
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
 
 #include <algorithm>
@@ -983,7 +984,7 @@ public:
         // ---- 1.74 DUO (NebulaDuo.h): a second engine, the BED, holds a chord under the SOLO. Live (never in a program,
         // a scene, MUTATE or the CAPTURE hash); saved with the project. DUO Off: the 1.73 sound bit for bit. ----
         kDuo,         // 1.74 DUO: the BED plays
-        kDuoChords,   // 1.74 DUO Chords: Left Hand (keys below DUO Split) / Pads (eight notes)
+        kDuoChords,   // 1.74 DUO Chords: Left (keys below DUO Split) / Pads (eight notes); 1.75: / Auto / Follow
         kDuoSplit,    // 1.74 DUO Split: the lowest note of the SOLO (Left Hand)
         kBedChord,    // 1.74 BED Chord: Off / 1..7 of the key / Open; the chord that sounds (keys, pads and screen write it)
         kPedal,       // 1.74 Pedal: the bass stays on the key's root
@@ -994,6 +995,10 @@ public:
         kBedOct,      // 1.74 BED Octave
         kBedProg,     // 1.74 BED Sound: its factory program
         kSndFor,      // 1.74 Sound For: the SOUNDS page chooses for the SOLO / the BED
+        // ---- 1.75 DUO leads itself (NebulaDuoLead.h); live like the rest of DUO. DUO Chords gains Auto and Follow. ----
+        kDuoProg,     // 1.75 Progression: the chords Auto walks through
+        kDuoBars,     // 1.75 Chord Bars: bars per chord (Auto); the shortest time a chord stays (Follow)
+        kDuoPair,     // 1.75 DUO Pair: None / a ready-made SOLO + BED with key, chords and feel
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -1074,7 +1079,8 @@ public:
     // v51: same layout; marks the 1.69 destination lists (56 choices; older scenes / MUTATE history store the
     //      destinations normalised over 49 (schema 50) or 41 / 42 (older): loadExtraState() maps them).
     // v52: + u8 1, u8 6, 6 x u8 (the notes of the BED's chord, 255 = none): 1.74 DUO (older: DUO Off, its defaults).
-    static constexpr uint32_t kSchemaVersion = 52;
+    // v53: same layout; marks the 1.75 DUO parameters (Progression, Chord Bars, DUO Pair; older: their defaults).
+    static constexpr uint32_t kSchemaVersion = 53;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -1082,7 +1088,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8400;   // 1.74.0 (1*1000 + 74*100 + 0, monotonic)
+        i.version = 8500;   // 1.75.0 (1*1000 + 75*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -2591,6 +2597,18 @@ private:
     void duoSend(int chord, int vel, int at);
     bool duoTakes(const mpc::MidiEvent& ev, bool ready);
     void duoPiece(mpc::ProcessContext& ctx);
+    // 1.75 Auto, Follow, pairs.
+    int duoLead(const mpc::ProcessContext& ctx, int chord, bool tap, bool fresh);
+    void pairInit();
+    void pairGo(int p, uint64_t start);
+    void pairCheck();
+    nebduo::AutoWalk duoAuto_;
+    nebduo::Follow duoFollow_;
+    int leadMode_ = 0, leadVel_ = 90;
+    bool leadTap_ = false, leadPlay_ = false, pairNow_ = false;   // pairNow_: the BED changes with the pair, no second wait
+    std::atomic<int> pairReq_{0};
+    int pendPair_ = 0;
+    int pairSolo_[nebduo::kNumPairs] = {}, pairBed_[nebduo::kNumPairs] = {};   // program numbers
     std::string chordName(int c) const;
     int sndShown() const { return getInt(kSndFor) == 1 ? clamp(getInt(kBedProg), 0, (int)progNames_.size() - 1) : sndCur_.load(std::memory_order_relaxed); }
     // The outer instance.

@@ -387,6 +387,14 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     // after the last one the project has) is never mistaken for part of it.
     writeRun_.store(-1, std::memory_order_relaxed);
     loadedExtra_.assign(data, data + size);
+    // 1.74 projects (schema 52) do not have the 1.75 parameters: defaults. Done here, once (adoptEvoState() may run again
+    // for the same project); the layout is the same, so the copy becomes schema 53. DUO Chords needs nothing although its
+    // list grew: the framework also stores the plain value and goes by it when the two no longer agree.
+    if (v == 52)
+    {
+        for (int i = kDuoProg; i < kNumParams; ++i) quiet(i, param(i).def);
+        loadedExtra_[4] = 53;
+    }
     loadedPending_.store(true, std::memory_order_release);
     stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
     loadingState_.store(false, std::memory_order_release);

@@ -119,7 +119,7 @@
         },
         "HARMONY": {
           "scopo": "Tonalità, scala e accordatura (anche 'cosmica'), quanto l'armonia deriva, gli accordi aggiunti a ogni nota (Drone Voices) e la progressione a tempo (Chord Prog: il drone si sposta sui gradi della scala ogni N battute).",
-          "nota": "Prog Mode Diatonic: ogni nota resta nella scala e l'accordo cambia qualità (maggiore, minore) col grado. Stability è anche su EVOLVE, nella stessa cella.",
+          "nota": "Prog Mode Diatonic: ogni nota resta nella scala e l'accordo cambia qualità (maggiore, minore) col grado. Stability è anche su EVOLVE, nella stessa cella. DUO Split e BED Octave (1.75) servono alla pagina DUO.",
           "prova": "cambia Scale, poi accendi Chord Prog: l'accordo si muove ogni poche battute."
         },
         "STARS": {
@@ -233,9 +233,9 @@
           "prova": "premi COLLAPSE e ascolta il drone cadere; premi di nuovo per rimbalzare fuori. Con Loop on, riascolta una ripresa al contrario."
         },
         "DUO": {
-          "scopo": "**Un solo sopra un accordo vivo** (1.74): due Nebula complete. Il **BED** è la base, un grande accordo che resta; il **SOLO** è quello che suoni sopra. Un dito cambia l'accordo.",
-          "nota": "HOLD, bend, mod wheel, pressione, Macro, XY e scene muovono solo il SOLO. Stop dell'MPC: l'accordo resta. RELEASE lascia andare tutto. I due suoni si scelgono su SOUNDS con SOLO / BED.",
-          "prova": "accendi DUO, cambia accordo con un tasto basso e suona il solo con l'altra mano; poi alza Drama."
+          "scopo": "**Un solo sopra un accordo vivo** (1.74): due Nebula complete. Il **BED** è la base, un grande accordo che resta; il **SOLO** è quello che suoni sopra. Gli accordi li cambi tu con un dito, oppure vanno da soli: a tempo (Auto) o seguendo il solo (Follow).",
+          "nota": "HOLD, bend, mod wheel, pressione, Macro, XY e scene muovono solo il SOLO. Stop dell'MPC: l'accordo resta. RELEASE lascia andare tutto. I due suoni si scelgono su SOUNDS con SOLO / BED. DUO Split e BED Octave sono su HARMONY.",
+          "prova": "gira DUO Pair su *Colony at Dusk* e suona note lunghe: gli accordi ti seguono. Poi alza Drama."
         }
       },
       "controls": {
@@ -1448,8 +1448,22 @@
           "consiglio": "Spento non usa processore."
         },
         "DUO Chords": {
-          "cosa": "Da dove scegli gli accordi: i tasti bassi o otto pad (note 36–43).",
-          "valori": "Left Hand, Pads"
+          "cosa": "Chi cambia gli accordi: i tasti bassi, otto pad (note 36–43), una progressione a tempo, oppure il tuo solo.",
+          "valori": "Left Hand, Pads, Auto, Follow"
+        },
+        "Progression": {
+          "cosa": "Il giro di accordi che Auto suona da solo.",
+          "valori": "13 progressioni",
+          "consiglio": "Slow Eclipse con Chord Bars 4: lento e scuro."
+        },
+        "Chord Bars": {
+          "cosa": "Auto: quante battute dura un accordo. Follow: il tempo minimo prima di cambiare.",
+          "valori": "1, 2, 4, 8 battute"
+        },
+        "DUO Pair": {
+          "cosa": "Coppie pronte: mette i due suoni, la tonalità e il modo in cui vanno gli accordi.",
+          "valori": "None, 12 coppie",
+          "consiglio": "Comincia da Colony at Dusk."
         },
         "DUO Split": {
           "cosa": "La nota da cui comincia il solo. Sotto, un tasto = un accordo.",

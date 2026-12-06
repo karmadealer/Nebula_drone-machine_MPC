@@ -1913,7 +1913,7 @@ inline Nebula::Nebula(bool isBed) : mpc::Plugin(makeInfo()), looper_(!isBed, &Ne
         int deep = 0;
         for (size_t i = 0; i < progNames_.size(); ++i) if (progNames_[i] == "COS Deep Space Drone") deep = (int)i;
         addParam(boolParam  ("duo",       "DUO",          false));
-        addParam(choiceParam("duochords", "DUO Chords",   {"Left Hand", "Pads"}, 0));
+        addParam(choiceParam("duochords", "DUO Chords",   {"Left Hand", "Pads", "Auto", "Follow"}, 0));   // 1.75: + Auto, Follow
         addParam(intParam   ("duosplit",  "DUO Split",    36, 84, 60));
         addParam(choiceParam("bedchord",  "BED Chord",    {"Off", "1", "2", "3", "4", "5", "6", "7", "Open"}, 1));
         addParam(boolParam  ("pedal",     "Pedal",        true));
@@ -1924,6 +1924,16 @@ inline Nebula::Nebula(bool isBed) : mpc::Plugin(makeInfo()), looper_(!isBed, &Ne
         addParam(intParam   ("bedoct",    "BED Octave",   -1, 1, 0));
         addParam(choiceParam("bedprog",   "BED Sound",    progNames_, deep));
         addParam(choiceParam("sndfor",    "Sound For",    {"SOLO", "BED"}, 0));
+    }
+    // 1.75 DUO leads itself (appended; live).
+    {
+        std::vector<std::string> progs, pairs{"None"};
+        for (const auto& p : nebduo::kProgressions) progs.push_back(p.name);
+        for (const auto& p : nebduo::kPairs) pairs.push_back(p.name);
+        addParam(choiceParam("duoprog",   "Progression",  progs, 0));
+        addParam(choiceParam("duobars",   "Chord Bars",   {"1 Bar", "2 Bars", "4 Bars", "8 Bars"}, 1));
+        addParam(choiceParam("duopair",   "DUO Pair",     pairs, 0));
+        pairInit();
     }
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     soundInit();

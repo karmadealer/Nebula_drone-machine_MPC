@@ -921,9 +921,12 @@ Keep harnesses here; never put build outputs in this folder.
   -Iplugins/Nebula/src`; a few seconds): every factory program on the page once, names all different; every button
   loads its program with the values of the MPC's list; browsing is bit for bit silent in the sound; the ends of a list;
   the MPC's list and the set list move the page; Seamless, Quantize (*Next:*); projects of 1.73 and (reference) 1.72.
-- **duotest.exe [`cpu`]** (1.74 DUO; the plugin is built in, build with `-Iframework -Iplugins/Nebula/src`; under a minute,
+- **duotest.exe [`cpu`] [`<new dll> <1.74 dll>`]** (1.74, 1.75 DUO; the plugin is built in, build with `-Iframework -Iplugins/Nebula/src`; under a minute,
   longer with `cpu`): the twelve parameters; DUO starts, changes and releases the chord; Left Hand, Pads and Pad Notes;
   voicings in 12 keys and six scales; pedal, glide, Drama, Make Room; transport stop and All Notes Off keep the chord; SOUNDS
   for the BED; the same output for every block size; no allocation on the audio thread; project round trip. Writes the
   level of all 191 programs as a BED to duo_levels.txt in the current folder. `cpu`: DUO off / on.
+  1.75: Auto (locate, loop, tempo change, stop), Follow on written-out melodies, the twelve pairs. With the two DLLs:
+  Left Hand and Pads bit for bit 1.74, and projects saved by 1.74.
 - **1.74**: 433 parameters (schema 52). soundstest accepts more than 421.
+- **1.75**: 436 parameters (schema 53).

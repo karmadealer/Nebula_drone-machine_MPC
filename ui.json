@@ -72,17 +72,17 @@
         {"param": "BED Volume", "widget": "fader"},
         {"param": "Drama", "widget": "knob"},
         {"param": "Scale", "widget": "slider", "overlay": "menu"},
-        {"param": "Pedal", "widget": "switch"},
+        {"param": "DUO Pair", "widget": "slider", "overlay": "menu"},
         {"param": "BED Sound", "widget": "slider", "overlay": "menu"},
         {"param": "Chord Glide", "widget": "knob"},
         {"param": "DUO Chords", "widget": "switch"},
         {"param": "BED Chord", "widget": "knob"},
         {"param": "RELEASE", "widget": "switch"},
         {"param": "Make Room", "widget": "knob"},
-        {"param": "DUO Split", "widget": "knob"},
+        {"param": "Progression", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "DUO Chords", "choice": "Auto"}},
         "empty",
-        {"param": "BED Octave", "widget": "knob", "polarity": "bipolar"},
-        "empty"
+        {"param": "Chord Bars", "widget": "switch"},
+        {"param": "Pedal", "widget": "switch"}
       ]
     },
     {
@@ -199,11 +199,11 @@
         {"param": "Voicing", "widget": "switch"},
         {"param": "Prog Bars", "widget": "switch"},
         {"param": "Tuning", "widget": "switch"},
-        "empty",
+        {"param": "DUO Split", "widget": "knob"},
         {"param": "Chord Oct", "widget": "knob", "polarity": "bipolar"},
         {"param": "Prog Glide", "widget": "knob"},
         {"param": "Planet", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "Tuning", "choice": "Cosmic"}},
-        "empty",
+        {"param": "BED Octave", "widget": "knob", "polarity": "bipolar"},
         {"param": "Chord Level", "widget": "fader"},
         {"param": "Prog Mode", "widget": "switch"}
       ]

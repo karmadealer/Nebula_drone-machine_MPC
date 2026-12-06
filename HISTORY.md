@@ -4,6 +4,25 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.75.0 — DUO: Auto, Follow, pairs
+
+Three live parameters appended (433 Progression, 434 Chord Bars, 435 DUO Pair; 436 in all), schema 53, version 8500.
+- **NebulaDuoLead.h** (new): pure logic without engine or allocation, so it can be tested alone. `AutoWalk` gives the
+  chord from the song position, or from its own clock when the host is stopped. `Follow` chooses a chord from the SOLO's
+  held notes. Tables of the progressions and the pairs.
+- **NebulaDuo.h**: `duoLead()` runs once per 128-sample tick, so the result does not depend on the block size.
+  `pairGo()` loads a pair on the audio thread through the same paths as SOUNDS (Seamless, Quantize).
+- **State**: DUO Chords grew from two choices to four. The framework reads the plain value when the normalised one
+  disagrees, so a 1.74 project keeps Left Hand or Pads by itself. Schema 53 only gives the three new parameters their
+  defaults.
+- **Pages**: still 32. DUO Split and BED Octave moved to the two free cells of HARMONY's second column.
+- **Tests**: duotest extended (Auto on locate, loop, tempo change and stop; Follow; every pair; a 1.74 project opened
+  through the 1.74 DLL). DUO off, Left Hand and Pads are bit for bit 1.74.
+  Whole suite, skin_check, ui_audit, validate PASS (not run: shimbench, stresstest, bench, loudtest, as in 1.74).
+- **host_sim**: the state round-trip reports STORE, JOURNEY and FADE OUT, which always open Off by design (its test values
+  change with the number of parameters; with 1.74 they left the last two Off).
+- Not yet tried on the MPC Live III.
+
 ## 1.74.0 — DUO: two engines, chords under one finger
 
 Twelve live parameters appended (421–432, 433 in all), schema 52 (six voicing bytes after the 1.69 block), version 8400.

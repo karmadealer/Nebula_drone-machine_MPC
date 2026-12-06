@@ -144,8 +144,10 @@ inline bool Nebula::duoTakes(const mpc::MidiEvent& ev, bool ready)
     const int n = ev.data[1] & 0x7F, pb = padBaseNow();
     if (!on && keyDown_[n]) return false;   // the SOLO holds this key (played before DUO, the split or the mode changed)
     int chord = 0;
-    if (getInt(kDuoChords) == 1)
-    {
+    const int mode = getInt(kDuoChords);
+    if (mode != 0)
+    {   // 1.75: Auto and Follow leave every key to the SOLO; with Pad Notes on, its chord notes are taps
+        if (mode > 1 && pb < 0) return false;
         const int k = n - (pb >= 0 ? pb + 8 : 36);
         if (k < 0 || k > 7) return false;
         chord = k + 1;
@@ -158,7 +160,7 @@ inline bool Nebula::duoTakes(const mpc::MidiEvent& ev, bool ready)
         chord = duoDegree(n);
     }
     if (on) duoLast_ = chord;
-    if (on && ready) duoSend(chord, ev.velocity(), ev.sampleOffset);
+    if (on && ready) { if (chord != duoChord_) duoFollow_.changed(duoChord_); duoSend(chord, ev.velocity(), ev.sampleOffset); leadTap_ = true; }
     return true;
 }
 
@@ -181,13 +183,14 @@ inline void Nebula::duoPiece(mpc::ProcessContext& ctx)
     const bool letGo = rel != duoRel_ || (fdDone_ && !duoFd_);   // RELEASE, or FADE OUT reached silence
     duoRel_ = rel; duoFd_ = fdDone_;
 
-    bool run = st == 2;
+    bool run = st == 2, fresh = false;
     if (run && duoGen_ != bedGen_)
     {   // a clean BED: it starts on the grid, with the chord that is set
         if (ph != 0) run = false;
         else
         {
             duoGen_ = bedGen_;
+            fresh = true;
             duoChord_ = 0; duoG_ = 0.0f; duoG0_ = duoG1_ = 0.0f; room_ = 0.0f;
             bed_->drama_ = clamp(get(kDrama) * 0.01f, 0.0f, 1.0f);
         }
@@ -196,15 +199,28 @@ inline void Nebula::duoPiece(mpc::ProcessContext& ctx)
     if (letGo && getInt(kBedChord) != 0) { quiet(kBedChord, 0.0f); dispReq_ = true; }
     if (run)
     {
-        const int c = clamp(getInt(kBedChord), 0, 8);   // the screen, a Q-Link, automation, the project
-        if (c != duoChord_) duoSend(c, 90, 0);
+        int c = clamp(getInt(kBedChord), 0, 8);   // the screen, a Q-Link, automation, the project
+        const int mode = clamp(getInt(kDuoChords), 0, 3);
+        if (mode >= 2)
+        {   // 1.75 Auto / Follow, on the grid
+            if (c != duoChord_ && !fresh) { leadTap_ = true; duoFollow_.changed(duoChord_); }
+            leadVel_ = 90;
+            if (ph == 0 && want) { c = duoLead(ctx, c, leadTap_, fresh || mode != leadMode_); leadTap_ = false; leadMode_ = mode; }
+        }
+        else { leadMode_ = mode; leadTap_ = false; }
+        if (c != duoChord_) duoSend(c, leadVel_, 0);
     }
     // The chord notes leave the SOLO's MIDI (in place: subMidi_).
     if (want)
     {
         int k = 0;
         for (int e = 0; e < ctx.numMidiEvents; ++e)
-            if (!duoTakes(ctx.midi[e], run)) { if (k != e) subMidi_[k] = ctx.midi[e]; ++k; }
+            if (!duoTakes(ctx.midi[e], run))
+            {
+                if (ctx.midi[e].isNoteOn()) duoFollow_.noteOn(ctx.midi[e].data[1] & 0x7F);   // 1.75: the melody
+                if (k != e) subMidi_[k] = ctx.midi[e];
+                ++k;
+            }
             else if (!run && ctx.midi[e].isNoteOn())
             {   // the BED is still being made: the chord waits for it
                 quiet(kBedChord, (float)duoLast_);
@@ -233,7 +249,7 @@ inline void Nebula::duoPiece(mpc::ProcessContext& ctx)
             {
                 mpc::ProcessContext q = ctx;   // the line anywhere in this grid step, however short the piece
                 q.numFrames = kFxTick;
-                wait = liveBarIn(q) > 0;
+                wait = liveBarIn(q) > 0 && !pairNow_;   // 1.75: a pair has waited already
                 if (!wait)
                 {
                     b.quiet(kSeamless, b.bedSounds() ? std::max(2.0f, get(kSeamless)) : 0.0f);
@@ -242,6 +258,7 @@ inline void Nebula::duoPiece(mpc::ProcessContext& ctx)
                     bedProgCur_ = pr;
                 }
             }
+            pairNow_ = false;
             if (wait != duoWait_.load(std::memory_order_relaxed)) { duoWait_.store(wait, std::memory_order_relaxed); dispReq_ = true; }
             // Make Room: how much the SOLO plays (a drone HOLD keeps does not count).
             float s = 0.0f;
@@ -290,6 +307,88 @@ inline void Nebula::duoPiece(mpc::ProcessContext& ctx)
         if (!want && duoG_ <= 0.0f && duoG1_ <= 0.0f && (clock_ % (uint64_t)kFxTick) == 0)
             bedSt_.store(0, std::memory_order_release);   // silent: the BED rests (no CPU) until DUO comes back
     }
+}
+
+// ---- 1.75 Auto, Follow, pairs (NebulaDuoLead.h) -------------------------------------------------------------------
+// Once per grid step while the BED runs: the chord it should play. chord = the one set now, tap = by the player.
+inline int Nebula::duoLead(const mpc::ProcessContext& ctx, int chord, bool tap, bool fresh)
+{
+    const mpc::Transport& t = ctx.transport;
+    const bool playing = t.valid && t.playing && t.ppqValid;
+    const double bpm = t.valid && t.tempoValid && t.bpm > 1.0 ? t.bpm : 120.0;
+    const int num = t.timeSigNumerator > 0 ? t.timeSigNumerator : 4, den = t.timeSigDenominator > 0 ? t.timeSigDenominator : 4;
+    const double bar = (double)num * 4.0 / (double)den, barSec = bar * 60.0 / bpm, dt = (double)kFxTick / (double)sr_;
+    const int bars = nebduo::kBarsOf[clamp(getInt(kDuoBars), 0, 3)];
+    const bool start = playing && !leadPlay_;
+    leadPlay_ = playing;
+    if (getInt(kDuoChords) == 2)
+    {
+        // 5 ms early: a host that loops to just before the line still lands on its chord.
+        const nebduo::AutoWalk::In in{clamp(getInt(kDuoProg), 0, nebduo::kNumProgressions - 1), bars, playing, (t.ppqPos + 0.005 * bpm / 60.0) / bar, dt / barSec};
+        const int c = duoAuto_.tick(in, chord, tap, fresh);
+        if (c != chord) leadVel_ = duoAuto_.strong() ? 112 : 88;
+        return c;
+    }
+    if (fresh) duoFollow_.clear();
+    const auto down = [this](int n)
+    {
+        const int pb = padBaseNow();
+        return keyDown_[n] && !(pb >= 0 && n >= pb && n < pb + 28) && !(flySrc_ != 0 && n == flyNote_);
+    };
+    duoFollow_.prune(down);
+    if (chord == 0) return start ? 1 : 0;
+    const uint16_t mask = duoScale(getInt(kScale));
+    int pcs[8][3];
+    for (int c = 1; c <= 8; ++c)
+    {
+        int rel[4];
+        duoChordPcs(mask, c, rel);
+        for (int k = 0; k < 3; ++k) pcs[c - 1][k] = rel[k];
+    }
+    const double at = t.ppqPos / bar;
+    const nebduo::Follow::In in{dt, (double)bars * barSec, playing, (at - std::floor(at)) * barSec};
+    const int c = duoFollow_.tick(in, chord, pcs, clamp(getInt(kRoot), 0, 11));
+    if (c != chord) { duoFollow_.changed(chord); leadVel_ = 88; }
+    return c;
+}
+
+inline void Nebula::pairInit()
+{
+    for (int p = 0; p < nebduo::kNumPairs; ++p)
+        for (size_t i = 0; i < progNames_.size(); ++i)
+        {
+            if (progNames_[i] == nebduo::kPairs[p].solo) pairSolo_[p] = (int)i;
+            if (progNames_[i] == nebduo::kPairs[p].bed) pairBed_[p] = (int)i;
+        }
+}
+
+// A ready-made pair: both sounds, the key, who leads, the feel; DUO on. Audio thread.
+inline void Nebula::pairGo(int p, uint64_t start)
+{
+    if (p < 0 || p >= nebduo::kNumPairs) return;
+    const nebduo::Pair& a = nebduo::kPairs[p];
+    quiet(kRoot, (float)a.root); quiet(kScale, (float)a.scale);
+    quiet(kDuoChords, (float)a.lead); quiet(kDuoProg, (float)a.prog); quiet(kDuoBars, (float)a.bars);
+    quiet(kPedal, a.pedal ? 1.0f : 0.0f); quiet(kBedGlide, a.glide); quiet(kDrama, a.drama);
+    quiet(kMakeRoom, a.room); quiet(kBedVol, a.vol); quiet(kBedOct, (float)a.oct);
+    quiet(kBedProg, (float)pairBed_[p]);
+    quiet(kBedChord, (float)(a.lead == 2 ? nebduo::chordAt(a.prog, 0) : 1));
+    quiet(kDuoPair, (float)(p + 1));
+    quiet(kDuo, 1.0f);
+    leadMode_ = -1;      // Auto starts from its first chord
+    pairNow_ = true;
+    duoKey_ = true;      // the SOLO's program leaves the key alone
+    duoKeepKey();
+    progGo(pairSolo_[p], start);
+    sndCur_.store(pairSolo_[p], std::memory_order_relaxed);
+    soundView(std::max(0, sndType_[(size_t)sndShown()]));
+}
+
+// Another sound in either place: it is no longer that pair.
+inline void Nebula::pairCheck()
+{
+    const int p = clamp(getInt(kDuoPair), 0, nebduo::kNumPairs);
+    if (p > 0 && (currentProgram() != pairSolo_[p - 1] || getInt(kBedProg) != pairBed_[p - 1])) { quiet(kDuoPair, 0.0f); dispReq_ = true; }
 }
 
 // ---- audio thread, the BED ----------------------------------------------------------------------------------------

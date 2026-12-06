@@ -322,11 +322,14 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
     const int sReq = sceneReq_.exchange(0, std::memory_order_acq_rel);
     if (sReq > 0) { pendScene_ = sReq; if (jRun_) journeyStop(false); }
     const int fReq = favReq_.exchange(0, std::memory_order_acq_rel);
-    if (fReq > 0) { pendFav_ = fReq; pendSnd_ = 0; }
+    if (fReq > 0) { pendFav_ = fReq; pendSnd_ = pendPair_ = 0; }
     const int nReq = sndReq_.exchange(0, std::memory_order_acq_rel);   // 1.73: the last tap wins
-    if (nReq > 0) { pendSnd_ = nReq; pendFav_ = 0; }
+    if (nReq > 0) { pendSnd_ = nReq; pendFav_ = 0; pendPair_ = 0; }
+    const int pReq = pairReq_.exchange(0, std::memory_order_acq_rel);   // 1.75
+    if (pReq > 0) { pendPair_ = pReq; pendSnd_ = pendFav_ = 0; }
+    else if (!isBed_ && pendPair_ == 0) pairCheck();
     if (mutReq_.exchange(false, std::memory_order_acq_rel)) pendMut_ = true;
-    if (pendScene_ || pendFav_ || pendSnd_ || pendMut_ || colPend_)
+    if (pendScene_ || pendFav_ || pendSnd_ || pendPair_ || pendMut_ || colPend_)
     {
         const int64_t d = liveBarIn(ctx);
         pendWait_ = d > 0;
@@ -334,6 +337,7 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
         {
             if (pendFav_) { favGo(pendFav_, gc); pendFav_ = 0; }
             if (pendSnd_) { progGo(pendSnd_ - 1, gc); pendSnd_ = 0; }   // the page shows it since the tap
+            if (pendPair_) { pairGo(pendPair_ - 1, gc); pendPair_ = 0; }
             if (pendScene_) { sceneGo(pendScene_, gc); pendScene_ = 0; }
             if (colPend_) { bhPress_ = true; colPend_ = false; }
             if (pendMut_)
@@ -420,7 +424,7 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
     // Value texts (UI thread) and the MPC's redraw: the knobs move with a glide, the texts count down.
     sceneSnap_.store((glActive_ && !jRun_ ? 1000 + (int)(glP_ * 100.0f) : 0) + (pendScene_ && pendWait_ ? 2000 : 0), std::memory_order_relaxed);
     {   // 1.63: MUTATE / COLLAPSE waiting for the bar line (their texts say "Next bar")
-        const int w = (pendWait_ && pendMut_ ? 1 : 0) | (pendWait_ && colPend_ ? 2 : 0) | (pendWait_ && pendSnd_ ? 4 : 0);
+        const int w = (pendWait_ && pendMut_ ? 1 : 0) | (pendWait_ && colPend_ ? 2 : 0) | (pendWait_ && pendSnd_ ? 4 : 0) | (pendWait_ && pendPair_ ? 8 : 0);
         if (w != barSnap_.load(std::memory_order_relaxed)) { barSnap_.store(w, std::memory_order_relaxed); dispReq_ = true; }
     }
     if (jRun_)
@@ -446,9 +450,9 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
 
 inline bool Nebula::liveMoving() const
 {
-    return glActive_ || jRun_ || muteMoving_ || (pendWait_ && (pendScene_ || pendFav_ || pendSnd_ || pendMut_ || colPend_))
+    return glActive_ || jRun_ || muteMoving_ || (pendWait_ && (pendScene_ || pendFav_ || pendSnd_ || pendPair_ || pendMut_ || colPend_))
         || sceneReq_.load(std::memory_order_relaxed) != 0 || favReq_.load(std::memory_order_relaxed) != 0
-        || sndReq_.load(std::memory_order_relaxed) != 0
+        || sndReq_.load(std::memory_order_relaxed) != 0 || pairReq_.load(std::memory_order_relaxed) != 0
         || mutReq_.load(std::memory_order_relaxed);
 }
 
@@ -469,9 +473,9 @@ inline void Nebula::liveReset(bool fresh)
         jState_.store(0, std::memory_order_relaxed);
         fadeLast_ = false; fdU_ = 0.0f; fdRun_ = false; fdDone_ = false;
         safetyOn_ = false; liveOut_ = false;
-        pendScene_ = pendFav_ = pendSnd_ = 0; pendMut_ = colPend_ = pendWait_ = false;
+        pendScene_ = pendFav_ = pendSnd_ = pendPair_ = 0; pendMut_ = colPend_ = pendWait_ = false;
         sceneReq_.store(0, std::memory_order_relaxed); favReq_.store(0, std::memory_order_relaxed);
-        sndReq_.store(0, std::memory_order_relaxed);
+        sndReq_.store(0, std::memory_order_relaxed); pairReq_.store(0, std::memory_order_relaxed);
         quiet(kSndFor, 0.0f);          // 1.74: on the SOLO's sounds
         soundSync(currentProgram());   // 1.73: the SOUNDS page opens on the project's program
         for (int k = 0; k < kMutes; ++k) muteG_[k] = getBool(muteParam(k)) ? 0.0f : 1.0f;
@@ -486,7 +490,7 @@ inline void Nebula::liveReset(bool fresh)
     bool differs = false;
     if (prevValid_)
         for (int i = 0; i < kNumParams && !differs; ++i) differs = progSet_[i] && prevNorm_[i] != getNormalised(i);
-    if (progChanged) { pendSnd_ = 0; soundSync(currentProgram()); }   // 1.73: the MPC's own list moves the SOUNDS page
+    if (progChanged) { pendSnd_ = pendPair_ = 0; soundSync(currentProgram()); }   // 1.73: the MPC's own list moves the SOUNDS page
     if (!progChanged && !differs) return;   // a resume: nothing changed
     liveProg_ = currentProgram();
     if (jRun_ || getBool(kJourney)) journeyStop(false);
@@ -546,6 +550,7 @@ inline void Nebula::liveParamChanged(int index, float plain, bool inRun)
         requestDisplayUpdate();
         return;
     }
+    if (index == kDuoPair && plain >= 0.5f) { pairReq_.store((int)std::lround(plain), std::memory_order_release); requestDisplayUpdate(); }   // 1.75
     if (index > kSound) return;   // 1.74 DUO: read by the audio thread
     const int v = (int)std::lround(plain), type = clamp(getInt(kSndType), 0, nebsounds::kTypes - 1), n = sndN_[type];
     if (index == kSndType) soundView(type);
@@ -812,6 +817,15 @@ inline bool Nebula::liveText(int index, float plain, std::string& out)
             out = plain < 0.5f ? "Off" : st == 3 ? "No RAM" : st == 1 ? "Loading" : "On";
             return true;
         }
+        case kDuoChords:
+        {
+            static const char* const kT[4] = {"Left: low keys", "Pads: 8 notes", "Auto: in bars", "Follow: solo"};
+            out = kT[clamp(iv, 0, 3)];
+            return true;
+        }
+        case kDuoPair:
+            out = (barSnap_.load(std::memory_order_relaxed) & 8) && iv > 0 && iv == getInt(kDuoPair) ? "Next bar" : "";
+            return !out.empty();
         case kDuoSplit:
         {
             static const char* const kN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};

@@ -4,6 +4,15 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.75.0 — DUO leads itself
+- **DUO Chords: Auto**: a dark progression plays under you, in time with the MPC, one chord every 1, 2, 4 or 8 bars.
+  Thirteen to choose from. Tap a chord and it takes over, then Auto goes on.
+- **DUO Chords: Follow**: the base listens to your solo. Stay on a note and the chord moves to fit it; fast runs leave it
+  alone.
+- **DUO Pair**: twelve ready-made duos. One turn sets both sounds, the key and the way the chords move. Start with
+  *Colony at Dusk*.
+- **DUO Split and BED Octave** are now on HARMONY, so the DUO page stays clear.
+
 ## 1.74.0 — DUO: a solo over a living chord
 - **New page DUO** (function key 1, fourth page): two complete Nebulas. The **BED** holds a big chord, the **SOLO** is
   what you play over it, each with its own sound.

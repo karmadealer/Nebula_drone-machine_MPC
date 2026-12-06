@@ -72,6 +72,8 @@ import skin_build  # noqa: E402
 # the Black Hole, 2 the loop, 3 Master and HOLD, 4 playback and Sparks; what they repeated (macros, moment) is on QUICK.
 # DUO takes the free place: Root / Scale in their HARMONY cells, RELEASE in its QUICK cell, eight chord pads. The SOUNDS
 # footer gets a SOLO / BED switch (Sound For: touch only, the page's four Q-Links are its column 1).
+# 1.75: DUO gains DUO Pair, Progression (dimmed unless DUO Chords is Auto) and Chord Bars; Pedal moves to column 4. DUO
+# Split and BED Octave, set once, move to HARMONY's two free cells.
 GROUPS = [["LIVE", "QUICK", "SOUNDS", "DUO", "HOR LOOP"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP CITY"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
@@ -100,7 +102,7 @@ CAPTIONS = {
     "RHYTHM": ["GATE · CHOPS THE DRONE", "GRID · STEP & SWING", "EUCLID · HITS IN KEY", "DUCK · BREATHE ON BEAT"],
     "STEPS": ["STEPS 1-4 · LEVEL", "STEPS 5-8 · LEVEL", "STEPS 9-12 · LEVEL", "STEPS 13-16 · LEVEL"],
     "ARP CITY": ["ARP · ORDER & CHANCE", "ACCENT & CITY EVENTS", "STRUM · CHORD STRUMS", "CITY · AMBIENCE LAYER"],
-    "DUO": ["KEY & LEFT HAND", "DUO · TAP A CHORD", "BED · THE BASE BELOW", "FEEL · HOW IT MOVES"],
+    "DUO": ["KEY & WHO LEADS", "DUO · PICK A PAIR", "BED · THE BASE BELOW", "FEEL · HOW IT MOVES"],
     "HOR LOOP": ["BLACK HOLE · FALL IN", "LOOP · RECORD THE BUS", "HOLD · KEEP THE DRONE", "PLAYBACK & SPARKS"],
     "MACROS": ["MOODS · ANY PROGRAM", "MACRO · ONE KNOB", "TARGET A · WHAT MOVES", "DEPTH A · HOW FAR"],
     "MAC B-C": ["TARGET B · WHAT MOVES", "DEPTH B · HOW FAR", "TARGET C · WHAT MOVES", "DEPTH C · HOW FAR"],
@@ -108,7 +110,7 @@ CAPTIONS = {
     "TEXTURE": ["VOICES · HOW MANY", "ANALOG · DRIFT & HISS", "TOP, BOTTOM & WIDTH", "CPU · OVERLOAD GUARD"],
     "FILTER": ["FILTER 1 · BRIGHTNESS", "FILTER 2 · 2ND COLOUR", "ENVELOPE · RISE & FALL", "CURVES & HOLD FADE"],
     "OSC MOD": ["SUBS · OCTAVES BELOW", "FLT ENV · OPEN & FALL", "CROSS FM & ENV BITE", "CUTOFF · LFO, VEL, KEY"],
-    "HARMONY": ["KEY · ROOT & TUNING", "DRIFT · CHORD WANDERS", "CHORD · ADDED TONES", "PROGRESSION · CHANGES"],
+    "HARMONY": ["KEY · ROOT & TUNING", "DRIFT · DUO KEYS BELOW", "CHORD · ADDED TONES", "PROGRESSION · CHANGES"],
     "STARS": ["STARS · SPARKLE NOTES", "RHYTHM · HOW OFTEN", "NOTES · WHICH PITCHES", "SATELLITE · SLOW LINE"],
     "CLOUD": ["GRAINS · SIZE & RAIN", "GRAINS · PITCH & PLAY", "TEXTURE · SAMPLE BED", "TEXTURE · SCAN & TONE"],
     "WATER": ["WATER · SCENE & LEVEL", "DROPS · RAIN & DRIPS", "BED & SEA · WAVES", "DEEP · UNDERWATER"],
@@ -224,7 +226,7 @@ DIMS = {
     "Ensemble": ["Ens Depth", "Ens Mode"],   # 1.66: + Ens Mode
     "Morph": ["Morph Target"],
     "Chord Prog": ["Prog Bars", "Prog Glide", "Prog Mode"],
-    "DUO": ["DUO Chords", "DUO Split", "Pedal", "BED Volume", "BED Sound", "BED Octave", "Drama", "Chord Glide", "Make Room"],   # 1.74
+    "DUO": ["DUO Chords", "DUO Split", "Pedal", "Progression", "Chord Bars", "BED Volume", "BED Sound", "BED Octave", "Drama", "Chord Glide", "Make Room"],   # 1.74
     "Loop": ["Loop Speed", "Loop Rev", "Loop Level", "Loop Grain"],
     "Binaural": ["3D Depth"],
     "Press Dest 1": ["Press Amt 1"], "Press Dest 2": ["Press Amt 2"],
@@ -288,7 +290,7 @@ TRY = {
     "QUICK": "Try: hold a chord, press HOLD, then turn Space and Dream slowly.",
     "HOR LOOP": "Try: COLLAPSE: the drone falls in; press it again to come back. Loop on: play a take in reverse.",
     "SOUNDS": "Try: pick a type, tap a sound. Tap BED to choose the base of DUO. Seamless: sounds glide over.",
-    "DUO": "Try: DUO on. One low key changes the chord, the other hand plays the solo. Then raise Drama.",
+    "DUO": "Try: choose a DUO Pair and play a slow solo. Follow: hold a note, the base moves to it. Auto: press Play.",
     "ENGINE": "Try: turn Osc1 Morph slowly; Osc2 Semi to +7 for an open fifth; Sub Shape Parabola for a rounder sub.",
     "TEXTURE": "Try: Drift up and Wow a little for a worn tape feel; Spread for width.",
     "FILTER": "Try: a long Amp Attack and Cutoff low: the drone opens as it swells. Flt Mode LP24 Warm: deeper.",
