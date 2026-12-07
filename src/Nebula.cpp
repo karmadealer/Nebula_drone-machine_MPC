@@ -1003,6 +1003,12 @@ public:
         kExample,     // 1.76 Example: None / a ready-made movement on trial in a free mod slot
         kExIn,        // 1.76 Example In: the slot it took (shown by the MOD pages, never set by hand)
         kExKeep,      // 1.76 KEEP: the example becomes part of the sound
+        // ---- 1.77 DUO: the BED is any sound, and can be edited (NebulaDuo.h). Global (isGlobal()), live. ----
+        kSetBed,      // 1.77 SET AS BED: the SOLO's sound and the notes it holds go below and play on
+        kEdit,        // 1.77 EDIT: the pages, the Q-Links and the program list show the SOLO / the BED
+        kNewChord,    // 1.77 NEW CHORD: the next chord on the keyboard is the BED's
+        kBedFrom,     // 1.77 Chords By: As Played / Left Hand / Pads / Auto (takes over from DUO Chords)
+        kDuoView,     // 1.77 DUO View: Off / SOLO / BED, what the mark on every page shows (never set by hand)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -1021,6 +1027,14 @@ public:
     static constexpr bool isTail(int i) { return (i >= kRhyFirst && i < kTailEnd) || (i >= kX3First && i < kX3End); }
     static constexpr int tailIdx(int i) { return i < kTailEnd ? i - kRhyFirst : (kTailEnd - kRhyFirst) + (i - kX3First); }
     static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i == kMuteCosmos || i == kInitLayer || i >= kMuteCity; }   // 1.62: + Mute Cosmos (1.63: + Init Layer; 1.67: + Mute City; 1.73: + SOUNDS)
+    // 1.77 DUO: one value for both engines, kept by the outer instance. Everything else belongs to each engine.
+    static constexpr int kGlobals[10] = {kQuality, kFreezeMode, kCpuGuard, kQuantize, kFadeOut, kFadeTime, kSafety, kSeamless, kPadNotes, kCcMap};
+    static bool isGlobal(int i)
+    {
+        if ((i >= kDuo && i <= kDuoPair) || i >= kSetBed) return true;
+        for (int g : kGlobals) if (g == i) return true;
+        return false;
+    }
     static constexpr int kNumLate = kLiveFirst - kLateFirst;   // program values: kLateFirst .. kSparks
     // 1.23: the old-project resets of the 1.15-1.22 stages ("every param from X to the end") stop
     // here, so they never write a later button (a button write is a press, see parameterChanged).
@@ -1086,7 +1100,9 @@ public:
     // v53: same layout; marks the 1.75 DUO parameters (Progression, Chord Bars, DUO Pair; older: their defaults).
     // v54: + u8 1, u8 slot (0 none), u8 LFO, 7 x f32 (1.76: the example on trial and what its slot and LFO held);
     //      marks the 1.76 destination lists (57 choices; older scenes / MUTATE history: over 56).
-    static constexpr uint32_t kSchemaVersion = 54;
+    // v55: same layout; marks the 1.77 DUO parameters (older: Chords By from DUO Chords, Follow = Pads). The BED itself
+    //      follows the framework's chunk (hostSave(), NebulaDuo.h), where older versions do not look.
+    static constexpr uint32_t kSchemaVersion = 55;
 
     static mpc::PluginInfo makeInfo()
     {
@@ -1094,7 +1110,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8600;   // 1.76.0 (1*1000 + 76*100 + 0, monotonic)
+        i.version = 8700;   // 1.77.0 (1*1000 + 77*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1102,12 +1118,17 @@ public:
     }
 
     // Defined in NebulaSetup.h.
-    explicit Nebula(bool isBed = false);   // 1.74: true = the second engine of DUO
+    explicit Nebula(Nebula* top = nullptr);   // 1.74: the second engine of DUO (top = the instance that owns it)
     ~Nebula() override;
+
+    // 1.77: the host's calls (NebulaDuo.h): parameters, texts and programs go to the engine shown on the screen.
+    static AEffect* create(audioMasterCallback host);
 
     // ----- lifecycle ----------------------------------------------------------
     void prepare(double sampleRate, int /*maxBlockSize*/) override
     {
+        std::unique_lock<std::mutex> lk(bedM_, std::defer_lock);
+        if (!inner_) lk.lock();   // 1.77: the worker may be making an engine
         sr_ = (float)sampleRate;
         guardSet_ = guardLevel_ = 0; guardLevelSnap_.store(0, std::memory_order_relaxed);   // 1.49: unthinned
         busCache_ = lpValid_ = false; noiseToneSet_ = -1.0f;   // 1.12.2: rate-dependent caches
@@ -1133,7 +1154,7 @@ public:
         spec_.prepare(sr_);   // 1.16: FFT / overlap-add buffers allocated here (never in process())
         strings_.prepare(sr_);   // 1.18: string delay lines allocated here
         // 1.20: Texture files decoded / resampled here (only when the rate changed), never in process().
-        if (!isBed_) texBank_.load(sr_);   // 1.74: the BED plays the outer instance's files
+        if (!inner_) texBank_.load(sr_);   // 1.74: the second engine plays the outer instance's files
         tex_.prepare(sr_);
         water_.prepare(sr_);   // 1.22: echo lines allocated here (never in process())
         mono_.prepare(sr_);    // 1.25
@@ -1177,7 +1198,7 @@ public:
         }
         hardResetPending_ = true;
         reset();
-        if (!isBed_) duoPrepare();   // 1.74
+        if (!inner_) duoPrepare();   // 1.74
     }
 
     void reset() override
@@ -1185,6 +1206,8 @@ public:
         // A state load in progress (UI thread) re-arms the reset when it ends: wait for it, so a
         // program selected inside loadExtraState() is never mistaken for a program change.
         if (loadingState_.load(std::memory_order_acquire) && !hardResetPending_) return;
+        // 1.77: the worker is making this engine anew (the outer instance resting under DUO): it resets it itself.
+        if (!inner_ && !hardResetPending_ && making_.load(std::memory_order_acquire) == this) return;
         mixLegacy_ = true; macroSettledPrev_ = false;   // 1.50.3: see the mix ramps in process()
         const uint32_t seq = stagedSeq_.load(std::memory_order_acquire);
         const bool newState = seq != adoptedSeq_;
@@ -1194,7 +1217,7 @@ public:
         if (hardResetPending_)
         {
             hardResetPending_ = false;
-            for (auto& v : voices_) { v.env.reset(); v.fl.reset(); v.fr.reset(); v.f2l.reset(); v.f2r.reset(); v.note = -1; v.gate = v.held = false; }
+            for (auto& v : voices_) { v.env.reset(); v.fl.reset(); v.fr.reset(); v.f2l.reset(); v.f2r.reset(); v.note = -1; v.gate = v.held = false; v.role = -1; v.gl = v.glLen = v.oc1 = v.oc2 = 0.0f; }
             std::memset(keyDown_, 0, sizeof(keyDown_)); keysDown_ = 0;
             clock_ = 0;
             morph_.snap(get(kMorph) * 0.01f, getInt(kMorphTgt), clock_);   // 1.14: no glide on open
@@ -1231,7 +1254,8 @@ public:
             noiseFL_.reset(); noiseFR_.reset();
             dustRng_.reseed(0x2545F491u); dustLpL_ = dustLpR_ = crL_ = crR_ = 0.0f;
             hp_.reset(); air_.reset(); satL_.reset(); satR_.reset();
-            ens_.reset(); delay_.reset(); reverb_.reset(); limiter_.reset();
+            ens_.reset(); delay_.reset(); reverb_.reset();
+            if (!engOnly_) limiter_.reset();
             tapeHi_.reset(); hiCur_ = hiT_;
             colour_.reset(); colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]); colour_.snap();
             stageModSnapshot();   // 1.19: Grain / Strings modulation as it is now (modTick above)
@@ -1273,7 +1297,7 @@ public:
                 for (int k = 0; k < 4; ++k) values_[(size_t)kDuoKey[k]]->store(duoKeyN_[k], std::memory_order_relaxed);
         }
         // Edge-triggered buttons: a program change or state load is not a press.
-        lastRelBtn_ = duoRel_ = getBool(kReleaseBtn);
+        lastRelBtn_ = getBool(kReleaseBtn);
         lastCapBtn_ = getBool(kCapture);
         lastRecBtn_ = getBool(kRecall);
         lastReEvoBtn_ = getBool(kReEvolve);
@@ -1287,7 +1311,8 @@ public:
         {
             adoptedSeq_ = seq;
             const int mode = getInt(kHoldMode);
-            if (getBool(kHold) && mode != kModeNormal && stagedCount_ > 0)
+            if (!inner_ && setSt_.load(std::memory_order_acquire) == 3) soloE().bedRole(false);   // 1.77: a project in the middle of SET AS BED
+            if (!under_ && getBool(kHold) && mode != kModeNormal && stagedCount_ > 0)
             {
                 releaseHeld();
                 for (int i = 0; i < stagedCount_; ++i) startVoice(stagedNotes_[i], stagedVels_[i], true);
@@ -1299,7 +1324,12 @@ public:
         }
         // 1.60: an opened instance / a loaded project starts still (no glide, journey or fade); a program
         // change stops the journey and, with Seamless, glides from the sound before it.
-        liveReset(hardReset || newState);
+        {   // 1.77: a preset for one engine of DUO: the shared output stage goes on
+            const bool was = engOnly_;
+            if (newState && keepG_.exchange(false, std::memory_order_acq_rel)) engOnly_ = true;
+            liveReset(hardReset || newState);
+            engOnly_ = was;
+        }
         publishEvo();
         // 1.13.1: the loaded state is now live; saveExtraState() reads the published snapshot again.
         if (newState && stagedSeq_.load(std::memory_order_acquire) == seq) loadedPending_.store(false, std::memory_order_release);
@@ -1335,9 +1365,9 @@ public:
         // whatever the host's block size (every parameter is read once per piece). Otherwise
         // (Morph still): the whole block at once, the 1.13.3 path (bit-exact at Morph 0).
         // 1.60: likewise while a scene / program glide, a journey, a mute fade or a bar-quantized action runs.
-        // 1.74: likewise while DUO runs (duoPiece(): the BED renders piece by piece).
-        const bool duo = !isBed_ && (bedSt_.load(std::memory_order_relaxed) != 0 || getBool(kDuo));
-        if (!duo && duoKey_) duoKey_ = duoKeyOk_ = false;
+        // 1.74: likewise while DUO runs (duoPiece(): the engines render piece by piece).
+        const bool duo = duoRuns();
+        if (duo != duoRun_) { duoRun_ = duo; if (!duo) duoKey_ = duoKeyOk_ = false; }
         if (!duo) if ((!morph_.moving(get(kMorph) * 0.01f, getInt(kMorphTgt)) && !liveMoving()) || ctx.numFrames <= kFxTick - (int)(clock_ % kFxTick))
         { processBlock(ctx); return; }
         const int n = ctx.numFrames;
@@ -1345,7 +1375,7 @@ public:
         int e = 0;
         for (int o = 0; o < n; )
         {
-            const int m = std::min(n - o, kFxTick - (int)(clock_ % kFxTick));
+            const int m = std::min(n - o, kFxTick - (int)((duo ? soloE().clock_ : clock_) % kFxTick));
             mpc::ProcessContext sub = ctx;
             float* outs[2] = {ctx.outputs[0] + o, ctx.numOutputs > 1 ? ctx.outputs[1] + o : ctx.outputs[0] + o};
             sub.outputs = outs;
@@ -1726,13 +1756,13 @@ public:
                 const float vg = volG0_ + (volG1_ - volG0_) * ((float)((c % kFxTick) + 1) * (1.0f / kFxTick));
                 l *= vg; r *= vg;
             }
-            if (duoMix_) { l += duoBuf_[0][i]; r += duoBuf_[1][i]; }   // 1.74: the BED, before the one output stage
+            if (bare_) { L[i] = l; R[i] = r; continue; }   // 1.77 DUO: the two engines meet before the one output stage (duoOut())
             if (liveOut_) liveOutSample(l, r);   // 1.60 FADE OUT, Safety (skipped while both are off)
             limiter_.process(l, r);
             L[i] = softClip(l);
             if (R != L) R[i] = softClip(r);
         }
-        if (liveOut_) liveOutEnd();
+        if (liveOut_ && !bare_) liveOutEnd();
         if (hiRun && hiCur_ == 0.0f && hiT_ == 0.0f) tapeHi_.reset();   // left High: start clean next time
         publishEvo();
     }
@@ -1839,7 +1869,7 @@ private:
         // 1.74 the BED (NebulaDuo.h; all 0 in the SOLO): the glide to the note (cents, counted in control ticks), the
         // oscillators' snap to the chord (cents), the note the vibrato phase belongs to, the voice's part in the chord.
         float gl = 0.0f, glFrom = 0.0f, glT = 0.0f, glLen = 0.0f, oc1 = 0.0f, oc2 = 0.0f;
-        int vibNote = 0, role = 0;
+        int vibNote = 0, role = -1;
     };
 
     // Defined in NebulaSetup.h.
@@ -2597,32 +2627,108 @@ private:
         return kPadBase[clamp(getInt(kPadNotes), 0, 5)];
     }
 
-    // ---- 1.74 DUO (NebulaDuo.h) ----
+    // ---- 1.74 / 1.77 DUO (NebulaDuo.h) ----
     static constexpr int kRoles = 6;                 // bass, three of the triad, colour, top
     static constexpr int kDuoKey[4] = {kRoot, kScale, kTuning, kPlanet};
-    void bedBuild();
-    static void bedJob(void* self);
-    void duoPrepare();
     static uint16_t duoScale(int scale);
     static void duoChordPcs(uint16_t mask, int c, int* o);
-    int duoDegree(int note) const;
-    void duoKeepKey();
-    void duoSend(int chord, int vel, int at);
-    bool duoTakes(const mpc::MidiEvent& ev, bool ready);
+    std::string chordName(int c) const;
+    int sndShown() const { return sndCur_.load(std::memory_order_relaxed); }
+
+    // The outer instance: it owns the second engine and everything the two share. Which engine is the SOLO changes with
+    // SET AS BED; nobody else may assume that the outer instance is the one being played.
+    enum Job { kJobResume = 0, kJobClone };
+    enum View { kSoloTwo = 1, kEditBed = 2 };        // view_
+    enum Msg { kMsgNone = 0, kMsgHold, kMsgIsBed, kMsgDone, kMsgBusy, kMsgNoRam };
+    struct Note { uint8_t note = 0, vel = 0; };
+    struct Over { int i; float n; };                 // a normalised value that wins over the one in a chunk
+    static constexpr int kQueue = 32;
+    const bool inner_;                               // made by top_
+    Nebula* const top_;                              // the outer instance (itself, if it is the one)
+    Nebula* two_ = nullptr;
+    std::atomic<int> view_{0};
+    Nebula& engine(bool bed) { return bed != ((view_.load(std::memory_order_acquire) & kSoloTwo) != 0) ? *two_ : *this; }
+    Nebula& soloE() { return engine(false); }
+    Nebula& bedE() { return engine(true); }
+    Nebula& shown(int i);
+    bool duoRuns() const
+    {
+        return !inner_ && (bedSt_.load(std::memory_order_relaxed) != 0 || view_.load(std::memory_order_relaxed) != 0 || getBool(kDuo)
+                           || setReq_.load(std::memory_order_relaxed) || setSt_.load(std::memory_order_relaxed) != 0 || msgLeft_ > 0);
+    }
+    // Host calls (NebulaDuo.h).
+    static VstIntPtr hostCall(AEffect* e, VstInt32 op, VstInt32 index, VstIntPtr value, void* ptr, float opt);
+    static void hostSet(AEffect* e, VstInt32 index, float value);
+    static float hostGet(AEffect* e, VstInt32 index);
+    VstIntPtr hostSave(void** out);
+    bool hostLoad(const uint8_t* data, size_t size);
+    static bool chunkScan(const uint8_t* data, size_t size, size_t& end, std::vector<std::pair<std::string, size_t>>& at);
+    void chunkLoad(Nebula& e, const uint8_t* data, size_t size, const std::vector<Over>& over);
+    void overGlobals(std::vector<Over>& o) const;
+    void stashLoad(Nebula& e);
+    static int fromChords(int lead) { return lead == 3 ? 2 : lead + 1; }   // DUO Chords -> Chords By (Follow: the chord stays, on Pads)
+    std::vector<uint8_t> chunkOut_, stash_;          // stash_: the BED of a project that DUO has not used yet (bedM_)
+    Note stashNt_[kMaxVoices];
+    int stashN_ = 0;
+    std::atomic<bool> played_{false};
+    uint8_t globalAt_[kNumParams] = {};
+    // Making engines (bedM_ held, never the audio thread).
+    bool bedMake(int job);
+    void engineFresh(Nebula& e);
+    static void bedJob(void* self);
+    void duoPrepare();
+    std::mutex bedM_;
+    std::atomic<int> bedSt_{0};                      // 0 off, 1 asked for, 2 ready (the audio thread's), 3 no memory
+    std::atomic<int> job_{kJobResume};
+    std::atomic<const Nebula*> making_{nullptr};
+    double bedRate_ = 0.0;
+    bool bedHas_ = false;                            // the resting BED has a sound of its own (bedM_)
+    uint8_t bedLoad_[kRoles] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};    // a loaded project's voicing (bedM_)
+    // Audio thread.
     void duoPiece(mpc::ProcessContext& ctx);
-    // 1.75 Auto, Follow, pairs.
+    void duoMidi(mpc::ProcessContext& ctx, Nebula& s, Nebula* b, bool want);
+    bool duoTakes(const mpc::MidiEvent& ev, Nebula& s, bool ready);
+    void duoOut(float* L, float* R, int n, bool mix);
+    void duoDisplay(int n);
+    void duoMode(Nebula& b, bool fresh);
+    void duoSend(int chord, int vel, int at);
+    int duoDegree(int note);
     int duoLead(const mpc::ProcessContext& ctx, int chord, bool tap, bool fresh);
+    void setTick(Nebula& s);
+    void setSwap();
+    void newChordEnd();
+    void say(int msg);
+    bool editTo(bool bed);
+    void viewShow();
     void pairInit();
     void pairGo(int p, uint64_t start);
     void pairCheck();
     nebduo::AutoWalk duoAuto_;
-    nebduo::Follow duoFollow_;
     int leadMode_ = 0, leadVel_ = 90;
-    bool leadTap_ = false, leadPlay_ = false, pairNow_ = false;   // pairNow_: the BED changes with the pair, no second wait
+    bool leadTap_ = false;
     std::atomic<int> pairReq_{0};
     int pendPair_ = 0;
     int pairSolo_[nebduo::kNumPairs] = {}, pairBed_[nebduo::kNumPairs] = {};   // program numbers
-    std::string chordName(int c) const;
+    std::atomic<bool> setReq_{false}, pairNow_{false};   // pairNow_: the BED changes with the pair, no second wait
+    std::atomic<int> setSt_{0}, setProg_{-1}, msg_{0};   // SET AS BED: 0 idle, 1 the old BED fades, 2 the new SOLO is being made, 3 called off by a load, 4 the two change places
+    int msgLeft_ = 0;
+    float setG_ = 1.0f;
+    mpc::MidiEvent queue_[kQueue];                   // keys pressed meanwhile: the new SOLO's
+    int queueN_ = 0, ncKeys_ = 0;
+    bool ncDown_[128] = {};                          // NEW CHORD: the keys that play it
+    uint64_t shellClk_ = 0, shellDisp_ = 0, shellTick_ = 0;
+    std::atomic<int> editGuard_{0};                  // samples left in which a late knob value of the other sound is dropped
+    std::atomic<int> bedProgCur_{0};
+    int bedGen_ = 0, duoGen_ = 0;
+    int duoChord_ = 0, duoLast_ = 1, duoShown_ = 0;
+    bool duoRun_ = false, duoFd_ = false;
+    float duoG_ = 0.0f, duoG0_ = 0.0f, duoG1_ = 0.0f, room_ = 0.0f, roomAtk_ = 0.02f, roomRel_ = 0.002f;
+    float duoBuf_[2][kFxTick] = {};
+    mpc::MidiEvent bedMidi_[kMaxMidiEvents];
+    int bedMidiN_ = 0;
+    std::atomic<bool> duoWait_{false};               // BED Sound waits for the bar line (text)
+    std::atomic<uint32_t> duoPub_[2] = {{0xFFFFFFFFu}, {0xFFFFFFFFu}};   // the notes of the roles (project)
+
     // 1.76 modulation examples (NebulaExample.h).
     static constexpr int kExSlots = 6, kExNoRoom = 7, kExVals = 7, kExKeepReq = 100;
     std::atomic<int> exReq_{-1}, exSlot_{0}, exLfo_{0}, exOn_{0};
@@ -2637,25 +2743,34 @@ private:
     void exReset();
     void exSave(std::vector<uint8_t>& out) const;
     void exLoad(const uint8_t* d, size_t size);
-    int sndShown() const { return getInt(kSndFor) == 1 ? clamp(getInt(kBedProg), 0, (int)progNames_.size() - 1) : sndCur_.load(std::memory_order_relaxed); }
-    // The outer instance.
-    const bool isBed_;
-    Nebula* bed_ = nullptr;
-    std::mutex bedM_;                                // makers of the BED only, never the audio thread
-    std::atomic<int> bedSt_{0};                      // 0 off, 1 asked for, 2 ready (the audio thread's), 3 no memory
-    double bedRate_ = 0.0;
-    uint8_t bedLoad_[kRoles] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};    // a loaded project's voicing (bedM_)
-    int bedProgCur_ = 0, bedGen_ = 0, duoGen_ = 0;
-    int duoChord_ = 0, duoLast_ = 1, duoShown_ = 0;
-    bool duoKey_ = false, duoKeyOk_ = false, duoRel_ = false, duoFd_ = false, duoMix_ = false;
-    float duoKeyN_[4] = {}, duoG_ = 0.0f, duoG0_ = 0.0f, duoG1_ = 0.0f, room_ = 0.0f, roomAtk_ = 0.02f, roomRel_ = 0.002f;
-    float duoBuf_[2][kFxTick] = {};
-    mpc::MidiEvent bedMidi_[kMaxMidiEvents];
-    int bedMidiN_ = 0;
-    std::atomic<bool> duoWait_{false};               // BED Sound waits for the bar line (text)
-    std::atomic<uint32_t> duoPub_[2] = {{0xFFFFFFFFu}, {0xFFFFFFFFu}};   // the notes of the roles (project)
-    // The BED itself.
+
+    // Either engine.
+    void outTick();
+    void duoKeepKey();
+    bool duoKey_ = false, duoKeyOk_ = false;         // DUO is on: programs leave the key alone
+    float duoKeyN_[4] = {};
+    bool bare_ = false, engOnly_ = false;            // no output stage / a reset that leaves the shared output stage alone
+    bool dispMove_ = false;
+    std::atomic<bool> keepG_{false};                 // a preset for this engine only: the shared values stay
+    std::atomic<bool> adopting_{false};
+    uint8_t loadVoicing_[kRoles] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
     const TextureBank* texShare_ = nullptr;
+    // This engine is the BED (under_). As Played: an ordinary Nebula that holds its chord (chord_); else isBed_: six
+    // voices play the chords of the key.
+    bool under_ = false, isBed_ = false;
+    void bedRole(bool bed);
+    bool chordTake();
+    void chordStart();
+    void chordStop(bool fade);
+    void chordPut(int note, int vel);
+    void chordPublish();
+    void bedHold();
+    float seamSec() const { return under_ && bedSounds() ? std::max(2.0f, get(kSeamless)) : get(kSeamless); }
+    Note chord_[kMaxVoices];
+    int chordN_ = 0;
+    std::atomic<uint32_t> chordPub_[5] = {};         // count, then note | vel << 8, two a word
+    std::atomic<bool> chordNew_{false};              // a project's chord waits in chordIn_
+    std::atomic<uint32_t> chordIn_[5] = {};
     void bedEvent(const mpc::MidiEvent& ev);
     void bedTick();
     void bedVoices(bool hit);
@@ -2729,4 +2844,12 @@ private:
 #include "NebulaLive.h"         // 1.60 scenes, journey, set list, quantize, mutes, swell / fade, safety, pads
 #include "NebulaDuo.h"          // 1.74 DUO: the second engine and its chords
 
-MPC_PLUGIN_ENTRY(Nebula)
+// 1.77: MPC_PLUGIN_ENTRY with Nebula's own host calls on top (Nebula::create(), NebulaDuo.h).
+extern "C" MPC_EXPORT AEffect* VSTPluginMain(audioMasterCallback host)
+{
+    if (host != nullptr && host(nullptr, audioMasterVersion, 0, 0, nullptr, 0.0f) == 0) return nullptr;
+    return Nebula::create(host);
+}
+#if defined(__APPLE__)
+extern "C" MPC_EXPORT AEffect* main_macho(audioMasterCallback host) { return VSTPluginMain(host); }
+#endif

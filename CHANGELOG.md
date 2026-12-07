@@ -4,6 +4,18 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.77.0 — DUO: your own drone below
+- **SET AS BED**: hold a chord with any sound, tap, and that exact sound goes below and plays on without a break. Choose
+  another sound and play over it.
+- **EDIT: SOLO / BED**: go back to the drone whenever you like. Every page, Q-Link, macro and preset works on the one you
+  choose, while the keyboard keeps playing the SOLO. Each page tells you which one it is: the BED is amber.
+- **NEW CHORD**: tap, play, done. The BED has a new chord.
+- **A simpler DUO page**: the chord controls show up only when you use them (Chords By: Left, Pads, Auto).
+- **Follow is gone.** The pairs that used it now play a slow progression, and a project saved with it opens with its chord
+  held still.
+- A project or an MPC preset keeps both complete sounds and the BED's notes.
+- DUO can sound very slightly different from 1.76: SOLO and BED now share one limiter. With DUO off nothing changes.
+
 ## 1.76.0 — Modulation you can understand
 - **Eight examples to tap** on MOD 1-4 and MOD 5-8: Breath, Wave, Sway, Drift, Tremolo, Vibrato, Flicker, Pulse. Hold a
   chord, tap one, and see how it is made. Tap **OFF** and your sound is exactly as it was; **KEEP** makes it stay.

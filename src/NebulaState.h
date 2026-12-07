@@ -112,7 +112,7 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
     // v52 (1.74): the notes of the BED's chord.
     out.push_back(1);
     out.push_back((uint8_t)kRoles);
-    for (int r = 0; r < kRoles; ++r) out.push_back((uint8_t)(duoPub_[r >> 2].load(std::memory_order_relaxed) >> (8 * (r & 3))));
+    for (int r = 0; r < kRoles; ++r) out.push_back((uint8_t)(top_->duoPub_[r >> 2].load(std::memory_order_relaxed) >> (8 * (r & 3))));
     exSave(out);   // v54 (1.76)
     if (locked) mutating_.store(false, std::memory_order_release);
 }
@@ -397,27 +397,17 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     // 1.74 projects (schema 52) do not have the 1.75 parameters: defaults. Done here, once (adoptEvoState() may run again
     // for the same project); the layout is the same, so the copy becomes schema 53. DUO Chords needs nothing although its
     // list grew: the framework also stores the plain value and goes by it when the two no longer agree.
-    if (v == 52)
+    if (v == 52 && !keepG_.load(std::memory_order_acquire))
     {
         for (int i = kDuoProg; i < kExample; ++i) quiet(i, param(i).def);
         loadedExtra_[4] = 53;
     }
     // 1.75 and older: no modulation example (the copy keeps its schema: its scenes use the 56-choice lists).
-    if (v < 54) for (int i = kExample; i < kNumParams; ++i) quiet(i, param(i).def);
+    if (v < 54) for (int i = kExample; i <= kExKeep; ++i) quiet(i, param(i).def);
+    std::memcpy(loadVoicing_, voicing, sizeof loadVoicing_);   // 1.77: hostLoad() makes the BED (NebulaDuo.h)
     loadedPending_.store(true, std::memory_order_release);
     stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
     loadingState_.store(false, std::memory_order_release);
-    // 1.74: a project with DUO on is ready when it opens: its BED is made here (not while the audio thread plays one:
-    // then it goes over to the project's sound and chord by itself).
-    if (v >= 52 && getBool(kDuo))
-    {
-        std::lock_guard<std::mutex> lk(bedM_);
-        if (bedSt_.load(std::memory_order_acquire) != 2)
-        {
-            std::memcpy(bedLoad_, voicing, sizeof bedLoad_);
-            bedBuild();
-        }
-    }
 }
 
 // 1.10: the framework's setProgram() writes a program's values in parameter order, 0 to the
@@ -1237,6 +1227,11 @@ inline void Nebula::readEvo(const uint8_t* p, EvoState& e)
 // Evo Depth goes to 0 so they sound as they did.
 inline void Nebula::adoptEvoState()
 {
+    // 1.77: a preset for one engine of DUO leaves the shared values alone (the resets of old projects below do not).
+    float glob[kNumParams];
+    const bool keep = keepG_.load(std::memory_order_acquire);
+    if (keep) for (int i = 0; i < kNumParams; ++i) glob[i] = getNormalised(i);
+    adopting_.store(true, std::memory_order_relaxed);
     if (stagedHasEvo_)
     {
         evo_ = stagedEvo_;
@@ -1408,4 +1403,6 @@ inline void Nebula::adoptEvoState()
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
     lastFlyBtn_ = getBool(kFlyBtn);
     forceGlide_ = true;
+    if (keep) for (int i = 0; i < kNumParams; ++i) if (globalAt_[i]) values_[(size_t)i]->store(glob[i], std::memory_order_relaxed);
+    adopting_.store(false, std::memory_order_relaxed);
 }

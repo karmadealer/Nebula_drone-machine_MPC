@@ -21,6 +21,7 @@ whole page, drawn under everything) is the one exception.
   * a "dim twin": a second page-level cell with the same bounds and parameter as a control,
     shown over it only while its module is off (IndexedEnabling ... step 0). The two are the same
     control (same parameter and actions), so their texts may overlap each other.
+1.77: two cells shown at different steps of the same parameter (IndexedEnabling) are never on screen together.
 Also: every entry lies inside its parent (cell inside the page, child inside the cell).
 
 Usage:  python plugins/Nebula/skin_check.py plugins/Nebula/skins/TUI.json plugins/Nebula/NebulaFX/skins/TUI.json
@@ -93,6 +94,15 @@ def check(tui, page_w=1280, page_h=628):
         data = [_get(m, "value") for m in remap if _get(m, "key") == "Data"]
         return (r, data[0] if data else None)
 
+    def steps(e):
+        """{handle: step} of an entry's IndexedEnabling conditions."""
+        out = {}
+        for h in _get(_get(e, "bounds"), "additionalInvalidatingHandles") or []:
+            p = h.split("/", 3)
+            if p[0] == "IndexedEnabling":
+                out[p[3]] = p[1]
+        return out
+
     def walk(children, ox, oy, pw, ph, path, ancestors, items, parent=0, twin=None):
         for i, e in enumerate(children or []):
             cd = _get(e, "componentData")
@@ -108,7 +118,7 @@ def check(tui, page_w=1280, page_h=628):
                 continue
             top = twin
             if typ in defs and not path.count("/"):   # a page-level cell: its twin key, its own id
-                top = (twin_key(e, r), id(e), bool(_get(_get(e, "bounds"), "additionalInvalidatingHandles")))
+                top = (twin_key(e, r), id(e), bool(_get(_get(e, "bounds"), "additionalInvalidatingHandles")), steps(e))
             base = {"rect": ar, "path": here, "anc": ancestors, "id": id(e), "parent": parent, "idx": i, "twin": top}
             if typ in defs:
                 comp = defs[typ]
@@ -140,6 +150,8 @@ def check(tui, page_w=1280, page_h=628):
                 dt, tt = d["twin"], t["twin"]
                 if dt and tt and dt[0] == tt[0] and dt[1] != tt[1] and (dt[2] or tt[2]):
                     continue          # 1.30: a control and its dim twin (same bounds and parameter)
+                if dt and tt and any(tt[3].get(h, k) != k for h, k in dt[3].items()):
+                    continue          # 1.77: never shown together
                 problems.append("%s: %s overlaps touch area %s (%s)" % (tname, d["path"], t["path"], t["kind"]))
     return problems
 

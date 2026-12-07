@@ -55,6 +55,7 @@
 #else
 #include <limits.h>
 #include <pthread.h>
+#include <sched.h>
 #endif
 
 namespace nebula {
@@ -68,11 +69,19 @@ public:
     static constexpr float kToF = 4.0f / 32767.0f;
     static constexpr float kXfadeSec = 0.010f;
 
-    // 1.74: worker false = the BED of DUO: no thread, never a take buffer. job = other slow work for the same thread
-    // (DUO makes its BED there), asked for with requestJob() (any thread, lock-free).
+    // worker false: no thread, never a take buffer. 1.74: job = other slow work for the same thread
+    // (DUO makes its second engine there), asked for with requestJob() (any thread, lock-free).
     explicit Looper(bool worker = true, void (*job)(void*) = nullptr, void* arg = nullptr) : on1_(worker), job_(job), jobArg_(arg)
     {
         if (worker) startWorker();
+    }
+    static void yield()   // a thread that waits for the audio thread (never the audio thread)
+    {
+#if defined(_WIN32)
+        std::this_thread::yield();
+#else
+        sched_yield();
+#endif
     }
     void requestJob() { jobWant_.store(true, std::memory_order_release); }
     ~Looper()

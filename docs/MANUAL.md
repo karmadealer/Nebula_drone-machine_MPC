@@ -60,10 +60,11 @@ What each page holds, column by column (the column caption in capitals, then its
   scene pads · XY PAD XY X, XY Y, then the pad over rows 3–4
 - **QUICK**: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode ·
   MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE
-- **SOUNDS**: eight types of sound · twelve sound buttons, with page arrows, Seamless, the SOLO / BED switch and the
+- **SOUNDS**: eight types of sound · twelve sound buttons, with page arrows, Seamless, EDIT (SOLO / BED) and the
   sound playing under them. Q-Links (first column): Sound Type, Sound, Sound Page, Seamless
-- **DUO** (1.74, 1.75): KEY & WHO LEADS Root, Scale, DUO Chords, Progression · DUO the switch, DUO Pair, BED Chord (eight
-  pads) · BED BED Volume, BED Sound, RELEASE, Chord Bars · FEEL Drama, Chord Glide, Make Room, Pedal
+- **DUO** (1.74, 1.77): BED SET AS BED, EDIT, BED Volume, NEW CHORD · BALANCE the DUO switch, Drama, Make Room, DUO Pair ·
+  CHORDS Chords By, then a short help; with Left, Pads or Auto: Progression, BED Chord (eight pads) · Chord Bars, Chord
+  Glide, Pedal
 - **HOR LOOP** (1.74, the Black Hole and the looper): BLACK HOLE Horizon, COLLAPSE, Fall Time, Redshift · LOOP Loop,
   LOOP REC, Loop Bars, Loop Level · HOLD Master, HOLD, RELEASE, Hold Mode · PLAYBACK & SPARKS Loop Speed, Loop Rev,
   Loop Grain, Sparks
@@ -169,6 +170,7 @@ top row of its column, added a *Try:* line under the panels of every page and th
 SET LIST. **1.74** joined HORIZON and LOOPER in HOR LOOP (their Macros and MOMENT columns are on QUICK) and added DUO.
 **1.75** moved DUO Split and BED Octave to HARMONY, to make room on DUO for the pairs and the progressions.
 **1.76** put the modulation examples in the free bottom row of MOD 1-4 and MOD 5-8 (still 32 pages).
+**1.77** made the DUO page simpler; the BED's sound is now chosen on SOUNDS (EDIT: BED) and the key on HARMONY.
 
 **Where things went in 1.47 (old → new).**
 
@@ -202,7 +204,7 @@ SET LIST. **1.74** joined HORIZON and LOOPER in HOR LOOP (their Macros and MOMEN
 **One parameter, one Q-Link (1.47).** A parameter on more than one page sits in the same column
 and row (so on the same Q-Link) on every page: Master, HOLD, RELEASE, Hold Mode on QUICK and
 HOR LOOP; Variation, CAPTURE, RECALL, RE-EVOLVE on QUICK and EVOLVE; the Moods and Macros on
-QUICK and MACROS; Stability on HARMONY and EVOLVE. Root and Scale on HARMONY and DUO, RELEASE also on DUO (1.74). 1.60: the Macros also on LIVE; HOLD on LIVE and JOURNEY (where QUICK has it); STORE and Scene on LIVE and JOURNEY; FADE OUT, MUTATE, COLLAPSE, JOURNEY each in one place per page they share. `skin_build.build(fixed=True)` stops the skin
+QUICK and MACROS; Stability on HARMONY and EVOLVE. 1.60: the Macros also on LIVE; HOLD on LIVE and JOURNEY (where QUICK has it); STORE and Scene on LIVE and JOURNEY; FADE OUT, MUTATE, COLLAPSE, JOURNEY each in one place per page they share. `skin_build.build(fixed=True)` stops the skin
 build if that is ever not true. The Moods now live only on QUICK / MACROS (1.46 also had Drone,
 Dream, Memory on TEXTURE and Space on STARS and REVERB, in other places).
 
@@ -375,7 +377,7 @@ The MPC skin has no tooltips, so 1.21 makes every control say a little more abou
   stops otherwise).
 - **Controls on more than one page** are **one value**, not a copy: turn Stability on HARMONY and
   Stability on EVOLVE moves too (1.72: no mark on the screen any more). They are (1.47, always in the same cell): Drone, Space, Dream, Memory, Macro
-  1–4 (QUICK + MACROS), Master, HOLD, RELEASE, Hold Mode (QUICK + HOR LOOP), Root, Scale (HARMONY + DUO), Variation, CAPTURE,
+  1–4 (QUICK + MACROS), Master, HOLD, RELEASE, Hold Mode (QUICK + HOR LOOP), Variation, CAPTURE,
   RECALL, RE-EVOLVE (QUICK + EVOLVE), Stability (HARMONY + EVOLVE). The list is worked out
   from `ui.json` on every skin build.
 - **Talking values**: some switches and choices say what they do in their value field ("Choice:
@@ -586,8 +588,8 @@ a program in the MPC's list and this page follows. On the Q-Links, from top to b
 through the type shown), **Sound Page**, **Seamless**. With Quantize on and the MPC playing, a sound waits for the bar
 line (*Next: Colony Brass*).
 
-**SOLO / BED** (1.74, under the buttons, touch only): which of the two [DUO](#duo) engines the page chooses for. The name
-below is that engine's sound. While DUO is off leave it on SOLO (BED says *DUO is off*).
+**SOLO / BED** (under the buttons; 1.77): the same as EDIT on the [DUO](#duo) page. The sound you tap goes to the one that
+is lit, and the name below is its sound.
 
 The names here leave out the family letters. The ones that would be the same have an extra word: *Swell Choir Touch*
 (EXP), *Shine* (SHM), *Slow* (ENV); *Cosmic Choir Wide* (COS), *Vowel* (COL); *Event Horizon Hole* (BHL).
@@ -627,7 +629,7 @@ notes no longer play the drone: they press Nebula's live buttons. Notes outside 
 | Note (from the base) | Action |
 |---|---|
 | +0 … +7 | Scene 1–8 (with STORE on: store it) |
-| +8 … +15 | Favourite 1–8 (the 1.60 set list, see SOUNDS above); with DUO on and DUO Chords *Pads*, *Auto* or *Follow*: chords 1–7 and Open |
+| +8 … +15 | Favourite 1–8 (the 1.60 set list, see SOUNDS above); with DUO on and Chords By *Pads* or *Auto*: chords 1–7 and Open |
 | +16 … +20 | Mute Water, Stars, Grain, Strings, Texture (on / off) |
 | +21 | Mute Cosmos (on / off; 1.62; Mute City has no note: the 28 notes are taken) |
 | +22 | COLLAPSE (on / off) |
@@ -670,43 +672,65 @@ the mutes cost a few multiplications per sample while on.
 
 ### DUO
 
-> 📍 DUO page, function key 1, fourth page · since 1.74 (updated 1.75)
-Two complete Nebulas in one. The **BED** is the base: a wide chord that stays and moves slowly. The **SOLO** is what you
-play over it: the program you chose, with everything on the other pages. Each has its own sound.
+> 📍 DUO page, function key 1, fourth page · since 1.74 (updated 1.77)
+Two complete Nebulas in one. The **BED** is the drone below, the **SOLO** is what you play over it. Both are your sounds:
+every page works on either of them.
 
-**The quickest start**: turn **DUO Pair** to a name, for example *Colony at Dusk*. DUO comes on with two sounds that fit
-together, the key and the way the chords move. Play the solo.
+**Make your own BED**
+1. Choose a sound (a factory program or one of your presets) and shape it on any page.
+2. Hold a chord.
+3. On the DUO page tap **SET AS BED**. That sound and those notes go below and play on without a break. Let go.
+4. Choose another sound on SOUNDS or in the MPC's list, and play over it. The BED does not change.
 
-**Or build your own**
-1. On the DUO page choose **Root** and **Scale**, then turn **DUO** on. The BED starts with the chord that is lit.
-2. Tap a chord, or play one low key: the BED moves there and stays. You can let go.
-3. Play the solo above **DUO Split** (C3; the knob is on HARMONY).
-4. Choose the two sounds on SOUNDS: tap **SOLO** or **BED** under the buttons, then a sound.
+**Change the BED later: EDIT**
+- Tap **EDIT: BED**. Every page, the Q-Links, the Macros, the XY pad, SOUNDS and the MPC's list now show and change the
+  BED. The keyboard still plays the SOLO.
+- Tap **SOLO** to go back. Nothing is lost on either side, and the change makes no sound.
+- **Every page tells you where you are**: while DUO is on, the top left says *EDITING THE SOLO*, or *EDITING THE BED* in
+  amber, with an amber frame round the screen. Tap it to switch, from any page.
 
-**Who changes the chord** (DUO Chords)
+**Give the BED another chord**: tap **NEW CHORD** and play it. The first key lets the old chord go. Release all the keys and
+the keyboard plays the SOLO again.
 
-| | Who leads | Your keyboard |
+**A new BED**: hold a chord with the SOLO and tap SET AS BED again. The old BED fades out in about half a second. The SOLO
+starts as a copy of the new BED, ready for you to choose another sound.
+
+**In a hurry**: choose a **DUO Pair**, for example *Iron Horizon*. Both sounds, the key and the chords are set. Play.
+
+| Control | What it does |
+|---|---|
+| **BED Volume** | Level of the BED. SET AS BED puts it at 0 dB: as loud as you just heard it |
+| **Drama** (50 %) | 50 % = the BED as it is. Down: darker, further away. Up: brighter and wider; when the BED plays chords of the key, from 60 % a colour note joins, from 85 % a high one |
+| **Make Room** (40 %) | While you play the solo the BED steps back, up to 10 dB, then returns. Off: it stays where it is. A SOLO drone kept by HOLD does not push it down |
+| **DUO** | Turns the BED off (it fades in 1.5 s) and on again, with its sound and chord |
+
+**What the BED plays** (Chords By)
+
+| | The BED plays | Your keyboard |
 |---|---|---|
-| **Left Hand** | one finger on the low keys | low keys = chords, the rest = SOLO |
-| **Pads** | eight pads | notes 36–43 = chords, the rest = SOLO |
+| **Played** | the chord you gave it, with its own key, Chord Prog and arp | all SOLO |
+| **Left** | the chord of one low key | below DUO Split = chords, the rest = SOLO |
+| **Pads** | the chord of one of eight pads | notes 36–43 = chords, the rest = SOLO |
 | **Auto** | a progression, in time with the MPC | all SOLO |
-| **Follow** | your melody | all SOLO |
 
-- **The pads on the screen**: 1–7 are the chords built on the seven notes of the scale. *Open* is root and fifth only, neither
-  major nor minor. The value shows the chord, *Cm* for example. The chord pads and their Q-Link work in every mode.
-- **DUO Chords: Left Hand**: every key below DUO Split (C3 by default) picks the chord of that note. One finger is
-  enough. A key outside the scale gives the chord of the scale note below it. The SOLO never hears these keys.
-- **DUO Chords: Pads**: notes 36–43 play chords 1–7 and Open, and the rest of the keyboard is the SOLO's. With
-  [Pad Notes](#pad-map) on, the chords take the notes +8 … +15, where the favourites are when DUO is off.
-- If you press two keys, the last one wins.
+*Played* is what SET AS BED gives you. Come back to it and your chord returns.
+
+**Left, Pads and Auto: chords of the key.** The key is the SOLO's Root and Scale (HARMONY). These controls show up only
+when you need them:
+- **The chord pads**: 1–7 are the chords built on the seven notes of the scale. *Open* is root and fifth only, neither
+  major nor minor. The value shows the chord, *Cm* for example.
+- **Left**: every key below **DUO Split** (C3; on HARMONY) picks the chord of that note. One finger is enough. A key
+  outside the scale gives the chord of the scale note below it.
+- **Pads**: with [Pad Notes](#pad-map) on, the chords take the notes +8 … +15, where the favourites are when DUO is off.
+- **Pedal** (on): the bass stays on the Root while the chords move above it. Off: the bass follows the chord.
+- **Chord Glide** (1.5 s): how long the notes take to slide to the next chord. Each voice goes to the nearest note.
+- **BED Octave** (on HARMONY): the register of these chords.
 
 **Auto** plays the **Progression**, one chord every **Chord Bars** (1, 2, 4 or 8).
 - While the MPC plays, the chords follow the song position: the same bar always has the same chord, also after a jump or
   in a loop. With the MPC stopped, Nebula counts the time itself at the project tempo.
 - **Tap a chord and it takes over**, then Auto goes on. While the MPC plays, your chord lasts until the next change (a tap
   just before a change lasts through the next chord too). Stopped, it lasts one full chord time.
-- With [Pad Notes](#pad-map) on, the chord taps are also on notes +8 … +15.
-- RELEASE silences the BED until you tap a chord or press Play again.
 
 | Progression | Chords | |
 |---|---|---|
@@ -724,70 +748,51 @@ together, the key and the way the chords move. Play the solo.
 | Long Way Home | 1 6 3 7 4 6 5 5 | eight chords, a whole scene |
 | Wander | changes every time | comes home every four chords |
 
-**Follow** listens to the SOLO and puts a chord under the notes you hold.
-- **Long notes lead, fast notes do not**: runs and ornaments leave the chord alone. So do notes outside the key.
-- While the MPC plays, the chord changes just after a bar line, to fit the note you are holding. Stopped, it changes when
-  you stay on a note.
-- **Chord Bars** is the shortest time a chord stays. 1 follows closely, 4 or 8 hardly moves.
-- If your note already fits, the chord stays. Hold one note long enough and the chord changes under it.
-- A tapped chord is a new start: Follow goes on from there. RELEASE silences the BED until you tap a chord or press Play again.
-
-**The pairs** (DUO Pair) set both sounds, the key, DUO Chords, the progression and the feel. Then change what you like.
-When you change one of the two sounds the name goes back to *None*. Seamless and Quantize work here too.
+**The pairs** (DUO Pair) set both sounds, the key, Chords By, the progression and the feel. Then change what you like.
+When you change one of the two programs the name goes back to *None*. Seamless and Quantize work here too.
 
 | Pair | SOLO / BED | Key | Chords |
 |---|---|---|---|
-| Colony at Dusk | Colony Brass / Deep Space Drone | D minor | Follow |
+| Colony at Dusk | Colony Brass / Deep Space Drone | D minor | Long Night, 2 bars |
 | Iron Horizon | Pyramid Hall / Dark Matter | C minor | Slow Eclipse, 4 bars |
 | Last Beacon | Last Sunrise / Cosmic Choir | A minor | First Light, 2 bars |
 | Deep Patrol | Neon Tower / Deep Sector | E Phrygian | Cold Signal, 2 bars |
-| Far Horns | Soft Horns / Glacier Hymn | G Dorian | Follow |
-| Skyline Alone | Skyline / Event Horizon | F minor | Follow |
+| Far Horns | Soft Horns / Glacier Hymn | G Dorian | Standing Giant, 2 bars |
+| Skyline Alone | Skyline / Event Horizon | F minor | Heavy Tide, 2 bars |
 | Final March | Final Flight / Memory Strings | D minor | Stone Stairs, 2 bars |
-| Night Reed | Midnight Reed / Gravity Well | B minor | Follow, slower |
-| Two Hands | Colony Brass / Deep Floor | C minor | Left Hand |
+| Night Reed | Midnight Reed / Gravity Well | B minor | Ash and Snow, 4 bars |
+| Two Hands | Colony Brass / Deep Floor | C minor | Left |
 | Frozen Choir | Frozen Glass / Ice Cathedral | F♯ minor | Long Way Home, 2 bars |
 | Sunken Bells | Polar Bells / Sunken Choir | E Dorian | Far Shore, 2 bars |
-| Open Sky | Soft Glow / Tide Swell | F Lydian | Follow |
+| Open Sky | Soft Glow / Tide Swell | F Lydian | Cold Signal, 4 bars |
 
 Scale *Free* and *Min Pent* use the chords of natural minor. The chord on a note with a diminished fifth plays its seventh
-instead, so it sounds softer. Chord Prog rests while DUO is on.
-
-| Control | What it does |
-|---|---|
-| **Pedal** (on) | The bass stays on the Root while the chords move above it: the slow, solemn kind of change. Off: the bass follows the chord |
-| **Chord Glide** (50 ms–10 s, 1.5 s) | How long the notes take to slide to the next chord. Each voice goes to the nearest note, so most of them move very little |
-| **Drama** (50 %) | 50 % = the BED sound as it is. Down: darker, further away. Up: brighter and wider; from 60 % a colour note joins the chord, from 85 % a high one |
-| **Make Room** (40 %) | While you play the solo the BED steps back, up to 10 dB, then returns. A SOLO drone kept by HOLD does not push it down |
-| **BED Volume**, **BED Octave** | Level and register of the BED (BED Octave is on HARMONY). Master is the level of the SOLO |
-| **BED Sound** | Any of the 191 factory programs |
-| **RELEASE** | Lets go of both: the chord and the SOLO's held notes |
+instead, so it sounds softer. Programs built on subharmonics keep their own fixed intervals, so with them some chords may
+sound less pure.
 
 **What belongs to whom**
 
-| | SOLO | BED |
-|---|---|---|
-| HOLD, pitch bend, mod wheel, pressure | yes | no: the chord is always held |
-| Macros, XY pad, scenes, MUTATE, Black Hole, looper | yes | no |
-| Transport stop, All Notes Off | as always | the chord stays |
-| RELEASE, the end of FADE OUT, BED Chord *Off* | let go | let go |
-| Tempo and transport (LFOs, delays, rhythms) | yes | yes |
-| Seamless | glides the SOLO's program change | glides a BED Sound change, 2 s at least while a chord sounds |
-| Quantize (JOURNEY) | programs wait for the bar | BED Sound and DUO Pair wait for the bar; tapped chords change at once |
-| Root, Scale, Tuning | one key for both | follows the SOLO |
-| Quality, Freeze Mode, CPU Guard, FADE OUT, Safety, limiter | both | both |
+| | |
+|---|---|
+| The sound you are editing | every knob, program and preset, Macros, XY pad, scenes, JOURNEY, MUTATE, the Black Hole, the looper, HOLD, RELEASE, Master, CC Map knobs, automation |
+| Always the SOLO | the keyboard, pitch bend, mod wheel, pressure, Pad Notes |
+| Both together | DUO and its settings, Quality, Freeze Mode, CPU Guard, Quantize, Seamless, FADE OUT, Safety, tempo and transport |
 
-While DUO is on, a new SOLO program keeps your key instead of bringing its own. Scenes and the harmony part of MUTATE can
-still change the key, and the BED follows. Programs built on subharmonics keep their own fixed intervals, so with
-them some chords may sound less pure.
+- **Stop and All Notes Off** leave the BED playing. To let it go: EDIT BED, then HOLD off or RELEASE. HOLD on brings its
+  chord back. The end of FADE OUT lets both go.
+- **The key**: with *Played* each sound has its own. With *Left*, *Pads* and *Auto* both follow the SOLO's. While DUO is on
+  a new program keeps the key you have.
+- **Automation** recorded in the MPC moves the sound you are editing, because the MPC sends it like a turn of the knob.
+  Stay on EDIT: SOLO (or BED) while it plays.
+- A program change of the BED glides for at least 2 s, so it never jumps under your solo.
 
-**Saved with the project**: DUO, the chord, the BED sound and every DUO setting. A project from before 1.74 opens
-with DUO off and plays as it did.
+**Saved with the project and with MPC presets**: both complete sounds, the BED's notes and every DUO setting. They open on
+EDIT: SOLO. While DUO plays, a preset saved without DUO changes only the sound you are editing; one saved with DUO brings
+both. Older projects open as they were. One saved with the *Follow* of 1.75 and 1.76 opens with its chord held still: give
+the BED another one with the chord pads, or choose Auto.
 
-**CPU and memory**: DUO off costs nothing. The second engine is built in the background the first time you turn DUO on
-(*Loading*, then *On*; *No RAM* if the MPC has no memory left). It takes about 6 MB, a little more with the water
-recordings. DUO on costs about one more Nebula (measured on a desktop computer, not yet on the MPC: ×2.1 to ×2.3 of the
-SOLO alone). Turn DUO off and the BED fades out in 1.5 s, then stops using the processor.
+**CPU and memory**: DUO off costs nothing. The second engine is built in the background the first time you use it (*Loading*
+or *Wait...* for a moment; *No RAM* if the MPC has no memory left). DUO on costs about one more Nebula.
 
 [↑ Contents](#contents)
 
@@ -1952,7 +1957,7 @@ shape. With a macro, pad pressure or the wheel the hand is yours, so there you o
   nothing is free the screen says so: set a Src to Off, or try another sound.
 - An example is only being tried on. A new program, a scene or a JOURNEY takes it away, and MUTATE removes it first.
   Press KEEP if you want it to stay. A scene you STORE while it plays includes it.
-- It is saved with the project, and you can still take it off after reopening. With [DUO](#duo) on it moves the SOLO only.
+- It is saved with the project, and you can still take it off after reopening. With [DUO](#duo) on it moves the sound you are editing.
 - Not every sound shows every example equally. Wave does little where the filter is already wide open, and on a few pure
   tones with a big reverb (Soft Glow, Music Box) Drift and Vibrato also make the sound a little louder. Turn Depth down.
 
@@ -2392,11 +2397,12 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 413–416 | Event Rate / Event Mix / Distance / City Width | 0 (Off)–100 % · Metal … Alarm · Close … Far · 0 (Mono)–100 % | 30 %, Mixed, 40 %, 70 % |
 | 417 | Mute City (live: never in a program or scene) | Off/On | Off |
 | 418–420 | Sound Type / Sound Page / Sound (1.73, the SOUNDS page; live) | the eight types · Page 1–3 · None, 1–36 in the type | follow the current program |
-| 421–424 | DUO / DUO Chords / DUO Split / BED Chord (1.74; 421–435 are live: never in a program or scene) | Off/On · Left Hand/Pads/Auto/Follow (1.75) · C1–C5 · Off, 1–7, Open | Off, Left Hand, C3, 1 |
+| 421–424 | DUO / DUO Chords / DUO Split / BED Chord (1.74; 421–435 are live: never in a program or scene) | Off/On · Left Hand/Pads/Auto/Follow (off the screen since 1.77: it sets Chords By) · C1–C5 · Off, 1–7, Open | Off, Left Hand, C3, 1 |
 | 425–428 | Pedal / Chord Glide / Drama / Make Room | Off/On · 50 ms–10 s · 0–100 % · 0 (Off)–100 % (−10 dB) | On, 1.5 s, 50 %, 40 % |
-| 429–432 | BED Volume / BED Octave / BED Sound / Sound For | −40..6 dB · Low/Normal/High · the factory programs · SOLO/BED | −4 dB, Normal, Deep Space Drone, SOLO |
+| 429–432 | BED Volume / BED Octave / BED Sound / Sound For | −40..6 dB · Low/Normal/High · the BED's program (off the screen since 1.77) · no effect since 1.77 | −4 dB, Normal, Deep Space Drone, SOLO |
 | 433–435 | Progression / Chord Bars / DUO Pair (1.75) | 13 progressions · 1, 2, 4, 8 Bars · None, 12 pairs | Long Night, 2 Bars, None |
 | 436–438 | Example / Example In / KEEP (1.76; live: never in a program or scene) | None, 8 examples · Off, MOD 1–6, No room (shown, not set) · button | None, Off, Off |
+| 439–443 | SET AS BED / EDIT / NEW CHORD / Chords By / DUO View (1.77; live) | button · SOLO/BED · Off/On · Played/Left/Pads/Auto · Off/SOLO/BED (shown, not set) | Off, SOLO, Off, Played, Off |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -2638,7 +2644,7 @@ The measurements, version by version, are in [HISTORY](../HISTORY.md#cpu-measure
 
 ### Not implemented yet
 1.76 examples: no examples of your own; one on trial at a time (KEEP, then the next); Morph does not fade an example; not yet tested on the MPC Live III.
-1.75 DUO: no progressions of your own and no saved pairs of your own (the project keeps the current one); Follow hears the notes you play, not audio; Auto counts in bars of the MPC's time signature; the BED has no macros or scenes of its own and plays factory programs only; not yet tested on the MPC Live III.
+1.77 DUO: no progressions of your own; the MPC cannot automate the two sounds separately (automation moves the one you are editing); CC Map and Macros cannot hold one knob for each sound at once; not yet tested on the MPC Live III.
 1.73 SOUNDS: factory programs only (the plugin cannot see your own MPC presets); the types were chosen from names and descriptions; not yet tested on the MPC Live III.
 1.69 Cosmos destinations: Cosmos Key, Width, Whistle Fall, Chorus Rise, Pulsar Rate / Tone and Euc Pulsar are not destinations (seven controls are); MUTATE does not vary the Cosmos yet; the City's scene, tone, width and event mix, Dly Mode, Dly Sat, Ens Mode and Rev Mode are still not destinations; not yet tested on the MPC Live III.
 1.68 DST: the family has no Init; the City's other controls (scene, tone, width, event mix), Cosmos, Dly Mode, Dly Sat, Ens Mode and Rev Mode are still not mod-matrix / macro destinations; not yet tested on the MPC Live III.

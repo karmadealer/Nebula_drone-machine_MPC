@@ -4,6 +4,29 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.77.0 — DUO: two equal engines
+
+Five live parameters appended (439 SET AS BED, 440 EDIT, 441 NEW CHORD, 442 Chords By, 443 DUO View; 444 in all), schema 55,
+version 8700. DUO Chords writes through to Chords By, Sound For does nothing, both stay for old projects.
+- **No parameter exchange.** The outer instance owns the second engine (`two_`); `view_` says which one is the SOLO and which
+  one the host sees. `Nebula::create()` puts its own dispatcher / setParameter / getParameter in the AEffect and `shown()`
+  picks the engine, so EDIT is one atomic bit and a display update. For 80 ms after it the host's values are dropped: they
+  may be late turns meant for the other sound. `isGlobal()` values live in the outer instance and are mirrored.
+- **SET AS BED swaps roles.** The engine that plays keeps playing and becomes the BED; the looper's worker makes the other
+  one a copy of its sound, which becomes the SOLO. Keys and a program chosen meanwhile wait for it (`queue_`, `setProg_`).
+- **One output stage** for the sum (`duoOut()`): FADE OUT, Safety, limiter, soft clip. 1.74-1.76 clipped the BED twice, so
+  DUO on differs from them by about -55 dB.
+- **State**: the framework's chunk of the SOLO, then "NDUO" with the BED's notes and its own chunk (older versions ignore
+  it). `hostLoad()` sends a chunk without DUO to the engine on the screen while DUO plays.
+- **As Played**: the BED is an ordinary engine that holds `chord_`, with its own Chord Prog and arp. The six role voices of
+  1.74 play Left, Pads and Auto. The Follow class is gone.
+- **Skin**: the mark and frame on every page (DUO View), cells shown by a step of Chords By, `skin_check` knows that two
+  cells at different steps of one parameter never meet.
+- **Tests**: duotest / duobed.h. SET AS BED against the same drone left alone: -135 dB; EDIT: no difference at all; 352
+  values a side intact after 200 switches; projects of 1.71 and 1.73-1.76; host calls from a second thread; no allocation
+  while playing. DUO off is bit for bit 1.76 (regress, regressq).
+- Not yet tried on the MPC Live III.
+
 ## 1.76.0 — Modulation examples
 
 Three live parameters appended (436 Example, 437 Example In, 438 KEEP; 439 in all), schema 54, version 8600.

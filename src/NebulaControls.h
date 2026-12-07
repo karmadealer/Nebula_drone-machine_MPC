@@ -147,7 +147,8 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     int planet = getInt(kPlanet);
     // 1.74 DUO: one key for both engines. SOLO: Scale Free counts as natural minor (Drone Voices and layers stay in the
     // key of the chords). BED: the SOLO's key; its layers stay on the notes of the chord.
-    if (duoKey_ && scaleMask_ == 0) scaleMask_ = duoScale(0);
+    const bool chords = duoKey_ && getInt(kBedFrom) != 0;   // 1.77: As Played leaves both engines to themselves
+    if (chords && !under_ && scaleMask_ == 0) scaleMask_ = duoScale(0);
     if (isBed_) { root_ = bkRoot_; scaleMask_ = bedMask_ != 0 ? bedMask_ : bkMask_; tuning_ = bkTuning_; planet = bkPlanet_; }
     if (tuning_ == 2) Harmony::planet(planet, centerPc_, centerCents_);
     else { centerPc_ = root_; centerCents_ = 0.0f; }
@@ -317,7 +318,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     }
     // 1.39 chord progression settings (the clock runs in progTick()).
     {
-        const int pat = isBed_ || duoKey_ ? 0 : clamp(getInt(kProgPat), 0, 8);   // 1.74: with DUO the chords are played
+        const int pat = chords || isBed_ ? 0 : clamp(getInt(kProgPat), 0, 8);   // 1.74: with DUO the chords are played
         if (pat != progPat_) { progStep_ = -1; if (pat != 0 && progPat_ == 0 && !starSong_) progPos_ = 0.0; }
         progPat_ = pat;
         progDia_ = getInt(kProgMode) == 1;   // 1.42
@@ -691,7 +692,7 @@ inline bool Nebula::guardBites(int level) const
     int uni = clamp(getInt(kUnison), 1, kMaxUni);
     if (quality_ == kQEco && uni > kEcoUni) uni = kEcoUni;
     const int vox = clamp(getInt(kVoices), 2, kMaxVoices);
-    if (bedSt_.load(std::memory_order_relaxed) == 2 && bed_->guardBites(level)) return true;   // 1.74: the BED is thinned too
+    if (!inner_ && two_ != nullptr && (bedSt_.load(std::memory_order_relaxed) == 2 || view_.load(std::memory_order_relaxed) != 0) && two_->guardBites(level)) return true;   // 1.74: the second engine is thinned too
     return kGuardUni[level] < uni || kGuardVox[level] < vox;
 }
 

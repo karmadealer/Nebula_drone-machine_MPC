@@ -1,15 +1,16 @@
-// 1.74 harness: DUO (NebulaDuo.h), the second engine and its chords. The plugin is compiled in (it looks inside the
-// BED and counts allocations), so it takes no DLL:
+// 1.74 harness: DUO (NebulaDuo.h), the two engines and the BED's chords. The plugin is compiled in (it looks inside the
+// BED and counts allocations), so it needs no DLL:
 //
 //   zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/duotest.cpp -o duotest.exe
-//   duotest [cpu] [<new dll> <1.74 dll>]   cpu = also time DUO on / off with heavy programs (this computer, one core);
-//                                         the DLLs: Left Hand and Pads sound as in 1.74 bit for bit, 1.74 projects load
+//   duotest [cpu] [<1.76 dll> <1.74 dll> ...]   cpu = also time DUO on / off with heavy programs (this computer, one
+//                                             core); the DLLs: projects saved by them open, the chords sound the same
 //
 // (1) off = nothing made; (2) starting, chords from keys, pads and the screen, latch; (3) voicing: every chord of every
 // scale in the key, near moves, no clicks; (4) Pedal, Drama, Make Room, level; (5) what stops the BED and what does
 // not; (6) SOLO untouched by the chord hand; no stuck notes; (7) one key for both, program changes; (8) SOUNDS page;
 // (9) save / restore; (10) block size; (11) no allocation while playing; (12) every program as a BED: finite, level.
-// 1.75: Auto (own clock, song, locate, loop, tempo, stop, taps), Follow (held notes, runs, time per chord), pairs.
+// 1.75: Auto (own clock, song, locate, loop, tempo, stop, taps), pairs.
+// 1.77 (bedTests): SET AS BED goes on sample by sample, EDIT and every parameter, NEW CHORD, save / restore, threads.
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -54,17 +55,17 @@ void operator delete(void* p, size_t) noexcept { operator delete(p); }
 #undef protected
 #include "nebharness.h"
 
-static int iDuo, iBy, iSplit, iChord, iPedal, iGlide, iDrama, iRoom, iVol, iOct, iProg, iFor, iRoot, iScale, iRel, iHold, iMode, iWalk, iBars, iPair;
+static int iDuo, iBy, iSplit, iChord, iPedal, iGlide, iDrama, iRoom, iVol, iOct, iProg, iEdit, iSet, iNew, iFrom, iView, iRoot, iScale, iRel, iHold, iMode, iWalk, iBars, iPair;
 static Nebula& N(Inst& a) { return *static_cast<Nebula*>((mpc::Plugin*)a.e->object); }
 static void waitBed(Inst& a)
 {
     for (int k = 0; k < 5000 && N(a).bedSt_.load() == 1; ++k) std::this_thread::sleep_for(std::chrono::milliseconds(1));
 }
-static void duoOn(Inst& a) { a.set(iDuo, 1.0f); a.run(B); waitBed(a); a.run(B); }
+static void duoOn(Inst& a) { if (a.get(iBy) == 0.0f && N(a).bedSt_ == 0 && !N(a).bedHas_ && N(a).stash_.empty()) a.set(iBy, chN(1, 4)); a.set(iDuo, 1.0f); a.run(B); waitBed(a); a.run(B); }
 static std::vector<int> notes(Inst& a)
 {
     std::vector<int> v;
-    for (int r : N(a).bed_->role_) v.push_back(r < 0 ? -1 : N(a).bed_->voices_[r].note);
+    for (int r : N(a).bedE().role_) v.push_back(r < 0 ? -1 : N(a).bedE().voices_[r].note);
     return v;
 }
 static std::string show(const std::vector<int>& v) { std::string s; for (int n : v) s += std::to_string(n) + " "; return s; }
@@ -72,23 +73,18 @@ static int chordNow(Inst& a) { return (int)std::lround(a.get(iChord) * 8.0f); }
 static void chord(Inst& a, int c) { a.set(iChord, chN(c, 9)); }
 static void key(Inst& a, int n, int v = 100) { a.midi(0x90, (unsigned char)n, (unsigned char)v); }
 static void up(Inst& a, int n) { a.midi(0x80, (unsigned char)n, 0); }
-static int soloNotes(Inst& a) { int c = 0; for (auto& v : N(a).voices_) c += v.env.isActive() && v.gate; return c; }
+static int soloNotes(Inst& a) { int c = 0; for (auto& v : N(a).soloE().voices_) c += v.env.isActive() && v.gate; return c; }
 static int byName(Inst& a, const char* nm) { for (int p = 0; p < a.numPrograms(); ++p) if (a.progName(p) == nm) return p; return -1; }
 static void bedProg(Inst& a, int p) { a.set(iProg, chN(p, a.numPrograms())); }
 static void sec(Inst& a, double s) { a.run((int)(s * SR)); }
-static void by(Inst& a, int m) { a.set(iBy, chN(m, 4)); }
+static void by(Inst& a, int m) { a.set(iBy, chN(m + 1, 4)); }   // 0 Left Hand, 1 Pads, 2 Auto, -1 As Played
+static void edit(Inst& a, bool bed) { a.set(iEdit, bed ? 1.0f : 0.0f); }
 static void walk(Inst& a, const char* nm, int bars)
 {
     for (int p = 0; p < nebduo::kNumProgressions; ++p) if (!std::strcmp(nebduo::kProgressions[p].name, nm)) a.set(iWalk, chN(p, nebduo::kNumProgressions));
     a.set(iBars, chN(bars, 4));
 }
 static void pair(Inst& a, int p) { a.set(iPair, chN(p, nebduo::kNumPairs + 1)); }
-static bool inChord(Inst& a, int note)
-{
-    int rel[4]; Nebula::duoChordPcs(Nebula::duoScale(N(a).getInt(Nebula::kScale)), chordNow(a), rel);
-    const int pc = ((note - N(a).getInt(Nebula::kRoot)) % 12 + 12) % 12;
-    return rel[0] == pc || rel[1] == pc || rel[2] == pc;
-}
 // The chords of a stretch of time, looked at every 20 ms.
 static std::string line(Inst& a, double s)
 {
@@ -96,20 +92,21 @@ static std::string line(Inst& a, double s)
     for (double t = 0; t < s; t += 0.02) { sec(a, 0.02); if (chordNow(a) != last) { last = chordNow(a); o += (char)('0' + last); } }
     return o;
 }
+#include "duobed.h"
 static void waitDuo(Inst& a) { for (int k = 0; k < 5000; ++k) { a.run(B); if (a.textNow(iDuo) != "Loading") break; std::this_thread::sleep_for(std::chrono::milliseconds(1)); } a.run(B); }
 
 int main(int argc, char** argv)
 {
     g_main = (MainFn)&VSTPluginMain;
-    iDuo = P("DUO"); iBy = P("DUO Chords"); iSplit = P("DUO Split"); iChord = P("BED Chord"); iPedal = P("Pedal"); iGlide = P("Chord Glide");
-    iDrama = P("Drama"); iRoom = P("Make Room"); iVol = P("BED Volume"); iOct = P("BED Octave"); iProg = P("BED Sound"); iFor = P("Sound For");
+    iDuo = P("DUO"); iBy = P("Chords By"); iSplit = P("DUO Split"); iChord = P("BED Chord"); iPedal = P("Pedal"); iGlide = P("Chord Glide");
+    iDrama = P("Drama"); iRoom = P("Make Room"); iVol = P("BED Volume"); iOct = P("BED Octave"); iProg = P("BED Sound"); iEdit = P("EDIT"); iSet = P("SET AS BED"); iNew = P("NEW CHORD"); iFrom = P("DUO Chords"); iView = P("DUO View");
     iRoot = P("Root"); iScale = P("Scale"); iRel = P("RELEASE"); iHold = P("HOLD"); iMode = P("Hold Mode");
     iWalk = P("Progression"); iBars = P("Chord Bars"); iPair = P("DUO Pair");
 
     {
         CHECK(iDuo == 421 && numParams() >= 436 && iPair == 435, "parameters 421-435");
         Inst a; a.chord(); sec(a, 0.5);
-        CHECK(N(a).bed_ == nullptr && N(a).bedSt_ == 0 && a.textNow(iDuo) == "Off", "DUO off: no second engine is made");
+        CHECK(N(a).two_ == nullptr && N(a).bedSt_ == 0 && a.textNow(iDuo) == "Off", "DUO off: no second engine is made");
         const long long m0 = g_bytes;
         const auto t0 = std::chrono::steady_clock::now();
         a.set(iDuo, 1.0f); a.run(B);
@@ -119,8 +116,9 @@ int main(int argc, char** argv)
         printf("      the BED is ready after %.0f ms, %.1f MB (no content files in this test)\n", ms, (double)(g_bytes - m0) / 1048576.0);
         a.run(B);
         CHECK(N(a).bedSt_ == 2 && a.textNow(iDuo) == "On" && (t == "Loading" || t == "On"), "DUO on: Loading, then On");
-        const auto v = notes(a);
-        CHECK(v[0] >= 0 && v[1] >= 0 && v[2] >= 0 && v[3] >= 0 && v[4] < 0, ("chord 1 starts by itself: " + show(v)).c_str());
+        CHECK(held(N(a).bedE()) == "36 43 52 60 " || held(N(a).bedE()) == "36 43 51 60 ", ("it starts with the first chord of the key: " + held(N(a).bedE())).c_str());
+        by(a, 0); sec(a, 0.1); const auto v = notes(a);
+        CHECK(v[0] >= 0 && v[1] >= 0 && v[2] >= 0 && v[3] >= 0 && v[4] < 0, ("Left Hand: chord 1 starts by itself: " + show(v)).c_str());
     }
     {   // keys
         Inst a; a.set(iScale, chN(1, 6)); duoOn(a);   // C minor
@@ -133,14 +131,14 @@ int main(int argc, char** argv)
         key(a, 60); a.run(B); CHECK(chordNow(a) == 7 && soloNotes(a) == 1, "from the split up the solo plays");
         a.set(iSplit, linN(72, 36, 84)); up(a, 60); a.run(B); CHECK(soloNotes(a) == 0, "split moved while a solo key is down: its release still arrives");
         key(a, 62); a.run(B); CHECK(chordNow(a) == 2 && soloNotes(a) == 0, "the new split counts");
-        a.set(iBy, chN(1, 4)); key(a, 40); up(a, 40); a.run(B); CHECK(chordNow(a) == 5, "Pads: the fifth pad = chord 5");
+        by(a, 1); key(a, 40); up(a, 40); a.run(B); CHECK(chordNow(a) == 5, "Pads: the fifth pad = chord 5");
         key(a, 43); up(a, 43); a.run(B); CHECK(chordNow(a) == 8 && a.textNow(iChord) == "C5", "the eighth pad = Open");
         key(a, 44); a.run(B); CHECK(chordNow(a) == 8 && soloNotes(a) == 1, "Pads: every other note is the solo's"); up(a, 44);
         a.set(P("Pad Notes"), chN(4, 6)); a.run(B);
         key(a, 46); up(a, 46); a.run(B); CHECK(chordNow(a) == 3, "with Pad Notes on, its set-list notes are the chords");
         a.set(iDuo, 0.0f); a.run(B); const int f0 = N(a).currentProgram();
         key(a, 45); up(a, 45); a.run(B); CHECK(N(a).currentProgram() != f0, "DUO off: those notes are the set list again");
-        a.set(iDuo, 1.0f); a.set(iBy, 0.0f); a.run(B); const int c0 = chordNow(a), f1 = N(a).currentProgram();
+        a.set(iDuo, 1.0f); by(a, 0); a.run(B); const int c0 = chordNow(a), f1 = N(a).currentProgram();
         key(a, 46); up(a, 46); a.run(B); CHECK(chordNow(a) == c0 && N(a).currentProgram() != f1, "Left Hand: Pad Notes keep the set list");
     }
     {   // every chord of every key and scale
@@ -192,17 +190,18 @@ int main(int argc, char** argv)
         a.playing = true; sec(a, 0.2); a.playing = false; sec(a, 0.2); CHECK(notes(a)[1] > 0, "transport stop: the chord stays");
         a.midi(0xB0, 123, 0); sec(a, 0.1); CHECK(notes(a)[1] > 0, "All Notes Off: the chord stays (latched)");
         a.midi(0xE0, 127, 127); a.midi(0xB0, 1, 127); a.midi(0xD0, 127, 0); sec(a, 0.2);
-        CHECK(N(a).bed_->bendCents_ == 0.0f && N(a).bed_->whlCur_ == 0.0f && N(a).bed_->prsCur_ == 0.0f, "bend, wheel and pressure are the solo's alone");
-        a.set(iRel, 1.0f); sec(a, 0.1); CHECK(notes(a)[1] < 0 && chordNow(a) == 0, "RELEASE lets the chord go");
+        CHECK(N(a).bedE().bendCents_ == 0.0f && N(a).bedE().whlCur_ == 0.0f && N(a).bedE().prsCur_ == 0.0f, "bend, wheel and pressure are the solo's alone");
+        a.set(iRel, 1.0f); sec(a, 0.1); CHECK(notes(a)[1] > 0, "RELEASE while editing the SOLO: the BED stays");
+        edit(a, true); sec(a, 0.2); a.set(iRel, 1.0f); sec(a, 0.1); edit(a, false); sec(a, 0.1); CHECK(notes(a)[1] < 0 && chordNow(a) == 0, "RELEASE while editing the BED lets its chord go");
         chord(a, 5); sec(a, 1); CHECK(notes(a)[1] > 0, "and a chord starts it again");
         a.prog(7); sec(a, 0.1); CHECK(notes(a)[1] > 0 && chordNow(a) == 5, "a solo program change is no RELEASE");
         a.set(P("Fade Time"), 0.0f); a.set(P("FADE OUT"), 1.0f); sec(a, 5.5); CHECK(chordNow(a) == 0, "FADE OUT ends the chord with the rest");
         a.set(P("FADE OUT"), 0.0f); chord(a, 1); sec(a, 4);
         a.set(iDuo, 0.0f); sec(a, 0.5); CHECK(N(a).bedSt_ == 2, "DUO off: the BED fades"); sec(a, 1.2);
-        CHECK(N(a).bedSt_ == 0 && N(a).bed_ != nullptr, "then it rests (no CPU), ready for next time");
+        CHECK(N(a).bedSt_ == 0 && N(a).two_ != nullptr, "then it rests (no CPU), ready for next time");
         a.run(B); duoOn(a); sec(a, 1); CHECK(notes(a)[1] > 0, "DUO on again: the same chord");
         std::vector<float> L, R; a.set(iDuo, 0.0f); sec(a, 0.1); a.set(iDuo, 1.0f); a.render((int)SR, L, R); CHECK(N(a).bedSt_ == 2 && notes(a)[1] > 0 && peak(L) > 0.01f, "off and on within the fade: it goes on");
-        for (int k = 0; k < 200; ++k) { const int n = 36 + (k * 7) % 60; key(a, n); a.run(64); if (k % 3 == 0) a.set(iBy, chN((k / 3) & 3, 4)); if (k % 11 == 0) a.set(iDuo, (k / 11) & 1 ? 1.0f : 0.0f); up(a, n); a.run(64); }
+        for (int k = 0; k < 200; ++k) { const int n = 36 + (k * 7) % 60; key(a, n); a.run(64); if (k % 3 == 0) by(a, (k / 3) % 3); if (k % 11 == 0) a.set(iDuo, (k / 11) & 1 ? 1.0f : 0.0f); up(a, n); a.run(64); }
         CHECK(soloNotes(a) == 0 && N(a).keysDown_ == 0, "200 notes over changing modes: no stuck note");
     }
     {   // levels
@@ -223,33 +222,33 @@ int main(int argc, char** argv)
         a.set(P("Seamless"), 0.5f); a.prog(byName(a, "PRG Pop Drone")); sec(a, 1); bad += std::lround(a.get(iRoot) * 11) != 2;
         a.set(P("Sound Type"), chN(0, 8)); a.set(P("Sound"), chN(5, 37)); sec(a, 12); bad += std::lround(a.get(iRoot) * 11) != 2 || std::lround(a.get(iScale) * 5) != 1;
         CHECK(bad == 0, "solo program changes keep the key while DUO is on");
-        CHECK(N(a).progPat_ == 0 && N(a).bed_->root_ == 2, "Chord Prog rests; the BED is in the solo's key");
+        CHECK(N(a).progPat_ == 0 && N(a).bedE().bkRoot_ == 2, "Chord Prog rests; the BED is in the solo's key");
         a.set(iDuo, 0.0f); sec(a, 2); a.set(P("Seamless"), 0.0f); a.run(B); a.prog(0); a.run(B); a.prog(byName(a, "PRG Pop Drone")); sec(a, 0.1);
         CHECK(N(a).progPat_ != 0, "DUO off: programs bring their own again");
     }
-    {   // SOUNDS page
+    {   // SOUNDS page: it works on the sound that is being edited
         Inst a; duoOn(a); const int p0 = N(a).currentProgram();
         const std::string own = a.textNow(P("Sound"));
-        a.set(iFor, 1.0f); a.run(B); CHECK(a.textNow(P("Sound")) == "Deep Space Drone" && std::lround(a.get(P("Sound Type")) * 7) == 1, "SOUNDS for the BED shows the BED's sound");
+        edit(a, true); sec(a, 0.2); CHECK(a.textNow(P("Sound")) == "Deep Space Drone" && std::lround(a.get(P("Sound Type")) * 7) == 1, "EDIT BED: SOUNDS shows the BED's sound");
         a.set(P("Sound"), chN(4, 37)); a.run(B); a.run(B);
-        CHECK(a.textNow(iProg) == "Dark Matter" && N(a).currentProgram() == p0 && N(a).bed_->currentProgram() == byName(a, "ABY Dark Matter"), "a tap there changes the BED, not the solo");
-        CHECK(N(a).bed_->glActive_ && notes(a)[1] > 0, "gliding, the chord goes on");
-        a.prog(5); a.run(B); CHECK(a.textNow(P("Sound")) == "Dark Matter", "a solo program change leaves the page on the BED");
-        a.set(iFor, 0.0f); a.run(B); CHECK(a.textNow(P("Sound")) != "Dark Matter" && a.textNow(P("Sound")) != own, "back to SOLO: the solo's sound");
+        CHECK(a.textNow(iProg) == "Dark Matter" && N(a).currentProgram() == p0 && N(a).bedE().currentProgram() == byName(a, "ABY Dark Matter"), "a tap there changes the BED, not the solo");
+        CHECK(N(a).bedE().glActive_ && notes(a)[1] > 0, "gliding, the chord goes on");
+        edit(a, false); sec(a, 0.2); a.prog(5); a.run(B); CHECK(N(a).bedE().currentProgram() == byName(a, "ABY Dark Matter"), "a solo program change leaves the BED alone");
+        CHECK(a.textNow(P("Sound")) != "Dark Matter" && a.textNow(P("Sound")) != own, "back to SOLO: the solo's sound");
         a.set(P("Quantize"), chN(1, 5)); a.playing = true; a.ppq = 1.0; a.run(B);
-        bedProg(a, byName(a, "COS Event Horizon")); sec(a, 0.5); CHECK(N(a).bed_->currentProgram() == byName(a, "ABY Dark Matter"), "Quantize: the BED's sound waits");
-        sec(a, 1.2); CHECK(N(a).bed_->currentProgram() == byName(a, "COS Event Horizon"), "for the bar line");
+        bedProg(a, byName(a, "COS Event Horizon")); sec(a, 0.5); CHECK(N(a).bedE().currentProgram() == byName(a, "ABY Dark Matter"), "Quantize: the BED's sound waits");
+        sec(a, 1.2); CHECK(N(a).bedE().currentProgram() == byName(a, "COS Event Horizon"), "for the bar line");
     }
     {   // save / restore
         Inst a; a.set(iScale, chN(2, 6)); a.set(iRoot, chN(9, 12)); a.set(iDrama, 0.9f); bedProg(a, byName(a, "ABY Dark Matter")); duoOn(a); sec(a, 1);
         for (int c : {4, 7, 3, 6}) { chord(a, c); sec(a, 0.3); }
         auto st = a.chunk(); const auto v = notes(a);
         Inst b; b.load(st); b.run(B);
-        CHECK(N(b).bedSt_ == 2 && chordNow(b) == 6 && N(b).bed_->currentProgram() == byName(a, "ABY Dark Matter"), "a project opens with its BED, sound and chord");
+        CHECK(N(b).bedSt_ == 2 && chordNow(b) == 6 && N(b).bedE().currentProgram() == byName(a, "ABY Dark Matter"), "a project opens with its BED, sound and chord");
         CHECK(notes(b) == v, ("the same inversion: " + show(v)).c_str());
         Inst c(nullptr); c.e->dispatcher(c.e, effMainsChanged, 0, 0, nullptr, 0); c.load(st); c.e->dispatcher(c.e, effSetSampleRate, 0, 0, nullptr, 48000.0f);
-        c.e->dispatcher(c.e, effMainsChanged, 0, 1, nullptr, 0); c.run(B); CHECK(N(c).bedSt_ == 2 && N(c).bed_->sr_ == 48000.0f && notes(c)[1] == v[1], "loaded before the rate is set: ready too");
-        Inst d; auto off = d.chunk(); b.load(off); sec(b, 2); CHECK(N(b).bedSt_ == 0 && b.get(iDuo) == 0.0f, "a project without DUO turns it off");
+        c.e->dispatcher(c.e, effMainsChanged, 0, 1, nullptr, 0); c.run(B); CHECK(N(c).bedSt_ == 2 && N(c).bedE().sr_ == 48000.0f && notes(c)[1] == v[1], "loaded before the rate is set: ready too");
+        Inst d; auto off = d.chunk(); b.load(off); sec(b, 2); CHECK(N(b).bedSt_ == 2 && b.get(iDuo) == 1.0f && notes(b)[1] > 0, "a preset without DUO changes the SOLO alone");
     }
     {   // 1.75 Auto
         Inst a; a.set(iScale, chN(1, 6)); by(a, 2); walk(a, "Slow Eclipse", 0); duoOn(a);   // 1 6 4 5, a bar each, 120 BPM
@@ -267,7 +266,7 @@ int main(int argc, char** argv)
         a.ppq = 1.0; a.playing = true; a.run(2 * B); chord(a, 7); a.run(B);
         CHECK(chordNow(a) == 7 && line(a, 1.4) == "7" && line(a, 0.3) == "76", "a tapped chord stays to the next chord line");
         a.ppq = 7.5; a.run(2 * B); chord(a, 3); a.run(B); CHECK(line(a, 2.1) == "3" && line(a, 0.3) == "35", "tapped just before a line: over it, to the next one");
-        a.set(iRel, 1.0f); sec(a, 5); CHECK(chordNow(a) == 0 && notes(a)[1] < 0, "RELEASE: silent, and it stays silent");
+        edit(a, true); sec(a, 0.1); a.set(iRel, a.get(iRel) > 0.5f ? 0.0f : 1.0f); sec(a, 5); edit(a, false); CHECK(chordNow(a) == 0 && notes(a)[1] < 0, "RELEASE: silent, and it stays silent");
         a.playing = false; sec(a, 1); a.ppq = 0.0; a.playing = true; a.run(2 * B); CHECK(chordNow(a) == 1 && notes(a)[1] > 0, "the next Play brings the BED back");
         a.playing = false; a.run(B); chord(a, 3); a.run(B); const std::string t3 = line(a, 2.3); CHECK(t3 == "36", ("stopped: a tapped chord lasts a whole chord time, then " + t3).c_str());
         walk(a, "First Light", 0); a.run(2 * B); CHECK(chordNow(a) == 6, "another progression starts from its first chord");
@@ -278,30 +277,6 @@ int main(int argc, char** argv)
         std::vector<float> L, R, L2, R2; a.set(P("Pad Notes"), 0.0f); a.set(iRoom, 0.0f); by(a, 0); sec(a, 6); a.render((int)(4 * SR), L, R); by(a, 2); a.bpm = 480; walk(a, "Long Way Home", 0); a.render((int)(6 * SR), L2, R2);
         CHECK(maxStep(L2, 0, L2.size()) < 2.0f * maxStep(L, 0, L.size()) + 0.004f, "twelve chords in six seconds: no click");
     }
-    {   // 1.75 Follow
-        Inst a; a.set(iScale, chN(1, 6)); by(a, 3); a.set(iBars, 0.0f); duoOn(a); sec(a, 3);   // C minor; a chord stays 2 s at least
-        key(a, 67); sec(a, 1.5); CHECK(chordNow(a) == 1, "Follow: a note of the chord leaves it alone"); up(a, 67);
-        key(a, 65); sec(a, 0.3); const int early = chordNow(a); sec(a, 1.2); CHECK(early == 1 && chordNow(a) != 1 && inChord(a, 65), "a held F moves the BED to a chord with F"); up(a, 65);
-        const int c0 = chordNow(a); key(a, 70); sec(a, 0.7); const int c1 = chordNow(a); sec(a, 1.6); CHECK(c1 == c0 && inChord(a, 70), "the next one waits until the chord has had its time"); up(a, 70);
-        sec(a, 3); const int c2 = chordNow(a); static const int kRun[7] = {60, 62, 63, 65, 67, 68, 70};
-        for (int k = 0; k < 60; ++k) { const int n = kRun[(k * 3) % 7] + 12 * (k % 2); key(a, n); sec(a, 0.16); up(a, n); }
-        CHECK(chordNow(a) == c2, "ten seconds of fast notes: the chord does not move");
-        key(a, 66); sec(a, 3); CHECK(chordNow(a) == c2, "a note outside the key: no change"); up(a, 66);
-        chord(a, 5); a.run(B); key(a, 68); sec(a, 1.5); CHECK(chordNow(a) == 5, "a tapped chord has its time too"); sec(a, 1); CHECK(inChord(a, 68), "then the solo leads again"); up(a, 68);
-        key(a, 72); const std::string under = line(a, 30); int same = 0; CHECK(under.size() >= 3 && under.size() <= 5 && inChord(a, 72), ("one long C: the chords move under it, " + under).c_str()); up(a, 72);
-        a.playing = true; a.ppq = 0.0; a.bpm = 80; sec(a, 0.05); double worst = 0; int moves = 0, last = chordNow(a);
-        for (int bar = 0; bar < 16; ++bar)
-            for (int q = 0; q < 4; ++q)
-            {
-                const int n = kRun[(bar * 2 + q) % 7] + 12; key(a, n);
-                for (int k = 0; k < 75; ++k) { sec(a, 0.01); if (chordNow(a) != last) { last = chordNow(a); ++moves; worst = std::max(worst, std::fmod(a.ppq, 4.0)); same += !inChord(a, n); } }
-                up(a, n);
-            }
-        CHECK(moves >= 6 && moves <= 16 && worst < 1.1 && same == 0, ("playing: " + std::to_string(moves) + " changes in 16 bars, all at a bar line, to the note there").c_str());
-        a.set(iRel, 0.0f); sec(a, 0.1); if (chordNow(a) != 0) { a.set(iRel, 1.0f); sec(a, 0.1); }
-        key(a, 65); sec(a, 4); up(a, 65); a.run(B); CHECK(chordNow(a) == 0, "after RELEASE the solo plays alone");
-        CHECK(soloNotes(a) == 0 && N(a).keysDown_ == 0, "no stuck note");
-    }
     {   // 1.75 pairs
         int bad = 0, dst = 0; std::string who;
         Inst a;
@@ -309,8 +284,8 @@ int main(int argc, char** argv)
         {
             const nebduo::Pair& q = nebduo::kPairs[p - 1];
             pair(a, p); a.run(3 * B); waitBed(a); sec(a, 0.3);
-            const bool ok = N(a).bedSt_ == 2 && a.get(iDuo) == 1.0f && a.progName(N(a).currentProgram()) == q.solo && a.progName(N(a).bed_->currentProgram()) == q.bed
-                && std::lround(a.get(iRoot) * 11) == q.root && std::lround(a.get(iScale) * 5) == q.scale && std::lround(a.get(iBy) * 3) == q.lead && notes(a)[1] > 0
+            const bool ok = N(a).bedSt_ == 2 && a.get(iDuo) == 1.0f && a.progName(N(a).currentProgram()) == q.solo && a.progName(N(a).bedE().currentProgram()) == q.bed
+                && std::lround(a.get(iRoot) * 11) == q.root && std::lround(a.get(iScale) * 5) == q.scale && std::lround(a.get(iBy) * 3) == q.lead + 1 && notes(a)[1] > 0
                 && chordNow(a) == (q.lead == 2 ? nebduo::chordAt(q.prog, 0) : 1) && a.textNow(iPair) == q.name;
             if (!ok) { ++bad; who += std::string(q.name) + " "; }
             if (!std::strncmp(q.solo, "DST", 3))
@@ -326,34 +301,12 @@ int main(int argc, char** argv)
         pair(a, 1); a.run(2 * B); bedProg(a, 9); a.run(2 * B); CHECK(a.get(iPair) == 0.0f, "another BED sound: likewise");
         a.set(P("Quantize"), chN(1, 5)); a.playing = true; a.ppq = 1.0; a.run(B); pair(a, 2); sec(a, 0.5);
         const bool waits = a.textNow(iPair) == "Next bar" && a.progName(N(a).currentProgram()) == nebduo::kPairs[0].solo; sec(a, 1.2);
-        CHECK(waits && a.progName(N(a).currentProgram()) == nebduo::kPairs[1].solo && a.progName(N(a).bed_->currentProgram()) == nebduo::kPairs[1].bed, "Quantize: both sounds wait for the bar line");
+        CHECK(waits && a.progName(N(a).currentProgram()) == nebduo::kPairs[1].solo && a.progName(N(a).bedE().currentProgram()) == nebduo::kPairs[1].bed, "Quantize: both sounds wait for the bar line");
         a.set(iDrama, 0.9f); auto st = a.chunk(); Inst b; b.load(st); sec(b, 0.1);
-        CHECK(std::fabs(b.get(iDrama) - 0.9f) < 1e-4f && b.textNow(iPair) == nebduo::kPairs[1].name && std::lround(b.get(iBy) * 3) == 2 && b.get(iBars) == a.get(iBars) && b.get(iWalk) == a.get(iWalk) && N(b).bedSt_ == 2, "a project keeps the pair and what you changed on it");
+        CHECK(std::fabs(b.get(iDrama) - 0.9f) < 1e-4f && b.textNow(iPair) == nebduo::kPairs[1].name && std::lround(b.get(iBy) * 3) == 3 && b.get(iBars) == a.get(iBars) && b.get(iWalk) == a.get(iWalk) && N(b).bedSt_ == 2, "a project keeps the pair and what you changed on it");
     }
-    if (argc > 2 && std::strcmp(argv[argc - 2], "cpu") != 0)
-    {   // against 1.74
-        HMODULE hn = LoadLibraryA(argv[argc - 2]), hr = LoadLibraryA(argv[argc - 1]);
-        MainFn fn = hn ? (MainFn)GetProcAddress(hn, "VSTPluginMain") : nullptr, fr = hr ? (MainFn)GetProcAddress(hr, "VSTPluginMain") : nullptr;
-        CHECK(fn && fr, "both DLLs load");
-        for (int m = 0; m < 2 && fn && fr; ++m)
-        {
-            std::vector<float> L[2], R[2];
-            for (int w = 0; w < 2; ++w)
-            {
-                Inst a(w ? fr : fn); a.prog(byName(a, "DST Colony Brass")); a.set(iScale, chN(1, 6)); a.set(iBy, w ? (float)m : chN(m, 4)); a.set(iDuo, 1.0f);
-                auto st = a.chunk(); Inst b(w ? fr : fn); b.load(st); b.run(B);   // a loaded project has its BED at once
-                b.playing = true;
-                for (int k = 0; k < 14; ++k) { key(b, 36 + (k * 5) % 8); key(b, 62 + (k * 7) % 17); b.render((int)(0.4 * SR), L[w], R[w]); up(b, 36 + (k * 5) % 8); up(b, 62 + (k * 7) % 17); if (k == 6) b.set(iDrama, 0.9f); b.render((int)(0.2 * SR), L[w], R[w]); }
-            }
-            CHECK(L[0] == L[1] && R[0] == R[1] && peak(L[0]) > 0.02f, m ? "Pads: bit for bit 1.74" : "Left Hand: bit for bit 1.74");
-        }
-        for (int m = 0; m < 2 && fr; ++m)
-        {
-            Inst a(fr); a.set(iBy, (float)m); a.set(iDuo, 1.0f); a.set(iChord, chN(4, 9)); waitDuo(a); auto st = a.chunk();
-            Inst b; b.set(iBars, 1.0f); pair(b, 3); b.run(3 * B); waitBed(b); b.run(B); b.load(st); auto again = b.chunk(); b.load(again); sec(b, 0.2);   // saved again before it played
-            CHECK(std::lround(b.get(iBy) * 3) == m && chordNow(b) == 4 && b.get(iPair) == 0.0f && std::fabs(b.get(iBars) - chN(1, 4)) < 1e-4f && b.get(iDuo) == 1.0f, m ? "a 1.74 project with Pads opens on Pads" : "a 1.74 project with Left Hand opens on Left Hand");
-        }
-    }
+    bedTests();
+    for (int k = 1; k < argc; ++k) if (std::strcmp(argv[k], "cpu") != 0) oldProjects(argv[k]);
     {   // block sizes
         std::vector<float> ref, rr;
         int bad = 0;
@@ -379,7 +332,10 @@ int main(int argc, char** argv)
             if (k % 130 == 0) key(a, 60 + (k / 130) % 24);
             if (k % 500 == 0) bedProg(a, (k / 500) * 31);
             if (k % 900 == 0) a.set(iDrama, (float)((k / 900) % 2));
-            if (k % 220 == 0) a.set(iBy, chN((k / 220) & 3, 4));
+            if (k % 220 == 0) by(a, (k / 220) % 4 - 1);
+            if (k % 310 == 5) a.set(iSet, 1.0f);
+            if (k % 170 == 60) a.set(iNew, 1.0f);
+            if (k % 90 == 45) edit(a, (k / 90) & 1);
             if (k % 700 == 350) pair(a, 1 + k / 700);
             if (k == 2900) a.set(iDuo, 0.0f);
             t_rt = true; a.e->processReplacing(a.e, in, o, 256); t_rt = false;

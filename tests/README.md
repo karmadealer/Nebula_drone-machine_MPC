@@ -921,13 +921,12 @@ Keep harnesses here; never put build outputs in this folder.
   -Iplugins/Nebula/src`; a few seconds): every factory program on the page once, names all different; every button
   loads its program with the values of the MPC's list; browsing is bit for bit silent in the sound; the ends of a list;
   the MPC's list and the set list move the page; Seamless, Quantize (*Next:*); projects of 1.73 and (reference) 1.72.
-- **duotest.exe [`cpu`] [`<new dll> <1.74 dll>`]** (1.74, 1.75 DUO; the plugin is built in, build with `-Iframework -Iplugins/Nebula/src`; under a minute,
-  longer with `cpu`): the twelve parameters; DUO starts, changes and releases the chord; Left Hand, Pads and Pad Notes;
-  voicings in 12 keys and six scales; pedal, glide, Drama, Make Room; transport stop and All Notes Off keep the chord; SOUNDS
-  for the BED; the same output for every block size; no allocation on the audio thread; project round trip. Writes the
-  level of all 191 programs as a BED to duo_levels.txt in the current folder. `cpu`: DUO off / on.
-  1.75: Auto (locate, loop, tempo change, stop), Follow on written-out melodies, the twelve pairs. With the two DLLs:
-  Left Hand and Pads bit for bit 1.74, and projects saved by 1.74.
+- **duotest.exe [`cpu`] [`<older dll> ...`]** (1.74-1.77 DUO, with duobed.h; the plugin is built in, build with `-Iframework
+  -Iplugins/Nebula/src`; about a minute, longer with `cpu`): starting; Left Hand, Pads, Auto and the pairs; voicings in 12
+  keys and six scales; pedal, glide, Drama, Make Room; what stops the BED; block sizes; no allocation on the audio thread;
+  all 191 programs as a BED (levels to duo_levels.txt). 1.77: SET AS BED against the same drone left alone, EDIT and every
+  value of both sounds, NEW CHORD, notes and programs chosen while SET works, save / load of both sounds, presets into one
+  engine, host calls from another thread. With older DLLs: their projects open and sound the same. `cpu`: DUO off / on.
 - **1.74**: 433 parameters (schema 52). soundstest accepts more than 421.
 - **1.75**: 436 parameters (schema 53).
 - **extest.exe `<new.dll>` [`<1.75 reference dll>`|`-`] [`levels`]** (1.76 modulation examples, build like duotest; about a
@@ -935,4 +934,5 @@ Keep harnesses here; never put build outputs in this folder.
   OFF puts back every bit; KEEP, no room, MUTATE, scenes, Seamless, Morph, project round trip, a 1.75 project and scene,
   480 taps without a click (against the same render without taps), block sizes, DUO, the Volume destination. `levels`:
   how far each example moves the sound on all programs and whether the mean level shifts (a table, ~10 min).
+- **1.77**: 444 parameters (schema 55). DUO on is no longer bit for bit 1.74 (one output stage for both engines).
 - **1.76**: 439 parameters (schema 54); the destination lists have 57 choices, and the tests that set one count 57.

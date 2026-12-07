@@ -94,7 +94,7 @@ int main(int argc, char** argv)
     auto same = [&](const V& a, const V& b, int n) { for (int i = 0; i < n; ++i) if (a[i] != b[i]) { printf("      parameter %d: %g / %g\n", i, a[i], b[i]); return false; } return true; };
     {
         Inst a; a.run(B);
-        CHECK(iEx == 436 && iIn == 437 && iKeep == 438 && nP == 439 && ex(a) == 0 && in(a) == 0, "parameters 436-438; a new instance has no example");
+        CHECK(iEx == 436 && iIn == 437 && iKeep == 438 && nP >= 439 && ex(a) == 0 && in(a) == 0, "parameters 436-438; a new instance has no example");
     }
     {
         int badPut = 0, badOff = 0, badXy = 0, none = 0, n = 0; std::string noneName;

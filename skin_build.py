@@ -205,22 +205,9 @@ def sound_arrows_def(page, pages):
 
 
 def sound_now_def():
-    """The sound playing (under the SOLO / BED switch)."""
+    """The sound playing (under EDIT)."""
     kids = [entry("value", "Label", label("Value", STATUS_INK, 25.0, "horizontallyCentred verticallyCentred", style="SemiBold"),
                   bounds(6, 0, art.COL_W - 12, 38), "No", "Show", "Always")]
-    return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
-
-
-def sound_for_def():
-    """1.74: whose sound the page chooses (DUO)."""
-    w, gap = 128, 8
-    on, off = sound_button(w, SND_TYPE_H)
-    kids = []
-    for k, t in enumerate(("SOLO", "BED")):
-        box = bounds(14 + k * (w + gap), 0, w, SND_TYPE_H)
-        kids.append(entry("for name %d" % k, "Label", label("Text", INK, 25.0, "horizontallyCentred verticallyCentred", t, style="SemiBold"),
-                          box, "No", "Show", "Always"))
-        kids.append(entry("for %d" % k, "Button", gen_ui.button_data(on, off, k, 2), box, "No", "Show", "Always"))
     return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
 
 
@@ -244,9 +231,105 @@ def sounds_page(lists, table, defs_used):
                  (x1, art.PANEL_Y, art.COL_X[3] + art.COL_W - x1, 3 * art.CELL_H), snd, "Yes", ("", when))
             cell("sound arrows %d of %d" % (p + 1, pages), lambda p=p, pages=pages: sound_arrows_def(p, pages),
                  (x1, y3, art.COL_W, art.CELL_H), pg, "Yes", (tname, when))
-    cell("sound for", sound_for_def, (art.COL_X[3], y3 + 12, art.COL_W, SND_TYPE_H), table.by_name["Sound For"].handle, "Yes")
+    cell("sound edit", edit_def, (art.COL_X[3], y3 + 12, art.COL_W, SND_TYPE_H), table.by_name["EDIT"].handle, "Yes")
     cell("sound now", sound_now_def, (art.COL_X[3], y3 + 12 + SND_TYPE_H + 8, art.COL_W, 38), snd, "No")
     return out
+
+
+# 1.77 DUO (build(duo={...})): two sounds, one screen.
+#   mark   every page: while DUO is on the subtitle's place says which sound the page works on and a tap goes to the other
+#          one (DUO View: Off / SOLO / BED; EDIT); EDIT BED also draws an amber frame round the page.
+#   big    {parameter: words}: a pad with its name on it and its answer above ("Hold a chord").
+#   show   (page, switch, {control: [steps]}): controls used only at those steps of the switch: dimmed at the others,
+#          hidden at step 0, where the help cards stand instead.
+#   help   [((column, row, rows), title, [line, ...]), ...]
+DUO = None
+BED_RGB, BED_INK = theme.BED_RGB, theme.BED_INK
+MARK_X, MARK_Y, MARK_W, MARK_H = 214, 6, 300, 36
+
+
+def bed_button(w, h, name="snd"):
+    n = "bed%dx%d_on.png" % (w, h)
+    return need(n, lambda p: art.render_bed_button(p, w, h))
+
+
+def is_step(k, p, n=None):
+    return "IndexedEnabling/%d/%d/%s" % (k, n or len(p.choices), p.handle)
+
+
+def mark_def(state, subtitle):
+    """0: the subtitle; 1 / 2: the sound being edited, a button to the other one."""
+    if state == 0:
+        kids = [entry("subtitle", "Label", label("Text", MUTED, 17.0, "left bottom", subtitle, case="Upper Case"),
+                      bounds(4, 2, SUBTITLE_W_FLOW, 30), "No", "Show", "Always")]
+        return component_definition([], kids, "00000000")
+    img = need("mark_%d.png" % state, lambda p: art.render_mark(p, MARK_W, MARK_H, state == 2))
+    ink = BED_INK if state == 2 else INK
+    kids = [entry("plate", "Image", image_data(img), bounds(0, 0, MARK_W, MARK_H), "No", "Show", "Always"),
+            entry("who", "Label", label("Text", ink, 21.0, "left verticallyCentred", "EDITING THE BED" if state == 2 else "EDITING THE SOLO", style="SemiBold"),
+                  bounds(14, 0, 176, MARK_H), "No", "Show", "Always"),
+            entry("go", "Label", label("Text", ink if state == 2 else MUTED, 15.0, "right verticallyCentred", "TAP: SOLO" if state == 2 else "TAP: BED", style="SemiBold"),
+                  bounds(192, 0, MARK_W - 206, MARK_H), "No", "Show", "Always"),
+            entry("edit", "Button", gen_ui.button_data("clear.png", "clear.png", 2 - state, 2), bounds(0, 0, MARK_W, MARK_H), "No", "Show", "Always")]
+    need("clear.png", lambda p: art.render_clear(p))
+    return component_definition([action("Mouse Down", "Q-Link", "Data", "")], kids, "00000000")
+
+
+def duo_mark(page, subtitle, table, defs_used):
+    view, edit = table.by_name["DUO View"], table.by_name["EDIT"]
+    out = []
+    for k in range(3):
+        name = "mark %d" % k if k else "subtitle " + page
+        defs_used.setdefault(name, {"base": "sounds", "fn": lambda k=k: mark_def(k, subtitle)})
+        out.append(entry(name, name, obj(("version", 1), ("handleName", "Data")), bounds(MARK_X, MARK_Y, MARK_W, MARK_H), "No", "Hide", "Always",
+                         remap=[("Data", edit.handle)], invalidating=[is_step(k, view)]))
+    t = 5
+    for n, (x, y, w, h) in enumerate(((0, 0, art.W, t), (0, TRY_Y + TRY_H - 2 + 4 - t, art.W, t), (0, t, t, art.H - 2 * t), (art.W - t, t, t, art.H - 2 * t))):
+        if n == 1:
+            y = art.H - t
+        name = "bed frame %d" % n
+        img = need("bedframe_%dx%d.png" % (w, h), lambda p, w=w, h=h: art.render_tag(p, w, h, BED_RGB, 0))
+        defs_used.setdefault(name, {"base": "sounds", "fn": lambda img=img, w=w, h=h: component_definition(
+            [], [entry("line", "Image", image_data(img), bounds(0, 0, w, h), "No", "Show", "Always")], "00000000")})
+        out.append(entry(name, name, obj(("version", 1), ("handleName", "Data")), bounds(x, y, w, h), "No", "Hide", "Always",
+                         remap=[("Data", view.handle)], invalidating=[is_step(2, view)]))
+    return out
+
+
+def big_def(words, fam):
+    """A pad with its name on it; its value above it says what it waits for or what it did."""
+    w, h = 256, 76
+    on, off = sound_button(w, h)
+    kids = [focus_child(), accent(fam, 6, 8),
+            entry("value", "Label", label("Value", STATUS_INK, 22.0, "horizontallyCentred verticallyCentred", style="SemiBold"), bounds(18, 6, w, 32), "No", "Show", "Always"),
+            entry("words", "Label", label("Text", INK, 27.0, "horizontallyCentred verticallyCentred", words, style="SemiBold"), bounds(18, 44, w, h), "No", "Show", "Always"),
+            entry("pad", "Button", gen_ui.button_data(on, off, 1, 1), bounds(18, 44, w, h), "No", "Show", "Always")]
+    return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
+
+
+def edit_def(title=None):
+    """SOLO | BED: whose sound every page shows. The BED's button lights amber, like the mark."""
+    w, gap, y, h = 124, 8, 44 if title else 0, 76 if title else SND_TYPE_H
+    on, off = sound_button(w, h)
+    kids = [focus_child(), accent("tone", 6, 8),
+            entry("title", "Label", label("Text", INK, 21.0, "horizontallyCentred verticallyCentred", title, style="SemiBold"), bounds(18, 6, 256, 32), "No", "Show", "Always")] if title else []
+    for k, t in enumerate(("SOLO", "BED")):
+        box = bounds(18 + k * (w + gap), y, w, h)
+        kids.append(entry("edit name %d" % k, "Label", label("Text", INK, 25.0, "horizontallyCentred verticallyCentred", t, style="SemiBold"), box, "No", "Show", "Always"))
+        kids.append(entry("edit %d" % k, "Button", gen_ui.button_data(bed_button(w, h) if k else on, off, k, 2), box, "No", "Show", "Always"))
+    return component_definition(control_actions("knob overlay", double_click=False), kids, "00000000")
+
+
+def help_def(title, lines, h):
+    kids = [entry("title", "Label", label("Text", STATUS_INK, 21.0, "left verticallyCentred", title, style="SemiBold"), bounds(22, 12, 254, 30), "No", "Show", "Always")]
+    y = 52
+    for k, t in enumerate(lines):
+        if t:
+            kids.append(entry("line %d" % k, "Label", label("Text", INK, 19.0, "left verticallyCentred", t), bounds(22, y, 258, 26), "No", "Show", "Always"))
+        y += 27 if t else 15
+    if y > h:
+        raise SystemExit("skin_build: the help card %s is too long" % title)
+    return component_definition([], kids, "00000000")
 
 
 # 1.76 modulation examples (build(examples=...)): a strip across row 4 of the MOD pages. Ten buttons (OFF, the eight
@@ -342,7 +425,7 @@ FAMILIES = {
             "Star Oct", "Str Range", "Tex Pitch", "Grain Pitch", "Shim Intvl", "Fly Note", "Mutate Harm", "Drop Notes",
             "Sub1 Div", "Sub2 Div", "Chord Prog", "Prog Bars", "Prog Mode", "Redshift",
             "Cosmos Key",   # 1.62: how much of the Cosmos lands on key notes
-            "BED Chord", "Pedal", "BED Octave", "DUO Split", "DUO Chords",   # 1.74 DUO
+            "BED Chord", "Pedal", "BED Octave", "DUO Split", "Chords By", "NEW CHORD",   # 1.74 DUO; 1.77: Chords By, NEW CHORD
             "Progression", "Chord Bars",   # 1.75
             "Sat Range", "Endless Mode"],   # 1.64: how far the Satellite wanders; Endless glides or steps in the key
     "space": ["Space", "Dream", "Rev Size", "Size", "Pre-Delay", "Rev Pre", "Damping", "Rev Damp", "Bloom", "Shimmer",
@@ -366,7 +449,7 @@ FAMILIES = {
                # 1.60 live performance: scenes, journey, set list, quantize, MIDI maps
                "Scene", "STORE", "Scene Glide", "JOURNEY", "Jrny Loop", "Leg1 Time", "Leg2 Time", "Leg3 Time", "Leg4 Time",
                "Leg1 Curve", "Leg2 Curve", "Leg3 Curve", "Leg4 Curve", "Quantize", "Seamless", "Set List",
-               "Sound Type", "Sound Page", "Sound", "Sound For",   # 1.73 SOUNDS page (1.74: for the SOLO / the BED)
+               "Sound Type", "Sound Page", "Sound",   # 1.73 SOUNDS page
                "Chord Glide",   # 1.74 DUO
                "Example", "Example In",   # 1.76
                "Fav 1", "Fav 2", "Fav 3", "Fav 4", "Fav 5", "Fav 6", "Fav 7", "Fav 8", "Pad Notes", "CC Map",
@@ -406,7 +489,7 @@ FAMILIES = {
              # 1.65 brass voice: the sub's wave and the per-voice filter envelope and offsets
              "Sub Shape", "Flt Env Amt", "Flt Env Atk", "Flt Env Fall", "Flt Env Sus", "Env Bite", "Vel Bright", "Key Track",
              "KEEP",   # 1.76
-             "Drama", "BED Sound", "DUO Pair",   # 1.74 DUO; 1.75: + DUO Pair
+             "Drama", "DUO Pair", "SET AS BED", "EDIT",   # 1.74 DUO; 1.75: + DUO Pair; 1.77: SET AS BED, EDIT
              "Dly Sat",   # 1.66: the colour of the repeats (like Tape Drive)
              "City Scene", "City Tone", "Event Mix"],   # 1.67 City: which street, its colour, which events
 }
@@ -770,7 +853,10 @@ def dim_condition(sw):
 def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(), table=None):
     children = [entry("background", "Image", image_data(bg_file), bounds(0, 0, art.W, art.H), "No", "Show", "Always")]
     lw = art.logo_width()
-    children.append(entry("subtitle", "Label", label("Text", MUTED, 17.0, "left bottom", subtitle, case="Upper Case"),
+    if DUO:   # 1.77
+        children += duo_mark(page.name, subtitle, table, defs_used)
+    else:
+        children.append(entry("subtitle", "Label", label("Text", MUTED, 17.0, "left bottom", subtitle, case="Upper Case"),
                           bounds(26 + lw + 16, LOGO_Y - 4, SUBTITLE_W_FLOW if flow else 520, 30), "No", "Show", "Always", remap=TEXT_REMAP))
     if flow:
         for name, x, w in flow_pills(flow):
@@ -794,6 +880,15 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
         rows = [3, 3, 3, 3]
     panels = []
     dims = []
+    by = DUO["show"] if DUO and DUO["show"][0] == page.name else None   # 1.77
+    if by:
+        bsw = table.by_name[by[1]]
+        for (c, r, n), title, lines in DUO["help"]:
+            rows[c] = max(rows[c], r + n)
+            name = "help " + title
+            defs_used.setdefault(name, {"base": "sounds", "fn": lambda t=title, ls=lines, h=n * art.CELL_H: help_def(t, ls, h)})
+            children.append(entry(name, name, obj(("version", 1), ("handleName", "Data")), bounds(art.COL_X[c], art.PANEL_Y + r * art.CELL_H, art.COL_W, n * art.CELL_H),
+                                  "No", "Hide", "Always", remap=[("Data", bsw.handle)], invalidating=[is_step(0, bsw)]))
     for c, cap in enumerate(captions):
         if cap and rows[c]:
             children.append(entry("caption %d" % c, "Label", label("Text", VIOLET_HI, 15.0, "horizontallyCentred verticallyCentred", cap,
@@ -818,6 +913,13 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
             children.append(entry("text %d" % i, "Label", label("Text", INK, 26.0, "horizontallyCentred verticallyCentred", ctl.text),
                                   bounds(x, y, art.COL_W, art.CELL_H), "No", "Show", "Always", remap=TEXT_REMAP, invalidating=invalidating))
             continue
+        if DUO and ctl.param.name in DUO["big"] or DUO and ctl.param.name == "EDIT":   # 1.77
+            name = "big " + ctl.param.name
+            defs_used.setdefault(name, {"base": "sounds", "fn": lambda n=ctl.param.name: edit_def("EDIT · ALL PAGES") if n == "EDIT" else big_def(DUO["big"][n], family_of(n))})
+            children.append(entry(ctl.param.name, name, obj(("version", 1), ("handleName", "Data")), bounds(x, y, art.COL_W, art.CELL_H),
+                                  "Yes", "Hide", "Always", remap=[("Data", ctl.param.handle)]))
+            continue
+        steps = by[2].get(ctl.param.name) if by and ctl.param is not None else None
         if pr and c == pr[0] and ctl.param is not None and ctl.param.name == pr[1]:   # 1.60 pad rows (rows 3-4)
             if r != 2:
                 raise SystemExit("skin_build: %s on %s must sit in row 3 (pad rows)" % (pr[1], page.name))
@@ -829,9 +931,10 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
                 if dname not in defs_used:
                     defs_used[dname] = {"base": "padRow", "half": half, "n": nch, "family": fam, "hint": pr[2],
                                         "names": pnames}
-                children.append(entry(ctl.param.name if half == 0 else ctl.param.name + " 5-8", dname, obj(("version", 1), ("handleName", "Data")),
-                                      bounds(x, y + half * art.CELL_H, art.COL_W, art.CELL_H), "Yes" if half == 0 else "No", "Hide", "Always",
-                                      remap=[("Data", ctl.param.handle)]))
+                for k in steps or [None]:
+                    children.append(entry((ctl.param.name if half == 0 else ctl.param.name + " 5-8") + (" (%d)" % k if k else ""), dname, obj(("version", 1), ("handleName", "Data")),
+                                          bounds(x, y + half * art.CELL_H, art.COL_W, art.CELL_H), "Yes" if half == 0 else "No", "Hide", "Always",
+                                          remap=[("Data", ctl.param.handle)], invalidating=[is_step(k, bsw)] if k else None))
             continue
         name, spec = def_spec(ctl)
         if name not in defs_used:
@@ -845,6 +948,17 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
             panels.append(entry(pname, pname, obj(("version", 1), ("handleName", "Data")), bounds(0, 0, art.W, art.H),
                                 "No", "Hide", "Always", remap=[("Data", ctl.param.handle), ("Open", list_local(ctl.param))],
                                 invalidating=["IndexedEnabling/1/2/" + list_local(ctl.param)]))
+        if steps:   # 1.77
+            crop = "dim_%s_%d%d.jpg" % (bg_file[3:-4], c, r)
+            dname = "%s dim %s %d%d" % (name, page.name, c, r)
+            defs_used[dname] = dict(spec, dim=True, bg=crop)
+            dims.append((c, r, crop, False))
+            off = dim_condition(table.by_name[DIM_OF[ctl.param.name]])
+            for k in range(1, len(bsw.choices)):
+                for d, when in ([(name, []), (dname, [off])] if k in steps else [(dname, [])]):
+                    children.append(entry("%s (%d%s)" % (ctl.param.name, k, " off" if when else ""), d, obj(("version", 1), ("handleName", "Data")),
+                                          bounds(x, y, art.COL_W, art.CELL_H), "Yes", "Hide", "Always", remap=remap, invalidating=[is_step(k, bsw)] + when))
+            continue
         children.append(entry(ctl.param.name, name, obj(("version", 1), ("handleName", "Data")), bounds(x, y, art.COL_W, art.CELL_H),
                               "Yes", "Hide", "Always", remap=remap, invalidating=invalidating))
         sw_name = DIM_OF.get(ctl.param.name)
@@ -1007,7 +1121,7 @@ def talking_params(params):
 
 def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None,
           flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False, blackhole=(), xypads=None,
-          padrows=None, bools=(), program_lists=("Morph Target",), no_qlink=(), tries=None, sounds=None, examples=None, hints=None):
+          padrows=None, bools=(), program_lists=("Morph Target",), no_qlink=(), tries=None, sounds=None, examples=None, hints=None, duo=None):
     """Writes TUI.json, Q-Links.json and the PNGs into out_dir (wiped first).
 
     groups: function keys -> page names (sub-tabs), in ui.json page order.
@@ -1027,7 +1141,8 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     program_lists (1.60): parameters whose choices are the factory programs (the MPC's order and names,
         params.json "programs"; 1.48-1.59 took the prog() calls' order, which 1.48 changed).
     """
-    global SOUNDS_PAGE, EXAMPLES
+    global SOUNDS_PAGE, EXAMPLES, DUO
+    DUO = duo   # 1.77
     EXAMPLES = examples   # 1.76
     HINTS.clear()
     HINTS.update(hints or {})
@@ -1071,6 +1186,9 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         if sounds and p.name == "Sound":   # 1.73: its text is the sound playing, never a fixed list
             p.kind = "float"
             p.choices = []
+        if DUO and p.name in ("EDIT", "DUO View"):   # 1.77: they stay at SOLO / Off in the dump (DUO is off)
+            p.kind = "choice"
+            p.choices = ["Off", "SOLO", "BED"][0 if p.name == "DUO View" else 1:]
         if p.name in bools:
             p.kind = "bool"
             p.choices = ["Off", "On"]
@@ -1169,6 +1287,9 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
                 referenced[ctl.param.index] = ctl.param
             if ctl.visible:
                 referenced[ctl.visible[0].index] = ctl.visible[0]
+    if DUO:
+        p = table.by_name["DUO View"]
+        referenced[p.index] = p
     replacements = [obj(("key", p.handle), ("value", list(p.talk or p.choices))) for _, p in sorted(referenced.items()) if p.is_discrete]
 
     tui = obj(("pageData", obj(

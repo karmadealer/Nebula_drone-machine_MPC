@@ -29,6 +29,7 @@ from collections import defaultdict
 BARE_OK = {"Osc1 Semi", "Osc2 Semi", "Unison", "Voices"}
 RESERVED = {"Out L", "Out R",     # 1.12: former output meter, kept for the parameter order
             "Set List", *("Fav %d" % k for k in range(1, 9)),   # Nebula 1.73: off the screen; old projects, Pad Notes
+            "DUO Chords", "BED Sound", "Sound For",   # 1.77: kept for old projects
             "Drop Source"}     # Nebula 1.52: one drop model; kept (ignored) for old projects
 SYSTEM_TYPES = {"KnobOverlay", "MenuOverlay"}
 PARAM = re.compile(r"Parameter (\d+)$")
@@ -78,7 +79,7 @@ def load_plugin(dll):
 
 
 # 1.63: tap-only pad rows that have no Q-Link by design (a turn would act at every step): make_skins NO_QLINK.
-TAP_ONLY = {"Init Layer", "Sound For", "KEEP", "Example In"}   # 1.74: SOLO / BED on SOUNDS; 1.76: KEEP, and Example In only shows
+TAP_ONLY = {"Init Layer", "KEEP", "Example In", "SET AS BED", "EDIT", "DUO View"}   # 1.76: KEEP, and Example In only shows; 1.77: SET AS BED, the EDIT mark on every page
 
 
 def audit(project, dll):

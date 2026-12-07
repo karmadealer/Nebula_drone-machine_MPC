@@ -201,7 +201,7 @@
         },
         "SOUNDS": {
           "scopo": "**Tutti i suoni, per tipo** (1.73): tocca un tipo a sinistra, poi un suono a destra. Sono 12 alla volta: le frecce mostrano gli altri. **Now playing** dice sempre quale suono senti.",
-          "nota": "Guardare i tipi e le pagine non cambia il suono. Se scegli un preset dalla lista dell'MPC, la pagina lo segue. Con Quantize acceso e l'MPC in play, il cambio aspetta la battuta (*Next:*). Dalla 1.74 **SOLO / BED** in basso sceglie per quale dei due motori di DUO è il suono.",
+          "nota": "Guardare i tipi e le pagine non cambia il suono. Se scegli un preset dalla lista dell'MPC, la pagina lo segue. Con Quantize acceso e l'MPC in play, il cambio aspetta la battuta (*Next:*). **SOLO / BED** in basso è l'EDIT di DUO: il suono va a quello acceso.",
           "prova": "scegli un tipo, tocca un suono; con Seamless a 4 s il vecchio scivola nel nuovo."
         },
         "MIXER": {
@@ -235,9 +235,9 @@
           "prova": "premi COLLAPSE e ascolta il drone cadere; premi di nuovo per rimbalzare fuori. Con Loop on, riascolta una ripresa al contrario."
         },
         "DUO": {
-          "scopo": "**Un solo sopra un accordo vivo** (1.74): due Nebula complete. Il **BED** è la base, un grande accordo che resta; il **SOLO** è quello che suoni sopra. Gli accordi li cambi tu con un dito, oppure vanno da soli: a tempo (Auto) o seguendo il solo (Follow).",
-          "nota": "HOLD, bend, mod wheel, pressione, Macro, XY e scene muovono solo il SOLO. Stop dell'MPC: l'accordo resta. RELEASE lascia andare tutto. I due suoni si scelgono su SOUNDS con SOLO / BED. DUO Split e BED Octave sono su HARMONY.",
-          "prova": "gira DUO Pair su *Colony at Dusk* e suona note lunghe: gli accordi ti seguono. Poi alza Drama."
+          "scopo": "**Il tuo drone sotto, il tuo solo sopra** (1.77). Tieni un accordo con un suono qualsiasi e tocca **SET AS BED**: suono e note vanno sotto e continuano. Scegli un altro suono e suonaci sopra.",
+          "nota": "Con **EDIT: BED** tutte le pagine e i Q-Link lavorano sul BED (scritta e cornice arancioni su ogni pagina); la tastiera suona sempre il SOLO. Stop dell'MPC: il BED resta. I controlli degli accordi compaiono solo con Chords By su Left, Pads o Auto; DUO Split e BED Octave sono su HARMONY.",
+          "prova": "*Deep Space Drone*, tieni Re–La–Fa, SET AS BED. Poi *Colony Brass* e note lunghe. Poi EDIT: BED e gira Cutoff."
         }
       },
       "controls": {
@@ -1449,9 +1449,22 @@
           "valori": "Off, Loading, On",
           "consiglio": "Spento non usa processore."
         },
-        "DUO Chords": {
-          "cosa": "Chi cambia gli accordi: i tasti bassi, otto pad (note 36–43), una progressione a tempo, oppure il tuo solo.",
-          "valori": "Left Hand, Pads, Auto, Follow"
+        "SET AS BED": {
+          "cosa": "Manda sotto il suono che stai suonando, con le note che tieni. Continua senza interrompersi.",
+          "valori": "Hold + tap; Hold a chord = tieni prima un accordo",
+          "consiglio": "Ripetilo con un altro suono per cambiare BED."
+        },
+        "EDIT": {
+          "cosa": "Quale dei due suoni mostrano e cambiano tutte le pagine. La tastiera suona sempre il SOLO.",
+          "valori": "SOLO, BED"
+        },
+        "NEW CHORD": {
+          "cosa": "Dà un altro accordo al BED: toccalo, suona, lascia i tasti.",
+          "valori": "Tap + play, Play a chord"
+        },
+        "Chords By": {
+          "cosa": "Cosa suona il BED: il tuo accordo, oppure accordi della tonalità scelti da un tasto basso, da otto pad (note 36–43) o da una progressione a tempo.",
+          "valori": "Played, Left, Pads, Auto"
         },
         "Progression": {
           "cosa": "Il giro di accordi che Auto suona da solo.",
@@ -1459,13 +1472,13 @@
           "consiglio": "Slow Eclipse con Chord Bars 4: lento e scuro."
         },
         "Chord Bars": {
-          "cosa": "Auto: quante battute dura un accordo. Follow: il tempo minimo prima di cambiare.",
+          "cosa": "Auto: quante battute dura un accordo.",
           "valori": "1, 2, 4, 8 battute"
         },
         "DUO Pair": {
           "cosa": "Coppie pronte: mette i due suoni, la tonalità e il modo in cui vanno gli accordi.",
           "valori": "None, 12 coppie",
-          "consiglio": "Comincia da Colony at Dusk."
+          "consiglio": "Comincia da Iron Horizon."
         },
         "DUO Split": {
           "cosa": "La nota da cui comincia il solo. Sotto, un tasto = un accordo.",
@@ -1498,14 +1511,6 @@
         "BED Octave": {
           "cosa": "Sposta la base di un'ottava.",
           "valori": "Low, Normal, High"
-        },
-        "BED Sound": {
-          "cosa": "Il preset della base.",
-          "consiglio": "Più comodo da SOUNDS, con BED acceso."
-        },
-        "Sound For": {
-          "cosa": "Su SOUNDS: scegli il suono del solo o della base (solo tocco).",
-          "valori": "SOLO, BED"
         },
         "Example": {
           "cosa": "Gli otto esempi di modulazione da toccare: Breath (respiro), Wave (chiaro e scuro), Sway (sinistra e destra), Drift (vecchio nastro), Tremolo, Vibrato, Flicker (candela), Pulse (a tempo).",

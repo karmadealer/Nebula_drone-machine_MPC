@@ -36,6 +36,8 @@ STATUS_INK = "ffffdf9e"   # running states (HOLD, CAPTURE)
 DIM_INK = "ff8d84a6"   # a module that is off
 CALL_INK = "ffffd58a"   # "switch it on here"
 CALL_RGB = "ffc861"   # its golden halo (rrggbb)
+BED_RGB = "ff9a2e"   # 1.77 DUO: the BED is being edited (mark, frame, button)
+BED_INK = "ff1c0d02"   # text on it
 LIST_DIM = "a6040209"   # veil over the page while a list is open
 
 # ---- The room reflected in the metal: colour and strength of each light

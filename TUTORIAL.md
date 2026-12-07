@@ -35,7 +35,7 @@ tasto per la pagina successiva (dopo l'ultima si torna alla prima):
 
 | Tasto | Gruppo | Pagine (pressioni 1 → 5) |
 |---|---|---|
-| 1 | PLAY | **LIVE** (1.60: azioni, Macro, scene, pad XY) / **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **SOUNDS** (1.73: i preset per tipo di suono, Seamless) / **DUO** (1.74: un solo sopra una base di accordi) / **HOR LOOP** (1.74: il buco nero e il looper insieme) |
+| 1 | PLAY | **LIVE** (1.60: azioni, Macro, scene, pad XY) / **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **SOUNDS** (1.73: i preset per tipo di suono, Seamless) / **DUO** (1.77: il tuo drone sotto, il tuo solo sopra) / **HOR LOOP** (1.74: il buco nero e il looper insieme) |
 | 2 | SOUND | ENGINE / TEXTURE / **FILTER** (filtri + inviluppo del volume) / **OSC MOD** (subarmoniche, Cross FM, LFO del filtro) |
 | 3 | LAYERS | **HARMONY** (tonalità, accordi e progressioni) / STARS / **CLOUD** (Grain + Texture) / WATER / **MIXER** (1.60: mute degli strati, Swell In, FADE OUT, Safety, mappe MIDI) |
 | 4 | FX | FX / REVERB / **RESONATE** (Colour + corde simpatiche) / **MAC B-C** (destinazioni B e C delle macro; dalla 1.53 qui) |
@@ -204,7 +204,7 @@ Una colonna di MOD 1-4 è un movimento. Quanto va veloce lo decidi sulla pagina 
 **Comincia dagli esempi**: tieni un accordo e, in basso su **MOD 1-4** (tasto 6 premuto tre volte), tocca **Breath**,
 **Wave**, **Sway**, **Drift**, **Tremolo**, **Vibrato**, **Flicker** o **Pulse**. L'etichetta dorata mostra la colonna
 che ha riempito: guarda com'è fatta e cambiala. **OFF** rimette tutto com'era; **KEEP** lo tiene nel suono.
-Gli esempi non toccano mai quello che il suono sta usando, né MOD 7 e 8 (il pad XY). Con DUO muovono solo il SOLO.
+Gli esempi non toccano mai quello che il suono sta usando, né MOD 7 e 8 (il pad XY). Con DUO muovono il suono che stai modificando (EDIT).
 Cambiando preset o scena l'esempio se ne va: se ti piace, premi prima KEEP.
 
 **Tre movimenti da fare a mano** (preset *Start Here*, tieni un accordo)
@@ -699,34 +699,33 @@ Prova: *Start Here* con HOLD; STORE + pad 1. Alza Macro 1 e Macro 2, STORE + pad
 STORE + pad 3. Ora tocca 1, 2, 3 e senti i passaggi; poi Leg Time 1 min e **JOURNEY**: Nebula viaggia da sola.
 Alla fine **FADE OUT**.
 
-## 6y. DUO: un solo sopra un accordo vivo (pagina DUO, tasto 1 premuto quattro volte; 1.74, 1.75)
-Due Nebula complete insieme: il **BED** è la base (un grande accordo che resta), il **SOLO** è quello che suoni sopra.
-Ognuno ha il suo suono.
+## 6y. DUO: il tuo drone sotto, il tuo solo sopra (pagina DUO, tasto 1 premuto quattro volte; 1.77)
+Due Nebula complete insieme: il **BED** è il drone che resta sotto, il **SOLO** è quello che suoni sopra. Tutti e due sono
+suoni tuoi.
 
-**Il modo più veloce** (1.75): gira **DUO Pair** su *Colony at Dusk* e suona. La coppia mette i due suoni, la tonalità e il
-modo in cui si muovono gli accordi.
+**Crea il tuo BED**
+1. Scegli un suono e modificalo come vuoi, su qualsiasi pagina.
+2. Tieni un accordo.
+3. Sulla pagina DUO tocca **SET AS BED**: quel suono e quelle note vanno sotto e continuano senza interrompersi. Togli le mani.
+4. Scegli un altro suono (SOUNDS, o la lista dell'MPC) e suonaci sopra. Il BED non cambia.
 
-**Oppure fai da te:**
-1. Scegli **Root** e **Scale** (la tonalità), poi accendi **DUO**: la base parte con l'accordo acceso.
-2. **Cambia accordo con un dito**: un tasto sotto **DUO Split** (C3) oppure i pad 1–7 sullo schermo. L'accordo resta
-   anche se togli la mano. *Open* è solo fondamentale e quinta: né maggiore né minore.
-3. Suona il solo da C3 in su (**DUO Split** è su HARMONY).
-4. Su **SOUNDS** tocca **SOLO** o **BED** in basso, poi un suono: scegli così tutti e due.
+**Torna a modificare il BED quando vuoi**
+- **EDIT: BED**: tutte le pagine, i Q-Link, le Macro, il pad XY e i preset ora lavorano sul BED. La tastiera suona sempre il SOLO.
+- **EDIT: SOLO**: torni al solo. Non si perde niente e non si sente nessuno stacco.
+- In alto a sinistra ogni pagina dice cosa stai modificando. Col BED la scritta è **arancione**, con una cornice arancione
+  intorno allo schermo. Toccala per passare dall'uno all'altro.
 
-**Se vuoi tutte e due le mani libere** (1.75), cambia **DUO Chords**:
-- **Auto**: la base suona da sola una **Progression**, un accordo ogni **Chord Bars** battute, a tempo con l'MPC. Tocca un
-  accordo quando vuoi: prende il posto, poi Auto riprende.
-- **Follow**: la base segue il tuo solo. Fermati su una nota e l'accordo si sposta per starle sotto; le note veloci non lo
-  muovono. **Chord Bars** è il tempo minimo tra un accordo e l'altro.
+**Dai un altro accordo al BED**: tocca **NEW CHORD** e suonalo. Quando lasci i tasti, la tastiera torna al SOLO.
 
 **Il resto**
-- **Pedal** tiene fermo il basso mentre gli accordi si muovono. **Chord Glide**: quanto ci mettono le note a scivolare.
-- **Drama**: in giù scuro e lontano, a 50 % il suono com'è, in su più aperto e con più note.
-- **Make Room**: la base si fa un po' da parte mentre suoni il solo.
-- **BED Volume** è il livello della base, **Master** quello del solo. **RELEASE** lascia andare tutto.
-- Se preferisci i pad dell'MPC: **DUO Chords** su *Pads* (note 36–43 = accordi 1–7 e Open).
-- HOLD, bend, mod wheel, pressione, Macro, XY e scene muovono solo il SOLO. Tutto si salva col progetto.
-Prova: Root C, Scale Minor, BED *Deep Space Drone*, SOLO *Colony Brass*. Accordi 1, 6, 3, 7, uno ogni tanto; poi alza Drama.
+- **BED Volume**: il livello del BED. **Drama**: in giù scuro e lontano, a 50 % il suono com'è, in su più aperto.
+- **Make Room**: il BED si fa un po' da parte mentre suoni. A 0 resta fermo.
+- **DUO Pair**: coppie già pronte, se vuoi partire subito.
+- **Chords By**: *Played* tiene il tuo accordo. *Left* (un tasto basso), *Pads* (note 36–43) e *Auto* (una progressione a
+  tempo) fanno suonare al BED gli accordi della tonalità: i loro controlli compaiono solo allora.
+- Per lasciar andare il BED: EDIT: BED e poi HOLD spento, oppure DUO spento.
+- Il progetto salva tutti e due i suoni, le note del BED e le regolazioni.
+Prova: *Deep Space Drone*, tieni Re–La–Fa, SET AS BED. Poi *Colony Brass* e note lunghe. Poi EDIT: BED e gira Cutoff piano.
 
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.

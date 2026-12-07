@@ -76,6 +76,9 @@ import skin_build  # noqa: E402
 # Split and BED Octave, set once, move to HARMONY's two free cells.
 # 1.76 (clearer modulation): still 32 pages. MOD 1-4 and MOD 5-8 get a strip of ready-made examples in their free row 4
 # (EXAMPLES); their cells say WHO MOVES / WHAT MOVES / HOW MUCH (HINTS).
+# 1.77 (the BED is yours): still 32 pages. DUO starts with SET AS BED, EDIT, BED Volume and NEW CHORD; the controls of
+# chord modes stand there only when Chords By is not Played. Root, Scale and RELEASE are on HARMONY and QUICK, the
+# BED's program on SOUNDS with EDIT on BED. Every page says which sound it works on (skin_build DUO).
 GROUPS = [["LIVE", "QUICK", "SOUNDS", "DUO", "HOR LOOP"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP CITY"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
@@ -104,7 +107,7 @@ CAPTIONS = {
     "RHYTHM": ["GATE · CHOPS THE DRONE", "GRID · STEP & SWING", "EUCLID · HITS IN KEY", "DUCK · BREATHE ON BEAT"],
     "STEPS": ["STEPS 1-4 · LEVEL", "STEPS 5-8 · LEVEL", "STEPS 9-12 · LEVEL", "STEPS 13-16 · LEVEL"],
     "ARP CITY": ["ARP · ORDER & CHANCE", "ACCENT & CITY EVENTS", "STRUM · CHORD STRUMS", "CITY · AMBIENCE LAYER"],
-    "DUO": ["KEY & WHO LEADS", "DUO · PICK A PAIR", "BED · THE BASE BELOW", "FEEL · HOW IT MOVES"],
+    "DUO": ["BED · MAKE IT, EDIT IT", "BALANCE · BED & SOLO", "CHORDS · WHO LEADS", "HOW IT WORKS"],
     "HOR LOOP": ["BLACK HOLE · FALL IN", "LOOP · RECORD THE BUS", "HOLD · KEEP THE DRONE", "PLAYBACK & SPARKS"],
     "MACROS": ["MOODS · ANY PROGRAM", "MACRO · ONE KNOB", "TARGET A · WHAT MOVES", "DEPTH A · HOW FAR"],
     "MAC B-C": ["TARGET B · WHAT MOVES", "DEPTH B · HOW FAR", "TARGET C · WHAT MOVES", "DEPTH C · HOW FAR"],
@@ -228,7 +231,7 @@ DIMS = {
     "Ensemble": ["Ens Depth", "Ens Mode"],   # 1.66: + Ens Mode
     "Morph": ["Morph Target"],
     "Chord Prog": ["Prog Bars", "Prog Glide", "Prog Mode"],
-    "DUO": ["DUO Chords", "DUO Split", "Pedal", "Progression", "Chord Bars", "BED Volume", "BED Sound", "BED Octave", "Drama", "Chord Glide", "Make Room"],   # 1.74
+    "DUO": ["Chords By", "DUO Split", "Pedal", "Progression", "Chord Bars", "BED Volume", "BED Octave", "Drama", "Chord Glide", "Make Room"],   # 1.74
     "Loop": ["Loop Speed", "Loop Rev", "Loop Level", "Loop Grain"],
     "Binaural": ["3D Depth"],
     "Press Dest 1": ["Press Amt 1"], "Press Dest 2": ["Press Amt 2"],
@@ -260,12 +263,12 @@ XYPADS = {"LIVE": (3, "XY X", "XY Y")}
 # 1.60 pad rows (skin_build.PADROWS): rows 3-4 of a column hold eight radio pads for a None / 1..8 choice.
 # 1.63: MIXER's Init Layer pads (named, one per layer: a tap resets that layer's settings).
 # 1.74: DUO's chord pads (the seven chords of the key and Open).
-PADROWS = {"DUO": (1, "BED Chord", "CHORDS OF THE KEY", ("1", "2", "3", "4", "5", "6", "7", "Open")),
+PADROWS = {"DUO": (2, "BED Chord", "CHORDS OF THE KEY", ("1", "2", "3", "4", "5", "6", "7", "Open")),
            "LIVE": (2, "Scene", "STORE + TAP: SAVE"), "JOURNEY": (2, "Scene", "STORE + TAP: SAVE"),
            "MIXER": (3, "Init Layer", "TAP: RESET ITS SETTINGS", ("Water", "Stars", "Grain", "Strings", "Texture", "Cosmos", "City"))}
 
 # 1.63: tap-only parameters (no Q-Link: a turn would reset a layer at every step).
-NO_QLINK = ("Init Layer", "Sound For", "KEEP")
+NO_QLINK = ("Init Layer", "KEEP", "SET AS BED")
 
 # 1.63: a module's switch / Mix sits on the top row of its column (its first Q-Link) wherever it is shown.
 # Exceptions: a second module sharing a column under the first one (FX: Ensemble under Tape Drive; MOVE:
@@ -291,8 +294,8 @@ TRY = {
     "LIVE": "Try: store a scene (STORE, then a pad), change the sound, tap the pad: it glides back.",
     "QUICK": "Try: hold a chord, press HOLD, then turn Space and Dream slowly.",
     "HOR LOOP": "Try: COLLAPSE: the drone falls in; press it again to come back. Loop on: play a take in reverse.",
-    "SOUNDS": "Try: pick a type, tap a sound. Tap BED to choose the base of DUO. Seamless: sounds glide over.",
-    "DUO": "Try: choose a DUO Pair and play a slow solo. Follow: hold a note, the base moves to it. Auto: press Play.",
+    "SOUNDS": "Try: pick a type, tap a sound. With DUO: EDIT BED changes the base below. Seamless: sounds glide.",
+    "DUO": "Try: hold a chord, tap SET AS BED, choose a sound on SOUNDS and play over it. Or start from a DUO Pair.",
     "ENGINE": "Try: turn Osc1 Morph slowly; Osc2 Semi to +7 for an open fifth; Sub Shape Parabola for a rounder sub.",
     "TEXTURE": "Try: Drift up and Wow a little for a worn tape feel; Spread for width.",
     "FILTER": "Try: a long Amp Attack and Cutoff low: the drone opens as it swells. Flt Mode LP24 Warm: deeper.",
@@ -326,7 +329,7 @@ TRY = {
 # 1.76 the examples of src/NebulaExample.h, in its order: name, two words, what plays.
 EXAMPLES = {
     "pages": {"MOD 1-4": 1, "MOD 5-8": 5},
-    "none": "EXAMPLES: hold a chord and tap one. It fills a free MOD, so you can see how it is made. With DUO it moves the SOLO.",
+    "none": "EXAMPLES: hold a chord and tap one. It fills a free MOD, so you can see how it is made. With DUO: the sound you edit.",
     "room": "No free MOD or LFO in this sound (or JOURNEY is running). Set one Src to Off, or try another sound.",
     "list": [
         ("Breath", "loud, soft", "BREATH: an LFO moves Volume, louder and softer every 7 seconds. Turn Depth for more or less."),
@@ -363,10 +366,18 @@ def check_examples():
 
 # 1.60: switches whose value text is a running state (the dump may catch them as a choice): drawn Off / On.
 BOOLS = ("JOURNEY", "FADE OUT", "Safety", "STORE", "Mute Water", "Mute Stars", "Mute Grain",
-         "Mute Strings", "Mute Texture", "Mute Cosmos", "Mute City", "DUO", "KEEP")
+         "Mute Strings", "Mute Texture", "Mute Cosmos", "Mute City", "DUO", "KEEP", "SET AS BED", "NEW CHORD")
+
+# 1.77 DUO (skin_build DUO).
+DUO = {
+    "big": {"SET AS BED": "SET AS BED", "NEW CHORD": "NEW CHORD"},
+    "show": ("DUO", "Chords By", {"Progression": [3], "Chord Bars": [3], "BED Chord": [1, 2, 3], "Chord Glide": [1, 2, 3], "Pedal": [1, 2, 3]}),
+    "help": [((2, 1, 3), "THE BED PLAYS YOUR CHORD", ["It holds the notes you set,", "with its own movement,", "Chord Prog and key.", "", "Another chord:", "tap NEW CHORD and play it.", "", "Left, Pads, Auto: the BED", "plays chords of the key."]),
+             ((3, 0, 4), "YOUR DRONE, YOUR SOLO", ["1.  Choose a sound, shape it.", "2.  Hold a chord.", "3.  Tap SET AS BED.", "4.  Choose another sound.", "5.  Play over it.", "", "Later, tap EDIT BED:", "every page and Q-Link now", "works on the drone below.", "The keys still play the SOLO.", "", "EDIT SOLO: back to the solo."])],
+}
 
 # Lists of the factory programs (the MPC's names and order).
-PROGRAM_LISTS = ("Morph Target", "BED Sound") + tuple("Fav %d" % n for n in range(1, 9))
+PROGRAM_LISTS = ("Morph Target",) + tuple("Fav %d" % n for n in range(1, 9))
 
 
 def main():
@@ -379,7 +390,7 @@ def main():
                              constellation=("STARS",), blackhole=("HOR LOOP",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
                              flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS, group_names=GROUP_NAMES,
                              calls=CALLS, fixed=True, xypads=XYPADS, padrows=PADROWS, bools=BOOLS,
-                             program_lists=PROGRAM_LISTS, no_qlink=NO_QLINK, tries=TRY, sounds="SOUNDS", examples=EXAMPLES, hints=HINTS)
+                             program_lists=PROGRAM_LISTS, no_qlink=NO_QLINK, tries=TRY, sounds="SOUNDS", examples=EXAMPLES, hints=HINTS, duo=DUO)
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 

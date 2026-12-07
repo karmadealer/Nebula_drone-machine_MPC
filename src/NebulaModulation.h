@@ -326,7 +326,7 @@ inline void Nebula::modTick(bool advance)
         raw[Move::kRevSend] += g[2] * 0.3f * gravity_;
         raw[Move::kShimmer] += g[2] * 0.3f * gravity_;
     }
-    if (isBed_) bedMod(raw);   // 1.74: Drama, a new chord's bloom, Make Room
+    if (under_) bedMod(raw);   // 1.74: Drama, a new chord's bloom, Make Room
     // Flyby (a cut pass glides out through flyOff_).
     raw[Move::kPitch] += (fly_.cents + flyOff_[0]) * (1.0f / 200.0f);
     raw[Move::kPan] += fly_.pan + flyOff_[1];

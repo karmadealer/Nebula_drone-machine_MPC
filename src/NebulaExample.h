@@ -29,7 +29,7 @@ static const Example kEx[kN] = {
 
 inline void Nebula::exDrop()
 {
-    if (isBed_ || (exSlot_.load(std::memory_order_relaxed) == 0 && getInt(kExample) == 0)) return;
+    if ((exSlot_.load(std::memory_order_relaxed) == 0 && getInt(kExample) == 0)) return;
     exSlot_.store(0, std::memory_order_relaxed);
     exOn_.store(0, std::memory_order_relaxed);
     quiet(kExample, 0.0f); quiet(kExIn, 0.0f);

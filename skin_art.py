@@ -689,10 +689,35 @@ def render_sound_button(path, w, h, on, arrow=0):
     write_png(path, cv.rows())
 
 
-def render_tag(path, w, h, rgb):
+def render_tag(path, w, h, rgb, r=4):
     """1.76: a solid small pill over a column caption (the slot an example took)."""
     cv = Canvas(w, h)
-    cv.over(hexrgb(rgb), cov(sd_rrect(cv, 0, 0, w, h, 4)))
+    cv.over(hexrgb(rgb), cov(sd_rrect(cv, 0, 0, w, h, r)) if r else 1.0 + 0 * cv.x)
+    write_png(path, cv.rows())
+
+
+def render_mark(path, w, h, bed):
+    """1.77 DUO: the plate that says which sound the page works on. The BED: solid amber; the SOLO: dark glass."""
+    cv = Canvas(w, h)
+    sd = sd_rrect(cv, 1, 1, w - 2, h - 2, 9)
+    cv.over(hexrgb(theme.BED_RGB if bed else theme.CAPTION), cov(sd) * (1.0 if bed else 0.9))
+    cv.over(hexrgb("ffffff" if bed else theme.VIOLET), cov(np.abs(sd + 1) - 0.8) * 0.6)
+    write_png(path, cv.rows())
+
+
+def render_bed_button(path, w, h):
+    """1.77 DUO: render_sound_button's lit state in the BED's amber."""
+    cv = Canvas(w, h)
+    sd = sd_rrect(cv, 1, 1, w - 2, h - 2, 12)
+    cv.over(hexrgb(theme.BED_RGB), cov(sd) * 0.42)
+    cv.over(hexrgb(theme.BED_RGB), cov(np.abs(sd + 1.5) - 1.6))
+    write_png(path, cv.rows())
+
+
+def render_clear(path):
+    """A see-through button image."""
+    cv = Canvas(8, 8)
+    cv.over(hexrgb("000000"), 0.01 + 0 * cv.x)
     write_png(path, cv.rows())
 
 

@@ -6,7 +6,7 @@
 // Nebula.cpp includes it after the class definition. Moved verbatim in 1.12.4 (Phase 12).
 #pragma once
 
-inline Nebula::Nebula(bool isBed) : mpc::Plugin(makeInfo()), looper_(!isBed, &Nebula::bedJob, this), isBed_(isBed)
+inline Nebula::Nebula(Nebula* top) : mpc::Plugin(makeInfo()), looper_(true, top ? nullptr : &Nebula::bedJob, this), inner_(top != nullptr), top_(top ? top : this)
 {
     using namespace mpc;
     // 1.20: list Content/Textures/*.wav first (names only; the audio is loaded in prepare()): the
@@ -1945,6 +1945,12 @@ inline Nebula::Nebula(bool isBed) : mpc::Plugin(makeInfo()), looper_(!isBed, &Ne
         addParam(choiceParam("modexin",   "Example In",   {"None", "Mod 1", "Mod 2", "Mod 3", "Mod 4", "Mod 5", "Mod 6", "No room"}, 0));
         addParam(boolParam  ("modexkeep", "KEEP",         false));
     }
+    // 1.77 DUO: SET AS BED, EDIT (appended; live).
+    addParam(boolParam  ("setbed",    "SET AS BED",   false));
+    addParam(choiceParam("duoedit",   "EDIT",         {"SOLO", "BED"}, 0));
+    addParam(boolParam  ("newchord",  "NEW CHORD",    false));
+    addParam(choiceParam("bedfrom",   "Chords By",    {"As Played", "Left Hand", "Pads", "Auto"}, 0));
+    addParam(choiceParam("duoview",   "DUO View",     {"Off", "SOLO", "BED"}, 0));
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
     soundInit();
     liveInit();   // 1.60: which parameters a scene / a program glide moves (NebulaLive.h)

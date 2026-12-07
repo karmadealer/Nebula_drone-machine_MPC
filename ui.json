@@ -47,7 +47,7 @@
       "name": "SOUNDS",
       "controls": [
         {"param": "Sound Type", "widget": "knob"},
-        {"param": "Sound For", "widget": "knob"},
+        "empty",
         "empty",
         "empty",
         {"param": "Sound", "widget": "knob"},
@@ -67,22 +67,22 @@
     {
       "name": "DUO",
       "controls": [
-        {"param": "Root", "widget": "slider", "overlay": "menu"},
+        {"param": "SET AS BED", "widget": "switch"},
         {"param": "DUO", "widget": "switch"},
-        {"param": "BED Volume", "widget": "fader"},
-        {"param": "Drama", "widget": "knob"},
-        {"param": "Scale", "widget": "slider", "overlay": "menu"},
-        {"param": "DUO Pair", "widget": "slider", "overlay": "menu"},
-        {"param": "BED Sound", "widget": "slider", "overlay": "menu"},
-        {"param": "Chord Glide", "widget": "knob"},
-        {"param": "DUO Chords", "widget": "switch"},
-        {"param": "BED Chord", "widget": "knob"},
-        {"param": "RELEASE", "widget": "switch"},
-        {"param": "Make Room", "widget": "knob"},
-        {"param": "Progression", "widget": "slider", "overlay": "menu", "visibleWhen": {"param": "DUO Chords", "choice": "Auto"}},
-        "empty",
+        {"param": "Chords By", "widget": "switch"},
         {"param": "Chord Bars", "widget": "switch"},
-        {"param": "Pedal", "widget": "switch"}
+        {"param": "EDIT", "widget": "switch"},
+        {"param": "Drama", "widget": "knob"},
+        {"param": "Progression", "widget": "slider", "overlay": "menu"},
+        {"param": "Chord Glide", "widget": "knob"},
+        {"param": "BED Volume", "widget": "fader"},
+        {"param": "Make Room", "widget": "knob"},
+        {"param": "BED Chord", "widget": "knob"},
+        {"param": "Pedal", "widget": "switch"},
+        {"param": "NEW CHORD", "widget": "switch"},
+        {"param": "DUO Pair", "widget": "slider", "overlay": "menu"},
+        "empty",
+        "empty"
       ]
     },
     {
