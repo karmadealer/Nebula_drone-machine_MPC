@@ -288,3 +288,21 @@ kept their Masters (within 0.1 LU of 1.70).
 | 182 | DST Cathedral Voices | -11.3 | -19.79 | -19.50 | -9.81 |
 
 SKY moved to 183-190 (levels unchanged).
+
+1.78.0: the NOR family, measured the same way (30 s, from 8 s). The struck sounds (Glass Chimes, Far Bells, Night Keys)
+die away while the chord is held, so their 8-30 s figures mean nothing: they are matched by the ST max of the strike
+(`secs=8 from=0 pre=3`, about -18.8), given in their row. Alley Sax sits about 1 LU above the family (-18.7 LUFS) so that
+its held-chord RMS stays within 1.5 dB of Init (graintest; the band-pass voice has little low end).
+
+| # | Program | Master dB | LUFS | ST max | TP dBFS |
+|---|---|---|---|---|---|
+| 191 | NOR Wet Asphalt | -8.9 | -19.83 | -19.29 | -9.12 |
+| 192 | NOR Rooftop Vigil | -8.5 | -19.78 | -18.93 | -8.49 |
+| 193 | NOR Slow Descent | -0.8 | -19.75 | -19.20 | -7.73 |
+| 194 | NOR Last Ember | -0.3 | -20.07 | -19.64 | -8.56 |
+| 195 | NOR Glass Chimes | 2.3 | (struck) -21.80 | -18.84 | -8.73 |
+| 196 | NOR Far Bells | 1.9 | (struck) -21.38 | -18.56 | -7.12 |
+| 197 | NOR Alley Sax | 4.4 | -18.73 | -18.18 | -8.15 |
+| 198 | NOR Night Keys | 4.8 | (struck) -21.68 | -18.83 | -5.26 |
+| 199 | NOR Undercity | -3.3 | -19.76 | -19.16 | -8.54 |
+| 200 | NOR Night Engine | -6.3 | -19.84 | -18.37 | -8.55 |

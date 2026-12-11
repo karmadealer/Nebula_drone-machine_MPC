@@ -129,7 +129,7 @@ int main(int argc, char** argv)
                 badOff += !same(was, all(a), nP);
             }
         printf("      no room: %d program(s) (%s)\n", none, noneName.c_str());
-        CHECK(badPut == 0 && n > 1500, "191 programs x 8: a free slot 1-6 and a free LFO, nothing else moves");
+        CHECK(badPut == 0 && n > 1500, "201 programs x 8: a free slot 1-6 and a free LFO, nothing else moves");
         CHECK(badXy == 0, "slots 7 and 8 (the XY pad) keep every bit on every program");
         CHECK(badOff == 0, "OFF puts back every bit, also after another example and turned knobs");
         CHECK(none == 1 && noneName == "MOV Tidal Pulse", "no room is said, and nothing changes");

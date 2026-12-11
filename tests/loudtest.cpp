@@ -13,7 +13,9 @@
 //
 // Build (from the SDK root):
 //   zig c++ -O2 -std=c++17 -Iframework plugins/Nebula/tests/loudtest.cpp -o <tmp>/loudtest.exe
-// Run:  loudtest <nebula.dll> [prog=a-b] [secs=30] [from=8] [off=20] [sr=44100]
+// Run:  loudtest <nebula.dll> [prog=a-b] [secs=30] [from=8] [off=20] [sr=44100] [pre=0]
+// 1.78: pre=<s> renders that much silence before the chord (not measured), so the Master's own glide (from its
+// default, then by -off dB) has settled before a struck sound's attack: use it for the one-shot programs.
 // Output: one tab-separated line per program (number, name, Master dB, LUFS, ST max, SP dBFS, TP dBFS).
 // Original code by KD for Nebula. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #define _USE_MATH_DEFINES
@@ -114,11 +116,11 @@ static double db(double g) { return g > 0.0 ? 20.0 * std::log10(g) : -200.0; }
 
 int main(int argc, char** argv)
 {
-    if (argc < 2) { printf("usage: loudtest <nebula.dll> [prog=a-b] [secs=30] [from=8] [off=20] [sr=44100]\n"); return 2; }
+    if (argc < 2) { printf("usage: loudtest <nebula.dll> [prog=a-b] [secs=30] [from=8] [off=20] [sr=44100] [pre=0]\n"); return 2; }
     HMODULE h = LoadLibraryA(argv[1]);
     if (!h) { printf("cannot load %s\n", argv[1]); return 2; }
     g_main = (MainFn)GetProcAddress(h, "VSTPluginMain");
-    int pa = 0, pb = 1 << 20; double secs = 30.0, from = 8.0, off = 20.0;
+    int pa = 0, pb = 1 << 20; double secs = 30.0, from = 8.0, off = 20.0, pre = 0.0;
     for (int i = 2; i < argc; ++i)
     {
         if (!std::strncmp(argv[i], "prog=", 5)) { std::sscanf(argv[i] + 5, "%d-%d", &pa, &pb); if (!std::strchr(argv[i], '-')) pb = pa; }
@@ -126,6 +128,7 @@ int main(int argc, char** argv)
         else if (!std::strncmp(argv[i], "from=", 5)) from = std::atof(argv[i] + 5);
         else if (!std::strncmp(argv[i], "off=", 4)) off = std::atof(argv[i] + 4);
         else if (!std::strncmp(argv[i], "sr=", 3)) SR = std::atof(argv[i] + 3);
+        else if (!std::strncmp(argv[i], "pre=", 4)) pre = std::atof(argv[i] + 4);
     }
     Inst probe;
     pb = std::min(pb, probe.numPrograms() - 1);
@@ -138,8 +141,9 @@ int main(int argc, char** argv)
         in.set(0, (float)std::max(0.0, mN - off / 46.0));
         const double applied = mDb - (-40.0 + 46.0 * in.get(0));
         in.playing = true;
-        in.chord();
         std::vector<float> L, R;
+        if (pre > 0.0) { in.render((int)(pre * SR), L, R); L.clear(); R.clear(); }   // 1.78: the Master glide settles
+        in.chord();
         in.render((int)(secs * SR), L, R);
         double lufs, st;
         loudness(L, R, (size_t)(from * SR), SR, lufs, st);

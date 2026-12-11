@@ -4,6 +4,18 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.78.0 — NOR: night scenes
+- **10 new factory programs**, the **NOR** family, at the end of the list (191–200): the night scenes of an early-80s noir
+  science-fiction score, the sounds the DST brass leaves out.
+- *Wet Asphalt* and *Rooftop Vigil*: brass and strings in the rain of a city at night (Water and City on).
+- *Slow Descent* and *Last Ember*: long pads that swell, hold, and **sink in pitch as they fade**, all by themselves.
+- *Glass Chimes* and *Far Bells*: struck glass and tolling bells ringing in the vast hall.
+- *Alley Sax*: a breathy synthetic sax for slow melodies; rock your finger on the pad and the pressure bends it.
+- *Night Keys*: electric-grand style keys. *Undercity* and *Night Engine*: dark bass drones that pulse with the MPC tempo.
+- The same four macros in all ten: **Swell**, **Space**, **Power**, **Fall** (the whole sound sinks and darkens). XY: X
+  swells, Y falls. Pressure opens the sound up. They are on the SOUNDS page too (Pads, Drones, Brass, Arp & Pulse,
+  Water & Texture).
+
 ## 1.77.1 — Small fixes
 - **DUO**: with Chords By on Left, Pads or Auto the last column is now called *Chord motion*, not *How it works*.
 - The manual and the tutorial give the right Q-Link numbers for LIVE and the right place for MIXER.

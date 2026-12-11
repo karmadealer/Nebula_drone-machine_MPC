@@ -3,7 +3,7 @@
 //
 //   ordertest.exe <new.dll> [<1.47 reference dll>|-] [levels]
 //
-// 1. List: 191 programs (148 until 1.53, 156 until 1.61, 162 until 1.62, 168 until 1.67, 180 until 1.69, 188 in 1.70), program 0 "Start Here", names <= 24 characters and unique, each family
+// 1. List: 201 programs (148 until 1.53, 156 until 1.61, 162 until 1.62, 168 until 1.67, 180 until 1.69, 188 in 1.70, 191 until 1.77), program 0 "Start Here", names <= 24 characters and unique, each family
 //    (the name's first word) in one run, the core families (NEB DRM COS MEL FRZ ABY MOV EXP) right
 //    after Start Here, every other family opened by its "<FAM> Init".
 // 2. Macros: every program sets Macro 1-4 to 0 and routes A of all four (Dest != Off, Amt != 0).
@@ -12,7 +12,7 @@
 // 4. Every program, 3-note chord, 2-6 s: each macro at 100 % alone changes the sound (difference
 //    >= -32 dB re the program, the "audible" floor), all four at 100 % stay finite, <= 0 dBFS and
 //    no runaway (<= +8 dB over the program; 1.48: loudest +6.8 dB, COL Cosmic Choir: brighter, more
-//    shimmer, wider and a vowel move at once). "levels" prints the table (+ level change per macro).
+//    shimmer, wider and a vowel move at once; 1.78: the struck NOR sounds against their strike, 0-1 s). "levels" prints the table (+ level change per macro).
 // 5. With the 1.47 DLL: a 1.47 project (program p, Morph Target t, Morph 50 %) loads in 1.48 as the
 //    same program (by name), Morph Target = the same program, and renders bit for bit as in 1.47
 //    (8 projects, renamed and moved programs); saved again before any audio, it still loads right
@@ -51,7 +51,7 @@ int main(int argc, char** argv)
     const int np = probe.numPrograms();
     std::vector<std::string> names;
     for (int p = 0; p < np; ++p) names.push_back(probe.progName(p));
-    CHECK(np == 191, "191 programs (1.54: + 8 BHL; 1.62: + 6 CSM; 1.63: + 6 TOUR; 1.68: + 12 DST; 1.70: + 8 SKY; 1.71: + 3 DST)");
+    CHECK(np == 201, "201 programs (1.54: + 8 BHL; 1.62: + 6 CSM; 1.63: + 6 TOUR; 1.68: + 12 DST; 1.70: + 8 SKY; 1.71: + 3 DST; 1.78: + 10 NOR)");
     CHECK(np > 0 && names[0] == "Start Here", "program 0 is Start Here");
     {
         bool len = true, uniq = true;
@@ -80,13 +80,13 @@ int main(int argc, char** argv)
             else
             {
                 pastCore = true;
-                if (f != "TOUR" && f != "DST" && f != "SKY" && names[(size_t)p] != f + " Init")   // 1.63: TOUR (guided tours), 1.68: DST, 1.70: SKY have no Init
+                if (f != "TOUR" && f != "DST" && f != "SKY" && f != "NOR" && names[(size_t)p] != f + " Init")   // 1.63: TOUR (guided tours), 1.68: DST, 1.70: SKY, 1.78: NOR have no Init
                 { inits = false; printf("      family %s opens with %s\n", f.c_str(), names[(size_t)p].c_str()); }
             }
         }
         CHECK(runs, "every family in one run");
         CHECK(coreFirst, "core families (Start Here is their Init) before the engine families");
-        CHECK(inits, "every engine family opens with its Init (TOUR, DST, SKY: none)");
+        CHECK(inits, "every engine family opens with its Init (TOUR, DST, SKY, NOR: none)");
         printf("      %d families\n", (int)seen.size());
     }
 
@@ -154,7 +154,11 @@ int main(int argc, char** argv)
             Inst in; in.prog(p);
             for (int m = 0; m < 4; ++m) in.set(kM1 + m, 1.0f);
             std::vector<float> L, R; play(in, L, R);
-            const double eAll = eDb(L, R, a, b) - e0;
+            // 1.78: the struck NOR sounds die away by design and Swell makes them sustain: their reference is the
+            // strike (0-1 s), not the decayed 2-6 s.
+            const std::string& pn = names[(size_t)p];
+            const bool struck = pn == "NOR Glass Chimes" || pn == "NOR Far Bells" || pn == "NOR Night Keys";
+            const double eAll = eDb(L, R, a, b) - (struck ? eDb(L0, R0, 0, (size_t)SR) : e0);
             const float pk = std::max(peak(L), peak(R));
             const bool safe = finite(L) && finite(R) && pk <= 1.0f && eAll <= 8.0;
             worst = std::max(worst, eAll);

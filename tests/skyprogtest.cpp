@@ -3,7 +3,7 @@
 //
 // Usage: skyprogtest <nebula.dll> [<1.69 nebula_ref.dll> | -] [wav <folder>]
 //
-// (1) list: 191 programs, the eight SKY programs right after DST (183-190 since 1.71; 180-187 in 1.70), in their order;
+// (1) list: 201 programs (191 until 1.77; 1.78: + 10 NOR after SKY), the eight SKY programs right after DST (183-190 since 1.71; 180-187 in 1.70), in their order;
 // (2) each SKY program runs the feature its name promises (Endless on with its direction / mode, Satellite on,
 //     Tide routes in the mod matrix) and nothing it does not;
 // (3) the feature is heard: the render minus the same render with the feature off (Endless 0, Satellite 0, the
@@ -108,7 +108,7 @@ int main(int argc, char** argv)
     // (1) list.
     {
         Inst a;
-        CHECK(a.numPrograms() == 191, "191 programs (1.70: + 8 SKY; 1.71: + 3 DST)");
+        CHECK(a.numPrograms() == 201, "201 programs (1.70: + 8 SKY; 1.71: + 3 DST; 1.78: + 10 NOR)");
         bool ok = g_sky0 == 183 && a.progName(182) == "DST Cathedral Voices";
         for (int k = 0; k < 8; ++k) ok = ok && a.progName(g_sky0 + k) == kSky[k].name;
         CHECK(ok, "the SKY programs are 183-190, right after DST, in order");

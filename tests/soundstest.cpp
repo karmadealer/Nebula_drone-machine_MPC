@@ -58,15 +58,16 @@ int main(int argc, char** argv)
             type(a, t); a.set(iPage, 1.0f); a.render((int)SR / 4, la, ra); b.render((int)SR / 4, lb, rb);
         }
         CHECK(la == lb && ra == rb && progOf(a) == 0, "browsing types and pages: the sound goes on bit for bit");
+        // 1.78: Brass has 14 sounds (two pages; no type has one page any more): Page 3 stays on its last page.
         type(a, 2); a.set(iPage, 1.0f); a.run(B);
-        CHECK(page(a, 2, 0, 0) && a.textNow(iSound) == "Start Here", "a type with one page stays on page 1, no button lit, the text still says what plays");
-        sound(a, 11); a.run(B); const int last = progOf(a);
-        sound(a, 12); a.run(B);
-        CHECK(a.progName(last) == "DST Final Flight" && progOf(a) == last && page(a, 2, 0, 11), "a turn past the last sound stays on it");
+        CHECK(page(a, 2, 1, 0) && a.textNow(iSound) == "Start Here", "a type with two pages stays on page 2, no button lit, the text still says what plays");
+        sound(a, 14); a.run(B); const int last = progOf(a);
+        sound(a, 15); a.run(B);
+        CHECK(a.progName(last) == "NOR Alley Sax" && progOf(a) == last && page(a, 2, 1, 14), "a turn past the last sound stays on it");
         sound(a, 0); a.run(B);
-        CHECK(progOf(a) == last && page(a, 2, 0, 11), "a turn below the first changes nothing");
+        CHECK(progOf(a) == last && page(a, 2, 1, 14), "a turn below the first changes nothing");
         type(a, 0); type(a, 2);
-        CHECK(page(a, 2, 0, 11), "back to the type of the sound playing: its button is lit");
+        CHECK(page(a, 2, 1, 14), "back to the type of the sound playing: its button is lit");
     }
     {
         Inst a; a.run(B);
@@ -97,7 +98,10 @@ int main(int argc, char** argv)
         auto c = s.chunk();
         Inst a; a.load(c); a.run(B * 4);
         bool same = progOf(a) == pr;
-        for (int i = 0; i < iType && same; ++i) same = a.get(i) == s.get(i);
+        // Fav 1-8 hold a program number over the program count (191 in 1.72, 201 since 1.78): compared by name.
+        const int iFav = P("Fav 1");
+        for (int i = 0; i < iType && same; ++i)
+            same = (i >= iFav && i < iFav + 8) ? a.textNow(i) == s.textNow(i) : a.get(i) == s.get(i);
         CHECK(same && page(a, 5, 0, 8), from == g_main ? "a 1.73 project: its values, the page on its program" : "a 1.72 project: its values, the page on its program");
         if (from != g_ref) continue;
         Inst o(g_ref); o.load(c); o.run(B * 4);

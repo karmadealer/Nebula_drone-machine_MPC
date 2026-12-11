@@ -936,3 +936,24 @@ Keep harnesses here; never put build outputs in this folder.
   how far each example moves the sound on all programs and whether the mean level shifts (a table, ~10 min).
 - **1.77**: 444 parameters (schema 55). DUO on is no longer bit for bit 1.74 (one output stage for both engines).
 - **1.76**: 439 parameters (schema 54); the destination lists have 57 choices, and the tests that set one count 57.
+- **nortest.exe `<new.dll>` [`<1.77 reference dll>`|`-`] [`cpu`] [`ear`] [`wav <folder>`]** (1.78 NOR programs, build like
+  dsttest; ~3 min, with the reference ~5 min): (1) 201 programs, the ten NOR programs 191–200 right after SKY; (2) the family
+  (Press Dest 1 POWER, macros Swell / Space / Power / Fall = Amp Atk / Rev Send / POWER / Horizon, XY X Amp Atk and Y
+  Horizon (Rev Send on the sinking pads), Redshift −12, Sparks 0) and each program's own stage (WATER Rain + CITY, the
+  Follow → Horizon routes, Amp Sustain 0 + Cross FM, the sax's Press Dest 2 Pitch, Pulse + Mono Bass); (3) 20 s chord +
+  30 s release: finite, no subnormal, peak < 0.9, the sustained programs within 3 dB of their median, tails −40 dB in 30 s;
+  (4) Slow Descent / Last Ember, dry: in tune while a chord or a soft single note sounds (shift ≤ 15 ct vs Horizon 0), the
+  pitch falls ≥ 2 st within 14 s of the release (log-spectrum shift 60–500 Hz; dry because the hall keeps the chord's own
+  pitch ringing over the fall); (5) the struck sounds, dry, fall ≥ 15 dB by 6 s with the key held, Night Keys stops
+  ≥ 30 dB within 1.5 s of the key going up; (6) Alley Sax: full pressure +15–40 ct; (7) the bass drones' 50 ms RMS swings
+  ≥ 4 dB; (8) each macro and XY at 100 % changes the sound, Macro 4 / XY Y lower the pitch ≥ 2 st (the sinking pads' Macro 4 reaches the horizon, a whole octave, which the
+  shift estimator cannot see: there the energy centroid); (9) with the reference:
+  every reference program, by name and at the same number, bit for bit. `ear`: the tables only; `cpu`: each NOR program
+  against Start Here and DST Colony Brass; `wav <folder>`: one render per program. ordertest 201 programs (NOR has no
+  Init), skyprogtest 201, uitest 6 + 15 + 8 + 10 after CSM.
+- **loudtest** 1.78: `pre=<s>` renders that much silence before the chord (not measured), so the Master's glide has settled
+  before a fast attack; the struck NOR programs are matched with `secs=8 from=0 pre=3` (their ST max, see
+  loudness-1.51.md).
+- **1.78 other tests**: bhtest NOR Sparks 0 %; graintest / stringtest skip the struck NOR sounds in the held-chord level
+  match; ordertest measures their all-macros rise against the strike (0–1 s); xytest knows NOR (X Swell, Y Horizon or Rev
+  Send); soundstest: Brass has two pages (no type has one any more), the 1.72 project's Fav 1–8 compared by name.

@@ -63,6 +63,7 @@ int main(int argc, char** argv)
             else missing += " " + a.progName(p);
             const bool isBhl = a.progName(p).rfind("BHL", 0) == 0;
             const bool isDst = a.progName(p).rfind("DST", 0) == 0;   // 1.68: X = Swell (Amp Atk / Amp Rel / FEnv Atk), Y = Water
+            const bool isNor = a.progName(p).rfind("NOR", 0) == 0;   // 1.78: X = Swell (Macro 1's routes), Y = Horizon / Rev Send
             if (isBhl)
             {
                 ++bhl;
@@ -77,8 +78,8 @@ int main(int argc, char** argv)
             const int dx = mx >= 0 ? dstOf(a, mx) : -1, dy = my >= 0 ? dstOf(a, my) : -1;
             const bool xFam = dx == kCutoff || dx == kHorizon || dx == 10 || dx == 13 || dx == 17 || dx == 18 || dx == 20
                               || (dx >= 22 && dx <= 25);
-            const bool yFam = dy == kRevSend || dy == 4 || dy == 7 || dy == 14 || dy == 16 || (isDst && dy == 23);
-            const bool dstX = isDst && dx >= 42 && dx <= 44;
+            const bool yFam = dy == kRevSend || dy == 4 || dy == 7 || dy == 14 || dy == 16 || (isDst && dy == 23) || (isNor && dy == kHorizon);
+            const bool dstX = (isDst || isNor) && dx >= 42 && dx <= 44;
             const bool isCos = a.progName(p).rfind("CSM", 0) == 0 || a.progName(p) == "TOUR Cosmos Radio";   // 1.69
             const bool cosX = isCos && (dx == 50 || dx == 51 || dx == 55);   // Whistler, Mag Chor, Cos Tone
             if (!isBhl && mx >= 0 && !xFam && !dstX && !cosX) missing += " (X not Cutoff / a family module: " + a.progName(p) + ")";

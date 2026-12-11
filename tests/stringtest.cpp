@@ -673,6 +673,10 @@ int main(int argc, char** argv)
             // sound stays bit-identical to 1.22.2); their known offsets (-1.6..+4.6 dB) are allowed
             // within -2..+5 dB. Every other program, the 1.28 ones included, within +-1.5 dB.
             const bool legacy = p == 51 || (p >= 53 && p <= 58);
+            // 1.78: the struck NOR sounds (Glass Chimes, Far Bells, Night Keys) die away by design: their level is
+            // the short-term maximum of the strike (nortest, loudtest pre=3), not a held chord at 10-30 s.
+            const std::string pn = gProbe->progName(p);
+            if (pn == "NOR Glass Chimes" || pn == "NOR Far Bells" || pn == "NOR Night Keys") continue;
             if (legacy ? (d < -2.0 || d > 5.0) : std::fabs(d) > 1.5) lvl = false;
         }
         CHECK(ok, "SYM programs: 30 s finite, no clipping");

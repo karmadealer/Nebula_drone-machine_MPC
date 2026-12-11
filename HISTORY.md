@@ -4,6 +4,35 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.0 — NOR: night scenes
+
+Version 8800; no new parameter, schema unchanged. Ten factory programs appended (191-200, 201 in all), after SKY in
+`kProgOrder`; every older program is bit for bit 1.77.1 (regress, regressq; nortest compares the 191 by name).
+- **NebulaSetup.h**: one shared `base` (the DST brass voice with Dly Mix 14, Rev Size 88, Redshift -12 st, Sparks 0)
+  and parts appended in order (`nor()`, later pairs win). Macros: 1 Swell (Amp Atk, FEnv Atk D, Amp Rel), 2 Space
+  (Rev Send, Width), 3 Power (POWER, Drive), 4 Fall (Horizon +60 %). Press Dest 1 POWER +60 %; Alley Sax also Press
+  Dest 2 Pitch +12 % (Press Glide 40). The struck sounds (Glass Chimes, Far Bells, Night Keys): Amp Sus 0, Macro 1 also
+  Env Sus +50 % (Far Bells +40 %: all four macros stay within +8 dB of the strike), no vibrato slot; the bass drones have no vibrato slot either.
+- **prog() XY branch "NOR"**: X copies Macro 1's three routes (slots fs[3..1]), Y is Horizon +50 %, or Rev Send +50 % on
+  the programs whose Horizon knob is above 0 (they fall by themselves).
+- **The sinking pads** (Slow Descent, Last Ember): mod slots 2-4 Follow -> Horizon at -100 % over Horizon 80 %, Follow
+  Gain 0, Follow Time 300 ms, Vel Bright 0 (the fall must not depend on velocity); slot 1 cleared so that an EX example
+  has a free slot (extest). Their internal levels are lowered (oscillators / chord about 0.55-0.58 of the brass voice)
+  and Master raised, so a held chord or one soft note keeps Follow above the Horizon; Release 17 s with Rel Curve 30 lets
+  the horizon open a few seconds into the release (-11 st at the bottom). Macro 4 there: two routes (+100 / +60).
+- **SOUNDS** (NebulaSounds.h): the ten rows appended at the end of their types (Pads, Drones, Brass, Arp & Pulse,
+  Water & Texture), so every older button keeps its place; skins regenerated (the list cards grew narrower: new PNGs).
+- **Tests**: nortest (new): order, family settings, levels, the sink (dry: chord and soft A3 hold within 0.15 st, the
+  release falls >= 2 st within 14 s), the struck decays, the sax pressure (+15..40 ct), pulse swing, macros / XY, the
+  191 older programs by name. loudtest `pre=<s>`: silence before the chord, so the Master's glide has settled before a
+  struck attack. bhtest: NOR Sparks 0 %. graintest, stringtest: the three struck NOR sounds are skipped in the held-chord level
+  match (their level is the ST max of the strike); ordertest: their all-macros rise is measured against the strike.
+  xytest: the NOR rule (X Swell, Y Horizon / Rev Send). soundstest: Brass has two pages now (no type has one), and the
+  1.72 project compares Fav 1-8 by program name (they are a program number over the program count). Program counts
+  201 in ordertest, skyprogtest, uitest, extest. nortest measures the sinking pads' Macro 4 (a whole octave at the
+  horizon) by the energy centroid.
+- Not yet tried on the MPC Live III.
+
 ## 1.77.1 — A caption that follows Chords By
 
 Version 8701; same parameters, schema and sound.

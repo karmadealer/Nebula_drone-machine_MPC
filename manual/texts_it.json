@@ -18,7 +18,7 @@
       ],
       "intro": {
         "cosa": [
-          "Nebula è un sintetizzatore per **droni e pad ambient**. Suoni una o più note, accendi **HOLD** e il suono resta vivo da solo dopo che togli le dita; poi lo lasci **evolvere** piano (EVOLVE), lo colori (RESONATE, CLOUD) e lo metti nello spazio (tape, delay, riverbero shimmer). Un momento che ti piace si **fotografa** con CAPTURE e si richiama con RECALL. 148 preset in 26 famiglie, **Start Here** per primo; i livelli sono allineati, quindi si provano uno dopo l'altro.",
+          "Nebula è un sintetizzatore per **droni e pad ambient**. Suoni una o più note, accendi **HOLD** e il suono resta vivo da solo dopo che togli le dita; poi lo lasci **evolvere** piano (EVOLVE), lo colori (RESONATE, CLOUD) e lo metti nello spazio (tape, delay, riverbero shimmer). Un momento che ti piace si **fotografa** con CAPTURE e si richiama con RECALL. 201 preset in 32 famiglie, **Start Here** per primo; i livelli sono allineati, quindi si provano uno dopo l'altro.",
           "I 4 **Moods** della pagina QUICK (**Drone, Space, Dream, Memory**) muovono molti parametri insieme: sono il modo più rapido per cambiare carattere al suono, in ogni programma. Drone e Space a 50 % = il suono come da preset. Accanto, le 4 **Macro** del programma (le loro destinazioni sono nella pagina MACROS)."
         ],
         "flusso": [
@@ -1527,7 +1527,8 @@
         "**TOUR** (1.63, sei preset in fondo alla lista): ognuno è una visita guidata a una parte dello strumento, già accesa: il nome dice la pagina da aprire (ritmo, Euclid, Cosmos, ARP, Buco Nero, Steps). Dalla 1.63 il **pad XY** di ogni preset suona il modulo della sua famiglia (WTR acqua, GRN grani, ARP Strum, BHL Horizon …); a riposo (0 %) ogni preset suona come prima.",
         "**CSM** (1.62): dalla 1.69 il **pad XY** suona il cielo: X porta più whistlers (CSM Init, Whistler Night, Pulsar Clock) o più cinguettii (Dawn Chorus); in Deep Field, Shortwave Ghosts e TOUR Cosmos Radio X schiarisce il cielo (Cos Tone). Y resta lo spazio.",
         "**DST** (1.68; dalla 1.71 quindici preset, solo lo strumento): grandi ottoni caldi, archi, cori e campane nello stile delle colonne sonore anni '80. Tutti usano la voce ottoni (Sub Parabola, LP24 Warm, inviluppo del filtro con Bite), Ping-Pong, Ens Vintage e Rev Vast; niente pioggia né città (accendile tu se le vuoi). La **pressione** suona POWER. Macro: **1 Swell** (attacco e coda più lunghi), **2 Reverb** (più sala), **3 Power** (più brillante, forte e saturo), **4 Echo** (eco più lunghe). **XY**: X gonfia gli ottoni, Y più riverbero.",
-        "**SKY** (1.70, otto preset dopo DST): mettono in primo piano **Endless** (un coro di ottave che sale o scende per sempre), la linea **Satellite** e la sorgente lenta **Tide**, sopra un pad tranquillo. Macro e XY sono quelli standard; Endless e Satellite si regolano sulle loro pagine (EVOLVE, STARS), la velocità della marea con Tide Bars / Tide Time."
+        "**SKY** (1.70, otto preset dopo DST): mettono in primo piano **Endless** (un coro di ottave che sale o scende per sempre), la linea **Satellite** e la sorgente lenta **Tide**, sopra un pad tranquillo. Macro e XY sono quelli standard; Endless e Satellite si regolano sulle loro pagine (EVOLVE, STARS), la velocità della marea con Tide Bars / Tide Time.",
+        "**NOR** (1.78, dieci preset dopo SKY): le scene notturne di una colonna sonora noir di fantascienza anni '80, quello che DST non ha: ottoni nella pioggia di una città di notte (WATER Rain e CITY), pad che scendono di intonazione mentre si spengono, campane di vetro nella sala immensa, un sax sintetico, un piano elettrico, bassi scuri che pulsano a tempo. Stessa voce ed effetti di DST; la **pressione** suona POWER (su Alley Sax piega anche l'intonazione: fai oscillare il dito per un vibrato). Macro: **1 Swell** (attacco e coda più lunghi; campane e piano diventano ad arco e restano), **2 Space** (più sala, più largo), **3 Power**, **4 Fall** (il redshift del buco nero: tutto il suono sprofonda e si scurisce). **XY**: X gonfia, Y sprofonda (su Slow Descent e Last Ember, che scendono da soli, Y dà più riverbero)."
       ],
       "programs": {
         "Start Here": "**Comincia da qui.** Il pad classico di Nebula (fino alla 1.47 *Init Nebula*): saw e triangolo una quinta sopra, filtro morbido, riverbero ampio. È anche l'Init delle famiglie base.",
@@ -1720,7 +1721,17 @@
         "SKY Night Orbit": "Una linea più lenta e scivolata su due ottave, poche stelle intorno.",
         "SKY Tide Swell": "Un'onda ogni 8 battute del tempo dell'MPC apre e chiude filtro e spazio.",
         "SKY Long Tide": "Una marea di 3 minuti per i pezzi lunghi: brillantezza e larghezza respirano piano.",
-        "SKY Ascension": "Tutto insieme: la salita infinita, il Satellite sopra, una marea di 16 battute sul filtro."
+        "SKY Ascension": "Tutto insieme: la salita infinita, il Satellite sopra, una marea di 16 battute sul filtro.",
+        "NOR Wet Asphalt": "**Il suono firma** (1.78): un accordo di ottoni lento e minore su una strada bagnata, pioggia fitta, traffico lontano in basso.",
+        "NOR Rooftop Vigil": "Corni morbidi e archi in cima alla città: il vento sul tetto, una pioggia leggera.",
+        "NOR Slow Descent": "Un pad che si gonfia per secondi, resta, e **scende di intonazione** mentre si spegne (da solo, dopo che lasci i tasti).",
+        "NOR Last Ember": "Più scuro: un accordo basso di ottoni e archi in frigio che sprofonda mentre muore.",
+        "NOR Glass Chimes": "Vetro percosso (un seno modulato da un seno inarmonico) che risuona nella sala immensa. Senza HOLD.",
+        "NOR Far Bells": "Campane che rintoccano lontano sulla città, una lunga coda mandata in fondo alla sala.",
+        "NOR Alley Sax": "Un sax sintetico col fiato, una voce per nota, vibrato tardivo; la pressione lo piega: per melodie lente.",
+        "NOR Night Keys": "Un piano elettrico: attacco brillante che si spegne, si ferma quando lasci il tasto, il chorus d'epoca.",
+        "NOR Undercity": "Un drone di basso scuro e lento che pulsa a metà battuta col tempo dell'MPC, bassi in mono.",
+        "NOR Night Engine": "Ancora più scuro: pulsa come una macchina lontana (una battuta, una subarmonica, l'impianto che ronza in lontananza)."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

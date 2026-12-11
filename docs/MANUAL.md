@@ -11,7 +11,7 @@ The full reference for every control of Nebula. New to Nebula? Start with the [R
 - **[Layers](#layers)**: [Constellation](#constellation) · [Satellite](#satellite) · [Water](#water) · [Cosmos](#cosmos) · [City](#city) · [Grain](#grain) · [Colour](#colour) · [Sympathetic strings](#sympathetic-strings)
 - **[Effects and space](#effects-and-space)**: [Delay, ensemble and the Vast reverb](#delay-ensemble-and-the-vast-reverb) · [Reverb modes](#reverb-modes) · [Shimmer voices](#shimmer-voices) · [Spectral Freeze](#spectral-freeze) · [Mono Bass](#mono-bass) · [Binaural space](#binaural-space)
 - **[Motion](#motion)**: [Evolution](#evolution) · [Endless and the Tide](#endless-and-the-tide) · [Modulation in plain words](#modulation-in-plain-words) · [Movement](#movement) · [Mod sources](#mod-sources) · [More targets for MUTATE and the mod matrix](#more-targets-for-mutate-and-the-mod-matrix) · [Brass and city destinations](#brass-and-city-destinations) · [Cosmos destinations](#cosmos-destinations) · [Rhythm](#rhythm) · [Pulse](#pulse) · [Strum](#strum) · [Program Morph](#program-morph)
-- **[Reference](#reference)**: [Parameters](#parameters) · [Programs](#programs) · [DST programs](#dst-programs) · [SKY programs](#sky-programs) · [Safety](#safety) · [CPU](#cpu) · [Small gaps closed](#small-gaps-closed) · [Not implemented yet](#not-implemented-yet) · [Build](#build) · [Printing the drone](#printing-the-drone) · [Credits and licences](#credits-and-licences)
+- **[Reference](#reference)**: [Parameters](#parameters) · [Programs](#programs) · [DST programs](#dst-programs) · [SKY programs](#sky-programs) · [NOR programs](#nor-programs) · [Safety](#safety) · [CPU](#cpu) · [Small gaps closed](#small-gaps-closed) · [Not implemented yet](#not-implemented-yet) · [Build](#build) · [Printing the drone](#printing-the-drone) · [Credits and licences](#credits-and-licences)
 
 ## Getting around
 
@@ -577,7 +577,7 @@ running.
 MUTATE and COLLAPSE wait for the next bar line of that length (the value says it: *Scene 3 bar*); stopped,
 they act at once.
 
-**SOUNDS** (function key 1, third page; 1.73): the 191 factory programs by type of sound.
+**SOUNDS** (function key 1, third page; 1.73): the 201 factory programs by type of sound.
 
 1. Tap a type on the left: Pads, Drones, Brass, Choir & Strings, Arp & Pulse, Water & Texture (bells and grain clouds
    too), Space, Start & Tour (Start Here, the six tours, the Init of each module).
@@ -2413,7 +2413,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
 Every saved preset / project remembers which version of Nebula wrote it; older ones load with the newer features
-neutral, so they sound as they did. There are **191 factory programs** (1.71), in the families below.
+neutral, so they sound as they did. There are **201 factory programs** (1.78), in the families below.
 
 **1.48: the list goes by sound family.** **Start Here** first, then the core families (NEB, the moods DRM / COS /
 MEL / FRZ / ABY, MOV movement, EXP expression: Start Here is their Init), then one family per module, each opened
@@ -2473,6 +2473,7 @@ The MAC programs keep their own designed macros.
 | 162–167 | TOUR Gate and Duck, Euclid Sky, Cosmos Radio, Arp Steps, Black Hole, Step Cloud | Guided tours (1.63): one part of the instrument already on (see above) |
 | 168–182 | DST Colony Brass, Neon Tower, Pyramid Hall, Last Sunrise, Skyline, Deep Sector, Acid Sky, Soft Horns, Frozen Glass, Midnight Reed, Ghost Voices, Polar Bells, Memory Strings, Final Flight, Cathedral Voices | Big warm brass, strings, choirs and bells in the film-score manner (1.68; 1.71 the instrument alone, see [DST programs](#dst-programs)) |
 | 183–190 | SKY Endless Rise, Endless Fall, Shepard Stairs, Satellite, Night Orbit, Tide Swell, Long Tide, Ascension | Endless, Satellite and the Tide up front (1.70, see [SKY programs](#sky-programs)) |
+| 191–200 | NOR Wet Asphalt, Rooftop Vigil, Slow Descent, Last Ember, Glass Chimes, Far Bells, Alley Sax, Night Keys, Undercity, Night Engine | The night scenes of an early-80s noir science-fiction score (1.78, see [NOR programs](#nor-programs)) |
 
 **Loudness (1.51).** Every factory program plays at −19.8 LUFS ±1 LU (integrated, ITU-R BS.1770, a 3-note chord
 held 30 s with the transport running; measured by `tests/loudtest.cpp`, table in
@@ -2564,7 +2565,7 @@ add them). Like TOUR, the family has no Init.
 
 ### SKY programs
 
-> 📍 the end of the program list, after DST (programs 183–190; 180–187 in 1.70) · since 1.70
+> 📍 after DST (programs 183–190; 180–187 in 1.70; the NOR family follows since 1.78) · since 1.70
 Eight programs that put three sounds right up front: [Endless](#endless-and-the-tide) (a choir of octaves that rises or falls
 forever), the [Satellite](#satellite) line and the slow [Tide](#endless-and-the-tide) mod source. A calm pad plays under each one, so the
 feature leads. Like TOUR and DST, the family has no Init.
@@ -2583,6 +2584,55 @@ feature leads. Like TOUR and DST, the family has no Init.
 | SKY Tide Swell | F minor | Tide, 8 bars | The filter and the space open and close every 8 bars |
 | SKY Long Tide | B Dorian | Tide, 3 min | Brightness and width breathe so slowly you only notice the change |
 | SKY Ascension | D Lydian | All three | The endless rise, the satellite above it, a 16-bar tide on the filter |
+
+[↑ Contents](#contents)
+
+### NOR programs
+
+> 📍 the end of the program list, after SKY (programs 191–200) · since 1.78
+Ten night scenes in the manner of an early-80s noir science-fiction score: what the [DST programs](#dst-programs) (the
+brass alone) leave out. Brass pads in the rain of a city at night, long pads that sink in pitch as they fade, glassy
+chimes and far bells in the vast hall, a breathy synthetic sax, electric-grand keys and slow dark bass drones that pulse
+with the MPC tempo. The same warm voice and effects as DST ([brass voice](#brass-voice), Ping-Pong with Dly Sat, Ens
+Vintage, Rev Vast), as loud as the other families. Like DST, the family has no Init.
+- **Pressure plays POWER** (Press Dest 1, +60 %): lean on the pads and the sound opens up. On Alley Sax pressure also
+  bends the pitch up a little (Press Dest 2 Pitch, +12 %, up to about +25 ct): rock your finger on the pad for a
+  vibrato of your own.
+- **The macros are one gesture each**, the same in all ten:
+
+  | Macro | Name | What it does |
+  |---|---|---|
+  | 1 | Swell | Slower to bloom, a longer tail (Amp Atk, FEnv Atk, Amp Rel); on the chimes, bells and keys the strike turns bowed and sustains (Amp Sus +50 %, +40 % on Far Bells) |
+  | 2 | Space | More of the vast hall, wider |
+  | 3 | Power | Brighter, louder, driven (POWER, Drive) |
+  | 4 | Fall | The [Black Hole](#black-hole)'s redshift: every pitch sinks (up to about −8 st at 100 %) and the sound darkens |
+
+- **The XY pad**: X swells (Macro 1's routes), Y falls (Horizon, like Macro 4). On Slow Descent and Last Ember, which
+  fall by themselves, Y is more reverb.
+- **Slow Descent and Last Ember sink by themselves.** Three mod slots route the Follow source (the loudness of the
+  synth bus) to Horizon at −100 % over a Horizon of 80 %: while a chord or a note sounds the horizon is held at 0 and
+  the pad is in tune; a few seconds into the release it opens and every pitch glides down, up to about −11 st, darker.
+  A slow swell rises out of the same fall. Their Macro 4 needs two routes (+100 / +60 %): past half way the sounding
+  pad sinks, at the top it reaches the horizon (the hall freezes, as with COLLAPSE). They are quieter inside (lower
+  oscillator and chord levels, Master raised): turning the oscillators or the chord much lower makes them sink while
+  held. They have no vibrato, so one of their six mod slots stays free for an EX example.
+- **Struck sounds** (Glass Chimes, Far Bells, Night Keys): Amp Sustain 0, so each note rings and dies away while the
+  key is held; Night Keys stops when you let go (Release 450 ms). Play them as melodies or chords, without HOLD.
+- **Wet Asphalt and Rooftop Vigil** run [Water](#water) (the Rain scene) and the [City](#city): Mute Water and Mute
+  City leave the brass alone.
+
+| Program | Key | Sound |
+|---|---|---|
+| NOR Wet Asphalt | D minor | The signature: a slow minor brass chord over a wet street, steady rain, traffic far below |
+| NOR Rooftop Vigil | A Dorian | Soft horns and strings high above the city: wind on the roof, a light rain |
+| NOR Slow Descent | A minor | A pad that swells for seconds, holds, and sinks as it fades |
+| NOR Last Ember | E Phrygian | Darker: a low brass-and-strings chord that sinks as it dies away |
+| NOR Glass Chimes | B minor pentatonic | Struck glass (a sine modulated by an inharmonic sine), ringing in the vast hall |
+| NOR Far Bells | C# Phrygian | Tolling bells across the city, a long fall sent far into the hall |
+| NOR Alley Sax | G minor | One breathy synthetic sax per note, a late vibrato; pressure bends it |
+| NOR Night Keys | F (free) | Electric-grand style keys: a bright strike that dies away, the vintage chorus |
+| NOR Undercity | E minor | A slow dark bass drone pulsing in half notes, the low end in mono |
+| NOR Night Engine | C# Phrygian | A darker drone throbbing like a far machine (a pumping bar-long pulse, a subharmonic, the plant humming far away) |
 
 [↑ Contents](#contents)
 
@@ -2643,6 +2693,7 @@ The measurements, version by version, are in [HISTORY](../HISTORY.md#cpu-measure
 [↑ Contents](#contents)
 
 ### Not implemented yet
+1.78 NOR: the family has no Init; only Slow Descent and Last Ember sink by themselves, and they follow the loudness of the synth bus, not each note (a new chord over a sinking tail pulls it back up; turning their oscillator or chord levels far down makes them sink while held); Night Keys is an electric-grand style sound, not a model of one (no hammer or damper noise, the same decay on every key); Alley Sax has no breath controller input (pressure only); not yet tested on the MPC Live III.
 1.76 examples: no examples of your own; one on trial at a time (KEEP, then the next); Morph does not fade an example; not yet tested on the MPC Live III.
 1.77 DUO: no progressions of your own; the MPC cannot automate the two sounds separately (automation moves the one you are editing); CC Map and Macros cannot hold one knob for each sound at once; not yet tested on the MPC Live III.
 1.73 SOUNDS: factory programs only (the plugin cannot see your own MPC presets); the types were chosen from names and descriptions; not yet tested on the MPC Live III.

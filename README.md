@@ -7,7 +7,7 @@ shape it with a few knobs. It runs on the MPC itself (standalone), no computer n
 
 ![Nebula on the MPC](docs/screenshot.png)
 
-**Version 1.77.1** · [What's new](CHANGELOG.md) · [Full manual](docs/MANUAL.md) ·
+**Version 1.78.0** · [What's new](CHANGELOG.md) · [Full manual](docs/MANUAL.md) ·
 [Italian tutorial](TUTORIAL.md) · [Printable cheat sheet](manual/Nebula-scheda.pdf) ·
 [Download](https://github.com/karmadealer/Nebula_drone-machine_MPC/releases)
 
@@ -23,7 +23,7 @@ shape it with a few knobs. It runs on the MPC itself (standalone), no computer n
   30 seconds.
 - **Made for playing live.** Four macros on every preset, an XY pad, pad pressure, eight scenes that glide
   into each other, a looper and a Black Hole you can fall into.
-- **191 factory presets**, all at the same loudness. The **SOUNDS** page sorts them by type: pads, drones,
+- **201 factory presets**, all at the same loudness. The **SOUNDS** page sorts them by type: pads, drones,
   brass, choirs, space and more.
 
 ## Install
@@ -98,6 +98,8 @@ Each part in one line; the link takes you to all the details.
   manner; press the pads harder and the brass opens up.
 - [SKY presets](docs/MANUAL.md#sky-programs): a sound that rises forever, a slow melody wandering over the drone,
   tides that breathe over minutes.
+- [NOR presets](docs/MANUAL.md#nor-programs): night scenes of an early-80s noir film score: brass in the rain of a
+  city at night, pads that sink as they fade, glass chimes, a breathy sax, electric-grand keys, pulsing bass drones.
 - [Cross FM](docs/MANUAL.md#cross-fm) and [subharmonics](docs/MANUAL.md#subharmonics-and-polyrhythms): grit,
   growl and undertones.
 - [Texture](docs/MANUAL.md#texture-source): play WAV files (yours too) on every voice.

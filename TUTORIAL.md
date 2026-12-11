@@ -145,6 +145,14 @@ Prova anche i preset (dalla 1.48 in ordine di famiglia, **Start Here** per primo
 (SHM, COL, GRN, SYM, TEX, WTR, STR stelle, ARP, PLS, SUB, SBH, FLT, XFM, ENV, MAC, PRG, LOOP, e dalla 1.54 **BHL**, il buco nero). Cambiare preset mentre tieni un
 drone **non lo interrompe**: il suono scivola verso quello nuovo.
 
+In fondo alla lista: **TOUR** (visite guidate), **DST** (grandi ottoni), **SKY** e, dalla 1.78, **NOR**: le scene
+notturne di una colonna sonora noir di fantascienza anni '80. Ottoni nella pioggia di una città di notte (*Wet
+Asphalt*, *Rooftop Vigil*), pad che **scendono di intonazione mentre si spengono** (*Slow Descent*, *Last Ember*:
+tieni un accordo qualche secondo e lascialo), campane di vetro (*Glass Chimes*, *Far Bells*), un sax sintetico col
+fiato (*Alley Sax*: suona una melodia lenta e fai oscillare il dito sul pad, la pressione lo fa vibrare), un piano
+elettrico (*Night Keys*) e bassi scuri che pulsano a tempo (*Undercity*, *Night Engine*). In tutti e dieci **Macro 4
+Fall** fa sprofondare tutto il suono, e il pad XY in alto fa lo stesso.
+
 ## 3. Lasciarlo evolvere (pagina EVOLVE, tasto 5)
 - **Evo Depth**: quanto si muove il suono (0 = fermo). **Evo Speed**: quanto in fretta.
 - **Randomness**: 0 = orbita regolare che si ripete, 100 = percorso casuale (ma sempre morbido).

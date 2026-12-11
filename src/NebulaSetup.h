@@ -1598,6 +1598,165 @@ inline Nebula::Nebula(Nebula* top) : mpc::Plugin(makeInfo()), looper_(true, top 
                               {kM1Src, Move::kSrcTide}, {kM1Src + 1, Move::kCutoff}, {kM1Src + 2, 40}});
     }
 
+    // ---- 1.78: the NOR family: the night scenes of an early-80s noir science-fiction score, what DST (the brass
+    // alone) leaves out: brass pads in the rain of a city at night (WATER Rain + CITY), long swelling pads that sink
+    // in pitch as they fade, glassy chimes and far bells in the vast hall, a breathy synthetic sax, electric-grand
+    // keys and slow dark pulsing bass drones. The same warm voice and effects as DST (Sub Parabola, LP24 Warm, the
+    // filter envelope with Bite, Ens Vintage, Ping-Pong with Dly Sat, Rev Vast). Pressure plays POWER. The macros are
+    // one gesture each: Macro 1 Swell (Amp Atk, FEnv Atk, Amp Rel longer, as DST), Macro 2 Space (Rev Send, Width),
+    // Macro 3 Power (POWER + Tape Drive), Macro 4 Fall (Horizon: the Black Hole's redshift lowers every pitch and
+    // darkens the sound; Redshift -12 st, no sparks); the XY pad: X swell, Y fall (prog(), NOR). The two sinking pads
+    // reach the Black Hole by themselves: Follow -> Horizon -100 % over a Horizon of 55-65 %, so while the chord
+    // sounds loud the horizon is 0 and as it fades the pitch falls. Appended after SKY (numbers 191-200). No new
+    // parameter. Levels as the other families (loudtest: -19.8 LUFS; the struck sounds measured over their ring).
+    {
+        using PV = std::vector<std::pair<int, float>>;
+        const PV base = {
+            {kOsc1Wave, 2}, {kOsc1Morph, 0}, {kOsc2Wave, 2}, {kOsc2Fine, 7}, {kOsc2Level, 40},
+            {kUnison, 4}, {kDetune, 14}, {kSpread, 85}, {kSubLevel, 35}, {kSubShape, 1}, {kNoiseLevel, 3},
+            {kFltMode, 5}, {kCutoff, 1100}, {kReso, 15}, {kLfoDepth, 10},
+            {kFenvAmt, 2.5f}, {kFenvAtk, 350}, {kFenvFall, 2500}, {kFenvSus, 35}, {kEnvBite, 40},
+            {kVelBright, 40}, {kKeyTrack, 50}, {kAttack, 400}, {kRelease, 6000},
+            {kVlfoRate, 5.0f}, {kVlfoDelay, 1.0f},
+            {kM1Src, Move::kSrcVlfo}, {kM1Src + 1, Move::kPitch}, {kM1Src + 2, 3},
+            {kEnsMode, 1}, {kEnsMix, 55}, {kEnsDepth, 60},
+            {kDlyMode, 1}, {kDlySync, 1}, {kDlyDiv, 12}, {kDlyFb, 35}, {kDlySat, 35}, {kDlyMix, 14}, {kDlyTone, 3000},
+            {kRevMode, 2}, {kRevSize, 88}, {kRevMix, 45}, {kRevDamp, 50}, {kBloom, 60}, {kShimmer, 0},
+            {kDrive, 20}, {kStability, 90}, {kEvoDepth, 20}, {kVoices, 6},
+            {kRedshift, -12.0f}, {kSparks, 0},
+            {kPrsDst1, Move::kPower}, {kPrsAmt1, 60},
+            {mac(0, 0), Move::kAmpAtk}, {mac(0, 0) + 1, 60}, {mac(0, 1), Move::kFenvAtkD}, {mac(0, 1) + 1, 60},
+            {mac(0, 2), Move::kAmpRel}, {mac(0, 2) + 1, 50},
+            {mac(1, 0), Move::kRevSend}, {mac(1, 0) + 1, 45}, {mac(1, 1), Move::kWidth}, {mac(1, 1) + 1, 30},
+            {mac(2, 0), Move::kPower}, {mac(2, 0) + 1, 70}, {mac(2, 1), Move::kDriveD}, {mac(2, 1) + 1, 40},
+            {mac(3, 0), Move::kHorizon}, {mac(3, 0) + 1, 60}};
+        // The night around the brass: WATER Rain (the real rain) and CITY.
+        const PV night = {{kWaterOn, 1}, {kWaterScene, 1}, {kWaterLvl, 30}, {kDropDens, 50},
+                          {kCityOn, 1}, {kCityLvl, 40}, {kCityTone, 40}, {kEvtRate, 10}, {kEvtMix, 45},
+                          {kCityDist, 70}, {kCityWidth, 85}};
+        // The sinking pads: three Follow -> Horizon routes at -100 % over Horizon 80 % (h = 0.8 - 3 x Follow, Follow
+        // Gain 0: Follow is 0 .. 1 from -40 to +8 dBFS on the synth bus, Follow Time 300 ms). A chord, or a single
+        // soft note, holds the horizon at 0; a few seconds into the release the horizon opens and every pitch falls,
+        // up to -11 st (Redshift -12 x smoothstep 0.8), darker. A swell rises out of the same fall. Macro 4 Fall needs two routes here (+100 / +60):
+        // past half way the sounding pad sinks, at the top it falls to the horizon.
+        // No vibrato on them (slot 1 cleared): with the XY pad's four slots that leaves one free for an EX example.
+        const PV sink = {{kM1Src, 0}, {kM1Src + 1, 0}, {kM1Src + 2, 0},
+                         {kM1Src + 3, Move::kSrcFollow}, {kM1Src + 4, Move::kHorizon}, {kM1Src + 5, -100},
+                         {kM1Src + 6, Move::kSrcFollow}, {kM1Src + 7, Move::kHorizon}, {kM1Src + 8, -100},
+                         {kM1Src + 9, Move::kSrcFollow}, {kM1Src + 10, Move::kHorizon}, {kM1Src + 11, -100},
+                         {kFollowTime, 300.0f}, {kFollowGain, 0}, {kHorizon, 80}, {kVelBright, 0},
+                         {mac(3, 0) + 1, 100}, {mac(3, 1), Move::kHorizon}, {mac(3, 1) + 1, 60}};
+        auto nor = [&](const char* name, std::initializer_list<const PV*> parts)
+        {
+            PV v = base;
+            for (const PV* p : parts) v.insert(v.end(), p->begin(), p->end());   // later pairs win
+            prog(name, v);
+        };
+        // Wet Asphalt: the signature: a slow minor brass chord over a wet street, steady rain, traffic far below.
+        const PV wet = {{kMaster, -8.9f}, {kCutoff, 1000}, {kFenvAmt, 2.0f}, {kFenvAtk, 800}, {kFenvFall, 4000},
+                        {kFenvSus, 40}, {kEnvBite, 25}, {kAttack, 1500}, {kRelease, 10000}, {kRoot, 2}, {kScale, 1},
+                        {kDroneVox, 1}, {kVoicing, 1}, {kChordLvl, 40}, {kWaterLvl, 35}, {kDropDens, 55}};
+        nor("NOR Wet Asphalt", {&night, &wet});
+        // Rooftop Vigil: soft horns and strings high above the city: the wind on the roof, a light rain, neon.
+        const PV roof = {{kMaster, -8.5f}, {kOsc2Wave, 1}, {kOsc2Level, 45}, {kUnison, 5}, {kDetune, 16},
+                         {kCutoff, 1500}, {kFenvAmt, 1.2f}, {kFenvAtk, 1200}, {kEnvBite, 10}, {kAttack, 2200},
+                         {kRelease, 11000}, {kRoot, 9}, {kScale, 2}, {kDroneVox, 4}, {kVoicing, 2}, {kChordLvl, 40},
+                         {kEnsMix, 75}, {kEnsDepth, 75}, {kWaterLvl, 18}, {kDropDens, 35}, {kCityScene, 6},
+                         {kCityLvl, 45}, {kCityDist, 55}, {kEvtRate, 6}};
+        nor("NOR Rooftop Vigil", {&night, &roof});
+        // Slow Descent: a pad that swells for seconds, holds, and sinks as it fades. Quieter inside (oscillators at
+        // about 55 %, Master up) so the horizon opens a few seconds into the release; a smaller, drier hall and a
+        // straighter release keep the falling voices in front of the reverb.
+        const PV descent = {{kMaster, -0.8f}, {kOsc1Level, 41}, {kOsc2Fine, 10}, {kOsc2Level, 27}, {kUnison, 5},
+                            {kDetune, 16}, {kSubLevel, 19}, {kCutoff, 1400}, {kFenvAmt, 1.5f}, {kFenvAtk, 3000},
+                            {kFenvFall, 6000}, {kFenvSus, 50}, {kEnvBite, 0}, {kAttack, 4000}, {kAtkCurve, 80},
+                            {kRelease, 17000}, {kRelCurve, 30}, {kRoot, 9}, {kScale, 1}, {kDroneVox, 3}, {kVoicing, 1},
+                            {kChordLvl, 22}, {kEnsMix, 70}, {kRevSize, 70}, {kRevMix, 25}, {kBloom, 20}, {kDlyMix, 8}};
+        nor("NOR Slow Descent", {&descent, &sink});
+        // Last Ember: darker: a low brass-and-strings chord in Phrygian that sinks as it dies away.
+        const PV ember = {{kMaster, -0.3f}, {kOsc1Oct, -1}, {kOsc1Level, 44}, {kOsc2Fine, 9}, {kOsc2Level, 26},
+                          {kSubLevel, 17}, {kCutoff, 900}, {kFenvAmt, 2.0f}, {kFenvAtk, 2500}, {kFenvFall, 6000},
+                          {kFenvSus, 45}, {kEnvBite, 10}, {kAttack, 3500}, {kAtkCurve, 80}, {kRelease, 17000},
+                          {kRelCurve, 30}, {kRoot, 4}, {kScale, 3}, {kDroneVox, 7}, {kVoicing, 1}, {kChordLvl, 23},
+                          {kRevSize, 80}, {kRevMix, 25}, {kBloom, 25}, {kDlyMix, 6}};
+        nor("NOR Last Ember", {&ember, &sink});
+        // Glass Chimes: struck glass in the vast hall: a sine modulated by an inharmonic sine (Cross FM Self),
+        // one-shot, ringing for seconds, the hall and a little shimmer around it. Only the notes you play.
+        const PV chimes = {{kMaster, 2.3f}, {kOsc1Wave, 0}, {kOsc2Wave, 0}, {kOsc2Oct, 1}, {kOsc2Semi, 11},
+                           {kOsc2Fine, 0}, {kOsc2Level, 12}, {kUnison, 2}, {kDetune, 4}, {kSpread, 70}, {kSubLevel, 0},
+                           {kNoiseLevel, 0}, {kFltMode, 0}, {kCutoff, 6000}, {kReso, 0}, {kFenvAmt, 1.5f},
+                           {kFenvAtk, 2}, {kFenvFall, 1500}, {kFenvSus, 0}, {kEnvBite, 60}, {kVelBright, 60},
+                           {kKeyTrack, 80}, {kAttack, 3}, {kAmpDecay, 4500}, {kAmpSus, 0}, {kRelCurve, -30},
+                           {kRelease, 6000}, {kXfmAmt, 45}, {kXfmMode, 2}, {kXfmTone, 85}, {kM1Src, 0}, {kM1Src + 1, 0}, {kM1Src + 2, 0},
+                           {kDroneVox, 0}, {kChordLvl, 0}, {kRoot, 11}, {kScale, 5}, {kRevSize, 100}, {kRevMix, 55},
+                           {kBloom, 70}, {kRevDamp, 30}, {kShimmer, 15}, {kEnsMix, 30}, {kDlyMix, 10}, {kDrive, 5},
+                           // Swell: the strike turns bowed: slower, softer, and it sustains (Amp Sus +50 %).
+                           {mac(0, 0) + 1, 100}, {mac(0, 1) + 1, 100}, {mac(0, 2), Move::kEnvSus}, {mac(0, 2) + 1, 50}};
+        nor("NOR Glass Chimes", {&chimes});
+        // Far Bells: tolling bells across the city: a deeper struck tone with a long fall, an octave-and-a-fifth
+        // partial, sent far into the hall.
+        const PV bells = {{kMaster, 1.9f}, {kOsc1Wave, 0}, {kOsc2Wave, 1}, {kOsc2Oct, 1}, {kOsc2Semi, 7},
+                          {kOsc2Fine, 3}, {kOsc2Level, 20}, {kUnison, 2}, {kDetune, 6}, {kSpread, 60}, {kSubLevel, 10},
+                          {kSubShape, 0}, {kNoiseLevel, 0}, {kFltMode, 0}, {kCutoff, 3000}, {kReso, 0},
+                          {kFenvAmt, 2.0f}, {kFenvAtk, 3}, {kFenvFall, 2500}, {kFenvSus, 15}, {kEnvBite, 45},
+                          {kVelBright, 50}, {kKeyTrack, 70}, {kAttack, 5}, {kAmpDecay, 7000}, {kAmpSus, 0},
+                          {kRelCurve, -20}, {kRelease, 9000}, {kXfmAmt, 60}, {kXfmMode, 2}, {kXfmTone, 70},
+                          {kM1Src, 0}, {kM1Src + 1, 0}, {kM1Src + 2, 0}, {kDroneVox, 2}, {kChordLvl, 25}, {kRoot, 1}, {kScale, 3}, {kRevSize, 100},
+                          {kRevMix, 60}, {kRevPre, 40}, {kBloom, 80}, {kRevDamp, 40}, {kShimmer, 10}, {kDlyMix, 8},
+                          {kDrive, 5}, {mac(0, 0) + 1, 100}, {mac(0, 1) + 1, 100}, {mac(0, 2), Move::kEnvSus},
+                          {mac(0, 2) + 1, 40}};
+        nor("NOR Far Bells", {&bells});
+        // Alley Sax: one breathy synthetic sax per note: a square and a saw through a bright resonant filter that
+        // opens with the breath, a lot of breath noise, a late vibrato; pressure bends the pitch a little (rock
+        // the pad for a vibrato of your own) and opens POWER. Not a chord: play a melody.
+        const PV sax = {{kMaster, 4.4f}, {kOsc1Wave, 3}, {kOsc1Level, 100}, {kOsc1Morph, 45}, {kOsc2Wave, 2},
+                        {kOsc2Fine, 4}, {kOsc2Level, 50}, {kUnison, 2}, {kDetune, 5}, {kSpread, 40}, {kSubLevel, 10},
+                        {kNoiseLevel, 16}, {kNoiseTone, 2500}, {kFltMode, 1}, {kCutoff, 1250}, {kReso, 35},
+                        {kFenvAmt, 1.8f}, {kFenvAtk, 90}, {kFenvFall, 700}, {kFenvSus, 55}, {kEnvBite, 30},
+                        {kVelBright, 75}, {kKeyTrack, 80}, {kAttack, 60}, {kRelease, 1800}, {kVlfoRate, 5.2f},
+                        {kVlfoDelay, 0.45f}, {kM1Src + 2, 5}, {kDroneVox, 0}, {kChordLvl, 0}, {kRoot, 7},
+                        {kScale, 1}, {kPrsDst2, Move::kPitch}, {kPrsAmt2, 12}, {kPrsGlide, 40},
+                        {kRevSize, 75}, {kRevMix, 35}, {kBloom, 40}, {kEnsMix, 25}, {kDlyDiv, 9}, {kDlyFb, 30},
+                        {kDlyMix, 18}, {kDrive, 30}};
+        nor("NOR Alley Sax", {&sax});
+        // Night Keys: electric-grand style keys: a bright struck tone (a saw and a triangle an octave up, a
+        // little Cross FM for the tines' clang) that dies away while held and stops when let go, the vintage
+        // ensemble for the chorus of the time, a short ping-pong and the hall.
+        const PV keys = {{kMaster, 4.8f}, {kOsc1Wave, 2}, {kOsc1Level, 100}, {kOsc2Wave, 1}, {kOsc2Oct, 1},
+                         {kOsc2Fine, 3}, {kOsc2Level, 45}, {kUnison, 2}, {kDetune, 8}, {kSpread, 60}, {kSubLevel, 25},
+                         {kNoiseLevel, 2}, {kFltMode, 5}, {kCutoff, 1400}, {kReso, 10}, {kFenvAmt, 3.0f},
+                         {kFenvAtk, 2}, {kFenvFall, 1200}, {kFenvSus, 30}, {kEnvBite, 55}, {kVelBright, 70},
+                         {kKeyTrack, 90}, {kAttack, 3}, {kAmpDecay, 5500}, {kAmpSus, 0}, {kRelCurve, -40},
+                         {kRelease, 450}, {kXfmAmt, 18}, {kXfmMode, 2}, {kXfmTone, 60}, {kM1Src, 0}, {kM1Src + 1, 0}, {kM1Src + 2, 0},
+                         {kDroneVox, 0}, {kChordLvl, 0}, {kRoot, 5}, {kScale, 0}, {kEnsMix, 60}, {kEnsDepth, 55},
+                         {kDlyDiv, 7}, {kDlyFb, 25}, {kDlyMix, 10}, {kRevSize, 70}, {kRevMix, 28}, {kBloom, 30},
+                         {kDrive, 25}, {mac(0, 0) + 1, 100}, {mac(0, 1) + 1, 100}, {mac(0, 2), Move::kEnvSus},
+                         {mac(0, 2) + 1, 50}};
+        nor("NOR Night Keys", {&keys});
+        // Undercity: a slow dark bass drone that pulses in half notes with the MPC tempo: the saws an octave down,
+        // the sub forward, a deep warm filter, the low end in mono.
+        const PV under = {{kMaster, -3.3f}, {kOsc1Oct, -1}, {kOsc2Oct, -1}, {kOsc2Fine, 8}, {kOsc2Level, 45},
+                          {kUnison, 3}, {kDetune, 10}, {kSpread, 60}, {kSubLevel, 60}, {kCutoff, 420}, {kReso, 25},
+                          {kFenvAmt, 1.5f}, {kFenvAtk, 600}, {kFenvFall, 3000}, {kFenvSus, 40}, {kEnvBite, 20},
+                          {kAttack, 1500}, {kRelease, 8000}, {kM1Src, 0}, {kM1Src + 1, 0}, {kM1Src + 2, 0}, {kRoot, 4}, {kScale, 1},
+                          {kDroneVox, 1}, {kChordLvl, 35}, {kPulseAmt, 55}, {kPulseDiv, 13}, {kPulseShape, 0},
+                          {kPulseWidth, 50}, {kMonoBass, 1}, {kMonoFreq, 150.0f}, {kRevSize, 80}, {kRevMix, 32},
+                          {kDlyMix, 6}, {kDrive, 30}};
+        nor("NOR Undercity", {&under});
+        // Night Engine: a darker drone that throbs like a far machine: a subharmonic an octave below, a slow
+        // pumping pulse a bar long, the plant humming far away in the CITY.
+        const PV engine = {{kMaster, -6.3f}, {kOsc1Oct, -1}, {kOsc2Wave, 3}, {kOsc2Oct, -1}, {kOsc2Fine, 5},
+                           {kOsc2Level, 35}, {kUnison, 3}, {kDetune, 12}, {kSpread, 70}, {kSubLevel, 45},
+                           {kSubh1Div, 0}, {kSubh1Lvl, 35}, {kCutoff, 380}, {kReso, 30}, {kFenvAmt, 1.0f},
+                           {kFenvAtk, 1500}, {kFenvSus, 50}, {kEnvBite, 10}, {kAttack, 2500}, {kRelease, 9000},
+                           {kM1Src, 0}, {kM1Src + 1, 0}, {kM1Src + 2, 0}, {kRoot, 1}, {kScale, 3}, {kDroneVox, 6}, {kChordLvl, 35},
+                           {kPulseAmt, 45}, {kPulseDiv, 15}, {kPulseShape, 3}, {kPulseWidth, 40}, {kMonoBass, 1},
+                           {kMonoFreq, 150.0f}, {kCityOn, 1}, {kCityScene, 4}, {kCityLvl, 30}, {kCityTone, 35},
+                           {kEvtRate, 4}, {kEvtMix, 30}, {kCityDist, 85}, {kCityWidth, 90}, {kRevSize, 90},
+                           {kRevMix, 38}, {kDlyMix, 6}, {kDrive, 35}};
+        nor("NOR Night Engine", {&engine});
+    }
+
     // 1.48: the MPC's preset list in sound families (kProgOrder below); old projects are mapped.
     orderPrograms();
 
@@ -2073,6 +2232,11 @@ static const struct ProgOrder { const char* from; const char* to; } kProgOrder[]
     {"SKY Endless Rise", nullptr}, {"SKY Endless Fall", nullptr}, {"SKY Shepard Stairs", nullptr},
     {"SKY Satellite", nullptr}, {"SKY Night Orbit", nullptr}, {"SKY Tide Swell", nullptr},
     {"SKY Long Tide", nullptr}, {"SKY Ascension", nullptr},
+    // 1.78: the NOR family, after SKY (numbers 191-200).
+    {"NOR Wet Asphalt", nullptr}, {"NOR Rooftop Vigil", nullptr}, {"NOR Slow Descent", nullptr},
+    {"NOR Last Ember", nullptr}, {"NOR Glass Chimes", nullptr}, {"NOR Far Bells", nullptr},
+    {"NOR Alley Sax", nullptr}, {"NOR Night Keys", nullptr}, {"NOR Undercity", nullptr},
+    {"NOR Night Engine", nullptr},
 };
 
 inline void Nebula::orderPrograms()
@@ -2262,6 +2426,18 @@ inline void Nebula::prog(const char* name, const std::vector<std::pair<int, floa
                 slot(fs[1], Move::kSrcXyX, Move::kAmpRel, 50.0f);
                 slot(fs[0], Move::kSrcXyY, Move::kRevSend, 50.0f);
                 fs[0] = fs[1] = -1;   // done: the generic pair below writes nothing
+            }
+            // 1.78 NOR: X = the swell, Macro 1's three routes exactly (Amp Atk, FEnv Atk, then Amp Rel, or Amp Sus on the
+            // struck sounds), Y = the fall (Horizon, as Macro 4: the pitch sinks, the sound darkens).
+            if (fam == "NOR" && fs[3] >= 0)
+            {
+                for (int r = 0; r < 3; ++r)
+                    slot(fs[3 - r], Move::kSrcXyX, (int)late[(size_t)(kMac1DstA + 2 * r - kLateFirst)],
+                         late[(size_t)(kMac1DstA + 2 * r + 1 - kLateFirst)]);
+                // The sinking pads (Horizon above 0) fall by themselves: there Y is space (Rev Send, as DST).
+                const bool sinks = late[(size_t)(kHorizon - kLateFirst)] > 0.0f;
+                slot(fs[0], Move::kSrcXyY, sinks ? Move::kRevSend : Move::kHorizon, 50.0f);
+                fs[0] = fs[1] = -1;
             }
         }
         if ((int)m1Dst == Move::kHorizon && m1Amt != 0.0f) slot(fs[0], Move::kSrcXyX, Move::kHorizon, m1Amt);

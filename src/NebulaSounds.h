@@ -17,7 +17,7 @@ static const char* const kTypeNames[kTypes] = {"Pads", "Drones", "Brass", "Choir
 struct Sound { int type; const char* program; const char* label; };
 
 static const Sound kSounds[] = {
-    // Pads (33)
+    // Pads (35)
     {0, "NEB Soft Glow", "Soft Glow"},
     {0, "NEB Faded Memory", "Faded Memory"},
     {0, "NEB Shimmer Halo", "Shimmer Halo"},
@@ -51,7 +51,9 @@ static const Sound kSounds[] = {
     {0, "PRG Diatonic Circle", "Diatonic Circle"},
     {0, "SKY Tide Swell", "Tide Swell"},
     {0, "SKY Long Tide", "Long Tide"},
-    // Drones (17)
+    {0, "NOR Slow Descent", "Slow Descent"},
+    {0, "NOR Last Ember", "Last Ember"},
+    // Drones (19)
     {1, "COS Deep Space Drone", "Deep Space Drone"},
     {1, "COS Event Horizon", "Event Horizon"},
     {1, "ABY Solar Wind", "Solar Wind"},
@@ -69,7 +71,9 @@ static const Sound kSounds[] = {
     {1, "XFM Chain Drone", "Chain Drone"},
     {1, "MAC Storm Front", "Storm Front"},
     {1, "PRG Pop Drone", "Pop Drone"},
-    // Brass (11)
+    {1, "NOR Undercity", "Undercity"},
+    {1, "NOR Night Engine", "Night Engine"},
+    // Brass (14)
     {2, "DST Colony Brass", "Colony Brass"},
     {2, "DST Neon Tower", "Neon Tower"},
     {2, "DST Pyramid Hall", "Pyramid Hall"},
@@ -81,6 +85,9 @@ static const Sound kSounds[] = {
     {2, "DST Frozen Glass", "Frozen Glass"},
     {2, "DST Midnight Reed", "Midnight Reed"},
     {2, "DST Final Flight", "Final Flight"},
+    {2, "NOR Wet Asphalt", "Wet Asphalt"},
+    {2, "NOR Rooftop Vigil", "Rooftop Vigil"},
+    {2, "NOR Alley Sax", "Alley Sax"},
     // Choir & Strings (27)
     {3, "COS Cosmic Choir", "Cosmic Choir Wide"},
     {3, "FRZ Ice Cathedral", "Ice Cathedral"},
@@ -109,7 +116,7 @@ static const Sound kSounds[] = {
     {3, "DST Ghost Voices", "Ghost Voices"},
     {3, "DST Memory Strings", "Memory Strings"},
     {3, "DST Cathedral Voices", "Cathedral Voices"},
-    // Arp & Pulse (32)
+    // Arp & Pulse (33)
     {4, "DRM Stardust Pluck", "Stardust Pluck"},
     {4, "DRM Lullaby Arp", "Lullaby Arp"},
     {4, "DRM Pulse Clouds", "Pulse Clouds"},
@@ -142,7 +149,8 @@ static const Sound kSounds[] = {
     {4, "PLS Five Four Harp", "Five Four Harp"},
     {4, "SBH Rhythm Divider", "Rhythm Divider"},
     {4, "ENV Pluck Harp", "Pluck Harp"},
-    // Water & Texture (23)
+    {4, "NOR Night Keys", "Night Keys"},
+    // Water & Texture (25)
     {5, "WTR Raindrops", "Raindrops"},
     {5, "WTR Shoreline", "Shoreline"},
     {5, "WTR Rain Garden", "Rain Garden"},
@@ -166,6 +174,8 @@ static const Sound kSounds[] = {
     {5, "DST Polar Bells", "Polar Bells"},
     {5, "LOOP Half Cloud", "Half Cloud"},
     {5, "LOOP Reverse Tide", "Reverse Tide"},
+    {5, "NOR Glass Chimes", "Glass Chimes"},
+    {5, "NOR Far Bells", "Far Bells"},
     // Space (22)
     {6, "BHL Slow Fall", "Slow Fall"},
     {6, "BHL Accretion Disk", "Accretion Disk"},
