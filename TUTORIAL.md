@@ -661,7 +661,7 @@ a sinistra è il riposo (0 %); più ti allontani, più succede. È fatto per ges
   quanto la Macro 1; in *Singularity* fuori). In tutti gli altri: in orizzontale **più brillante** (più scuro
   se il preset è già brillante), in verticale **più spazio** (riverbero). I valori lo dicono: *Horizon 40 %*,
   *Bright 40 %*, *Reverb 70 %*.
-- Sopra il pad gli stessi due valori sono **manopole** (Q-Link 4 e 8 della pagina): per movimenti precisi e
+- Sopra il pad gli stessi due valori sono **manopole** (Q-Link 16 e 12 della pagina): per movimenti precisi e
   se il pad non dovesse funzionare sul tuo MPC.
 - **I tuoi gesti**: XY X e XY Y sono anche **sorgenti** della matrice (in fondo alla lista Src, dopo Vox LFO).
   Ogni preset li ha già negli slot 8 e 7 (pagina **MOD 5-8**): cambia lì destinazione o profondità e il pad
@@ -688,7 +688,7 @@ poi le 4 **Macro**, poi **STORE**, HOLD e gli **8 pad delle scene**, a destra il
 - **I suoni** (pagina **SOUNDS**, tasto 1 premuto tre volte; 1.73): a sinistra tocca un tipo (Pads, Drones, Brass…),
   a destra tocca un suono. Le frecce mostrano gli altri. *Now playing* dice sempre quale suono senti. Con **Seamless**
   (es. 8 s) il cambio scivola dal suono che senti al nuovo, senza salti: vale anche per la lista preset dell'MPC.
-- **Il mixer** (pagina **MIXER**, tasto 3 premuto cinque volte): **Mute** di Water, Stars, Grain, Strings, Texture
+- **Il mixer** (pagina **MIXER**, tasto 3 premuto sei volte): **Mute** di Water, Stars, Grain, Strings, Texture
   con dissolvenza (Mute Fade); **Swell In** fa nascere il drone piano dopo il silenzio; **FADE OUT** sfuma tutto,
   code comprese, in **Fade Time** (il finale); **Safety** trattiene i salti di volume (COLLAPSE, MUTATE).
 - **Pad e manopole esterne**: **Pad Notes** trasforma 28 note in pulsanti (scene, gli 8 preferiti, mute, COLLAPSE, MUTATE,

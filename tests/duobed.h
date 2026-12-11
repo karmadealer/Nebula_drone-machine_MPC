@@ -112,6 +112,21 @@ static void bedTests()
         printf("      %zu values a side, %d alike by chance\n", ids.size(), same);
         CHECK(bad == 0 && ds == 0 && db == 0 && same < (int)ids.size() / 2, "EDIT 200 times: every value of both sounds is intact");
     }
+    {   // 1.77.1 As Played: the chord controls are off the screen, their Q-Links still turn them: nothing to hear
+        std::vector<float> L[2], R[2];
+        Inst o; drone(o, "NEB Soft Glow"); sec(o, 1); setBed(o); up(o, 38); up(o, 45); up(o, 53); auto st = o.chunk();
+        for (int w = 0; w < 2; ++w)
+        {
+            Inst a; a.playing = true; a.load(st); a.run(B); key(a, 69); sec(a, 2);
+            for (int k = 0; k < 20; ++k)
+            {
+                if (w) for (int i : {iWalk, iBars, iChord, iGlide, iPedal}) a.set(i, (float)((k * 3 + i) % 8) / 7.0f);
+                a.render((int)(0.2 * SR), L[w], R[w]);
+            }
+            CHECK(held(N(a).bedE()) == "38 45 53 " && a.get(iBy) == 0.0f, "As Played: the BED keeps its notes");
+        }
+        CHECK(L[0] == L[1] && R[0] == R[1] && peak(L[0]) > 0.01f, "As Played: Progression, Chord Bars, BED Chord, Chord Glide and Pedal change nothing, bit for bit");
+    }
     {   // EDIT makes no sound
         std::vector<float> L[2], R[2];
         Inst o; drone(o, "NEB Soft Glow"); sec(o, 1); setBed(o); up(o, 38); up(o, 45); up(o, 53); auto st = o.chunk();

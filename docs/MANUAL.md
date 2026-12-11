@@ -483,7 +483,7 @@ the filter, brings in the grains.
 > 📍 LIVE page, function key 1, first page, fourth column · since 1.57, on LIVE since 1.60
 One finger moves two things at once: drag across for **XY X**, up for **XY Y** (0–100 % each, rest = 0 % at
 the bottom left). The pad fills the lower half of LIVE's fourth column (1.57–1.59: HORIZON's second column); above it XY X and XY Y are also
-ordinary knobs (Q-Links 4 and 8 of the page), which show the exact values and work even where the pad does
+ordinary knobs (Q-Links 16 and 12 of the page), which show the exact values and work even where the pad does
 not. XY X and XY Y are **mod-matrix sources** (12 and 13 of the Src lists, after Vox LFO; unipolar 0..1, glided
 ~80 ms on the 32-sample grid, so a jump of the finger never clicks). What they move is the program's choice:
 every factory program routes them from its last two free mod slots (slots 8 and 7; MOD 5-8 page), so you see
@@ -550,10 +550,10 @@ Off / None, and then Nebula plays every factory program and every project exactl
 
 | Column (Q-Links top → bottom) | Contents |
 |---|---|
-| 1 · ACTION · ON THE BAR (1, 5, 9, 13) | **MUTATE**, **COLLAPSE**, **FADE OUT**, **JOURNEY** |
-| 2 · MACROS · THIS PROGRAM (2, 6, 10, 14) | Macro 1–4 (as on QUICK) |
-| 3 · SCENES · TAP TO GLIDE (3, 7, 11) | **STORE**, HOLD, **Scene**, then the eight scene pads 1–8 |
-| 4 · XY PAD · THIS PROGRAM (4, 8) | XY X, XY Y, then the XY pad |
+| 1 · ACTION · ON THE BAR (13, 9, 5, 1) | **MUTATE**, **COLLAPSE**, **FADE OUT**, **JOURNEY** |
+| 2 · MACROS · THIS PROGRAM (14, 10, 6, 2) | Macro 1–4 (as on QUICK) |
+| 3 · SCENES · TAP TO GLIDE (15, 11, 7) | **STORE**, HOLD, **Scene**, then the eight scene pads 1–8 |
+| 4 · XY PAD · THIS PROGRAM (16, 12) | XY X, XY Y, then the XY pad |
 
 **Scenes.** Eight snapshots of the sound per project. To save one: **STORE** on, then tap a scene pad (STORE
 turns itself off). To play one: tap its pad; the sound glides there in **Scene Glide** (JOURNEY page; 0 =
@@ -600,7 +600,7 @@ you hear to the new program over that time, instead of jumping; held notes, reve
 The set list of 1.60–1.72 (eight favourites) is no longer on the screen. A project keeps its favourites, and Pad Notes
 still plays them (see [Pad map](#pad-map)).
 
-**MIXER** (function key 3, fifth page):
+**MIXER** (function key 3, sixth page):
 - **Mute Water / Stars / Grain / Strings / Texture**: take a layer out and back, fading over **Mute Fade**
   (0.1–10 s, default 2 s); no click. A muted layer sounds like its level at 0. **Mute Cosmos** (1.62) and
   **Mute City** (1.67) work the same way (see [Cosmos](#cosmos) and [City](#city)).
@@ -713,7 +713,8 @@ starts as a copy of the new BED, ready for you to choose another sound.
 | **Pads** | the chord of one of eight pads | notes 36–43 = chords, the rest = SOLO |
 | **Auto** | a progression, in time with the MPC | all SOLO |
 
-*Played* is what SET AS BED gives you. Come back to it and your chord returns.
+*Played* is what SET AS BED gives you. Come back to it and your chord returns. The chord controls are off the screen then.
+Their Q-Links still turn them, but you hear it only with Left, Pads or Auto.
 
 **Left, Pads and Auto: chords of the key.** The key is the SOLO's Root and Scale (HARMONY). These controls show up only
 when you need them:
@@ -1098,7 +1099,7 @@ sound is bit-identical to 1.19). Projects saved before 1.20.0 (data schema < 18)
   stereo; High = 4-point Hermite interpolation.
 - Selecting a program sets its Texture values (the older programs turn it off); Quality is kept.
   Program Morph morphs Tex Mix / Scan / Pos / Grain / Tone / Width; Texture and Tex Pitch are
-  discrete and stay A. Not in MUTATE and not a mod-matrix / Express destination.
+  discrete and stay A. Since 1.36 Tex Mix and Tex Scan are mod destinations, and MUTATE varies the texture while it is on.
 - Deterministic and block-size independent (settings change on the 32-sample grid).
 
 #### Adding your own WAVs (on the MPC's drive)
@@ -1374,7 +1375,7 @@ ship in `Content/Water/`: the "Water" bed and, since 1.52, the rain of the Rain 
 - Programs set Water like Colour / Grain / Strings / Texture (a program without Water switches it
   off). Program Morph morphs the continuous Water parameters (Level, Depth, Density, Scene Amt,
   Bed Level, Waves, Wave Period, Abyss, Sonar, Submerge, Width); the switches and choices stay A.
-  Not in MUTATE, not a mod-matrix destination.
+  Since 1.36 Water Level is a mod destination (Wtr Lvl), and MUTATE varies the water while it is on.
 - Licences: the drop tables are measurements of "two drops" by freesound_community (Pixabay ID
   87977) and the bed is a processed copy of "water" by mayankchawda (Pixabay ID 333590), both
   royalty free under the Pixabay Content License; the rain is 22 s of "rain on puddle" from
@@ -1527,8 +1528,7 @@ before 1.10.0 (data schema < 11) load Colour off.
 - Safe at any setting: the resonator feedback is limited (decay ≤ 12 s, gain ≤ 0.9985), its
   input is power-normalised and its output soft-clipped; 60 s with every level at maximum stays
   below 0 dBFS with no build-up. Turning either mix on or off glides in ~30 ms (no click).
-- Not in the mod matrix / Express destinations (adding choices would change the stored value of
-  every existing destination and invalidate saved captures). Vowel Move is the built-in motion.
+- Vowel Move is the built-in motion. Since 1.36 Vowel, Formant Mix and Reso Mix are mod destinations too.
 - Selecting a program sets its Colour (the older programs turn it off); Quality is still kept.
 
 [↑ Contents](#contents)
@@ -2347,7 +2347,7 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 211–212 | Mono Bass / Mono Freq | Off/On, 40–400 Hz | Off, 120 Hz |
 | 213–216 | Pulse / Pulse Div / Pulse Shape / Pulse Width | 0–100 %, 1/64…2/1, Sine / Gate / Pluck / Pump, 5–95 % | 0 %, 1/8, Sine, 50 % |
 | 217–220 | Strum / Strum Mode / Strum Div / Strum Ring | 0–100 %, Up / Down / Up/Down / Random, 1/64…2/1, 10–800 % | 0 %, Up, 1/4, 200 % |
-| 221–223 | Flt Mode / Flt2 Mode / Flt2 Offset | LP / BP / HP / Notch / Comb, Off / LP / BP / HP / Notch, −4…+4 oct | LP, Off, +1.0 oct |
+| 221–223 | Flt Mode / Flt2 Mode / Flt2 Offset | LP / BP / HP / Notch / Comb / LP24 Warm, Off / LP / BP / HP / Notch, −4…+4 oct | LP, Off, +1.0 oct |
 | 224–226 | Flt2 Reso / Flt Route / Flt FM | 0–100 %, Series / Parallel, 0–100 % | 0 %, Series, 0 % |
 | 227–228 | Shim Blend / Shim Mode | 0–100 %, Normal / Reverse / Swell / Both | 0 %, Normal |
 | 229–232 | Sub1 Div / Sub1 Level / Sub2 Div / Sub2 Level | 1/2…1/16, 0–100 %, 1/2…1/16, 0–100 % | 1/3, 0 %, 1/4, 0 % |

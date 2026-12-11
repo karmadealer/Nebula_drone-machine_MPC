@@ -4,6 +4,10 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.77.1 — Small fixes
+- **DUO**: with Chords By on Left, Pads or Auto the last column is now called *Chord motion*, not *How it works*.
+- The manual and the tutorial give the right Q-Link numbers for LIVE and the right place for MIXER.
+
 ## 1.77.0 — DUO: your own drone below
 - **SET AS BED**: hold a chord with any sound, tap, and that exact sound goes below and plays on without a break. Choose
   another sound and play over it.

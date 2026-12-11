@@ -371,6 +371,7 @@ BOOLS = ("JOURNEY", "FADE OUT", "Safety", "STORE", "Mute Water", "Mute Stars", "
 # 1.77 DUO (skin_build DUO).
 DUO = {
     "big": {"SET AS BED": "SET AS BED", "NEW CHORD": "NEW CHORD"},
+    "caps": {3: "CHORD MOTION"},
     "show": ("DUO", "Chords By", {"Progression": [3], "Chord Bars": [3], "BED Chord": [1, 2, 3], "Chord Glide": [1, 2, 3], "Pedal": [1, 2, 3]}),
     "help": [((2, 1, 3), "THE BED PLAYS YOUR CHORD", ["It holds the notes you set,", "with its own movement,", "Chord Prog and key.", "", "Another chord:", "tap NEW CHORD and play it.", "", "Left, Pads, Auto: the BED", "plays chords of the key."]),
              ((3, 0, 4), "YOUR DRONE, YOUR SOLO", ["1.  Choose a sound, shape it.", "2.  Hold a chord.", "3.  Tap SET AS BED.", "4.  Choose another sound.", "5.  Play over it.", "", "Later, tap EDIT BED:", "every page and Q-Link now", "works on the drone below.", "The keys still play the SOLO.", "", "EDIT SOLO: back to the solo."])],

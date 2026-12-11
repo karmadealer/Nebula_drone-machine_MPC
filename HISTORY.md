@@ -4,6 +4,14 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.77.1 — A caption that follows Chords By
+
+Version 8701; same parameters, schema and sound.
+- **Skin**: `DUO["caps"]`: a column caption switched by Chords By (both texts share one plate, so they are equally long).
+- **duobed.h**: in As Played the five chord controls off the screen (Progression, Chord Bars, BED Chord, Chord Glide, Pedal)
+  keep their Q-Links; turning them does not change the sound.
+- Manual: Q-Links of LIVE, MIXER is the sixth page, what Texture, Water and Colour offer to the mod matrix, LP24 Warm.
+
 ## 1.77.0 — DUO: two equal engines
 
 Five live parameters appended (439 SET AS BED, 440 EDIT, 441 NEW CHORD, 442 Chords By, 443 DUO View; 444 in all), schema 55,

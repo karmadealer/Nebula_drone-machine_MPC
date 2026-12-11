@@ -243,6 +243,7 @@ def sounds_page(lists, table, defs_used):
 #   show   (page, switch, {control: [steps]}): controls used only at those steps of the switch: dimmed at the others,
 #          hidden at step 0, where the help cards stand instead.
 #   help   [((column, row, rows), title, [line, ...]), ...]
+#   caps   {column: caption while the switch is not at step 0} (1.77.1; as long as the page's own, they share its plate)
 DUO = None
 BED_RGB, BED_INK = theme.BED_RGB, theme.BED_INK
 MARK_X, MARK_Y, MARK_W, MARK_H = 214, 6, 300, 36
@@ -890,6 +891,18 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
             children.append(entry(name, name, obj(("version", 1), ("handleName", "Data")), bounds(art.COL_X[c], art.PANEL_Y + r * art.CELL_H, art.COL_W, n * art.CELL_H),
                                   "No", "Hide", "Always", remap=[("Data", bsw.handle)], invalidating=[is_step(0, bsw)]))
     for c, cap in enumerate(captions):
+        if by and c in DUO["caps"]:   # 1.77.1
+            if art.cap_width(DUO["caps"][c]) != art.cap_width(cap):
+                raise SystemExit("skin_build: %r and %r share a plate and must be equally long" % (cap, DUO["caps"][c]))
+            for k in range(len(bsw.choices)):
+                words = DUO["caps"][c] if k else cap
+                name = "caption " + words
+                defs_used.setdefault(name, {"base": "sounds", "fn": lambda t=words: component_definition(
+                    [], [entry("words", "Label", label("Text", VIOLET_HI, 15.0, "horizontallyCentred verticallyCentred", t, style="SemiBold", case="Upper Case"),
+                               bounds(0, 0, art.cap_width(t), 22), "No", "Show", "Always")], "00000000")})
+                children.append(entry("caption %d (%d)" % (c, k), name, obj(("version", 1), ("handleName", "Data")), bounds(art.COL_X[c] + 18, COLCAP_Y, art.cap_width(words), 22),
+                                      "No", "Hide", "Always", remap=[("Data", bsw.handle)], invalidating=[is_step(k, bsw)]))
+            continue
         if cap and rows[c]:
             children.append(entry("caption %d" % c, "Label", label("Text", VIOLET_HI, 15.0, "horizontallyCentred verticallyCentred", cap,
                                                                    style="SemiBold", case="Upper Case"),
