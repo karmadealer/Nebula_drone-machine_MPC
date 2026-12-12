@@ -1034,6 +1034,18 @@ Keep harnesses here; never put build outputs in this folder.
     go once, back in 2 s; Safety bit for bit on a quiet signal, catching a loud one; Pad Notes and the CC Map's soft
     takeover; Swell In; the scene block saves -> reads -> saves byte for byte; two engines on a journey write the same
     values.
+  - **r6test.exe** (engine refactor R6; `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src
+    plugins/Nebula/tests/r6test.cpp`; < 1 s): the ModulationEngine (NebulaModulation.h with Evolution, after the
+    parameter ids only, no Nebula.cpp) on snapshot structs filled by the test, through a fake port that counts what the
+    engine asks of the rest of Nebula (pressure, DUO's BED, the Flyby settings). Not polymorphic; at rest every
+    destination 0 (detune x1, width and gain 1), the Flyby settings never read; a macro route's slew (the first step
+    exactly, the target exactly, advance = false snaps); the cutoff's 0.05 oct per tick; an LFO route, usesSource() /
+    forEachRoute(); the Black Hole's dilate() on every clock and back; Express pressure into a destination and into
+    POWER; Flyby: the settings read once when a pass starts (a knob turned during the pass changes nothing), the end at
+    rest, a cut pass gliding out, dropRequests(); CAPTURE / RECALL: the LFO phases, the sources and the evolution clock
+    back bit for bit, the output gliding over the jump, no RECALL without a capture; RE-EVOLVE (new generation and
+    seed, the lanes glide); Evo Freeze; Orbit and Orbit Sync; Follow; hardReset(); the ModState / SrcState blocks pack
+    -> read back bit for bit, bad values refused; two engines given the same calls give the same frames.
   - Found by stateregress, 1.78.0 behaviour (not changed by the refactor): a project with DUO on, loaded and saved
     again, differs in 4 bytes near the end of the BED's own state (a float, about 0.73, comes back as `ff ff ff ff`); from
     then on it saves the same.

@@ -47,7 +47,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     layers_.grain().revT = clamp(ps.grain.rev * 0.01f, 0.0f, 1.0f);
     layers_.grain().freezeT = ps.grain.freeze;
     layers_.grain().poolT = quality_ == kQEco ? GrainCloud::kPoolEco : (quality_ == kQHigh ? GrainCloud::kPoolHigh : GrainCloud::kPoolNormal);
-    layers_.grain().seedT = evo_.varSeed;
+    layers_.grain().seedT = mod_.frame().evo.varSeed;
     // 1.40 Loop Grain: while Loop is On the loop feeds the cloud and opens it by this much.
     if (ps.loop.on && ps.loop.grain > 0.0f)
         layers_.grain().mixT = clamp(layers_.grain().mixT + ps.loop.grain * 0.01f, 0.0f, 1.0f);
@@ -128,33 +128,29 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     fxc_.dlySat = clamp(ps.fx.dlySat * 0.01f, 0.0f, 1.0f);
     fxc_.ensVintage = ps.fx.ensMode == 1;
 
-    // Evolution macros.
-    const float segLen = 120.0f * std::pow(60.0f, -clamp(ps.evo.speed * 0.01f, 0.0f, 1.0f));   // s
-    evoStep_ = (double)kChunk / ((double)segLen * (double)sr_);
+    // Evolution (ModulationEngine): Evo Speed, Randomness, Variation, Evo Freeze; how far the lanes move the sound.
+    const float segLen = mod_.readEvolution(ps.evo);   // s
     depth_ = clamp(ps.evo.depth * 0.01f, 0.0f, 1.0f);
-    lanes_.randomness = clamp(ps.evo.randomness * 0.01f, 0.0f, 1.0f);
     stab_ = clamp(ps.evo.stability * 0.01f, 0.0f, 1.0f);
     movement_ = clamp(ps.evo.movement * 0.01f, 0.0f, 1.0f);
-    lanes_.setVariation(clamp(ps.evo.variation * 0.01f, 0.0f, 1.0f));
-    evoFreeze_ = ps.evo.freeze;
 
     // Harmony & tuning.
     chordIdx_ = clamp(ps.harm.droneVox, 0, Harmony::kNumChords - 1);
     voicing_ = clamp(ps.harm.voicing, 0, 2);
     chordOct_ = clamp(ps.harm.chordOct, -1, 1);
     chordLvlT_ = clamp(ps.harm.chordLvl * 0.01f, 0.0f, 1.0f);
-    root_ = clamp(ps.harm.root, 0, 11);
-    scaleMask_ = Harmony::scaleMask(ps.harm.scale);
+    music_.root = clamp(ps.harm.root, 0, 11);
+    music_.scaleMask = Harmony::scaleMask(ps.harm.scale);
     harmDrift_ = clamp(ps.harm.harmDrift * 0.01f, 0.0f, 1.0f);
-    tuning_ = clamp(ps.harm.tuning, 0, 2);
+    music_.tuning = clamp(ps.harm.tuning, 0, 2);
     int planet = ps.harm.planet;
     // 1.74 DUO: one key for both engines. SOLO: Scale Free counts as natural minor (Drone Voices and layers stay in the
     // key of the chords). BED: the SOLO's key; its layers stay on the notes of the chord.
     const bool chords = duoKey_ && ps.harm.bedFrom != 0;   // 1.77: As Played leaves both engines to themselves
-    if (chords && !under_ && scaleMask_ == 0) scaleMask_ = duoScale(0);
-    if (isBed_) { root_ = bkRoot_; scaleMask_ = bedMask_ != 0 ? bedMask_ : bkMask_; tuning_ = bkTuning_; planet = bkPlanet_; }
-    if (tuning_ == 2) Harmony::planet(planet, centerPc_, centerCents_);
-    else { centerPc_ = root_; centerCents_ = 0.0f; }
+    if (chords && !under_ && music_.scaleMask == 0) music_.scaleMask = duoScale(0);
+    if (isBed_) { music_.root = bkRoot_; music_.scaleMask = bedMask_ != 0 ? bedMask_ : bkMask_; music_.tuning = bkTuning_; planet = bkPlanet_; }
+    if (music_.tuning == 2) Harmony::planet(planet, music_.centerPc, music_.centerCents);
+    else { music_.centerPc = music_.root; music_.centerCents = 0.0f; }
     // 1.18 Strings (stage skipped while Str Mix is 0; values latched on the 128 grid), tuned to
     // the Harmony key just read: Root, Scale, Tuning (Just / Cosmic tonic).
     layers_.strings().mixT = clamp(ps.strings.mix * 0.01f, 0.0f, 1.0f);
@@ -165,8 +161,8 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     layers_.strings().rangeT = clamp(ps.strings.range, 0, 2);
     layers_.strings().detuneT = clamp(ps.strings.detune * 0.01f, 0.0f, 1.0f);
     layers_.strings().countT = quality_ == kQEco ? SympStrings::kEco : (quality_ == kQHigh ? SympStrings::kHigh : SympStrings::kNormal);
-    layers_.strings().rootT = root_; layers_.strings().maskT = isBed_ ? bkMask_ : scaleMask_; layers_.strings().tuningT = tuning_;
-    layers_.strings().centerPcT = centerPc_; layers_.strings().centerCentsT = centerCents_;
+    layers_.strings().rootT = music_.root; layers_.strings().maskT = isBed_ ? bkMask_ : music_.scaleMask; layers_.strings().tuningT = music_.tuning;
+    layers_.strings().centerPcT = music_.centerPc; layers_.strings().centerCentsT = music_.centerCents;
     // 1.20 Texture (stage skipped while Tex Mix is 0; values latched on the 32 grid).
     tex_.mixT = clamp(ps.tex.mix * 0.01f, 0.0f, 1.0f) * live_.mute(4);   // 1.60 Mute Texture (x 1: the same bits)
     tex_.slotT = clamp(ps.tex.slot, 0, TextureBank::kSlots - 1);
@@ -263,55 +259,14 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     applyMacros(ctx ? ctx->numFrames : 0);
     // 1.65 POWER (Express; 1.68: any route): the drive and ensemble share of the gesture (the cutoff / level / detune
     // share is in modTick()), from the value the last control tick left. 0 = nothing touched.
-    if (powerCur_ != 0.0f)
+    if (const float pw = mod_.frame().power; pw != 0.0f)
     {
-        fxc_.drive = clamp(fxc_.drive + 0.30f * powerCur_, 0.0f, 1.0f);
-        fxc_.ensMix = clamp(fxc_.ensMix + 0.35f * powerCur_, 0.0f, 1.0f);
+        fxc_.drive = clamp(fxc_.drive + 0.30f * pw, 0.0f, 1.0f);
+        fxc_.ensMix = clamp(fxc_.ensMix + 0.35f * pw, 0.0f, 1.0f);
     }
 
-    // Movement: LFO rates/shapes, matrix slots, Gravity, Flyby settings.
-    for (int i = 0; i < Move::kLfos; ++i)
-    {
-        modShape_[i] = clamp(ps.mod.lfoShape[i], 0, 5);
-        lfoSync_[i] = ps.mod.lfoSync[i];
-        if (!lfoSync_[i])
-        {
-            const float hz = clamp(ps.mod.lfoRate[i], 0.002f, 5.0f);
-            modInc_[i] = (double)hz * (double)kChunk / (double)sr_;
-            modEdge_[i] = hz * 0.05f;   // ~50 ms soft edges
-        }
-        else
-        {
-            // 1.13: one cycle = LFO Div of the MPC tempo (120 BPM if none). While the transport
-            // plays, modTick() locks the phase to the song position; stopped, it runs on at
-            // this rate from where it is.
-            lfoBeats_[i] = kLfoDivBeats[clamp(ps.mod.lfoDiv[i], 0, kLfoDivs - 1)];
-            const double hz = bpm / 60.0 / lfoBeats_[i];
-            modInc_[i] = hz * (double)kChunk / (double)sr_;
-            modEdge_[i] = (float)hz * 0.05f;
-        }
-    }
-    for (int s = 0; s < Move::kSlots; ++s)
-    {
-        slotSrc_[s] = clamp(ps.mod.slotSrc[s], 0, Move::kSources - 1);
-        slotDst_[s] = clamp(ps.mod.slotDst[s], 0, Move::kNumDest - 1);
-        slotAmt_[s] = clamp(ps.mod.slotAmt[s] * 0.01f, -1.0f, 1.0f);
-    }
-    // 1.76: an example is heard as it is whatever Morph does (Morph would fade a route its target does not have).
-    if (const int ex = ps.mod.exSlot; ex >= 1 && ex <= kExSlots)
-    {
-        const int l = ps.mod.exLfo;
-        slotAmt_[ex - 1] = clamp(ps.mod.exAmt * 0.01f, -1.0f, 1.0f);
-        if (!lfoSync_[l])
-        {
-            const float hz = clamp(ps.mod.exRate, 0.002f, 5.0f);
-            modInc_[l] = (double)hz * (double)kChunk / (double)sr_;
-            modEdge_[l] = hz * 0.05f;
-        }
-    }
-    // 1.57 XY pad positions (sources 12 / 13), glided in modTick().
-    xyT_[0] = clamp(ps.mod.xyX * 0.01f, 0.0f, 1.0f);
-    xyT_[1] = clamp(ps.mod.xyY * 0.01f, 0.0f, 1.0f);
+    // Movement (ModulationEngine): LFO rates / shapes, the matrix slots, the example on trial, the XY pad.
+    mod_.readRoutes(ps.mod, bpm);
     // 1.41 binaural space.
     {
         const bool on = ps.bin.on;
@@ -341,15 +296,13 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         rhy_.swingO = 2.0 * (double)clamp(ps.rhythm.swing * 0.01f, 0.5f, 0.75f) - 1.0;
         rhy_.chance = clamp(ps.rhythm.chance * 0.01f, 0.0f, 1.0f);
         rhy_.human = clamp(ps.rhythm.human * 0.01f, 0.0f, 1.0f);
-        rhy_.seed = Stars::seed(evo_.varSeed) ^ 0x52485954u;   // "RHYT"
+        rhy_.seed = Stars::seed(mod_.frame().evo.varSeed) ^ 0x52485954u;   // "RHYT"
         for (int k = 0; k < Rhythm::kMaxSteps; ++k) rhy_.lvl[k] = clamp(ps.rhythm.lvl[k] * 0.01f, 0.0f, 1.0f);
         eucStars_ = clamp(ps.rhythm.eucStars, 0, 16);
         eucDrops_ = clamp(ps.rhythm.eucDrops, 0, 16);
         eucSparks_ = clamp(ps.rhythm.eucSparks, 0, 16);
         eucRot_ = clamp(ps.rhythm.eucRotate, 0, 15);
-        bool sq = false;
-        for (int s = 0; s < Move::kSlots; ++s)
-            sq = sq || (slotSrc_[s] == Move::kSrcSteps && slotAmt_[s] != 0.0f && slotDst_[s] != 0);
+        const bool sq = mod_.usesSource(Move::kSrcSteps);
         if (!sq) { seqVal_ = seqT_ = 0.0f; seqK_ = INT64_MIN; }
         seqOn_ = sq;
         seqGlide_ = clamp(ps.rhythm.seqGlide * 0.01f, 0.0f, 1.0f);
@@ -362,93 +315,13 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         accent_ = clamp(ps.rhythm.accent * 0.01f, 0.0f, 1.0f);
         arpExt_ = arpPat_ != 0 || ratchet_ > 0.0f || arpChance_ < 1.0f || accent_ > 0.0f || rhy_.human > 0.0f;
     }
-    // 1.37 sources: which ones a route uses, and their rates.
-    {
-        bool ch = false, wk = false, fl = false, vl = false;
-        float vp = 0.0f;
-        for (int s = 0; s < Move::kSlots; ++s)
-        {
-            if (slotSrc_[s] == 0 || slotAmt_[s] == 0.0f || slotDst_[s] == 0) continue;
-            ch = ch || slotSrc_[s] == Move::kSrcChaos; wk = wk || slotSrc_[s] == Move::kSrcWalk;
-            fl = fl || slotSrc_[s] == Move::kSrcFollow; vl = vl || slotSrc_[s] == Move::kSrcVlfo;
-            if (slotSrc_[s] == Move::kSrcVlfo && slotDst_[s] == Move::kPitch) vp += slotAmt_[s];
-        }
-        chaosOn_ = ch; walkOn_ = wk; vlfoOn_ = vl;
-        // 1.64 Tide: only while a route uses it (else it rests at 0 and its phase at the start).
-        bool td = false;
-        for (int s = 0; s < Move::kSlots; ++s)
-            td = td || (slotSrc_[s] == Move::kSrcTide && slotAmt_[s] != 0.0f && slotDst_[s] != 0);
-        if (!td) { tidePh_ = 0.0; tideVal_ = 0.0f; }
-        tideOn_ = td;
-        {
-            static const int kTideBarN[7] = {0, 8, 16, 32, 64, 128, 256};
-            const int tb = kTideBarN[clamp(ps.mod.tideBars, 0, 6)];
-            const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
-            tideSync_ = tb != 0;
-            tideBeats_ = (double)std::max(1, tb) * bpb;
-            const double sec = tideSync_ ? tideBeats_ * 60.0 / bpm : 60.0 * (double)clamp(ps.mod.tideTime, 1.0f, 60.0f);
-            tideInc_ = (double)kChunk / ((double)sr_ * sec);
-        }
-        if (fl && !followOn_) followAcc_ = 0.0f;
-        followOn_ = fl;
-        if (!fl) follow_ = 0.0f;
-        if (!wk) walk_ = walkS_ = 0.0f;
-        vlfoPitchT_ = vp;
-        const double chunkSec = (double)kChunk / (double)sr_;
-        chaosDt_ = 0.5 * 0.4 * (double)clamp(ps.mod.chaosRate, 0.01f, 5.0f) * chunkSec;   // 2 Heun steps per chunk
-        const float wr = clamp(ps.mod.walkRate, 0.01f, 5.0f);
-        walkStep_ = 1.7f * std::sqrt(wr * (float)chunkSec);
-        walkCoef_ = 1.0f - std::exp(-6.2832f * wr * 2.0f * (float)chunkSec);
-        const float ft = clamp(ps.mod.followTime, 10.0f, 3000.0f) * 0.001f;
-        followRel_ = 1.0f - std::exp(-(float)chunkSec / ft);
-        followAtk_ = 1.0f - std::exp(-(float)chunkSec / (0.25f * ft));
-        followShift_ = (clamp(ps.mod.followGain, 0.0f, 100.0f) - 50.0f) * 0.4f;   // +-20 dB
-        vlfoInc_ = (double)clamp(ps.mod.vlfoRate, 0.02f, 10.0f) * chunkSec;
-        vlfoShape_ = clamp(ps.mod.vlfoShape, 0, 1);
-    }
-    gravity_ = clamp(ps.mod.gravity * 0.01f, 0.0f, 1.0f);
-    gravInc_ = (double)kChunk / ((double)clamp(ps.mod.gravRate, 5.0f, 300.0f) * (double)sr_);
-    flySrc_ = clamp(ps.mod.flySrc, 0, 2);
-    flyNote_ = clamp(ps.mod.flyNote, 0, 127);
-
-    // Express (1.7): routes and smoothing of pad pressure / mod wheel.
-    // 1.65: POWER (Move::kPower, 41) from pressure / the wheel goes to exPow_ (unslewed, as in 1.65) and the route
-    // itself to Off, so everything that reads exDst_ / exAmt_ sees what it saw in 1.64. 1.68: a mod slot or macro
-    // routed to POWER sums into modCur_[kPower] like any destination; modTick() adds that to the gesture.
-    for (int r = 0; r < 4; ++r)
-    {
-        const int d = clamp(ps.mod.exDst[r], 0, (int)Move::kNumDest - 1);
-        const float a = clamp(ps.mod.exDepth[r] * 0.01f, -1.0f, 1.0f);
-        exPow_[r] = d == Move::kPower ? a : 0.0f;
-        exDst_[r] = d == Move::kPower ? 0 : d;
-        exAmt_[r] = d == Move::kPower ? 0.0f : a;
-    }
-    // 1.38 macros: value and routes (a route counts only with a destination and a depth).
-    macroOn_ = false;
-    for (int m = 0; m < 4; ++m)
-    {
-        macroVal_[m] = clamp(ps.mod.macro[m] * 0.01f, 0.0f, 1.0f);
-        for (int r = 0; r < 3; ++r)
-        {
-            macroDst_[m][r] = clamp(ps.mod.macDst[m][r], 0, Move::kNumDest - 1);
-            macroAmt_[m][r] = clamp(ps.mod.macAmt[m][r] * 0.01f, -1.0f, 1.0f);
-            if (macroDst_[m][r] == 0) macroAmt_[m][r] = 0.0f;
-            macroOn_ = macroOn_ || macroAmt_[m][r] != 0.0f;
-        }
-    }
+    // The sources a route uses and their rates, the Tide, Gravity, the Flyby settings, Express and the macros
+    // (ModulationEngine).
+    mod_.readSources(ps.mod, bpm, beatsPerBar_);
     // 1.19: a route to Grain Mix / Str Mix runs that stage even at Mix 0 (the route opens it).
     {
         bool gm = false, sm = false;
-        for (int s = 0; s < Move::kSlots; ++s)
-            if (slotSrc_[s] != 0 && slotAmt_[s] != 0.0f)
-            { gm = gm || slotDst_[s] == Move::kGrainMix; sm = sm || slotDst_[s] == Move::kStrMix; }
-        for (int r = 0; r < 4; ++r)
-            if (exAmt_[r] != 0.0f)
-            { gm = gm || exDst_[r] == Move::kGrainMix; sm = sm || exDst_[r] == Move::kStrMix; }
-        for (int m = 0; m < 4; ++m)   // 1.38
-            for (int r = 0; r < 3; ++r)
-                if (macroAmt_[m][r] != 0.0f)
-                { gm = gm || macroDst_[m][r] == Move::kGrainMix; sm = sm || macroDst_[m][r] == Move::kStrMix; }
+        mod_.forEachRoute([&](int d) { gm = gm || d == Move::kGrainMix; sm = sm || d == Move::kStrMix; });
         layers_.grain().modOn = gm; layers_.strings().modOn = sm;
     }
     // 1.36: routes to the Colour / Texture / Water / Pulse / Strum destinations. The knob values are
@@ -466,13 +339,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
             e169 = e169 || (d >= Move::kFirst169Dest && d < Move::kVolume);                                 // 1.69
             pul = pul || d == Move::kPulsarD;
         };
-        for (int s = 0; s < Move::kSlots; ++s)
-            if (slotSrc_[s] != 0 && slotAmt_[s] != 0.0f && slotDst_[s] >= Move::kFirstExtDest) see(slotDst_[s]);
-        for (int r = 0; r < 4; ++r)
-            if (exAmt_[r] != 0.0f && exDst_[r] >= Move::kFirstExtDest) see(exDst_[r]);
-        for (int m = 0; m < 4; ++m)   // 1.38
-            for (int r = 0; r < 3; ++r)
-                if (macroAmt_[m][r] != 0.0f && macroDst_[m][r] >= Move::kFirstExtDest) see(macroDst_[m][r]);
+        mod_.forEachRoute([&](int d) { if (d >= Move::kFirstExtDest) see(d); });
         extMod_ = ext; pulseExt_ = pl; layers_.colour().modOn = col;
         ext155_ = e155;
         ext168_ = e168;
@@ -510,7 +377,6 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
             applyExtMod();
         }
     }
-    exCoef_ = 1.0f - std::exp(-(float)kChunk / (clamp(ps.mod.prsGlide, 10.0f, 3000.0f) * 0.001f * sr_));
     prsCurve_ = clamp(ps.mod.prsCurve, 0, 2);
 
     // Constellation.
@@ -527,11 +393,8 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     starTone_ = clamp(ps.stars.tone * 0.01f, 0.0f, 1.0f);
     starWidth_ = clamp(ps.stars.width * 0.01f, 0.0f, 1.0f);
 
-    // Orbit: evolution clock from the song position while the transport plays.
-    static const int kBars[8] = {4, 8, 12, 16, 24, 32, 48, 64};
-    orbitBars_ = kBars[clamp(ps.evo.orbitLen, 0, 7)];
-    orbitK_ = (int)std::lround((double)orbitBars_ * 2.0 / (double)segLen);   // 2 s = one 4/4 bar at 120 BPM
-    if (orbitK_ < 2) orbitK_ = 2;
+    // The transport; Orbit: the evolution clock from the song position while the transport plays, Orbit Sync
+    // (ModulationEngine).
     bool orbit = false;
     if (ctx)
     {
@@ -544,17 +407,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         const int den = tr.timeSigDenominator > 0 ? tr.timeSigDenominator : 4;
         beatsPerBar_ = (double)num * 4.0 / (double)den;
     }
-    // 1.13 Orbit Sync: one evolution segment = Orbit Div bars of the tempo instead of Evo Speed;
-    // with Orbit on, a whole number of segments per orbit (at least 2, like the free orbit).
-    if (ps.evo.orbSync)
-    {
-        const double bars = (double)kOrbDivBars[clamp(ps.evo.orbDiv, 0, kOrbDivs - 1)];
-        evoStep_ = (double)kChunk * bpm / (60.0 * bars * beatsPerBar_ * (double)sr_);
-        orbitK_ = (int)std::lround((double)orbitBars_ / bars);
-        if (orbitK_ < 2) orbitK_ = 2;
-    }
-    if (orbit != orbitActive_) forceGlide_ = true;
-    orbitActive_ = orbit;
+    mod_.readOrbit(ps.evo, segLen, orbit, bpm, beatsPerBar_);
 
     // 1.53 Black Hole: its settings, and the values it acts on as read above (bhApply() works from
     // these, at every control tick). While it is applied the block starts from them again here.
@@ -567,8 +420,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         b.det = det_; b.spr = spr_; b.lfoInc = lfoInc_; b.cutLog = cutLogBase_; b.air = fxc_.airDb;
         b.revDamp = fxc_.revDamp; b.revMix = fxc_.revMix; b.dly = fxc_.dlyTarget;
         b.grainSpread = layers_.grain().spreadT; b.grainSpray = layers_.grain().sprayT;
-        b.evoStep = evoStep_; b.grav = gravInc_; b.vlfo = vlfoInc_; b.starSec = starSec_;
-        for (int i = 0; i < Move::kLfos; ++i) b.modInc[i] = modInc_[i];
+        b.mod = mod_.rates(); b.starSec = starSec_;
         b.spec = fxc_.specOn;
     }
     if (bhOn_) bhApply();
@@ -652,11 +504,11 @@ inline void Nebula::applyMacros(int frames)
 inline void Nebula::layoutUnison()
 {
     const float dep = depth_, harm = depth_ * (1.0f - stab_), mov = depth_ * movement_;
-    const float det = det_ * std::exp2(lane_[4] * harm) * modDetMul_;
-    const float spr = clamp(spr_ + lane_[6] * 0.5f * mov, 0.0f, 1.0f);
-    const float bal = lane_[3] * 0.35f * dep;
+    const float det = det_ * std::exp2(mod_.frame().lane[4] * harm) * mod_.frame().detMul;
+    const float spr = clamp(spr_ + mod_.frame().lane[6] * 0.5f * mov, 0.0f, 1.0f);
+    const float bal = mod_.frame().lane[3] * 0.35f * dep;
     // Layer (mod matrix): equal-power crossfade osc1 <-> osc2 on top of the evolved balance.
-    const float lay = clamp(modCur_[Move::kLayer], -1.0f, 1.0f);
+    const float lay = clamp(mod_.frame().cur[Move::kLayer], -1.0f, 1.0f);
     const float l1 = lvl1_ * (1.0f + bal) * std::sqrt(1.0f - lay), l2 = lvl2_ * (1.0f - bal) * std::sqrt(1.0f + lay);
     const float norm = 1.0f / std::sqrt((float)unison_);
     // 1.12.2: the 14 detune ratios only when the detune or the unison count changed.
@@ -677,12 +529,12 @@ inline void Nebula::layoutUnison()
         equalPowerPan(clamp(pan2_ - d * spr, -1.0f, 1.0f), gl, gr);
         g2LT_[k] = on ? gl * l2 * norm : 0.0f; g2RT_[k] = on ? gr * l2 * norm : 0.0f;
     }
-    fxMod_.ens = clamp(ensDepthBase_ + lane_[7] * 0.35f * mov, 0.0f, 1.0f);
-    fxMod_.bloom = clamp(bloomBase_ * (1.0f + 0.5f * lane_[7] * mov), 0.0f, 1.0f);
-    fxMod_.shim = clamp(shimBase_ * (1.0f + 0.5f * lane_[6] * mov) + modCur_[Move::kShimmer] * 0.6f, 0.0f, 1.0f);
-    fxMod_.rev = modCur_[Move::kRevSend];
-    fxMod_.fb = modCur_[Move::kDlyFb] * 0.5f;
-    fxMod_.vol = modCur_[Move::kVolume];   // 1.76
+    fxMod_.ens = clamp(ensDepthBase_ + mod_.frame().lane[7] * 0.35f * mov, 0.0f, 1.0f);
+    fxMod_.bloom = clamp(bloomBase_ * (1.0f + 0.5f * mod_.frame().lane[7] * mov), 0.0f, 1.0f);
+    fxMod_.shim = clamp(shimBase_ * (1.0f + 0.5f * mod_.frame().lane[6] * mov) + mod_.frame().cur[Move::kShimmer] * 0.6f, 0.0f, 1.0f);
+    fxMod_.rev = mod_.frame().cur[Move::kRevSend];
+    fxMod_.fb = mod_.frame().cur[Move::kDlyFb] * 0.5f;
+    fxMod_.vol = mod_.frame().cur[Move::kVolume];   // 1.76
 }
 
 // 1.49 CPU Guard, after every block while it is on (process()): seconds = the block's own process()
@@ -737,14 +589,14 @@ inline void Nebula::guardUpdate(int setting, double seconds, int frames)
     guardLevelSnap_.store(guardLevel_, std::memory_order_relaxed);
 }
 
-// 1.36: the knob values (extBase_, read per block) + the routes' slewed values (modCur_), clamped:
+// 1.36: the knob values (extBase_, read per block) + the routes' slewed values (mod_.frame().cur), clamped:
 // Tex Mix, Water Level, Strum + 0.6 x mod, Tex Scan + 0.5 x mod (stages that latch on the control
 // grid). Pulse: + 0.6 x mod per 32-sample chunk through pulseRing_ (the bus loop reads it). Colour
 // (Vowel + 2 x mod, Fmt / Reso Mix + 0.6 x mod) runs in the bus loop too: colourSnapshot() puts its
 // routes into the per-tick ring (Colour::Tick).
 inline void Nebula::applyExtMod()
 {
-    const float* m = modCur_;
+    const float* m = mod_.frame().cur;
     tex_.mixT = clamp(extBase_[3] + 0.6f * m[Move::kTexMix] * live_.mute(4), 0.0f, 1.0f);   // 1.60: the base is muted already
     tex_.scanT = clamp(extBase_[4] + 0.5f * m[Move::kTexScan], 0.0f, 1.0f);
     layers_.water().levelT = clamp(extBase_[5] + 0.6f * m[Move::kWaterLvl] * live_.mute(0), 0.0f, 1.0f);
@@ -762,7 +614,7 @@ inline void Nebula::applyExtMod()
 // switches COSMOS on: with COSMOS off the stage is not ticked at all (no cost).
 inline void Nebula::apply169()
 {
-    const float* m = modCur_;
+    const float* m = mod_.frame().cur;
     const Base169& b = b169_;
     auto add = [](float base, float x) { return x == 0.0f ? base : clamp(base + 0.6f * x, 0.0f, 1.0f); };
     layers_.cosmos().levelT = add(b.lvl, m[Move::kCosLvlD] * live_.mute(5));   // the base is muted already
@@ -784,7 +636,7 @@ inline void Nebula::apply169()
 //   stage glides its targets; a City Lvl route never switches CITY on: with CITY off it does nothing).
 inline void Nebula::apply168()
 {
-    const float* m = modCur_;
+    const float* m = mod_.frame().cur;
     const Base168& b = b168_;
     auto scale = [](float base, float x, float lo, float hi)
     {
@@ -825,7 +677,7 @@ inline void Nebula::apply168()
 //   50 ms, Blend glides 20 ms).
 inline void Nebula::apply155()
 {
-    const float* m = modCur_;
+    const float* m = mod_.frame().cur;
     const Base155& b = b155_;
     auto hyst = [](int cur, float x) { return std::fabs(x - (float)cur) > 0.75f ? (int)std::lround(x) : cur; };
     xfmT_ = clamp(b.xfm + 0.6f * m[Move::kXfm], 0.0f, 1.0f);
@@ -877,7 +729,7 @@ inline void Nebula::apply155()
 
 // ---- 1.53 Black Hole ----------------------------------------------------------------------
 // The effective horizon, once per 32-sample chunk (controlTick, after modTick: a route to Horizon
-// is in modCur_): Horizon (knob) + the mod routes, then COLLAPSE pulls it to 100 % (Fall Time,
+// is in mod_.frame().cur): Horizon (knob) + the mod routes, then COLLAPSE pulls it to 100 % (Fall Time,
 // smoothstep) and a second press bounces it back to that value (the "white hole": out fast, settling,
 // in Fall Time / 6, at least 1.5 s; a few sparks fly out). The result glides ~0.1 s, the redshift
 // ~0.3 s. While it is 0 and nothing of it is left (layers silent, pitch back at 0) nothing runs and
@@ -929,7 +781,7 @@ inline void Nebula::bhTick(bool advance)
         bhStateSnap_.store(st, std::memory_order_relaxed);
         if (advance) requestDisplayUpdate();   // the COLLAPSE text changed (Falling / Inside / Bounce / Fall in)
     }
-    const float base = clamp(bhKnob_ + modCur_[Move::kHorizon], 0.0f, 1.0f);
+    const float base = clamp(bhKnob_ + mod_.frame().cur[Move::kHorizon], 0.0f, 1.0f);
     const float t = base + (1.0f - base) * bhC_;
     if (advance)
     {
@@ -964,7 +816,7 @@ inline void Nebula::bhTick(bool advance)
         const float rate = sa >= 1.0f ? 2.5f : 2.5f * std::pow(sa, 1.3219281f);
         const float p = rate * x * x * dt;
         const int64_t k = (int64_t)(clock_ / (uint64_t)kChunk);
-        const uint32_t seed = Stars::seed(evo_.varSeed) ^ 0x4841574Bu;   // "HAWK"
+        const uint32_t seed = Stars::seed(mod_.frame().evo.varSeed) ^ 0x4841574Bu;   // "HAWK"
         if (eucSparks_ != 0)
         {
             // 1.61 Euc Sparks: a spark may fly only on a hit of the Euclidean pattern, the nearer the
@@ -999,10 +851,7 @@ inline void Nebula::bhApply()
     const float tf = 1.0f - 0.96f * h2;
     bhTf_ = tf;
     lfoInc_ = b.lfoInc * tf;
-    evoStep_ = b.evoStep * (double)tf;
-    for (int i = 0; i < Move::kLfos; ++i) modInc_[i] = b.modInc[i] * (double)tf;
-    gravInc_ = b.grav * (double)tf;
-    vlfoInc_ = b.vlfo * (double)tf;
+    mod_.dilate(b.mod, tf);   // the evolution clock, the mod LFOs, Gravity, the Vox LFO
     starSec_ = b.starSec / (double)tf;
     driftCoef_ = driftCoef0_ * tf;
     fxc_.dlyTarget = std::min(b.dly * (1.0f + h2), 1.98f * sr_);
@@ -1029,25 +878,25 @@ inline void Nebula::bhApply()
 // classes with Scale Free), C6 .. B7, short (0.25 .. 0.9 s) and glassy, anywhere in the stereo field.
 inline void Nebula::bhSpark(int64_t k, float vel, float lv)
 {
-    const uint32_t seed = Stars::seed(evo_.varSeed) ^ 0x5350524Bu;   // "SPRK"
+    const uint32_t seed = Stars::seed(mod_.frame().evo.varSeed) ^ 0x5350524Bu;   // "SPRK"
     auto u = [&](int lane) { return clamp(0.5f * (EvoLanes::hashRnd(seed, lane, k) + 1.0f), 0.0f, 0.99999f); };
     uint16_t mask = 0;
-    if (scaleMask_ != 0)
+    if (music_.scaleMask != 0)
     {
         for (int p = 0; p < 12; ++p)
-            if (Harmony::inScale(scaleMask_, root_, p)) mask |= (uint16_t)(1u << p);
+            if (Harmony::inScale(music_.scaleMask, music_.root, p)) mask |= (uint16_t)(1u << p);
     }
     else
     {
         for (const auto& v : voices_)
             if (v.env.isActive() && v.note >= 0) mask |= (uint16_t)(1u << Harmony::pc(progPc(v.note)));
-        if (mask == 0) mask = (uint16_t)(1u << root_);
+        if (mask == 0) mask = (uint16_t)(1u << music_.root);
     }
     int cand[24], nc = 0;
     for (int n = 84; n < 108; ++n) if ((mask >> Harmony::pc(n)) & 1u) cand[nc++] = n;
     if (nc == 0) return;
     const int note = cand[std::min(nc - 1, (int)(u(2) * (float)nc))];
-    const float cents = tuning_ != 0 ? centerCents_ + Harmony::justDev(note - centerPc_) : 0.0f;
+    const float cents = music_.tuning != 0 ? music_.centerCents + Harmony::justDev(note - music_.centerPc) : 0.0f;
     const float hz = 440.0f * std::exp2(((float)(note - 69) * 100.0f + cents) / 1200.0f);
     layers_.blackHole().spark(hz, clamp(vel, 0.0f, 1.0f), 2.0f * u(3) - 1.0f, 0.25f + 0.65f * u(4),
               progLay_ != 0.0f ? bhCents_ + progLay_ : bhCents_, lv);   // 1.56: + a Parallel progression; 1.59: level

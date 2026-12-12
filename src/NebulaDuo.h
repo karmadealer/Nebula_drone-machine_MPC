@@ -690,7 +690,7 @@ inline bool Nebula::duoTakes(const mpc::MidiEvent& ev, Nebula& s, bool ready)
     else
     {
         if (pb >= 0 && n >= pb && n < pb + 28) return false;       // Pad Notes keep their notes
-        if (s.flySrc_ != 0 && n == s.flyNote_) return false;       // so does the Flyby trigger
+        if (s.mod_.flySrc() != 0 && n == s.mod_.flyNote()) return false;       // so does the Flyby trigger
         if (n >= getInt(kDuoSplit)) return false;
         chord = duoDegree(n);
     }
@@ -743,7 +743,7 @@ inline void Nebula::duoMidi(mpc::ProcessContext& ctx, Nebula& s, Nebula* b, bool
         const mpc::MidiEvent& ev = ctx.midi[e];
         const int n = ev.data[1] & 0x7F;
         if (editBed && b->liveCc(ev)) continue;   // the mapped knobs turn what the screen shows
-        if (ev.isNoteOn() && getBool(kNewChord) && !(pb >= 0 && n >= pb && n < pb + 28) && !(s.flySrc_ != 0 && n == s.flyNote_))
+        if (ev.isNoteOn() && getBool(kNewChord) && !(pb >= 0 && n >= pb && n < pb + 28) && !(s.mod_.flySrc() != 0 && n == s.mod_.flyNote()))
         {
             if (ncKeys_ == 0)
             {   // the first key: the old chord lets go

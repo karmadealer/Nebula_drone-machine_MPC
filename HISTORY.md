@@ -4,6 +4,46 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.7 — Engine refactor R6: the modulation engine
+
+Version 8807; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R6 of the
+engine refactor (`design/claude/plan-refactor-engines.md`): moves only, no arithmetic touched.
+- **NebulaModulation.h** (rewritten): `class ModulationEngine` (member `mod_`) owns the movement that was spread over
+  `Nebula`: the four LFOs and their sync, the eight mod slots and the example on trial, Gravity, the XY pad, the
+  sources (Chaos, Walk, Follow, Vox LFO, Tide), Express (pressure / wheel, POWER), the macros, Flyby, the destination
+  slews and the recall / load glide, the front / back amount, CAPTURE / RECALL of the LFO phases and the sources, and
+  the ModState / SrcState blocks of the extra state (`packMod` / `readMod` / `packSrc` / `readSrc`, same bytes).
+  Interface: `prepare()`, `readRoutes()` / `readSources()` / `readEvolution()` / `readOrbit()` (per block, from the
+  snapshot's `mod` and `evo` structs), `tick()` (the 32-sample grid), `evolve()`, `follow()`, `hardReset()`,
+  `resetTide()`, `resetLanes()`, the requests (`requestCapture/Recall/ReEvolve/Fly()`, `dropRequests()`),
+  `rates()` / `dilate()` (the Black Hole), `usesSource()`, `forEachRoute()`, the state accessors, and `frame()`.
+- **ModFrame** (NebulaTypes.h, with `EvoState` and `MusicContext`): what the movement gives the rest of Nebula each
+  tick (the slewed destinations, cents, detune factor, cutoff, reso, pan / width / gain, rear, POWER, the Vox LFO,
+  the evolution state, the eight lanes and the recall offsets). The frame is the engine's live state, not a copy, so
+  every reader sees the value at the moment it read it before.
+- **NebulaEvolution.h** (new): `class Evolution`, the engine's support class: the eight lanes and their clock (Evo
+  Speed, Orbit, Orbit Sync), the filter LFO / wow / flutter phases, CAPTURE / RECALL / RE-EVOLVE of the trajectory and
+  the evolution block of the state (`adopt()`).
+- The engine reads the parameters through the snapshot, and what Nebula owns through a port (`Nebula::ModPort`): the
+  pressure, DUO's BED (`bedMod()`), and the three Flyby settings, read when a pass starts (Pad Notes and the CC map
+  may have written them earlier in the block; the moment of the read is the old one).
+- **NebulaControlTicks.h** (new, the rest of the old NebulaModulation.h): the Nebula members that tick on the same grid
+  and are not the movement: the CAPTURE / RECALL / RE-EVOLVE / FLYBY buttons, the evolution's voice targets, Stars,
+  Water, the rhythm, the harmony steps and the snapshots of colour and stage (R7 / R8). `modTick()` and
+  `evolveTick()` there fill the engine's `Tick` / `EvoTick`.
+- **Decisions** (rule 9, in the plan): the CAPTURE hash (`soundHash()`, it reads the whole parameter set, like the
+  state codec) is host-level and moved into Nebula.cpp; `MusicContext` (root, tuning, scale, centre) is filled by
+  Nebula in `readParams()`, because DUO's BED shares it; the evolved voice targets stay with the voice code (R7); the
+  mood macros stay in `readParams()`; the control code that writes the layers' targets and the layer mutes (planned
+  for R6 in R4's notes) is not movement and stays with Nebula's control ticks (R7 / R8).
+- **tests/r6test.cpp** (new, rule 18): the ModulationEngine without the plugin (53 checks, see tests/README.md).
+  synctest and duotest read the moved state through `mod_`.
+- **Results**, 1.78.7 against 1.78.6 (5d8a123): regress 201 x 2 and regressq 1217 runs bit-identical, scenregress 64
+  runs (audio, parameters, chunks) and stateregress 1607 checks identical; the same with both DLLs built with
+  `-mcpu=x86_64_v3`; r6test, r5test, r4test, r3test, r2test, snaptest, synctest, freezetest, duotest, livetest,
+  modnewtest, offtest, guardtest PASS. bench pinned to CPU 2, best of 5: reference / new 0.991-1.008. Builds native /
+  arm32 / arm64 and Nebula FX: 0 errors, 0 warnings, validate PASS.
+
 ## 1.78.6 — Engine refactor R5: the live engine
 
 Version 8806; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R5 of the

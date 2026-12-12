@@ -156,8 +156,8 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
         // v6: LFO and Gravity phases, live and captured.
         if (v >= 6 && size >= pos + 1 + 2 * kModBytes && data[pos] == 1)
         {
-            readMod(data + pos + 1, stagedMod_);
-            readMod(data + pos + 1 + kModBytes, stagedModCap_);
+            ModulationEngine::readMod(data + pos + 1, stagedMod_);
+            ModulationEngine::readMod(data + pos + 1 + kModBytes, stagedModCap_);
             stagedHasMod_ = true;
             pos += 1 + 2 * kModBytes;
             // v7: Constellation step clock, live and captured.
@@ -206,9 +206,9 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                 const size_t r = q + 17;
                                 if (v >= 37 && size >= r + 2 + 2 * kSrcBytes && data[r] == 1)
                                 {
-                                    stagedHasSrc_ = readSrc(data + r + 1, stagedSrc_);
+                                    stagedHasSrc_ = ModulationEngine::readSrc(data + r + 1, stagedSrc_);
                                     stagedSrcCapValid_ = stagedHasSrc_ && data[r + 1 + kSrcBytes] == 1
-                                                         && readSrc(data + r + 2 + kSrcBytes, stagedSrcCap_);
+                                                         && ModulationEngine::readSrc(data + r + 2 + kSrcBytes, stagedSrcCap_);
                                     // v43 (1.60): the scenes. A parameter the project does not have yet
                                     // (a later version saved fewer) takes its default.
                                     size_t z = r + 2 + 2 * kSrcBytes;
@@ -933,25 +933,25 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
 inline void Nebula::publishEvo()
 {
     uint32_t w[kPubWords];
-    packEvo(evo_, w);
-    w[7] = capValid_ ? 1u : 0u;
-    packEvo(cap_, w + 8);
-    w[15] = capHash_;
-    packMod(mod_, w + kPubMod);
-    packMod(modCap_, w + kPubMod + 10);
+    packEvo(mod_.frame().evo, w);
+    w[7] = mod_.evoCaptured() ? 1u : 0u;
+    packEvo(mod_.evoCapture(), w + 8);
+    w[15] = mod_.captureHash();
+    ModulationEngine::packMod(mod_.state(), w + kPubMod);
+    ModulationEngine::packMod(mod_.captured(), w + kPubMod + 10);
     StateCodec::packF64(star_.pos, w + kPubStar);
     StateCodec::packF64(starCap_.pos, w + kPubStar + 2);
     StateCodec::packF64((double)waterK_, w + kPubWater);       // 1.36
     StateCodec::packF64((double)waterCap_, w + kPubWater + 2);
-    packSrc(getSrc(), w + kPubSrc);                  // 1.44
-    packSrc(srcCap_, w + kPubSrc + kSrcWords);
-    w[kPubSrc + 2 * kSrcWords] = srcCapValid_ ? 1u : 0u;
+    ModulationEngine::packSrc(mod_.sources(), w + kPubSrc);
+    ModulationEngine::packSrc(mod_.capturedSources(), w + kPubSrc + kSrcWords);
+    w[kPubSrc + 2 * kSrcWords] = mod_.sourcesCaptured() ? 1u : 0u;
     const uint32_t s = pubSeq_.load(std::memory_order_relaxed);
     pubSeq_.store(s + 1, std::memory_order_relaxed);
     std::atomic_thread_fence(std::memory_order_release);
     for (int i = 0; i < kPubWords; ++i) pub_[i].store(w[i], std::memory_order_relaxed);
     pubSeq_.store(s + 2, std::memory_order_release);
-    genSnap_.store(evo_.gen, std::memory_order_relaxed);
+    genSnap_.store(mod_.frame().evo.gen, std::memory_order_relaxed);
 }
 
 inline void Nebula::readPub(uint32_t* w) const
@@ -971,65 +971,6 @@ inline void Nebula::packEvo(const EvoState& e, uint32_t* w)
     uint64_t t; std::memcpy(&t, &e.t, 8);
     w[0] = e.varSeed; w[1] = e.gen; w[2] = (uint32_t)t; w[3] = (uint32_t)(t >> 32);
     std::memcpy(&w[4], &e.filtPh, 4); std::memcpy(&w[5], &e.wowPh, 4); std::memcpy(&w[6], &e.flPh, 4);
-}
-
-inline void Nebula::packMod(const ModState& m, uint32_t* w)
-{
-    for (int i = 0; i < 5; ++i)
-    {
-        const double d = i < Move::kLfos ? m.lfo[i] : m.grav;
-        uint64_t b; std::memcpy(&b, &d, 8);
-        w[2 * i] = (uint32_t)b; w[2 * i + 1] = (uint32_t)(b >> 32);
-    }
-}
-
-// 1.44 SrcState <-> words / bytes: f64 x, y, z, Vox LFO phase, f32 walk, walkS, u32 walk counter.
-inline void Nebula::packSrc(const SrcState& s, uint32_t* w)
-{
-    StateCodec::packF64(s.x, w); StateCodec::packF64(s.y, w + 2); StateCodec::packF64(s.z, w + 4); StateCodec::packF64(s.vlfo, w + 6);
-    std::memcpy(&w[8], &s.walk, 4); std::memcpy(&w[9], &s.walkS, 4); w[10] = s.walkN;
-}
-
-inline bool Nebula::readSrc(const uint8_t* p, SrcState& s)
-{
-    auto f64 = [&](const uint8_t* q, double& d)
-    {
-        const uint64_t b = (uint64_t)StateCodec::get32(q) | ((uint64_t)StateCodec::get32(q + 4) << 32);
-        std::memcpy(&d, &b, 8);
-        return std::isfinite(d);
-    };
-    SrcState t;
-    bool ok = f64(p, t.x) && f64(p + 8, t.y) && f64(p + 16, t.z) && f64(p + 24, t.vlfo);
-    ok = ok && std::fabs(t.x) <= 100.0 && std::fabs(t.y) <= 100.0 && std::fabs(t.z) <= 200.0 && t.vlfo >= 0.0 && t.vlfo < 1.0e6;
-    const uint32_t a = StateCodec::get32(p + 32), b = StateCodec::get32(p + 36);
-    std::memcpy(&t.walk, &a, 4); std::memcpy(&t.walkS, &b, 4);
-    ok = ok && std::isfinite(t.walk) && std::isfinite(t.walkS) && std::fabs(t.walk) <= 1.0f && std::fabs(t.walkS) <= 1.0f;
-    t.walkN = StateCodec::get32(p + 40);
-    if (ok) s = t;
-    return ok;
-}
-
-inline Nebula::SrcState Nebula::getSrc() const
-{
-    SrcState s;
-    s.x = lzX_; s.y = lzY_; s.z = lzZ_; s.vlfo = vlfoPh_; s.walk = walk_; s.walkS = walkS_; s.walkN = walkN_;
-    return s;
-}
-
-inline void Nebula::setSrc(const SrcState& s)
-{
-    lzX_ = s.x; lzY_ = s.y; lzZ_ = s.z; vlfoPh_ = s.vlfo; walk_ = s.walk; walkS_ = s.walkS; walkN_ = s.walkN;
-}
-
-inline void Nebula::readMod(const uint8_t* p, ModState& m)
-{
-    for (int i = 0; i < 5; ++i)
-    {
-        const uint64_t b = (uint64_t)StateCodec::get32(p + 8 * i) | ((uint64_t)StateCodec::get32(p + 8 * i + 4) << 32);
-        double d; std::memcpy(&d, &b, 8);
-        if (!std::isfinite(d) || d < 0.0 || d > 1.0e9) d = 0.0;
-        (i < Move::kLfos ? m.lfo[i] : m.grav) = d;
-    }
 }
 
 inline void Nebula::readEvo(const uint8_t* p, EvoState& e)
@@ -1053,25 +994,14 @@ inline void Nebula::adoptEvoState()
     const bool keep = keepG_.load(std::memory_order_acquire);
     if (keep) for (int i = 0; i < kNumParams; ++i) glob[i] = getNormalised(i);
     adopting_.store(true, std::memory_order_relaxed);
-    if (stagedHasEvo_)
-    {
-        evo_ = stagedEvo_;
-        capValid_ = stagedCapValid_;
-        if (capValid_) { cap_ = stagedCap_; capHash_ = stagedCapHash_; }
-    }
-    else
-    {
-        evo_ = EvoState();
-        capValid_ = false;
-        if (stagedSchema_ < StateCodec::kSchemaEvo) set(kEvoDepth, 0.0f);
-    }
-    if (stagedHasMod_) { mod_ = stagedMod_; modCap_ = stagedModCap_; }
-    else { mod_ = ModState(); modCap_ = ModState(); }
+    mod_.adoptEvolution(stagedHasEvo_, stagedEvo_, stagedCapValid_, stagedCap_, stagedCapHash_);
+    if (!stagedHasEvo_ && stagedSchema_ < StateCodec::kSchemaEvo) set(kEvoDepth, 0.0f);
+    if (stagedHasMod_) mod_.setState(stagedMod_, stagedModCap_);
+    else mod_.setState(ModState(), ModState());
     // 1.44: the sources go on from where the project left them; older projects keep the running ones
     // (as before) and their capture has no sources (RECALL leaves them running, as in 1.37-1.43).
-    if (stagedHasSrc_) setSrc(stagedSrc_);
-    srcCapValid_ = stagedSrcCapValid_;
-    srcCap_ = stagedSrcCapValid_ ? stagedSrcCap_ : SrcState();
+    if (stagedHasSrc_) mod_.setSources(stagedSrc_);
+    mod_.setCapturedSources(stagedSrcCapValid_, stagedSrcCapValid_ ? stagedSrcCap_ : SrcState());
     // The parameters this project does not have (it predates them): their defaults (StateCodec's tables). Never
     // MUTATE itself (writing the button is a press, see parameterChanged); its counter is set in loadExtraState().
     StateCodec::resetOlder(stagedSchema_, [&](int i) { set(i, param(i).def); });
@@ -1095,7 +1025,7 @@ inline void Nebula::adoptEvoState()
     else { star_ = StarState(); starCap_ = StarState(); }
     starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
     lastFlyBtn_ = getBool(kFlyBtn);
-    forceGlide_ = true;
+    mod_.forceGlide();
     if (keep) for (int i = 0; i < kNumParams; ++i) if (globalAt_[i]) values_[(size_t)i]->store(glob[i], std::memory_order_relaxed);
     adopting_.store(false, std::memory_order_relaxed);
 }

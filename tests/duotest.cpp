@@ -190,7 +190,7 @@ int main(int argc, char** argv)
         a.playing = true; sec(a, 0.2); a.playing = false; sec(a, 0.2); CHECK(notes(a)[1] > 0, "transport stop: the chord stays");
         a.midi(0xB0, 123, 0); sec(a, 0.1); CHECK(notes(a)[1] > 0, "All Notes Off: the chord stays (latched)");
         a.midi(0xE0, 127, 127); a.midi(0xB0, 1, 127); a.midi(0xD0, 127, 0); sec(a, 0.2);
-        CHECK(N(a).bedE().bendCents_ == 0.0f && N(a).bedE().whlCur_ == 0.0f && N(a).bedE().prsCur_ == 0.0f, "bend, wheel and pressure are the solo's alone");
+        CHECK(N(a).bedE().bendCents_ == 0.0f && N(a).bedE().mod_.whlCur_ == 0.0f && N(a).bedE().mod_.prsCur_ == 0.0f, "bend, wheel and pressure are the solo's alone");
         a.set(iRel, 1.0f); sec(a, 0.1); CHECK(notes(a)[1] > 0, "RELEASE while editing the SOLO: the BED stays");
         edit(a, true); sec(a, 0.2); a.set(iRel, 1.0f); sec(a, 0.1); edit(a, false); sec(a, 0.1); CHECK(notes(a)[1] < 0 && chordNow(a) == 0, "RELEASE while editing the BED lets its chord go");
         chord(a, 5); sec(a, 1); CHECK(notes(a)[1] > 0, "and a chord starts it again");

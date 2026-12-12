@@ -442,6 +442,7 @@
 #include "NebulaStateCodec.h"    // the extra-state format, schema, migrations
 #include "NebulaMutator.h"       // MUTATE, its history, the press guard
 #include "NebulaLive.h"          // LiveEngine: scenes, journey, set list, quantize, mutes, swell / fade, safety, pads
+#include "NebulaModulation.h"    // ModulationEngine: mod matrix, sources, Express, macros, POWER, Flyby
 
 #include <algorithm>
 #include <array>
@@ -614,7 +615,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8806;   // 1.78.6 (1*1000 + 78*100 + 6, monotonic)
+        i.version = 8807;   // 1.78.7 (1*1000 + 78*100 + 7, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -664,17 +665,12 @@ public:
         driftCoef0_ = driftCoef_;                                         // 1.53: Black Hole time dilation scales it
         bhCoef_ = 1.0f - std::exp(-(float)kChunk / (0.1f * sr_));       // 1.53: ~0.1 s horizon glide
         bhCentsCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));  // 1.53: ~0.3 s redshift glide
-        xyCoef_ = 1.0f - std::exp(-(float)kChunk / (0.08f * sr_));      // 1.57: ~80 ms XY pad glide
-        glideDecay_ = std::exp(-(float)kChunk / (1.5f * sr_));          // ~1.5 s evolution glide
         fadeStep_ = (float)kChunk / (1.5f * sr_);
         tuneCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));     // ~0.3 s tuning glide
-        rearSlew_ = 1.0f - std::exp(-(float)kChunk / (0.05f * sr_));    // 1.45: ~50 ms front / back slew
-        modSlew_ = 1.0f - std::exp(-(float)kChunk / (0.010f * sr_));     // ~10 ms destination slew
-        modSlewCut_ = 1.0f - std::exp(-(float)kChunk / (0.030f * sr_));  // ~30 ms for the cutoff
-        flyDecay_ = std::exp(-(float)kChunk / (0.4f * sr_));            // ~0.4 s glide-out of a cut pass
         starKill_ = std::exp(-6.9078f / (0.025f * sr_));                // stolen star: -60 dB in 25 ms
         morph_.prepare(sr_, kFxTick);
         live_.prepare(sr_);   // the Safety's time constants
+        mod_.prepare(sr_);    // the movement's slews and glides
         hardResetPending_ = true;
         reset();
         if (!inner_) duoPrepare();   // 1.74
@@ -701,16 +697,10 @@ public:
             clock_ = 0;
             morph_.snap(get(kMorph) * 0.01f, getInt(kMorphTgt), clock_);   // 1.14: no glide on open
             readParams(nullptr);   // targets first, so the FX resets below start at them
-            lanesInit_ = false;
-            for (auto& g : glide_) g = 0.0f;
-            lfoOff_ = wowOff_ = 0.0f;
-            flyOn_ = false; flyP_ = 0.0f; flyCount_ = 0; fly_ = Move::Fly();
-            for (auto& o : flyOff_) o = 0.0f;
-            modInit_ = false;
-            for (auto& o : modOff_) o = 0.0f;
-            // 1.37 sources from their start; 1.44: unless this reset adopted a project that saved them.
-            if (!(newState && stagedHasSrc_)) setSrc(SrcState());
-            followAcc_ = follow_ = 0.0f; vlfoPitch_ = vlfoPitchT_;
+            mod_.resetLanes();   // the evolution lanes start where they are, no recall glide
+            // The movement: no Flyby pass, the slews from the next tick, the sources from their start (unless this
+            // reset adopted a project that saved them).
+            mod_.hardReset(newState && stagedHasSrc_);
             progPos_ = 0.0; progStep_ = -1; progCents_ = progT_ = 0.0f;   // 1.39
             progLay_ = progLayT_ = 0.0f;                                  // 1.56
             progDeg_ = progSemis_ = progFold_ = 0; diaOn_ = false;        // 1.42
@@ -739,7 +729,7 @@ public:
             subStep_ = f1Step_ = f2Step_ = shStep_ = 0;   // 1.55 (the next control tick sets them from the routes)
             std::fill(combBuf_.begin(), combBuf_.end(), 0.0f); combOn_ = false;
             layers_.resetGenerators();   // Water at its levels (noise reseeded); Cosmos, Sky, City silent until the next note
-            tidePh_ = 0.0; tideVal_ = 0.0f;   // 1.64
+            mod_.resetTide();   // the Tide from its start
             rhyFiredK_ = INT64_MIN; rhyFire_ = false; seqK_ = INT64_MIN; seqVal_ = seqT_ = 0.0f;   // 1.61
             strumDue_ = -1; ratN_ = ratDone_ = 1; for (auto& v : voices_) v.strumLast = -1;
             // The bus effects at their controls, silent (the shared output stage of DUO's two engines stays).
@@ -768,7 +758,7 @@ public:
         lastLoopBtn_ = getBool(kLoopRec);   // 1.40
         lastColBtn_ = getBool(kCollapse); bhPress_ = false;   // 1.53
         if (newState) { loopNoAuto_ = getBool(kLoopOn); loopPressPending_ = false; }   // a project's Loop On never records by itself
-        captureReq_ = recallReq_ = reEvolveReq_ = flyReq_ = false;
+        mod_.dropRequests();   // CAPTURE, RECALL, RE-EVOLVE, FLYBY
 
         if (newState)
         {
@@ -984,35 +974,22 @@ private:
     static constexpr int kPubStar = 36;        // words 36..37 live star clock, 38..39 captured
     static constexpr int kPubWater = 40;       // 1.36: words 40..41 live Water clock, 42..43 captured
     static constexpr int kPubSrc = 44;         // 1.44: words 44..54 live SrcState, 55..65 captured, 66 captured flag
-    static constexpr int kSrcWords = 11;
+    static constexpr int kSrcWords = ModulationEngine::kSrcWords;
     static constexpr int kPubWords = 67;
-    static constexpr size_t kSrcBytes = 44;    // one SrcState in the extra state
-    static constexpr size_t kModBytes = 40;    // one ModState in the extra state
-    static constexpr int kModGain = Move::kNumDest;   // extra destination: Flyby level swell
-    static constexpr int kModN = Move::kNumDest + 1;
+    static constexpr size_t kSrcBytes = ModulationEngine::kSrcBytes;   // one SrcState in the extra state
+    static constexpr size_t kModBytes = ModulationEngine::kModBytes;   // one ModState in the extra state
+    static constexpr int kModGain = ModFrame::kGain;   // extra destination: the bus level (Flyby swell)
+    static constexpr int kModN = ModFrame::kN;
     static constexpr uint32_t kBaseSeed = EvoLanes::kBaseSeed;
     static constexpr float kVoiceGain = 0.22f;
     static constexpr float kStarGain = 0.3f;   // star level at Star Level 100 %
     static constexpr int kSlots = 6;           // chord-tone slots per voice (4 sounding + 2 fading)
     static constexpr double kHarmSeg = 2.0;    // harmony step length in evolution segments
 
-    // Evolution state: everything needed to replay the trajectory exactly.
-    struct EvoState
-    {
-        uint32_t varSeed = kBaseSeed;   // seed of the re-evolved path (== base until RE-EVOLVE)
-        uint32_t gen = 0;               // number of RE-EVOLVE presses
-        double t = 0.0;                 // evolution clock in segments
-        float filtPh = 0.0f, wowPh = 0.0f, flPh = 0.0f;   // filter LFO, wow, flutter phases
-    };
-    // The evolved FX values of one FX tick: FxMod (NebulaTypes.h).
-    // Constellation step clock (steps): everything needed to replay the stars.
     struct StarState { double pos = 0.0; };
-    // Phase 5 modulator phases (cycles): everything needed to replay the LFOs and Gravity.
-    struct ModState { double lfo[Move::kLfos] = {0, 0, 0, 0}; double grav = 0.0; };
-    // 1.44 the state of the 1.37 sources that CAPTURE / RECALL and the project keep: the Lorenz point
-    // of Chaos, the Walk value / its smoothed value / its step counter, the Vox LFO phase. (Follow is
-    // the bus level: it follows the sound, so it has no state of its own to recall.)
-    struct SrcState { double x = -6.0, y = -8.0, z = 22.0, vlfo = 0.0; float walk = 0.0f, walkS = 0.0f; uint32_t walkN = 0; };
+    // The modulator phases and the sources' state (ModulationEngine, NebulaModulation.h).
+    using ModState = ModulationEngine::ModState;
+    using SrcState = ModulationEngine::SrcState;
 
     // One chord tone of a voice: a stereo pair of oscillators that crossfades in and out.
     struct Slot
@@ -1105,13 +1082,11 @@ private:
 
     void layoutUnison();
 
-    // Defined in NebulaModulation.h.
+    // Defined in NebulaControlTicks.h (the hash: in Nebula.cpp, after the class).
     void handleEvoControls();
 
     uint32_t soundHash() const;
     uint32_t soundHashCached();
-
-    static float wowValue(float wow, float wowPh, float flPh);
 
     void evolveTick(bool advance);
 
@@ -1119,20 +1094,12 @@ private:
     void publishEvo();
     void readPub(uint32_t* w) const;
     static void packEvo(const EvoState& e, uint32_t* w);
-    static void packMod(const ModState& m, uint32_t* w);
-    static void readMod(const uint8_t* p, ModState& m);
-    static void packSrc(const SrcState& s, uint32_t* w);   // 1.44: kSrcWords words (also the extra state)
-    static bool readSrc(const uint8_t* p, SrcState& s);
-    SrcState getSrc() const;
-    void setSrc(const SrcState& s);
     static void readEvo(const uint8_t* p, EvoState& e);
 
     void adoptEvoState();
 
-    // Defined in NebulaModulation.h.
-    void modTick(bool advance);
-
-    void flyTick();
+    // Defined in NebulaControlTicks.h.
+    void modTick(bool advance);   // the ModulationEngine's tick, with what it gets from Nebula
 
     void starTick();
 
@@ -1218,9 +1185,9 @@ private:
     float ctrlCoef_ = 0.05f, driftCoef_ = 0.001f;
     float wowCents_ = 0.0f, bendCents_ = 0.0f, noiseAmt_ = 0.0f;
     // Harmony & tuning.
-    int chordIdx_ = 0, voicing_ = 0, chordOct_ = 0, root_ = 0, tuning_ = 0, centerPc_ = 0;
-    uint16_t scaleMask_ = 0;
-    float harmDrift_ = 0.0f, centerCents_ = 0.0f, chordLvl_ = 0.6f, chordLvlT_ = 0.6f;
+    int chordIdx_ = 0, voicing_ = 0, chordOct_ = 0;
+    MusicContext music_;   // the key of the block (readParams()): Root, Scale, Tuning and its centre
+    float harmDrift_ = 0.0f, chordLvl_ = 0.6f, chordLvlT_ = 0.6f;
     float chordDet_ = 1.0f, slotNear_ = 0.9f, slotFar_ = 0.4f, tuneCoef_ = 0.01f, fadeStep_ = 0.0005f;
     // 1.12.2 caches: the last input of a coefficient computation and its result (see where used).
     // prepare() invalidates the ones that depend on the sample rate.
@@ -1252,21 +1219,13 @@ private:
 
     // Evolution engine.
     uint64_t clock_ = 0, blockClock_ = 0;      // absolute sample clock (grid for all control work)
-    EvoState evo_, cap_;
-    bool capValid_ = false;
-    uint32_t capHash_ = 0, curHash_ = 0;
+    uint32_t curHash_ = 0;   // the sound's hash this block (CAPTURE keeps it, the status compares)
     uint32_t hashNorm_[kNumParams] = {}, hashVal_ = 0;   // 1.20.1: soundHashCached() inputs / result
     int hashNotes_[kMaxHeld] = {}, hashNoteN_ = -1;
     bool hashValid_ = false;
-    double evoStep_ = 0.0, blockPpq_ = 0.0, ppqPerSample_ = 0.0, beatsPerBar_ = 4.0;
+    double blockPpq_ = 0.0, ppqPerSample_ = 0.0, beatsPerBar_ = 4.0;
     float depth_ = 0, stab_ = 0.75f, movement_ = 0.4f;
-    EvoLanes lanes_;
-    bool evoFreeze_ = false, orbitActive_ = false, forceGlide_ = false, lanesInit_ = false;
-    int orbitBars_ = 16, orbitK_ = 16, lastK_ = 0;
-    float lane_[kLanes] = {}, prevRaw_[kLanes] = {}, glide_[kLanes] = {};
-    float glideDecay_ = 0.999f, lfoOff_ = 0.0f, wowOff_ = 0.0f;
     bool lastCapBtn_ = false, lastRecBtn_ = false, lastReEvoBtn_ = false;
-    bool captureReq_ = false, recallReq_ = false, reEvolveReq_ = false;
     FxMod fxMod_, fxRing_[kRing];
 
     // DSP.
@@ -1329,10 +1288,6 @@ private:
     // 1.64 Endless + Satellite (NebulaSky.h; audio thread). skyTick() once per chunk after cosTick(), only
     // while one of them is on or still sounds.
     void skyTick();
-    // 1.64 Tide mod source: one slow sine per Tide Time (or Tide Bars of the song position while the MPC plays).
-    bool tideOn_ = false, tideSync_ = false;
-    double tidePh_ = 0.0, tideInc_ = 0.0, tideBeats_ = 32.0;
-    float tideVal_ = 0.0f;
     // 1.61 Strum upgrades (Arp Pattern, Ratchet, Arp Chance, Accent, Human); at their defaults the
     // 1.60 strum runs unchanged.
     int arpPat_ = 0;
@@ -1425,7 +1380,7 @@ private:
     std::string texMissingName_;                           // its name (UI thread: kept in the state)
     float texKeyHz(const Voice& v) const
     {
-        float c = wowCents_ + bendCents_ + v.tune + modCents_ + progCents_ + v.dia;
+        float c = wowCents_ + bendCents_ + v.tune + mod_.frame().cents + progCents_ + v.dia;
         if (bhCents_ != 0.0f) c += bhCents_;   // 1.53 redshift
         if (v.gl != 0.0f) c += v.gl;           // 1.74 BED
         return v.baseHz * std::exp2(c / 1200.0f);
@@ -1457,36 +1412,30 @@ private:
     bool stagedHasEvo_ = false, stagedCapValid_ = false;
     uint32_t stagedSchema_ = StateCodec::kSchemaVersion;   // the schema of the loaded project (adoptEvoState())
 
-    // Movement (Phase 5): modulator phases, matrix settings, slewed destinations, Flyby.
-    ModState mod_, modCap_, stagedMod_, stagedModCap_;
-    // 1.44 sources in CAPTURE / RECALL: srcCapValid_ = a capture made since 1.44 (a 1.37-1.43 project's
+    // The movement (ModulationEngine, NebulaModulation.h): the mod matrix, sources, Express, macros, POWER, Flyby,
+    // into a ModFrame per control tick (mod_.frame()). The modulator phases / sources of a loaded project wait here
+    // (staged*) until reset() adopts them; a capture with sources = one made since 1.44 (a 1.37-1.43 project's
     // capture has none: RECALL leaves the sources running, as it did then).
-    SrcState srcCap_, stagedSrc_, stagedSrcCap_;
-    bool srcCapValid_ = false, stagedHasSrc_ = false, stagedSrcCapValid_ = false;
-    bool stagedHasMod_ = false, modInit_ = false;
-    int modShape_[Move::kLfos] = {}, slotSrc_[Move::kSlots] = {}, slotDst_[Move::kSlots] = {};
-    double modInc_[Move::kLfos] = {}, gravInc_ = 0.0;
-    float modEdge_[Move::kLfos] = {}, slotAmt_[Move::kSlots] = {}, gravity_ = 0.0f;
-    // 1.13 tempo sync: LFO n synced, its division (quarter notes), Orbit Sync bars per segment.
-    bool lfoSync_[Move::kLfos] = {};
-    double lfoBeats_[Move::kLfos] = {4.0, 4.0, 4.0, 4.0};
-    // LFO Div table (names in NebulaSetup.h), in quarter notes: 1/16 .. 16/1, dotted and triplets.
-    static constexpr int kLfoDivs = 15, kLfoDivDef = 10;   // default 1/1 (one 4/4 bar)
-    static constexpr double kLfoDivBeats[kLfoDivs] = {
-        0.25, 1.0 / 3.0, 0.5, 0.75, 2.0 / 3.0, 1.0, 1.5, 4.0 / 3.0, 2.0, 3.0, 4.0, 8.0, 16.0, 32.0, 64.0};
+    ModulationEngine mod_;
+    ModState stagedMod_, stagedModCap_;
+    SrcState stagedSrc_, stagedSrcCap_;
+    bool stagedHasSrc_ = false, stagedSrcCapValid_ = false, stagedHasMod_ = false;
+    // What the engine asks of Nebula during a tick (see NebulaModulation.h).
+    struct ModPort
+    {
+        Nebula& n;
+        float pressure() const { return n.pressureTarget(); }
+        float flySpeed() const { return n.pv(kFlySpeed); }
+        float flyDist() const { return n.pv(kFlyDist); }
+        int flyDir() const { return n.getInt(kFlyDir); }
+        void bedMod(float* raw) const { if (n.under_) n.bedMod(raw); }
+    };
+    // LFO Div (the table: ModulationEngine::kLfoDivBeats).
+    static constexpr int kLfoDivs = ModulationEngine::kLfoDivs, kLfoDivDef = 10;   // default 1/1 (one 4/4 bar)
     // Orbit Div table: bars of the MPC time signature.
-    static constexpr int kOrbDivs = 8, kOrbDivDef = 3;     // default 4 bars
-    static constexpr int kOrbDivBars[kOrbDivs] = {1, 2, 3, 4, 6, 8, 12, 16};
-    float modCur_[kModN] = {}, modOff_[kModN] = {}, modPrev_[kModN] = {};
-    float modSlew_ = 0.07f, modSlewCut_ = 0.03f, modCents_ = 0.0f, modDetMul_ = 1.0f, modCut_ = 0.0f, modReso_ = 0.0f;
-    float busPan0_ = 0.0f, busPan1_ = 0.0f, busWid0_ = 1.0f, busWid1_ = 1.0f, busGain0_ = 1.0f, busGain1_ = 1.0f;
+    static constexpr int kOrbDivs = Evolution::kOrbDivs, kOrbDivDef = 3;     // default 4 bars (bars: Evolution)
     bool macroSettledPrev_ = false;   // 1.50.3: the mood macros settled (the mix rule: FxControls::mixLegacy)
-    int flySrc_ = 0, flyNote_ = 36;
-    uint32_t flyCount_ = 0;
-    bool flyOn_ = false, flyReq_ = false, lastFlyBtn_ = false;
-    float flyP_ = 0.0f, flyInc_ = 0.0f, flyD_ = 0.5f, flyDist01_ = 0.4f, flyBeta_ = 0.05f, flyDir_ = 1.0f;
-    float flyDecay_ = 0.99f, flyOff_[4] = {};
-    Move::Fly fly_;
+    bool lastFlyBtn_ = false;   // FLYBY: every press (a change of the switch) starts a pass
 
     // Constellation (Phase 6): step clock (live, captured, staged), voices, settings.
     StarState star_, starCap_;
@@ -1497,10 +1446,6 @@ private:
     bool waterLoadPending_ = false;
     double stagedWater_ = 0.0, stagedWaterCap_ = 0.0;
     bool stagedHasWater_ = false;
-    // 1.38 macros: knob value and three routes each (read per block, summed in modTick like Express).
-    float macroVal_[4] = {}, macroAmt_[4][3] = {};
-    int macroDst_[4][3] = {};
-    bool macroOn_ = false;
     // 1.39 chord progression: the drone moves through scale degrees (progTick(), 32-sample grid).
     int progPat_ = 0, progBars_ = 2;
     double progPos_ = 0.0, progStepPerChunk_ = 0.0;
@@ -1541,23 +1486,8 @@ private:
     bool binOn_ = false;
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
-    float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient
     void binTick();
-    // 1.37 sources (modTick, 32-sample grid). Not part of CAPTURE / RECALL: they run on.
-    bool chaosOn_ = false, walkOn_ = false, followOn_ = false, vlfoOn_ = false;
-    double lzX_ = -6.0, lzY_ = -8.0, lzZ_ = 22.0, chaosDt_ = 0.0;
-    float walk_ = 0.0f, walkS_ = 0.0f, walkStep_ = 0.0f, walkCoef_ = 0.0f;
-    uint32_t walkN_ = 0;
-    float followAcc_ = 0.0f, follow_ = 0.0f, followAtk_ = 0.0f, followRel_ = 0.0f, followShift_ = 0.0f;
-    double vlfoPh_ = 0.0, vlfoInc_ = 0.0;
-    int vlfoShape_ = 0;
-    float vlfoPitchT_ = 0.0f, vlfoPitch_ = 0.0f;   // depth of the Vox LFO -> Pitch routes (per voice)
     float vlfoDelayTicks_ = 0.0f;                  // 1.65 VLFO Delay in control ticks (0 = the vibrato is there at once)
-    float vlfoValue(double ph) const
-    {
-        const float p = (float)(ph - std::floor(ph));
-        return vlfoShape_ == 0 ? mpc::dsp::fastSin01(p) : 4.0f * std::fabs(p - 0.5f) - 1.0f;
-    }
     int waterSync_ = 0;
     double waterDivBeats_ = 1.0, waterBpm_ = 120.0;
     // 1.36 mod-matrix / Express routes to the Colour, Texture, Water, Pulse and Strum destinations.
@@ -1565,7 +1495,6 @@ private:
     float extBase_[7] = {};
     float pulseRing_[kRing] = {};   // 1.36 Pulse route per 32-sample chunk (kRing chunks = 1024 samples >= a block)
     void applyExtMod();
-    void sourceTick();   // 1.37
     bool stagedHasStar_ = false;
 
     // 1.34 Cross FM (audio thread): depth glide (chunk rate, ramped per sample), mode, modulator
@@ -1628,10 +1557,8 @@ private:
     struct PlainMemo { uint32_t bits = 0xFFFFFFFFu; float plain = 0.0f; };   // NaN bits: never a value
     mutable PlainMemo memo_[kNumParams];
     float polyPress_[128] = {};
-    float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f, prsCur_ = 0.0f, whlCur_ = 0.0f;
-    float exAmt_[4] = {}, exCoef_ = 0.25f;
-    float exPow_[4] = {}, powerCur_ = 0.0f;   // 1.65 POWER: depth of each Express route set to POWER; the gesture now
-    int exDst_[4] = {}, prsCurve_ = 1;
+    float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f;   // Express: pressure, the mod wheel (targets)
+    int prsCurve_ = 1;                                          // Press Curve (pressureTarget())
     Stars::Voice stars_[Stars::kPool];
     int64_t starLast_ = 0;
     int starSrc_ = 0;   // step clock source: 0 free, 1 song position, 2 Orbit
@@ -1650,7 +1577,8 @@ private:
     {
         float det = 0.0f, spr = 0.0f, lfoInc = 0.0f, cutLog = 0.0f, air = 0.0f, revDamp = 0.0f, revMix = 0.0f;
         float dly = 0.0f, grainSpread = 0.0f, grainSpray = 0.0f;
-        double evoStep = 0.0, modInc[Move::kLfos] = {0, 0, 0, 0}, grav = 0.0, vlfo = 0.0, starSec = 1.0;
+        double starSec = 1.0;
+        ModulationEngine::Rates mod;   // the evolution clock, the LFO, Gravity and Vox LFO rates
         bool spec = false;
     } bhBase_;
     float bhKnob_ = 0.0f, bhRed_ = -12.0f, bhFall_ = 20.0f;   // Horizon 0..1, Redshift st, Fall Time s (per block)
@@ -1668,10 +1596,6 @@ private:
     bool lastColBtn_ = false, bhPress_ = false;
     std::atomic<int> bhStateSnap_{-1}; // for the COLLAPSE value text (UI thread); -1 = never pressed
 
-    // 1.57 XY pad (XY X / XY Y, mod-matrix sources Move::kSrcXyX / kSrcXyY): the positions 0..1 read per
-    // block, glided ~80 ms on the control grid in modTick() (snapped on reset / load). At rest (0) every
-    // route from them adds exactly 0.
-    float xyT_[2] = {0.0f, 0.0f}, xyCur_[2] = {0.0f, 0.0f}, xyCoef_ = 0.3f;
 
     // ---- live performance (LiveEngine, NebulaLive.h): scenes, Journey, set list, SOUNDS page, Quantize, mutes,
     // Swell In, FADE OUT, Safety, Pad Notes, CC Map ----
@@ -1891,6 +1815,7 @@ private:
 
     // 1.76 modulation examples (NebulaExample.h).
     static constexpr int kExSlots = 6, kExNoRoom = 7, kExVals = 7, kExKeepReq = 100;
+    static_assert(kExSlots == ModulationEngine::kExSlots, "the example slots of the snapshot and the engine");
     std::atomic<int> exReq_{-1}, exSlot_{0}, exLfo_{0}, exOn_{0};
     std::atomic<float> exBak_[kExVals] = {};
     std::atomic<bool> exGlide_{false};
@@ -1954,7 +1879,7 @@ private:
 #include "NebulaSetup.h"        // constructor
 #include "NebulaState.h"        // extra state save / load, parameterChanged, formatValue
 #include "NebulaControls.h"     // readParams, mood macros, unison layout
-#include "NebulaModulation.h"   // evolution, movement (LFOs, Gravity, Flyby), stars, harmony
+#include "NebulaControlTicks.h" // evolution, the movement tick, stars, rhythm grid, the layers' ticks, harmony
 #include "NebulaVoices.h"       // Hold system, MIDI, voice allocation, synthesis, render
 #include "NebulaDuo.h"          // 1.74 DUO: the second engine and its chords
 
@@ -2063,6 +1988,86 @@ inline bool Nebula::duoText(int index, float plain, std::string& out)
         }
         default: return false;   // choices: their names
     }
+}
+
+// ---- the CAPTURE hash (audio thread) ----------------------------------------------------------------------------
+// Hash of everything that shapes the sound (the parameters except the performance controls, plus the held notes):
+// an equal hash at recall time = fully reproducible. It hashes the host's parameter set itself (like the state), so it
+// reads the parameters directly. Captures in old projects stay Exact: a parameter added later counts only away from
+// its default, and lists that grew hash their old normalisation.
+inline uint32_t Nebula::soundHash() const
+{
+    uint32_t h = 2166136261u;
+    for (int i = 0; i < kNumParams; ++i)
+    {
+        if (isLive(i)) continue;   // live performance controls: never the sound (the rhythm after them is)
+        if (i == kHold || i == kReleaseBtn || i == kHoldMode || i == kEvoFreeze
+            || i == kCapture || i == kRecall || i == kReEvolve
+            || i == kFlyBtn || i == kFlySrc || i == kFlyNote) continue;
+        if (i == kLoopOn || i == kLoopRec) continue;   // performance (the take is not captured)
+        if (i == kCpuGuard) continue;                  // a CPU setting, not the sound
+        if (i == kCollapse) continue;                  // a performance button (its state is not captured)
+        // Express routes act only on live pressure / wheel (never captured): performance.
+        if (i >= kPrsDst1 && i <= kPrsCurve) continue;
+        // Mutate controls do not shape the sound (their results are ordinary parameters).
+        if (i >= kMutate && i < kLfo1Sync) continue;
+        if (i == kMutBack || i == kMutFwd) continue;   // MUTATE history buttons
+        if (i >= kLockOsc && i <= kLockMod) continue;  // MUTATE locks (settings, not sound)
+        // Tempo sync: a Div counts only while its Sync is on (the rule below skips defaults).
+        if (i > kLfo1Sync && i <= kOrbDiv && ((i - kLfo1Sync) & 1) && !getBool(i - 1)) continue;
+        // Morph: the target counts only while Morph is above 0 (Morph itself: rule below).
+        if (i == kMorphTgt && get(kMorph) == 0.0f) continue;
+        // Rev Mode / Shim Interval: count only when not at default (old captures stay Exact).
+        if (i >= kRevMode && get(i) == param(i).def) continue;
+        // The harmony, colour and later parameters count only when used, so captures made before them stay Exact.
+        if (i >= kDroneVox && i < kLfo1Shape && get(i) == param(i).def) continue;
+        // From the LFO shapes on: "at default" with a tolerance, because a log parameter reset to its default (old
+        // projects) does not round-trip bit-exactly through normalised.
+        if (i >= kLfo1Shape && std::fabs(get(i) - param(i).def) <= 1.0e-4f * std::max(1.0f, std::fabs(param(i).def))) continue;
+        float v = getNormalised(i);
+        // The slot destination list grew (11 -> 18 choices and more), which moved every destination's normalised
+        // value; hash the 11-choice normalisation (index / 10) so captures stay Exact.
+        if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1)
+            v = (float)getInt(i) / (float)(Move::kLegacyDest - 1);
+        // The macro destinations hash their 26-choice normalisation (index / 25), from before Horizon.
+        if (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 0)
+            v = (float)getInt(i) / (float)(Move::kDest152 - 1);
+        // Rev Mode grew (Classic / Lush + Vast): hash the two-choice normalisation (index / 1).
+        if (i == kRevMode) v = (float)getInt(i);
+        // The source lists grew (8 -> 12 and more): hash the 8-choice normalisation (index / 7).
+        if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 0)
+            v = (float)getInt(i) / (float)(Move::kLegacySources - 1);
+        uint32_t b; std::memcpy(&b, &v, 4);
+        h = (h ^ b) * 16777619u;
+    }
+    int notes[kMaxHeld], c = 0;
+    for (const auto& v : voices_)
+        if (v.held && v.env.isActive() && c < kMaxHeld) notes[c++] = v.note;
+    for (int i = 1; i < c; ++i)
+        for (int j = i; j > 0 && notes[j - 1] > notes[j]; --j) std::swap(notes[j - 1], notes[j]);
+    for (int i = 0; i < c; ++i) h = (h ^ (uint32_t)(notes[i] + 1)) * 16777619u;
+    return h;
+}
+
+// soundHash() is a pure function of the normalised parameter values and the held notes, but costs ~180 plain-value
+// conversions (pow for log parameters) per block: the last hash is reused while none of its inputs changed (same
+// bits). Audio thread only (handleEvoControls()).
+inline uint32_t Nebula::soundHashCached()
+{
+    bool same = hashValid_;
+    for (int i = 0; i < kNumParams; ++i)
+    {
+        const float v = getNormalised(i);
+        uint32_t b; std::memcpy(&b, &v, 4);
+        if (b != hashNorm_[i]) { hashNorm_[i] = b; same = false; }
+    }
+    int notes[kMaxHeld], c = 0;
+    for (const auto& v : voices_)
+        if (v.held && v.env.isActive() && c < kMaxHeld) notes[c++] = v.note;
+    if (c != hashNoteN_) { hashNoteN_ = c; same = false; }
+    for (int i = 0; i < c; ++i) if (notes[i] != hashNotes_[i]) { hashNotes_[i] = notes[i]; same = false; }
+    if (!same) { hashVal_ = soundHash(); hashValid_ = true; }
+    return hashVal_;
 }
 
 // 1.77: MPC_PLUGIN_ENTRY with Nebula's own host calls on top (Nebula::create(), NebulaDuo.h).

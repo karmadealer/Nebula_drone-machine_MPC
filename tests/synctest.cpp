@@ -149,22 +149,22 @@ int main()
                     Inst in; in.bpm = bpm; in.playing = play != 0;
                     for (int k = 0; k < 4; ++k) { in.set(iS1 + 2 * k, 1.0f); in.set(iD1 + 2 * k, (float)d); }
                     in.render(44100);                                // 1 s: settle, reference point
-                    const double c0 = in.n->mod_.lfo[0];
+                    const double c0 = in.n->mod_.state().lfo[0];
                     const uint64_t t0 = (in.n->clock_ - 1) / kChunkS * kChunkS;   // last tick
                     in.render((int64_t)(60.0 * SR));
-                    const double c1 = in.n->mod_.lfo[0];
+                    const double c1 = in.n->mod_.state().lfo[0];
                     const uint64_t t1 = (in.n->clock_ - 1) / kChunkS * kChunkS;
-                    const double period = Nebula::kLfoDivBeats[d] * 60.0 / bpm * SR;   // samples
+                    const double period = ModulationEngine::kLfoDivBeats[d] * 60.0 / bpm * SR;   // samples
                     const double measured = (double)(t1 - t0) / (c1 - c0);
                     const double driftSmp = std::fabs(measured - period) * (c1 - c0);  // accumulated error
                     double absErr = 0.0;
                     if (play)   // locked: the phase is the song position over the division
-                        absErr = std::fabs(c1 - (double)t1 * bpm / 60.0 / SR / Nebula::kLfoDivBeats[d]) * period;
+                        absErr = std::fabs(c1 - (double)t1 * bpm / 60.0 / SR / ModulationEngine::kLfoDivBeats[d]) * period;
                     const double err = std::max(driftSmp, absErr);
                     if (play) { worstPlay = std::max(worstPlay, err); okPlay = okPlay && err < 1.0; }
                     else { worstStop = std::max(worstStop, err); okStop = okStop && err < 1.0; }
                     // all four LFOs run the same division
-                    if (in.n->mod_.lfo[3] != in.n->mod_.lfo[0]) okPlay = false;
+                    if (in.n->mod_.state().lfo[3] != in.n->mod_.state().lfo[0]) okPlay = false;
                 }
         printf("      worst period error over 60 s: playing %.2e smp, stopped %.2e smp\n", worstPlay, worstStop);
         CHECK(okPlay, "playing at 90/120/174 BPM: LFO period = division within 1 sample over 60 s, phase = song position");
@@ -186,7 +186,7 @@ int main()
             in.set(Nebula::kM2Src, 2.0f); in.set(Nebula::kM2Dst, 3.0f); in.set(Nebula::kM2Amt, 60.0f);    // LFO2 -> Cutoff
             in.chord();
             in.render(44100 * 20, &L[k]);
-            ph[k] = in.n->mod_.lfo[0];
+            ph[k] = in.n->mod_.state().lfo[0];
         }
         double md = 0.0;
         for (int k = 1; k < 3; ++k)
@@ -208,19 +208,19 @@ int main()
             std::vector<float> L;
             in.render(44100 * 3, &L);
             stepAt = stepElse = 0.0; glided = false;
-            float prev = mpc::dsp::fastSin01((float)(in.n->mod_.lfo[0] - std::floor(in.n->mod_.lfo[0])));
+            float prev = mpc::dsp::fastSin01((float)(in.n->mod_.state().lfo[0] - std::floor(in.n->mod_.state().lfo[0])));
             const size_t change = (size_t)44100 * 6;
             for (int b = 0; b < 44100 * 6 / kChunkS; ++b)
             {
                 if ((size_t)b * kChunkS + 44100 * 3 >= change && in.bpm != to) in.bpm = to;
                 in.block(kChunkS, &L);
-                const double c = in.n->mod_.lfo[0];
+                const double c = in.n->mod_.state().lfo[0];
                 const float v = mpc::dsp::fastSin01((float)(c - std::floor(c)));
                 const double d = std::fabs(v - prev); prev = v;
                 const double tS = (double)b * kChunkS + 44100 * 3;
                 if (std::fabs(tS - (double)change) < 64) stepAt = std::max(stepAt, d);
                 else stepElse = std::max(stepElse, d);   // steady steps at both tempos
-                for (float o : in.n->modOff_) if (o != 0.0f) glided = true;
+                for (float o : in.n->mod_.modOff_) if (o != 0.0f) glided = true;
             }
             audioAt = audioElse = 0.0f;
             for (size_t i = 1; i < L.size(); ++i)
@@ -250,32 +250,32 @@ int main()
         in.set(Nebula::kM1Src, 1.0f); in.set(Nebula::kM1Dst, 6.0f); in.set(Nebula::kM1Amt, 100.0f);
         in.chord();
         in.render(88192);                                                // a multiple of 32: ticks at block starts
-        const double inc = in.n->modInc_[0];
+        const double inc = in.n->mod_.modInc_[0];
         // stop -> play at song position 7.3 beats: phase jumps to the song, destinations glide
         in.ppq = 7.3; in.playing = true;
-        float pan0 = in.n->modCur_[Move::kPan];
+        float pan0 = in.n->mod_.frame().cur[Move::kPan];
         in.block(kChunkS);
         const double expect = 7.3 / 1.0;                                 // LFO1 1/4 = 1 beat
-        const bool locked = std::fabs(in.n->mod_.lfo[0] - expect) < 1e-9;
-        const float panStep = std::fabs(in.n->modCur_[Move::kPan] - pan0);
-        bool glide = false; for (float o : in.n->modOff_) if (o != 0.0f) glide = true;
+        const bool locked = std::fabs(in.n->mod_.state().lfo[0] - expect) < 1e-9;
+        const float panStep = std::fabs(in.n->mod_.frame().cur[Move::kPan] - pan0);
+        bool glide = false; for (float o : in.n->mod_.modOff_) if (o != 0.0f) glide = true;
         printf("      start at ppq 7.3: phase %.6f (expected %.6f), Pan step %.4f, glide %s\n",
-               in.n->mod_.lfo[0], expect, panStep, glide ? "yes" : "no");
+               in.n->mod_.state().lfo[0], expect, panStep, glide ? "yes" : "no");
         CHECK(locked && glide && panStep < 0.05f, "transport start: phase locks to the song position, the jump glides");
         // locate back to 0 while playing
         in.render(44096);
-        in.ppq = 0.0; pan0 = in.n->modCur_[Move::kPan];
+        in.ppq = 0.0; pan0 = in.n->mod_.frame().cur[Move::kPan];
         in.block(kChunkS);
-        CHECK(std::fabs(in.n->mod_.lfo[0]) < 1e-12 && std::fabs(in.n->modCur_[Move::kPan] - pan0) < 0.05f,
+        CHECK(std::fabs(in.n->mod_.state().lfo[0]) < 1e-12 && std::fabs(in.n->mod_.frame().cur[Move::kPan] - pan0) < 0.05f,
               "locate while playing: phase follows, no jump in the output");
         // stop: keeps running from the current phase at the synced rate, no jump
         in.render(44100);
         in.playing = false;
-        const double before = in.n->mod_.lfo[0];
+        const double before = in.n->mod_.state().lfo[0];
         in.block(kChunkS);
-        const double after = in.n->mod_.lfo[0];
+        const double after = in.n->mod_.state().lfo[0];
         in.render(44100 * 10);
-        const double ten = in.n->mod_.lfo[0];
+        const double ten = in.n->mod_.state().lfo[0];
         printf("      stop: phase step %.6f (inc %.6f), 10 s later +%.4f cycles (expected 20)\n", after - before, inc, ten - after);
         CHECK(std::fabs((after - before) - inc) < 1e-9 && std::fabs((ten - after) - 20.0) < 0.01,
               "transport stop: LFO keeps running from where it is at the synced rate");
@@ -283,10 +283,10 @@ int main()
         g_transport = false;
         Inst nt; nt.set(iS1, 1.0f); nt.set(iD1, 5.0f);
         nt.render(44100);
-        const double c0 = nt.n->mod_.lfo[0];
+        const double c0 = nt.n->mod_.state().lfo[0];
         nt.render(44100 * 10);
         g_transport = true;
-        CHECK(std::fabs(nt.n->mod_.lfo[0] - c0 - 20.0) < 0.01, "no transport from the host: synced LFO runs at 120 BPM");
+        CHECK(std::fabs(nt.n->mod_.state().lfo[0] - c0 - 20.0) < 0.01, "no transport from the host: synced LFO runs at 120 BPM");
     }
 
     // ---- Orbit Sync ---------------------------------------------------------------------------
@@ -294,24 +294,24 @@ int main()
         Inst in; in.bpm = 90.0; in.playing = false;
         in.set(iOS, 1.0f); in.set(iOD, 3.0f);                          // 4 bars
         in.render(44100);
-        const double t0 = in.n->evo_.t;
+        const double t0 = in.n->mod_.frame().evo.t;
         in.render((int64_t)(SR * 64.0));
         const double seg = 4.0 * 4.0 * 60.0 / 90.0 * SR;               // samples per segment
-        const double got = (in.n->evo_.t - t0) * seg;                   // samples advanced
+        const double got = (in.n->mod_.frame().evo.t - t0) * seg;                   // samples advanced
         printf("      Orbit Sync 4 bars at 90 BPM, stopped: %.3f segments in 64 s (expected %.3f)\n",
-               in.n->evo_.t - t0, SR * 64.0 / seg);
+               in.n->mod_.frame().evo.t - t0, SR * 64.0 / seg);
         CHECK(std::fabs(got - SR * 64.0) < 32.0 + 1.0, "Orbit Sync stopped: one evolution segment per Orbit Div bars of the tempo");
         Inst o; o.bpm = 120.0; o.playing = true;
         o.set(Nebula::kOrbit, 1.0f);                                    // Orbit Len 16 bars (default)
         o.set(iOS, 1.0f); o.set(iOD, 3.0f);
         o.render(44100 * 8);                                            // 4 bars at 120 BPM
-        printf("      Orbit on + Sync 4 bars, Len 16: K = %d segments, t after 4 bars = %.4f\n", o.n->orbitK_, o.n->evo_.t);
-        CHECK(o.n->orbitK_ == 4 && std::fabs(o.n->evo_.t - 1.0) < 2e-3, "Orbit on + Orbit Sync: a segment is exactly Orbit Div bars of the song");
+        printf("      Orbit on + Sync 4 bars, Len 16: K = %d segments, t after 4 bars = %.4f\n", o.n->mod_.evo_.orbitK_, o.n->mod_.frame().evo.t);
+        CHECK(o.n->mod_.evo_.orbitK_ == 4 && std::fabs(o.n->mod_.frame().evo.t - 1.0) < 2e-3, "Orbit on + Orbit Sync: a segment is exactly Orbit Div bars of the song");
         Inst f; f.bpm = 120.0;
         f.render(44100);
-        const int k0 = f.n->orbitK_; const double st0 = f.n->evoStep_;
+        const int k0 = f.n->mod_.evo_.orbitK_; const double st0 = f.n->mod_.evo_.evoStep_;
         f.set(iOD, 7.0f); f.render(128);
-        CHECK(f.n->evoStep_ == st0 && f.n->orbitK_ == k0, "Orbit Div alone (Sync Off) changes nothing");
+        CHECK(f.n->mod_.evo_.evoStep_ == st0 && f.n->mod_.evo_.orbitK_ == k0, "Orbit Div alone (Sync Off) changes nothing");
     }
 
     // ---- sound hash, programs, older projects -------------------------------------------------

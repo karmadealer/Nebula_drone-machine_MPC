@@ -1,4 +1,4 @@
-// Nebula - types shared by the plugin and its engines. Includes no engine and no other Nebula header.
+// Nebula - types shared by the plugin and its engines. Includes no engine.
 //
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
@@ -12,7 +12,15 @@
 //
 // NebulaGrid: the control grids of the absolute sample clock. FxMod: the evolved / modulated FX values of one FX
 // tick. FxControls: the effects' controls of one block (EffectsEngine). PolyRatios: the Poly ratios of Pulse and Strum.
+// EvoState: the evolution state. ModFrame: the modulation of one control tick (ModulationEngine). MusicContext:
+// the key of the block.
+// Besides the framework it includes only the shared block NebulaMove.h (the mod destinations).
 #pragma once
+
+#include <cmath>
+#include <cstdint>
+#include "dsp/math.h"
+#include "NebulaMove.h"
 
 // The control grids (absolute sample clock): the control tick, the FX tick, and the rings that keep one value per
 // tick for a whole block (kRing FX ticks = 4096 samples; kRing chunks = 1024 samples, at least one block).
@@ -57,6 +65,59 @@ struct FxControls
     // The mix rule while the mood macros settle after a reset / program change (their ~60 ms glide from the
     // previous program): a mix move <= 0.05 applies at once (else every change ramps over 128 samples).
     bool mixLegacy = true;
+};
+
+// The evolution state: everything needed to replay the trajectory exactly (the project keeps it, CAPTURE / RECALL).
+struct EvoState
+{
+    uint32_t varSeed = nebula::EvoLanes::kBaseSeed;   // seed of the re-evolved path (== base until RE-EVOLVE)
+    uint32_t gen = 0;               // number of RE-EVOLVE presses
+    double t = 0.0;                 // evolution clock in segments
+    float filtPh = 0.0f, wowPh = 0.0f, flPh = 0.0f;   // filter LFO, wow, flutter phases
+};
+
+// The modulation of one control tick (ModulationEngine, NebulaModulation.h): the slewed value of every mod-matrix
+// destination (the routes, Express, the macros, Gravity, POWER, Flyby and DUO's BED moves, summed) and what the
+// voices and the movement stage make of them. Voices, layers and effects read the modulation only from here.
+struct ModFrame
+{
+    static constexpr int kGain = nebula::Move::kNumDest;   // the extra destination: bus level (Flyby swell, POWER, BED bloom)
+    static constexpr int kN = nebula::Move::kNumDest + 1;
+    static constexpr int kLanes = 8;        // evolution lanes
+    float cur[kN] = {};                     // slewed destination values (index nebula::Move::k..., kGain)
+    float cents = 0.0f;                     // Pitch in cents (+-1200)
+    float detMul = 1.0f;                    // Detune factor (1 = none)
+    float cut = 0.0f;                       // Cutoff in octaves (+-6, rate-limited to 0.05 octave per tick)
+    float reso = 0.0f;                      // Reso offset
+    float pan0 = 0.0f, pan1 = 0.0f;         // the movement stage: pan, width and level at the start / end of the tick
+    float wid0 = 1.0f, wid1 = 1.0f, gain0 = 1.0f, gain1 = 1.0f;
+    float rear = 0.0f;                      // Binaural: how far behind the head (slewed; 0 while Binaural is Off)
+    float power = 0.0f;                     // the POWER gesture (-1 .. 1.5)
+    float vlfoPitch = 0.0f;                 // depth of the Vox LFO -> Pitch routes (each voice takes its own phase)
+    double vlfoPh = 0.0;                    // the Vox LFO phase (cycles)
+    int vlfoShape = 0;                      // VLFO Shape: 0 sine, 1 triangle
+    // The evolution (Evolution, NebulaEvolution.h): its live state, the eight lanes (-1..1, glided over a jump) and
+    // the glides that keep the filter LFO and the wow continuous over a RECALL / an orbit locate.
+    EvoState evo;
+    float lane[kLanes] = {};
+    float lfoOff = 0.0f, wowOff = 0.0f;
+    // The Vox LFO at phase ph (cycles), bipolar.
+    float vlfo(double ph) const
+    {
+        const float p = (float)(ph - std::floor(ph));
+        return vlfoShape == 0 ? mpc::dsp::fastSin01(p) : 4.0f * std::fabs(p - 0.5f) - 1.0f;
+    }
+};
+
+// The key of the block (Nebula::readParams(): Root, Scale, Tuning, Planet; with DUO the player's key), read by the
+// voices, the stars, the layers that play in key and the Hawking sparks.
+struct MusicContext
+{
+    int root = 0;                 // the tonic, pitch class 0..11
+    int tuning = 0;               // 0 Equal, 1 Just, 2 Cosmic
+    int centerPc = 0;             // the pitch class the just intervals are measured from
+    uint16_t scaleMask = 0;       // Harmony::scaleMask(Scale); 0 = Free
+    float centerCents = 0.0f;     // its offset in cents (Cosmic: the planet's tone)
 };
 
 struct ParamSnapshot

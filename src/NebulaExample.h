@@ -96,7 +96,7 @@ inline void Nebula::exGo(int e)
     quiet(p[3], (float)x.shape); quiet(p[4], x.hz);
     quiet(p[5], x.div >= 0 ? 1.0f : 0.0f);
     if (x.div >= 0) quiet(p[6], (float)x.div);
-    mod_.lfo[lfo] = 0.0;   // from the start of its shape
+    mod_.restartLfo(lfo);   // from the start of its shape
     exSlot_.store(slot, std::memory_order_release);
     exOn_.store(e, std::memory_order_relaxed);
     quiet(kExample, (float)e); quiet(kExIn, (float)slot);

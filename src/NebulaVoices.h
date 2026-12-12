@@ -99,7 +99,7 @@ inline float Nebula::pressureTarget() const
 
 inline void Nebula::noteOn(int n, int vel)
 {
-    if (flySrc_ != 0 && n == flyNote_) { flyReq_ = true; return; }   // Flyby trigger note
+    if (mod_.flySrc() != 0 && n == mod_.flyNote()) { mod_.requestFly(); return; }   // Flyby trigger note
     if (!keyDown_[n]) { keyDown_[n] = true; ++keysDown_; }
     effects_.swellTrigger();   // 1.32 Shim Mode Swell (ignored otherwise)
     const bool hold = getBool(kHold);
@@ -130,7 +130,7 @@ inline void Nebula::noteOn(int n, int vel)
 
 inline void Nebula::noteOff(int n)
 {
-    if (flySrc_ != 0 && n == flyNote_ && !keyDown_[n]) return;   // Flyby trigger note
+    if (mod_.flySrc() != 0 && n == mod_.flyNote() && !keyDown_[n]) return;   // Flyby trigger note
     if (keyDown_[n]) { keyDown_[n] = false; --keysDown_; }
     for (auto& v : voices_)
     {
@@ -302,7 +302,7 @@ inline void Nebula::setEnv(Voice& v, float rel)
     v.env.set(atk, ampDec_, ampSus_, rel, atkCurve_, relCurve_);
 }
 
-inline float Nebula::voiceReso() const { return clamp(reso_ + modReso_, 0.0f, 0.9f); }
+inline float Nebula::voiceReso() const { return clamp(reso_ + mod_.frame().reso, 0.0f, 0.9f); }
 
 // Per-voice control: pitch (drift, wow, bend), oscillator increments, filter.
 inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
@@ -316,15 +316,16 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
         }
         v.drift[j] += driftCoef_ * (v.driftT[j] - v.drift[j]);
     }
-    float common = wowCents_ + bendCents_ + v.tune + modCents_;
+    const ModFrame& mf = mod_.frame();
+    float common = wowCents_ + bendCents_ + v.tune + mf.cents;
     if (progCents_ != 0.0f) common += progCents_;   // 1.39 chord progression
     if (bhCents_ != 0.0f) common += bhCents_;       // 1.53 Black Hole redshift
     if (v.dia != 0.0f) common += v.dia;             // 1.42 Diatonic: this note's own move
     if (v.gl != 0.0f) common += v.gl;               // 1.74 BED: gliding to its next note
     // 1.37 Vox LFO -> Pitch: each voice at its own phase (note x golden ratio), +-200 ct per unit.
-    if (vlfoPitch_ != 0.0f)
+    if (mf.vlfoPitch != 0.0f)
     {
-        float vib = clamp(200.0f * vlfoPitch_ * vlfoValue(vlfoPh_ + 0.618034 * (double)(v.role >= 0 ? v.vibNote : v.note < 0 ? 0 : v.note)), -1200.0f, 1200.0f);
+        float vib = clamp(200.0f * mf.vlfoPitch * mf.vlfo(mf.vlfoPh + 0.618034 * (double)(v.role >= 0 ? v.vibNote : v.note < 0 ? 0 : v.note)), -1200.0f, 1200.0f);
         // 1.65 VLFO Delay: the vibrato fades in (smoothstep) over the delay after this voice's note-on.
         if ((float)v.age < vlfoDelayTicks_) { const float r = (float)v.age / vlfoDelayTicks_; vib *= r * r * (3.0f - 2.0f * r); }
         common += vib;
@@ -437,7 +438,7 @@ inline void Nebula::strumTick()
         // or longer) louder, Ratchet repeats the step's tone 2x / 3x inside the step (each a little softer).
         if (fire)
         {
-            const uint32_t sd = Stars::seed(evo_.varSeed) ^ 0x41525050u;   // "ARPP"
+            const uint32_t sd = Stars::seed(mod_.frame().evo.varSeed) ^ 0x41525050u;   // "ARPP"
             const float sSec = stepSmp / sr_;
             strumDue_ = step; ratN_ = 1; ratDone_ = 0;
             strumDueAt_ = rhy_.human > 0.0f ? rhy_.human * std::min(0.25f, 0.03f / std::max(sSec, 1.0e-3f)) * Rhythm::rnd(sd, 2, step) : 0.0f;
@@ -969,7 +970,7 @@ inline void Nebula::progTick()
 // and the fold: a degree whose root lies above the tritone moves down instead (-5 .. +6 semitones).
 inline void Nebula::progScale()
 {
-    uint16_t mask = scaleMask_;
+    uint16_t mask = music_.scaleMask;
     int n = 0; for (int k = 0; k < 12; ++k) n += (mask >> k) & 1;
     if (n != 7) mask = n == 0 ? (uint16_t)0x0AB5 : (uint16_t)0x05AD;   // major / natural minor
     int c = 0;
@@ -982,7 +983,7 @@ inline void Nebula::progScale()
 // outside the scale moves with the scale note below it), with the same fold as the parallel shift.
 inline int Nebula::diaShift(int pitch) const
 {
-    const int i = progIdx_[Harmony::pc(pitch - root_)];
+    const int i = progIdx_[Harmony::pc(pitch - music_.root)];
     const int j = i + progDeg_ % 7;
     return progPcs_[j % 7] + (j >= 7 ? 12 : 0) - progPcs_[i] + progFold_;
 }
@@ -999,10 +1000,10 @@ inline void Nebula::diaTargets(Voice& v, bool snapNow)
         if (snapNow) v.dia = 0.0f;
         return;
     }
-    const bool just = tuning_ != 0;
+    const bool just = music_.tuning != 0;
     const int dn = diaShift(v.note);
     v.diaT = 100.0f * (float)(dn - progSemis_)
-           + (just ? Harmony::justDev(v.note + dn - centerPc_) - Harmony::justDev(v.note - centerPc_) : 0.0f);
+           + (just ? Harmony::justDev(v.note + dn - music_.centerPc) - Harmony::justDev(v.note - music_.centerPc) : 0.0f);
     if (snapNow) v.dia = v.diaT;
     for (auto& s : v.slots)
     {
@@ -1012,7 +1013,7 @@ inline void Nebula::diaTargets(Voice& v, bool snapNow)
     }
 }
 
-// 1.41 binaural space, once per 32-sample chunk (after modTick() set busPan1_): the bus pan becomes an
+// 1.41 binaural space, once per 32-sample chunk (after modTick() set the frame's pan): the bus pan becomes an
 // azimuth (pan x 1.6, clamped: Gravity's +-0.35 swing = +-50 degrees, a Pan route at +-0.63 = the
 // side). Woodworth's spherical head (radius 8.75 cm): the far ear hears the mid signal
 // (a / c)(theta + sin theta) later (up to 0.66 ms) and through a head-shadow low-pass (20 kHz in front
@@ -1020,7 +1021,7 @@ inline void Nebula::diaTargets(Voice& v, bool snapNow)
 // The render ramps the delays across the chunk (no zipper) and keeps the side signal as it is.
 inline void Nebula::binTick()
 {
-    bin_.tick(binOn_, clamp(busPan1_ * 1.6f, -1.0f, 1.0f), binDepth_, sr_, rearCur_);   // NebulaBinaural.h (1.44: shared with Nebula FX; 1.45: + rear)
+    bin_.tick(binOn_, clamp(mod_.frame().pan1 * 1.6f, -1.0f, 1.0f), binDepth_, sr_, mod_.frame().rear);   // NebulaBinaural.h (1.44: shared with Nebula FX; 1.45: + rear)
 }
 
 inline void Nebula::controlTick()
@@ -1028,7 +1029,7 @@ inline void Nebula::controlTick()
     rhythmTick();   // 1.61: before the matrix (Steps source) and the layers (Euclid hits)
     modTick(true);
     // 1.53 Black Hole: only while it is (or was just) in use; Horizon 0 and no route = not called at all.
-    if (bhOn_ || bhKnob_ > 0.0f || bhPress_ || bhState_ != kBhIdle || modCur_[Move::kHorizon] != 0.0f) bhTick(true);
+    if (bhOn_ || bhKnob_ > 0.0f || bhPress_ || bhState_ != kBhIdle || mod_.frame().cur[Move::kHorizon] != 0.0f) bhTick(true);
     binTick();    // 1.41
     progTick();   // 1.39
     if (extMod_) applyExtMod();   // 1.36: routes to Texture / Water / Strum / Pulse
@@ -1067,18 +1068,19 @@ inline void Nebula::controlTick()
     xfmTick();     // 1.34
     const bool strumOn = strumAmt_ > 0.0f;
     {
-        const float x = det_ * modDetMul_ * 0.3f / 1200.0f;
+        const float x = det_ * mod_.frame().detMul * 0.3f / 1200.0f;
         if (!sameBits(x, chordDetX_)) { chordDetX_ = x; chordDet_ = std::exp2(x); }   // exp2(0) = 1 = initial
     }
     const float w = clamp(spr_, 0.0f, 1.0f);
     slotNear_ = std::sqrt(0.5f + 0.5f * w); slotFar_ = std::sqrt(0.5f - 0.5f * w);
 
-    // Filter LFO (sine) and wow (slow) + flutter (fast); phases live in evo_ (captured).
-    const float lfo = fastSin01(evo_.filtPh) + lfoOff_;
-    cutLogNow_ = cutLog_ + lfo * lfoDepth_ + modCut_;   // 1.65: kept (the base of each voice's own cutoff)
+    // Filter LFO (sine) and wow (slow) + flutter (fast); the phases are the evolution's (captured).
+    const ModFrame& mf = mod_.frame();
+    const float lfo = fastSin01(mf.evo.filtPh) + mf.lfoOff;
+    cutLogNow_ = cutLog_ + lfo * lfoDepth_ + mod_.frame().cut;   // 1.65: kept (the base of each voice's own cutoff)
     cutHz_ = clamp(std::exp2(cutLogNow_), 30.0f, 19000.0f);
     fltTick();   // 1.31: touches nothing while the filter is the plain low-pass
-    wowCents_ = wowValue(wow_, evo_.wowPh, evo_.flPh) + wowOff_;
+    wowCents_ = ModulationEngine::wowValue(wow_, mf.evo.wowPh, mf.evo.flPh) + mf.wowOff;
 
     if (!sameBits(noiseTone_, noiseToneSet_))
     {
@@ -1510,22 +1512,19 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         // entirely while it is off and silent.
         layers_.renderGenerators(outL, outR, from, n, phase);
         // 1.37 Follow source: the bus level, summed sample by sample (the same whatever the block).
-        if (followOn_)
-        {
-            if (outR != outL) for (int i = 0; i < n; ++i) followAcc_ += outL[from + i] * outL[from + i] + outR[from + i] * outR[from + i];
-            else for (int i = 0; i < n; ++i) followAcc_ += 2.0f * outL[from + i] * outL[from + i];
-        }
+        if (mod_.followOn()) mod_.follow(outL, outR, from, n);
 
+        const ModFrame& mf = mod_.frame();   // the movement stage of this chunk
         // 1.41 Binaural: the movement stage in 3D (width and the Flyby swell as below; the pan as
         // an azimuth through binTick()'s ear delays and head shadow). Runs whenever Binaural is On.
         if (binOn_ && outR != outL)
         {
-            const float dw = (busWid1_ - busWid0_) / (float)kChunk, dg = (busGain1_ - busGain0_) / (float)kChunk;
+            const float dw = (mf.wid1 - mf.wid0) / (float)kChunk, dg = (mf.gain1 - mf.gain0) / (float)kChunk;
             bin_.begin((float)kChunk);
             for (int i = 0; i < n; ++i)
             {
                 const float t = (float)(phase + 1 + i);
-                const float w = busWid0_ + dw * t, g = busGain0_ + dg * t;
+                const float w = mf.wid0 + dw * t, g = mf.gain0 + dg * t;
                 const float l = outL[from + i], r = outR[from + i];
                 const float m = 0.5f * (l + r), sd = 0.5f * (l - r) * w;
                 float ear[2];
@@ -1536,15 +1535,15 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         }
         // Movement bus stage: pan, width (M/S) and the Flyby level swell, ramped per sample
         // by absolute position in the chunk. Skipped entirely when neutral.
-        else if (busPan0_ != 0.0f || busPan1_ != 0.0f || busWid0_ != 1.0f || busWid1_ != 1.0f
-            || busGain0_ != 1.0f || busGain1_ != 1.0f)
+        else if (mf.pan0 != 0.0f || mf.pan1 != 0.0f || mf.wid0 != 1.0f || mf.wid1 != 1.0f
+            || mf.gain0 != 1.0f || mf.gain1 != 1.0f)
         {
-            const float dp = (busPan1_ - busPan0_) / (float)kChunk, dw = (busWid1_ - busWid0_) / (float)kChunk;
-            const float dg = (busGain1_ - busGain0_) / (float)kChunk;
+            const float dp = (mf.pan1 - mf.pan0) / (float)kChunk, dw = (mf.wid1 - mf.wid0) / (float)kChunk;
+            const float dg = (mf.gain1 - mf.gain0) / (float)kChunk;
             for (int i = 0; i < n; ++i)
             {
                 const float t = (float)(phase + 1 + i);
-                const float p = busPan0_ + dp * t, w = busWid0_ + dw * t, g = busGain0_ + dg * t;
+                const float p = mf.pan0 + dp * t, w = mf.wid0 + dw * t, g = mf.gain0 + dg * t;
                 if (outR == outL) { outL[from + i] *= g; continue; }
                 const float l = outL[from + i], r = outR[from + i];
                 const float m = 0.5f * (l + r), sd = 0.5f * (l - r) * w;
