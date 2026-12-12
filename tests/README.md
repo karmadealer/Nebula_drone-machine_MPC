@@ -989,6 +989,13 @@ Keep harnesses here; never put build outputs in this folder.
     program, six with 40 seeded random parameter values after 0.5 s of audio) load into both builds alike: same chunk,
     same audio, same chunk after it. R0 run: `nebula_ref170.dll` (1.70.0), `nebula_ref175.dll` (1.75.0) and
     `nebula_ref1771.dll` (1.77.1) as the older versions.
+  - **snaptest.exe** `[verbose]` (engine refactor R1; build like scenregress, `-Iplugins/Nebula/src`; < 1 s): the parameter
+    snapshot without the audio path (NebulaTypes.h included first, on its own; Nebula.cpp compiled in). The fill is pure
+    and deterministic; each parameter's footprint (snapshot bytes that change between normalised 0 and 1) is disjoint
+    from every other; the parameters outside the snapshot are exactly its `kNotInSnapshot` list (101 at 1.78.2: a later
+    phase that moves a reader into the snapshot takes its parameters off the list); every byte the fill leaves alone is
+    padding after a bool; the example on trial is read with get(); spot checks of named fields. `verbose` prints the
+    parameters outside the snapshot.
   - Found by stateregress, 1.78.0 behaviour (not changed by the refactor): a project with DUO on, loaded and saved
     again, differs in 4 bytes near the end of the BED's own state (a float, about 0.73, comes back as `ff ff ff ff`); from
     then on it saves the same.

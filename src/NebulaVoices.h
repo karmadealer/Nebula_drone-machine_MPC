@@ -10,9 +10,9 @@
 inline void Nebula::handleHoldControls(const mpc::ProcessContext& ctx)
 {
     if (under_) { bedHold(); return; }   // 1.74: the BED has its own latch (NebulaDuo.h)
-    const bool hold = getBool(kHold);
-    const int mode = getInt(kHoldMode);
-    const bool relBtn = getBool(kReleaseBtn);
+    const bool hold = snap_.hold.hold;
+    const int mode = snap_.hold.mode;
+    const bool relBtn = snap_.hold.releaseBtn;
 
     if (mode != lastMode_)
     {

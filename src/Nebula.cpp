@@ -434,6 +434,8 @@
 #include "NebulaSounds.h"       // 1.73: the SOUNDS page (programs by type)
 #include "NebulaDuoLead.h"      // 1.75 DUO: progressions, Follow, pairs
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
+#include "NebulaTypes.h"        // ParamSnapshot
+#include "NebulaParams.h"       // the parameter ids (NebulaParamIds)
 
 #include <algorithm>
 #include <array>
@@ -590,455 +592,10 @@ private:
     float ic1eq_ = 0.0f, ic2eq_ = 0.0f;
 };
 
-class Nebula : public mpc::Plugin
+class Nebula : public mpc::Plugin, public NebulaParamIds
 {
 public:
-    // One entry per parameter, in addParam() order. Never reorder; append only.
-    enum Params
-    {
-        kMaster,      // 0: master volume (host nudges param 0 on every load: harmless)
-        kOsc1Wave,    // osc 1 base shape
-        kAttack,      // amp attack, up to 20 s
-        kRelease,     // amp release, up to 30 s
-        kCutoff,      // low-pass cutoff
-        kReso,        // low-pass resonance
-        // ---- Phase 1 ----
-        kOsc1Morph,   // crossfade from the base shape towards the next one
-        kOsc1Level,
-        kOsc1Oct,
-        kOsc1Semi,
-        kOsc1Fine,
-        kOsc1Pan,
-        kOsc2Wave,
-        kOsc2Morph,
-        kOsc2Level,
-        kOsc2Oct,
-        kOsc2Semi,
-        kOsc2Fine,
-        kOsc2Pan,
-        kUnison,      // 1-7 oscillators per osc
-        kDetune,      // unison spread in cents
-        kSpread,      // unison stereo spread
-        kSubLevel,    // sine one octave below osc 1
-        kNoiseLevel,
-        kNoiseTone,   // noise band-pass centre
-        kAir,         // high shelf on the synth bus
-        kDrift,       // slow random pitch per voice
-        kWow,         // tape wow + flutter
-        kHoldMode,    // Normal / Latch / Drone / Layer
-        kHold,        // HOLD switch
-        kReleaseBtn,  // RELEASE: every press releases the held drone
-        kHoldFade,    // release time of held notes (crossfade)
-        kLowCut,      // high-pass 20-200 Hz
-        kLfoRate,     // slow filter LFO
-        kLfoDepth,
-        kDrive,       // tape saturation
-        kEnsMix,      // ensemble / chorus
-        kEnsDepth,
-        kDlySync,
-        kDlyDiv,
-        kDlyTime,
-        kDlyFb,
-        kDlyTone,
-        kDlyMix,
-        kRevSize,
-        kRevPre,
-        kRevDamp,
-        kBloom,
-        kShimmer,
-        kRevMix,
-        kFreeze,      // Reverb Freeze: holds the reverb tail
-        kVoices,      // CPU limit: voices that may sound at once
-        // ---- Phase 2 ----
-        kEvoSpeed,    // evolution segment length 120 s (0 %) .. 2 s (100 %)
-        kEvoDepth,    // overall amount of evolution
-        kRandomness,  // 0 = smooth periodic orbit, 100 = random path
-        kStability,   // harmonic stability: 100 % = no pitch/detune evolution
-        kMovement,    // amount of spatial evolution (stereo, ensemble, reverb, noise)
-        kEvoFreeze,   // stop evolving (the sound continues)
-        kOrbit,       // lock evolution to the song position while playing
-        kOrbitLen,    // orbit length in bars
-        kCapture,     // every press: capture the evolution state
-        kRecall,      // every press: recall the captured state
-        kReEvolve,    // every press: new seed (trajectory), same preset
-        kVariation,   // how far a re-evolved path departs from the original
-        // ---- Phase 3 ----
-        kDroneVox,    // chord tones added to every note (Off, 5th, Oct, ... Quartal)
-        kVoicing,     // Close / Open / Wide
-        kChordOct,    // octave shift of the chord tones (-1..+1)
-        kChordLvl,    // level of the chord tones
-        kRoot,        // tonic for Scale and Just tuning
-        kScale,       // Free / Minor / Dorian / Phrygian / Lydian / Min Pent
-        kHarmDrift,   // probability of a chord change at each harmony step
-        kTuning,      // Equal / Just / Cosmic
-        kPlanet,      // planetary tonic for Cosmic tuning
-        // ---- Phase 4 ----
-        kDrone,       // macro: body / density (50 % = as programmed)
-        kSpace,       // macro: reverb + delay amount and size (50 % = as programmed)
-        kDream,       // mood: open, wide, floating (0 = off)
-        kMemory,      // mood: dark, warm, worn tape, faint hiss/crackle (0 = off)
-        // ---- Phase 5 ----
-        kLfo1Shape, kLfo1Rate,   // LFO n: shape and rate (pairs, LFO 1..4)
-        kLfo2Shape, kLfo2Rate,
-        kLfo3Shape, kLfo3Rate,
-        kLfo4Shape, kLfo4Rate,
-        kM1Src, kM1Dst, kM1Amt,  // matrix slot n: source, destination, depth (triples, slot 1..8)
-        kM2Src, kM2Dst, kM2Amt,
-        kM3Src, kM3Dst, kM3Amt,
-        kM4Src, kM4Dst, kM4Amt,
-        kM5Src, kM5Dst, kM5Amt,
-        kM6Src, kM6Dst, kM6Amt,
-        kM7Src, kM7Dst, kM7Amt,
-        kM8Src, kM8Dst, kM8Amt,
-        kGravity,     // amount of the built-in Gravity routing (0 = off)
-        kGravRate,    // period of planet 1 (the others: x1.88, x11.86)
-        kFlyBtn,      // FLYBY: every press starts a pass
-        kFlySpeed,    // pass length and Doppler strength
-        kFlyDist,     // closest distance: near = strong, far = subtle + reverb
-        kFlyDir,      // L>R / R>L / alternate / random
-        kFlySrc,      // trigger: Button / Note / Both
-        kFlyNote,     // MIDI note that triggers a pass (Fly Source Note or Both)
-        // ---- Phase 6 ----
-        kStarOn,      // CONSTELL: the star voice plays (off = bit-identical to Phase 5)
-        kStarLvl,     // star level
-        kStarDens,    // probability that a step plays a star
-        kStarLen,     // decay time of a star (to -60 dB)
-        kStarSync,    // Free (Star Rate) / Sync (Star Div of the MPC tempo)
-        kStarDiv,     // step length when synced
-        kStarRate,    // step length when free, in seconds
-        kStarMode,    // Scale: all scale notes / Chord: only the drone's pitch classes
-        kStarRange,   // octaves the stars spread over
-        kStarOct,     // octave of the lowest star (Root in octave 4 = 0)
-        kStarTone,    // soft sine pluck (0) .. glassy bell (100)
-        kStarWidth,   // stereo spread of the stars
-        // ---- 1.7 Express (all depths 0 by default: nothing changes until routed) ----
-        kPrsDst1,     // pad pressure (channel or poly aftertouch) -> destination 1
-        kPrsAmt1,     //   depth 1 (-100..100 %)
-        kPrsDst2,     // pad pressure -> destination 2
-        kPrsAmt2,     //   depth 2
-        kWhlDst1,     // mod wheel (CC 1) -> destination 1
-        kWhlAmt1,     //   depth 1
-        kWhlDst2,     // mod wheel -> destination 2
-        kWhlAmt2,     //   depth 2
-        kPrsGlide,    // smoothing of pressure and wheel (time to ~63 %), slow = "breathing"
-        kPrsCurve,    // pressure response: Soft / Linear / Hard
-        // ---- 1.8 Premium space (default Classic = the 1.7 reverb, bit-exact) ----
-        kRevMode,     // Classic (1.7 algorithm) / Lush (modulated FDN + 4-head shimmer)
-        kShimInt,     // Lush shimmer interval: +12 / +7 / +19 / -12 st (Classic: always +12)
-        // ---- 1.9 Quality (default Normal = the 1.8 sound, bit-exact) ----
-        kQuality,     // Eco (unison <= 3, Classic reverb) / Normal / High (2x oversampled tape)
-        // ---- 1.10 Colour (default: both mixes 0 = stage off, bit-exact) ----
-        kVowel,       // formant vowel morph A - E - I - O - U
-        kVowelMove,   // slow vowel motion driven by the evolution clock (0 = static)
-        kFmtShift,    // formant shift +-12 st
-        kFmtMix,      // formant filter dry / wet (0 = off)
-        kResoMix,     // tuned resonator amount (0 = off)
-        kResoDecay,   // resonator ring time (T60)
-        kResoBright,  // resonator brightness (loop low-pass)
-        // ---- 1.11 Mutate (performance controls: never in programs, never in the sound) ----
-        kMutate,      // MUTATE: every press moves the sound to a new variation (see mutate())
-        kMutAmt,      // distance of a mutation from the current sound (0 = nothing changes)
-        kMutHarm,     // Mutate Harm: also Root / Scale / Tuning / chord (off = harmony kept)
-        // ---- 1.12 reserved (read-only, not automatable, never in programs or the sound) ----
-        // Out L / Out R fed an output meter in 1.12.0; the MPC does not redraw a skin widget from
-        // a value the plugin changes itself, so 1.12.1 removed the meter. Kept (ids are permanent)
-        // and left at their default; nothing reads them.
-        kOutL,
-        kOutR,
-        // ---- 1.13 Tempo sync (default Off = free-running, bit-exact) ----
-        kLfo1Sync, kLfo1Div,     // LFO n: Off = LFOn Rate in Hz / On = LFOn Div of the MPC tempo
-        kLfo2Sync, kLfo2Div,
-        kLfo3Sync, kLfo3Div,
-        kLfo4Sync, kLfo4Div,
-        kOrbSync,     // Orbit Sync: one evolution segment = Orbit Div bars of the tempo (not Evo Speed)
-        kOrbDiv,      // 1 .. 16 bars
-        // ---- 1.14 Program Morph (not in programs; Morph 0 = bit-exact 1.13.3) ----
-        kMorphTgt,    // factory program to morph towards (B)
-        kMorph,       // % of the way from the current settings (A) to the target program (B)
-        // ---- 1.15 Grain (default Grain Mix 0 = stage off, bit-exact) ----
-        kGrainMix,    // dry / grain cloud balance (equal power; 0 = off)
-        kGrainSize,   // grain length 20-500 ms
-        kGrainDens,   // grains per second 1-40
-        kGrainPitch,  // 0 / +12 / +7 / -12 st / Random (one of these per grain)
-        kGrainSpray,  // start position jitter: up to 1 s further back
-        kGrainSprd,   // Grain Spread: random stereo position of each grain
-        kGrainRev,    // Reverse: share of grains played backwards
-        kGrainFrz,    // Grain Freeze: stop recording, the cloud plays what is held
-        // ---- 1.16 Spectral Freeze (default Classic = bit-exact) ----
-        kFreezeMode,  // Freeze Mode: Classic (reverb loop) / Spectral (random-phase resynthesis)
-        // ---- 1.18 Sympathetic strings (default Str Mix 0 = stage off, bit-exact) ----
-        kStrMix,      // dry / strings balance (0 = off)
-        kStrDecay,    // T60 of each string at its pitch, 1-30 s
-        kStrBright,   // loss low-pass: dark (upper partials die fast) .. bright
-        kStrSpread,   // stereo spread of the bank
-        kStrRange,    // 1 / 2 / 3 octaves of strings from the root in octave 3
-        kStrDetune,   // fixed per-string mistuning, up to +-12 ct
-        // ---- 1.20 Texture source (default Tex Mix 0 = stage off, bit-exact) ----
-        kTexMix,      // oscillators / texture balance (0 = off)
-        kTexSlot,     // Texture: slot 1-8 = Content/Textures/*.wav sorted by name
-        kTexPitch,    // Key -12 / Key / Key +12 / Fixed (the file's own pitch)
-        kTexScan,     // scan speed through the file (0 = frozen, 100 = real time)
-        kTexPos,      // start position in the file
-        kTexGrain,    // grain (window) length, 20-2000 ms
-        kTexTone,     // tilt: dark .. bright (50 = flat)
-        kTexWidth,    // stereo width of the texture
-        // ---- 1.22 Water (default WATER off = stage skipped, bit-exact) ----
-        kWaterOn,     // WATER: water sounds play with the drone
-        kWaterLvl,    // Water Level
-        kWaterScene,  // Drops / Rain / Cave / Bubbles / Ice
-        kWaterDepth,  // surface (0) .. abyss (100): surface fades, drops sink, Submerge cutoff, Abyss
-        kDropSrc,     // Synth (soft sine drop) / Real (modal replica of a recorded drop)
-        kDropDens,    // how often drops / bubbles / tinkles come
-        kDropNotes,   // Free (untuned) / Scale / Chord (the drone's notes)
-        kSceneAmt,    // the scene's own control (length, intensity, echo, train length, pews)
-        kWaterBed,    // Off / Hiss (filtered noise stream) / Water (the looped recording)
-        kBedLvl,      // bed level
-        kWaves,       // sea waves amount (0 = none)
-        kWavePer,     // seconds per wave
-        kAbyss,       // deep rumble, pressure and sub (grows with Depth)
-        kSonar,       // sonar pings and whale glides (0 = none)
-        kSubmerge,    // low-pass on the whole drone + water bus, cutoff from Depth (0 = off)
-        kWaterWidth,  // stereo width of the water
-        // ---- 1.23 MUTATE history (performance buttons: never in programs, never in the sound) ----
-        kMutBack,     // MUT BACK: every press undoes the last mutation (history of 8)
-        kMutFwd,      // MUT FWD: every press redoes the mutation undone last
-        // ---- 1.24 MUTATE locks (On = MUTATE leaves that family as it is; never in the sound) ----
-        kLockOsc,     // Lock Osc: waves, morphs, levels, Osc2 pitch, Detune, Spread, Sub, Noise, Drone Voices, Chord Lvl
-        kLockFlt,     // Lock Filter: Cutoff, Reso, filter LFO, Air, Colour (vowel, formants, resonator)
-        kLockFx,      // Lock FX: Drive, Ensemble, Delay, Reverb, Bloom, Shimmer
-        kLockMod,     // Lock Mod: mod-matrix LFO rates / shapes and the mod slots
-        // ---- 1.25+ "late" sound parameters: every one from here on is set by every program
-        // (lateProg_, default = off) and reset to default for older projects. No buttons here. ----
-        kMonoBass,    // 1.25 Mono Bass: Off / On (lows of the master in mono)
-        kMonoFreq,    // 1.25 Mono Freq: below this the master is mono (Hz)
-        kPulseAmt,    // 1.26 Pulse: depth of the tempo-synced gate (0 = off)
-        kPulseDiv,    // 1.26 Pulse Div: step length (note division of the MPC tempo)
-        kPulseShape,  // 1.26 Pulse Shape: Sine / Gate / Pluck / Pump
-        kPulseWidth,  // 1.26 Pulse Width: open part / dip position / decay / rise (% of a step)
-        kStrumAmt,    // 1.27 Strum: how far the chord tones play one at a time (0 = off)
-        kStrumMode,   // 1.27 Strum Mode: Up / Down / Up/Down / Random order of the chord tones
-        kStrumDiv,    // 1.27 Strum Div: time from one tone to the next (note division)
-        kStrumRing,   // 1.27 Strum Ring: how long a tone rings after its step (% of a step)
-        kFltMode,     // 1.31 Flt Mode: voice filter 1 LP / BP / HP / Notch / Comb (LP = the 1.30 filter); 1.65 + LP24 Warm
-        kFlt2Mode,    // 1.31 Flt2 Mode: second voice filter Off / LP / BP / HP / Notch
-        kFlt2Oct,     // 1.31 Flt2 Offset: filter 2 cutoff in octaves from filter 1's (moves with it)
-        kFlt2Reso,    // 1.31 Flt2 Reso: filter 2 resonance
-        kFltRoute,    // 1.31 Flt Route: filter 2 after filter 1 (Series) or beside it (Parallel)
-        kFltFm,       // 1.31 Flt FM: audio-rate cutoff modulation by a sine at the osc 1 pitch
-        kShimBlend,   // 1.32 Shim Blend: a second shimmer voice a fifth above Shim Intvl (0 = off)
-        kShimMode,    // 1.32 Shim Mode: Normal / Reverse (backwards cascade) / Swell (blooms in) / Both
-        kSubh1Div,    // 1.33 Sub1 Div: subharmonic of Osc 1, its frequency / 2 .. / 16
-        kSubh1Lvl,    // 1.33 Sub1 Level (0 = off)
-        kSubh2Div,    // 1.33 Sub2 Div: subharmonic of Osc 2, / 2 .. / 16
-        kSubh2Lvl,    // 1.33 Sub2 Level (0 = off)
-        kPulsePoly,   // 1.33 Pulse Poly: N pulses in the time of M Pulse Divs (1:1 = as before)
-        kStrumPoly,   // 1.33 Strum Poly: N strum steps in the time of M Strum Divs (1:1 = as before)
-        kXfmAmt,      // 1.34 Cross FM: the voices phase-modulate each other (0 = off)
-        kXfmMode,     // 1.34 XFM Mode: Pairs (neighbours by pitch) / Chain (each by the next) / Self (Osc 2 -> Osc 1)
-        kXfmTone,     // 1.34 XFM Tone: low-pass on the modulating signal (dark = smooth, bright = harsh)
-        kAmpDecay,    // 1.35 Amp Decay: time from the attack peak down to Amp Sustain
-        kAmpSus,      // 1.35 Amp Sustain: level held while the note (or the drone) is held (100 % = as before)
-        kAtkCurve,    // 1.35 Atk Curve: attack shape, punchy (-) .. natural (0) .. linear (+50) .. swell (+100)
-        kRelCurve,    // 1.35 Rel Curve: decay / release shape, fast fall (-) .. natural (0) .. straight fade (+)
-        kWaterSync,   // 1.36 Water Sync: Off (free, as before) / 1/4 / 1/8 / 1/16 / 1/8T grid for the tuned water events
-        kChaosRate,   // 1.37 Chaos Rate: speed of the Chaos source (a Lorenz attractor)
-        kWalkRate,    // 1.37 Walk Rate: speed of the Walk source (a bounded random walk)
-        kFollowTime,  // 1.37 Follow Time: release of the Follow source (bus envelope follower; attack = 1/4)
-        kFollowGain,  // 1.37 Follow Gain: sensitivity of the Follow source (50 % = -60 .. -12 dBFS)
-        kVlfoRate,    // 1.37 VLFO Rate: rate of the Vox LFO source (one LFO per voice, own phase per note)
-        kVlfoShape,   // 1.37 VLFO Shape: Sine / Triangle
-        kMacro1, kMacro2, kMacro3, kMacro4,   // 1.38 Macro 1-4: performance knobs (0 = no effect)
-        kMac1DstA,    // 1.38 Mac1 Dest A, Mac1 Amt A, Dest B, Amt B, Dest C, Amt C, then Mac2 .. Mac4 (6 each)
-        kMacLast = kMac1DstA + 4 * 6 - 1,
-        kProgPat,     // 1.39 Chord Prog: Off / a progression of scale degrees the drone moves through
-        kProgBars,    // 1.39 Prog Bars: bars per chord (1 / 2 / 4 / 8)
-        kProgGlide,   // 1.39 Prog Glide: glide time to the next chord
-        kLoopOn,      // 1.40 Loop: plays the take (On with nothing recorded = records one first); performance
-        kLoopRec,     // 1.40 LOOP REC: every press records a new take (on the next bar while the MPC plays)
-        kLoopBars,    // 1.40 Loop Bars: take length 1 / 2 / 4 / 8 / 16 bars (at most 64 s since 1.43; 32 s before)
-        kLoopSpeed,   // 1.40 Loop Speed: varispeed 25 .. 200 % (pitch moves with it, like tape)
-        kLoopRev,     // 1.40 Loop Rev: plays the take backwards
-        kLoopLvl,     // 1.40 Loop Level
-        kLoopGrain,   // 1.40 Loop Grain: opens the Grain cloud while the loop plays (the loop feeds it)
-        kBinOn,       // 1.41 Binaural: the movement pans (Gravity, Flyby, Pan routes) become 3D azimuths for headphones
-        kBinDepth,    // 1.41 3D Depth: strength of the interaural time / level differences
-        kProgMode,    // 1.42 Prog Mode: Parallel (the whole drone moves) / Diatonic (every tone moves within the scale)
-        kCpuGuard,    // 1.49 CPU Guard: Off / 60 % / 40 % / 25 %: thins unison / voices while the instance's CPU stays over it
-        kHorizon,     // 1.53 Horizon: how close the drone is to the Black Hole (0 = off, the 1.52 sound)
-        kCollapse,    // 1.53 COLLAPSE: every press falls in (Horizon to 100 % in Fall Time) or bounces back (white hole)
-        kRedshift,    // 1.53 Redshift: how far the pitch falls at the horizon (0 = only darker .. -12 st)
-        kFallTime,    // 1.53 Fall Time: how long a COLLAPSE takes to reach the horizon
-        kXyX,         // 1.57 XY X: the XY pad's horizontal position, a mod-matrix source (what it moves = the program's routes)
-        kXyY,         // 1.57 XY Y: the XY pad's vertical position, a mod-matrix source
-        kSparks,      // 1.59 Sparks: how many Hawking sparks the Black Hole throws out (0 = none)
-        // ---- 1.60 live performance (NebulaLive.h). Settings and performance controls: never in a program
-        // (a program change keeps them), never morphed, never mutated, never captured (soundHash). Every
-        // default is "off / at rest": the 1.59 sound bit for bit. ----
-        kScene,       // 1.60 Scene: tap 1..8 = glide to that scene (STORE armed: store it there); shows the scene playing
-        kStore,       // 1.60 STORE: arms storing; the next scene tap stores the sound there (then STORE turns itself off)
-        kSceneGlide,  // 1.60 Scene Glide: how long a scene tap glides (0 = Jump); also the journey's first glide
-        kJourney,     // 1.60 JOURNEY: plays scenes 1..4 on a slow timeline (legs of 1..20 min)
-        kJrnyLoop,    // 1.60 Jrny Loop: after the last scene, back to the first (Off: stops on the last)
-        kLeg1Time, kLeg2Time, kLeg3Time, kLeg4Time,       // 1.60 minutes from scene k to the next
-        kLeg1Curve, kLeg2Curve, kLeg3Curve, kLeg4Curve,   // 1.60 Linear / Smooth / Slow In / Slow Out / Hold
-        kQuantize,    // 1.60 Quantize: scene taps, set-list changes, COLLAPSE and MUTATE wait for the next 1/2/4/8 bars
-        kMuteWater, kMuteStars, kMuteGrain, kMuteStr, kMuteTex,   // 1.60 layer mutes (fade in Mute Fade)
-        kMuteFade,    // 1.60 Mute Fade: how long a layer mute / unmute fades
-        kSwellIn,     // 1.60 Swell In: the first note after silence fades in over this time (0 = Off)
-        kFadeOut,     // 1.60 FADE OUT: everything (tails too) fades to silence in Fade Time; Off swells back
-        kFadeTime,    // 1.60 Fade Time
-        kSafety,      // 1.60 Safety: catches sudden level jumps before the limiter (Off = the 1.59 output)
-        kSeamless,    // 1.60 Seamless: a program change glides over this time, tails and held notes go on (0 = Off)
-        kSetList,     // 1.60 Set List: tap 1..8 = change to that favourite program (seamless, quantized)
-        kFav1, kFav2, kFav3, kFav4, kFav5, kFav6, kFav7, kFav8,   // 1.60 the eight set-list programs
-        kPadNotes,    // 1.60 Pad Notes: a MIDI note range that plays scenes / favourites / mutes / actions (Off)
-        kCcMap,       // 1.60 CC Map: eight knob CCs (MPK mini K1..K8) to Macro 1-4, XY X / Y, Horizon, Space (Off)
-        // ---- 1.61 rhythm (NebulaRhythm.h). Sound parameters again (program values, kRhyFirst..kNumParams,
-        // rhyProg_, default = off: the 1.60 sound bit for bit), after the live block. ----
-        kStepGate,    // 1.61 Step Gate: depth of the 16-step gate on the drone bus (0 = off)
-        kStepDiv,     // 1.61 Step Div: length of one step (note division of the MPC tempo); also the Euclid / Seq grid
-        kSteps,       // 1.61 Steps: pattern length 1..16 (gate, Euclid layers and the Steps mod source)
-        kStepShape,   // 1.61 Step Shape: Soft (swell and fade inside a step) / Hard (open, short gap)
-        kSwing,       // 1.61 Swing: 50 % = straight .. 75 % (MPC convention: where the even step lands in a pair)
-        kStepChance,  // 1.61 Step Chance: probability that a step (gate step, Euclid hit) plays (100 = always)
-        kHuman,       // 1.61 Human: looseness of timing and level of all the rhythm (gate, Euclid, Strum)
-        kSeqGlide,    // 1.61 Seq Glide: glide of the Steps mod source from step to step (% of a step)
-        kEucStars,    // 1.61 Euc Stars: Off / 1..16 hits: the Constellation plays on a Euclidean pattern
-        kEucDrops,    // 1.61 Euc Drops: Off / 1..16 hits: Water's tuned events on a Euclidean pattern
-        kEucSparks,   // 1.61 Euc Sparks: Off / 1..16 hits: the Hawking sparks on a Euclidean pattern
-        kEucRotate,   // 1.61 Euc Rotate: 0..15 steps: turns the three Euclidean patterns
-        kDuck,        // 1.61 Duck: tempo ducking depth (the drone breathes on the beat; 0 = off)
-        kDuckDiv,     // 1.61 Duck Div: 1/2 / 1/4 / 1/8 / 1/16
-        kDuckShape,   // 1.61 Duck Shape: Soft / Pump / Breath
-        kArpPat,      // 1.61 Arp Pattern: As Mode (Strum Mode) / Converge / Diverge / Thumb / Pinky / Skip
-        kRatchet,     // 1.61 Ratchet: chance that a Strum step repeats 2x (3x above 50 %) inside the step
-        kArpChance,   // 1.61 Arp Chance: probability that a Strum step plays (100 = always)
-        kAccent,      // 1.61 Accent: the first step of every beat louder than the others
-        kStepLvl1,    // 1.61 Step 1 .. Step 16: level of each step (gate and the Steps mod source)
-        kStepLvlLast = kStepLvl1 + 15,
-        // ---- 1.62 Cosmos (NebulaCosmos.h). Sound parameters (program values in the tail, rhyProg_), default
-        // COSMOS Off: the 1.61 sound bit for bit. ----
-        kCosmosOn,    // 1.62 COSMOS: the Cosmos stage plays with the drone (space radio in the key)
-        kCosLvl,      // 1.62 Cosmos Level
-        kCosKey,      // 1.62 Cosmos Key: how much of it lands on key notes (0 = free pitches)
-        kCosWidth,    // 1.62 Cosmos Width
-        kWhistlers,   // 1.62 Whistlers: how often a falling whistler tone passes (0 = none)
-        kWhisFall,    // 1.62 Whistle Fall: how long a whistler falls (s)
-        kMagChorus,   // 1.62 Mag Chorus: the magnetosphere's rising chirps (0 = none)
-        kChorusRise,  // 1.62 Chorus Rise: slow rises .. steep chirps
-        kPulsar,      // 1.62 Pulsar: level of the pulsar clicks (0 = none)
-        kPulsarRate,  // 1.62 Pulsar Rate: 0.25 Hz .. Crab (29.9 Hz)
-        kEucPulsar,   // 1.62 Euc Pulsar: Off / 1..16 hits: the clicks on the rhythm grid's Euclidean pattern
-        kPulsarTone,  // 1.62 Pulsar Tone: a low thump .. a glassy tick (the click rings a key note)
-        kCosHiss,     // 1.62 Cosmic Hiss: the background noise (part of it tuned by Cosmos Key)
-        kCosStatic,   // 1.62 Radio Static: crackle, a fading station, a heterodyne whistle
-        kCosTone,     // 1.62 Cosmos Tone: darker .. brighter (50 % = flat)
-        kMuteCosmos,  // 1.62 Mute Cosmos: a live layer mute (like the 1.60 mutes; never in a program or scene)
-        kInitLayer,   // 1.63 Init Layer: a pad row on MIXER; a tap resets one layer's settings (live, back to None)
-        // ---- 1.64 extras (plan 2026-12-03, phase 3b). Mut Dir is a MUTATE setting (like Mutate Amt: never in a
-        // program, never in a scene); the rest are sound parameters (program values in the tail, rhyProg_), every
-        // default off: the 1.63 sound bit for bit. ----
-        kMutDir,      // 1.64 Mut Dir: Random / Darker / Brighter / Wider / Calmer / Livelier (which way MUTATE leans)
-        kTideTime,    // 1.64 Tide Time: one tide (the Tide mod source's cycle) in minutes, 1..60
-        kTideBars,    // 1.64 Tide Bars: Free (Tide Time) / 8..256 bars of the MPC tempo
-        kEndless,     // 1.64 Endless: level of the Shepard-Risset layer (0 = off)
-        kEndDir,      // 1.64 Endless Dir: Rise / Fall
-        kEndTime,     // 1.64 Endless Time: seconds per octave of the endless glide
-        kEndMode,     // 1.64 Endless Mode: Glide (Risset glissando) / Scale (Shepard steps in the key)
-        kSatellite,   // 1.64 Satellite: level of the slow melodic line (0 = off)
-        kSatPace,     // 1.64 Sat Pace: seconds per note
-        kSatGlide,    // 1.64 Sat Glide: how much of a note glides to the next (% of a note)
-        kSatRange,    // 1.64 Sat Range: 1 / 2 / 3 octaves the line wanders over
-        // ---- 1.65 brass voice (plan 2026-12-04, phase 1). Sound parameters (program values: the tail of
-        // rhyProg_ goes on), every default = the 1.64 sound bit for bit. ----
-        kSubShape,    // 1.65 Sub Shape: Sine (sin01, the 1.64 sub) / Parabola (the raw parabola: a rounder, buzzier sub)
-        kFenvAmt,     // 1.65 Flt Env Amt: how far the filter envelope moves the cutoff, -5..+5 octaves (0 = off)
-        kFenvAtk,     // 1.65 Flt Env Atk: rise time of the filter envelope (ms)
-        kFenvFall,    // 1.65 Flt Env Fall: time from the peak down to Flt Env Sus (ms)
-        kFenvSus,     // 1.65 Flt Env Sus: where the filter envelope rests while the key is down (%)
-        kEnvBite,     // 1.65 Env Bite: overshoot of the attack above the peak, falling back fast (the brass "blip")
-        kVelBright,   // 1.65 Vel Bright: velocity moves the cutoff (harder = brighter), up to +-2 octaves
-        kKeyTrack,    // 1.65 Key Track: the cutoff follows the played note (100 % = one octave per octave)
-        kVlfoDelay,   // 1.65 VLFO Delay: the Vox LFO -> Pitch vibrato fades in over this time after each note-on
-        // ---- 1.66 effects (plan 2026-12-04, phase 2). Sound parameters (program values: the tail of rhyProg_ goes
-        // on), every default = the 1.65 sound bit for bit. Rev Mode gains a third choice, Vast (no slot). ----
-        kDlyMode,     // 1.66 Dly Mode: Stereo (the 1.65 delay) / Ping-Pong (L / R at 2 : 3 of Dly Time or Dly Div)
-        kDlySat,      // 1.66 Dly Sat: saturation in the delay feedback (0 = clean): the repeats thicken and darken
-        kEnsMode,     // 1.66 Ens Mode: Normal (the 1.65 ensemble) / Vintage (0.55 Hz sweep, 6 Hz flutter, darker)
-        // ---- 1.67 City (plan 2026-12-04, phase 3; NebulaCity.h). Sound parameters (program values: the tail of
-        // rhyProg_ goes on), default CITY Off: the 1.66 sound bit for bit. Mute City last (live, like Mute Cosmos). ----
-        kCityOn,      // 1.67 CITY: the City stage plays with the drone (a city at night around it)
-        kCityLvl,     // 1.67 City Level
-        kCityScene,   // 1.67 City Scene: the lead bed (Traffic / Crowd / Wind / Holo Hum / Plant / Neon Buzz / Rooftop)
-        kCityTone,    // 1.67 City Tone: darker .. brighter (50 % = flat)
-        kEvtRate,     // 1.67 Event Rate: how often an event happens (0 = none)
-        kEvtMix,      // 1.67 Event Mix: which events, from calm metal (clinks) over sparks and fire to sirens
-        kCityDist,    // 1.67 Distance: close .. far (low-pass, a little quieter, narrower, a street-canyon echo)
-        kCityWidth,   // 1.67 City Width
-        kMuteCity,    // 1.67 Mute City: a live layer mute (never in a program or scene)
-        // ---- 1.73 SOUNDS page (NebulaSounds.h). Live, like the set list: what the page shows, never the sound. Always
-        // worked out again from the current program when a project opens, so their saved values do not matter. ----
-        kSndType,     // 1.73 Sound Type: which of the eight types the page lists (browsing: no program change)
-        kSndPage,     // 1.73 Sound Page: which twelve of them
-        kSound,       // 1.73 Sound: None / 1..36 in the type shown; a tap or a turn changes to that program
-        // ---- 1.74 DUO (NebulaDuo.h): a second engine, the BED, holds a chord under the SOLO. Live (never in a program,
-        // a scene, MUTATE or the CAPTURE hash); saved with the project. DUO Off: the 1.73 sound bit for bit. ----
-        kDuo,         // 1.74 DUO: the BED plays
-        kDuoChords,   // 1.74 DUO Chords: Left (keys below DUO Split) / Pads (eight notes); 1.75: / Auto / Follow
-        kDuoSplit,    // 1.74 DUO Split: the lowest note of the SOLO (Left Hand)
-        kBedChord,    // 1.74 BED Chord: Off / 1..7 of the key / Open; the chord that sounds (keys, pads and screen write it)
-        kPedal,       // 1.74 Pedal: the bass stays on the key's root
-        kBedGlide,    // 1.74 Chord Glide: how long the voices take to the next chord
-        kDrama,       // 1.74 Drama: dark and near .. wide, open, more notes (50 % = the program)
-        kMakeRoom,    // 1.74 Make Room: the BED steps back while the SOLO plays
-        kBedVol,      // 1.74 BED Volume
-        kBedOct,      // 1.74 BED Octave
-        kBedProg,     // 1.74 BED Sound: its factory program
-        kSndFor,      // 1.74 Sound For: the SOUNDS page chooses for the SOLO / the BED
-        // ---- 1.75 DUO leads itself (NebulaDuoLead.h); live like the rest of DUO. DUO Chords gains Auto and Follow. ----
-        kDuoProg,     // 1.75 Progression: the chords Auto walks through
-        kDuoBars,     // 1.75 Chord Bars: bars per chord (Auto); the shortest time a chord stays (Follow)
-        kDuoPair,     // 1.75 DUO Pair: None / a ready-made SOLO + BED with key, chords and feel
-        // ---- 1.76 modulation examples (NebulaExample.h); live: never in a program, a scene or MUTATE. ----
-        kExample,     // 1.76 Example: None / a ready-made movement on trial in a free mod slot
-        kExIn,        // 1.76 Example In: the slot it took (shown by the MOD pages, never set by hand)
-        kExKeep,      // 1.76 KEEP: the example becomes part of the sound
-        // ---- 1.77 DUO: the BED is any sound, and can be edited (NebulaDuo.h). Global (isGlobal()), live. ----
-        kSetBed,      // 1.77 SET AS BED: the SOLO's sound and the notes it holds go below and play on
-        kEdit,        // 1.77 EDIT: the pages, the Q-Links and the program list show the SOLO / the BED
-        kNewChord,    // 1.77 NEW CHORD: the next chord on the keyboard is the BED's
-        kBedFrom,     // 1.77 Chords By: As Played / Left Hand / Pads / Auto (takes over from DUO Chords)
-        kDuoView,     // 1.77 DUO View: Off / SOLO / BED, what the mark on every page shows (never set by hand)
-        kNumParams
-    };
-    static constexpr int kLateFirst = kMonoBass;
-    static constexpr int kLiveFirst = kScene;   // 1.60: the live parameters (never in a program, see above)
-    static constexpr int kRhyFirst = kStepGate; // 1.61: the rhythm parameters (program values again, rhyProg_)
-    static constexpr int kCosFirst = kCosmosOn; // 1.62: the Cosmos parameters (program values, after the rhythm)
-    static constexpr int kTailEnd = kMuteCosmos; // 1.62: rhythm + Cosmos = the program values after the live block
-    static constexpr int kNumRhy = kCosFirst - kRhyFirst;
-    static constexpr int kNumCos = kTailEnd - kCosFirst;
-    // 1.64: the extras after Mut Dir (Tide, Endless, Satellite) are program values too: the tail continues there.
-    static constexpr int kX3First = kTideTime;
-    static constexpr int kX3End = kMuteCity;    // 1.67: the tail stops before Mute City (live)
-    static constexpr int kNumX3 = kX3End - kX3First;
-    static constexpr int kNumTail = kTailEnd - kRhyFirst + kNumX3;   // rhyProg_ holds them all (rhythm, Cosmos, 1.64 extras)
-    static constexpr int tailParam(int k) { return k < kTailEnd - kRhyFirst ? kRhyFirst + k : kX3First + (k - (kTailEnd - kRhyFirst)); }
-    static constexpr bool isTail(int i) { return (i >= kRhyFirst && i < kTailEnd) || (i >= kX3First && i < kX3End); }
-    static constexpr int tailIdx(int i) { return i < kTailEnd ? i - kRhyFirst : (kTailEnd - kRhyFirst) + (i - kX3First); }
-    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i == kMuteCosmos || i == kInitLayer || i >= kMuteCity; }   // 1.62: + Mute Cosmos (1.63: + Init Layer; 1.67: + Mute City; 1.73: + SOUNDS)
-    // 1.77 DUO: one value for both engines, kept by the outer instance. Everything else belongs to each engine.
-    static constexpr int kGlobals[10] = {kQuality, kFreezeMode, kCpuGuard, kQuantize, kFadeOut, kFadeTime, kSafety, kSeamless, kPadNotes, kCcMap};
-    static bool isGlobal(int i)
-    {
-        if ((i >= kDuo && i <= kDuoPair) || i >= kSetBed) return true;
-        for (int g : kGlobals) if (g == i) return true;
-        return false;
-    }
-    static constexpr int kNumLate = kLiveFirst - kLateFirst;   // program values: kLateFirst .. kSparks
-    // 1.23: the old-project resets of the 1.15-1.22 stages ("every param from X to the end") stop
-    // here, so they never write a later button (a button write is a press, see parameterChanged).
-    static constexpr int kStageEnd = kWaterWidth + 1;
+    // The parameter ids and their layout: NebulaParamIds (NebulaParams.h).
 
     enum HoldMode { kModeNormal = 0, kModeLatch, kModeDrone, kModeLayer };
 
@@ -1110,7 +667,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8801;   // 1.78.1 (1*1000 + 78*100 + 1, monotonic)
+        i.version = 8802;   // 1.78.2 (1*1000 + 78*100 + 2, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1890,6 +1447,13 @@ private:
     void histClear();
     void histPublish();
     bool histLock();   // spin on mutating_ (never the audio thread); false = gave up
+
+    // Defined in NebulaParams.h: the parameters (constructor) and the snapshot of one block (readParams()).
+    void defineParams();
+    void defineLateParams();
+    static std::vector<std::string> modDests();
+    void fillSnapshot(ParamSnapshot& s) const;
+    ParamSnapshot snap_{};   // the parameters of the current block (audio thread, and reset())
 
     // Defined in NebulaControls.h.
     void readParams(const mpc::ProcessContext* ctx);
@@ -2836,7 +2400,9 @@ private:
 
 // Member function definitions, by responsibility (Phase 12 split; pure move, 1.12.4).
 #include "NebulaExample.h"      // 1.76 modulation examples
-#include "NebulaSetup.h"        // constructor: parameters, factory programs; MUTATE
+#define NEBULA_PARAM_DEFS
+#include "NebulaParams.h"       // parameter definitions, the snapshot fill
+#include "NebulaSetup.h"        // constructor, factory programs; MUTATE
 #include "NebulaState.h"        // extra state save / load, parameterChanged, formatValue
 #include "NebulaControls.h"     // readParams, mood macros, unison layout, FX tick
 #include "NebulaModulation.h"   // evolution, movement (LFOs, Gravity, Flyby), stars, harmony

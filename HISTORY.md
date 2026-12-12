@@ -4,6 +4,40 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.2 — Engine refactor R1: parameters and the snapshot
+
+Version 8802; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R1 of the
+engine refactor (`design/claude/plan-refactor-engines.md`): moves only, no arithmetic touched.
+- **NebulaParams.h** (new): the parameter ids (`enum Params`, `kNumParams`, the layout constants `kLateFirst` ..
+  `kStageEnd`, `isLive()` / `isGlobal()` / the tail helpers) moved out of class Nebula into `struct NebulaParamIds`,
+  a public base of the class (so `Nebula::kCutoff` and every unqualified use still resolve); and every `addParam()`
+  moved out of the constructor (NebulaSetup.h) into `defineParams()` (before the factory programs, which read the
+  defaults) and `defineLateParams()` (after them: Morph Target, BED Sound, the favourites list the program names),
+  in the same order. The mod destination list is `modDests()` (used by the mod slots and the macros); `pairInit()`
+  moved to the constructor right after `defineLateParams()` (it never touched a parameter). Included twice by
+  Nebula.cpp: the ids before the class, the definitions after it (`NEBULA_PARAM_DEFS`). Version tags dropped from the
+  moved comments (rule 14); a comment-free token comparison of the moved code against the original shows only those
+  structural changes.
+- **NebulaTypes.h** (new, includes nothing): `ParamSnapshot`, the raw values (pv() / getInt() / getBool(), plain units)
+  of the 343 parameters the per-block control code reads, in named groups (`snap.water.level`, `snap.mod.slotAmt[s]`,
+  ...), plus the modulation example on trial (slot, LFO, its depth and rate without Morph).
+- **fillSnapshot()** (NebulaParams.h) fills it at the start of readParams(), the moment readParams() read the host
+  before; readParams(), applyMacros(), handleHoldControls() and handleEvoControls() (both run right after readParams(),
+  before any MIDI event of the block) now read only the snapshot. Pure reads: same values, same order of the derived
+  arithmetic, so the same bits.
+- **Not moved yet** (they read at another moment than the start of the block, where the block's MIDI can already have
+  written a parameter through Pad Notes / CC Map): processBlock() (Morph, COLLAPSE, the looper, Pulse / Step Gate /
+  Duck / Mono Bass), CPU Guard's guardBites(), fxTick()'s Rev Mode, the Flyby pass, the CAPTURE hash, the note-on HOLD
+  reads, and the live / DUO / example / MUTATE / state code, which read and write parameters at events. Each moves with
+  its engine (R2-R7); the plan's R1 row lists them.
+- **tests/snaptest.cpp** (new, rule 18): NebulaTypes.h compiles on its own, the fill is pure and deterministic, every
+  parameter's snapshot footprint is disjoint from every other, the 101 parameters outside the snapshot are exactly the
+  expected ones, every unwritten byte is padding, the example on trial reads get(), spot checks of named fields.
+- **Results**, 1.78.2 against 1.78.1 (ddafc29): regress 201 x 2 and regressq 1217 runs bit-identical, scenregress 64
+  runs and stateregress 1607 checks (older projects from 1.70.0 / 1.75.0 / 1.77.1) identical; the same with both DLLs
+  built with `-mcpu=x86_64_v3`; snaptest PASS. bench pinned to CPU 2, best of 5: new / reference 0.990-1.007.
+  Builds native / arm32 / arm64 and Nebula FX: 0 errors, 0 warnings, validate PASS.
+
 ## 1.78.1 — Engine refactor R0: the safety net
 
 Version 8801; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R0 of the

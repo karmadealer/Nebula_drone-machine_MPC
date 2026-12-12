@@ -10,11 +10,11 @@
 // Edge-triggered CAPTURE / RECALL / RE-EVOLVE (every press acts) and the recall status.
 inline void Nebula::handleEvoControls()
 {
-    const bool c = getBool(kCapture), r = getBool(kRecall), e = getBool(kReEvolve);
+    const bool c = snap_.buttons.capture, r = snap_.buttons.recall, e = snap_.buttons.reEvolve;
     if (c != lastCapBtn_) { lastCapBtn_ = c; captureReq_ = true; }
     if (r != lastRecBtn_) { lastRecBtn_ = r; recallReq_ = true; }
     if (e != lastReEvoBtn_) { lastReEvoBtn_ = e; reEvolveReq_ = true; }
-    const bool f = getBool(kFlyBtn);
+    const bool f = snap_.buttons.fly;
     if (f != lastFlyBtn_) { lastFlyBtn_ = f; if (flySrc_ != 1) flyReq_ = true; }
     curHash_ = soundHashCached();
     const int status = !capValid_ ? 0 : (curHash_ == capHash_ ? 1 : 2);

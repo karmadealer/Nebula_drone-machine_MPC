@@ -6,15 +6,17 @@
 // Nebula.cpp includes it after the class definition. Moved verbatim in 1.12.4 (Phase 12).
 #pragma once
 
-// Per-block parameter read (ctx may be null in reset()). Evolved targets are computed at
-// the control ticks from the bases read here.
+// The block's controls from its parameter snapshot (filled here; ctx may be null in reset()). Evolved targets
+// are computed at the control ticks from the bases read here.
 inline void Nebula::readParams(const mpc::ProcessContext* ctx)
 {
-    voiceLimit_ = clamp(getInt(kVoices), 2, kMaxVoices);
-    unison_ = clamp(getInt(kUnison), 1, kMaxUni);
+    fillSnapshot(snap_);
+    const ParamSnapshot& ps = snap_;
+    voiceLimit_ = clamp(ps.global.voices, 2, kMaxVoices);
+    unison_ = clamp(ps.global.unison, 1, kMaxUni);
     // 1.9 Quality: Eco caps the unison (the extra oscillators fade out through the unison
     // gain glide) and runs the Classic reverb (Lush crossfades out); High oversamples the tape.
-    quality_ = clamp(getInt(kQuality), 0, 2);
+    quality_ = clamp(ps.global.quality, 0, 2);
     if (quality_ == kQEco && unison_ > kEcoUni) unison_ = kEcoUni;
     // 1.49 CPU Guard: while it thins, a lower unison (faded through the unison gain glide, like Eco)
     // and fewer voices for new notes. Level 0 caps nothing (the values above, bit for bit).
@@ -25,236 +27,236 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     }
     hiT_ = quality_ == kQHigh ? 1.0f : 0.0f;
     // 1.10 Colour (stage skipped while both mixes are 0).
-    colour_.fmMixT = clamp(pv(kFmtMix) * 0.01f, 0.0f, 1.0f);
-    colour_.vowelT = clamp(pv(kVowel) * 0.04f, 0.0f, 4.0f);
-    colour_.shiftT = clamp(pv(kFmtShift), -12.0f, 12.0f);
-    colour_.rsMixT = clamp(pv(kResoMix) * 0.01f, 0.0f, 1.0f);
-    colour_.decayS = clamp(pv(kResoDecay), 0.2f, 12.0f);
-    colour_.bright = clamp(pv(kResoBright) * 0.01f, 0.0f, 1.0f);
+    colour_.fmMixT = clamp(ps.colour.fmtMix * 0.01f, 0.0f, 1.0f);
+    colour_.vowelT = clamp(ps.colour.vowel * 0.04f, 0.0f, 4.0f);
+    colour_.shiftT = clamp(ps.colour.fmtShift, -12.0f, 12.0f);
+    colour_.rsMixT = clamp(ps.colour.resoMix * 0.01f, 0.0f, 1.0f);
+    colour_.decayS = clamp(ps.colour.resoDecay, 0.2f, 12.0f);
+    colour_.bright = clamp(ps.colour.resoBright * 0.01f, 0.0f, 1.0f);
     colour_.eco = quality_ == kQEco;
-    vowelMove_ = clamp(pv(kVowelMove) * 0.01f, 0.0f, 1.0f);
+    vowelMove_ = clamp(ps.colour.vowelMove * 0.01f, 0.0f, 1.0f);
     // 1.15 Grain (stage skipped while Grain Mix is 0; values latched on the 128 grid).
-    grain_.mixT = clamp(pv(kGrainMix) * 0.01f, 0.0f, 1.0f);
+    grain_.mixT = clamp(ps.grain.mix * 0.01f, 0.0f, 1.0f);
     grain_.muteG = muteG_[2];   // 1.60 Mute Grain (1 = not muted: the same bits)
-    grain_.sizeMsT = clamp(pv(kGrainSize), 20.0f, 500.0f);
-    grain_.densT = clamp(pv(kGrainDens), 1.0f, 40.0f);
-    grain_.pitchT = clamp(getInt(kGrainPitch), 0, 4);
-    grain_.sprayT = clamp(pv(kGrainSpray) * 0.01f, 0.0f, 1.0f);
-    grain_.spreadT = clamp(pv(kGrainSprd) * 0.01f, 0.0f, 1.0f);
-    grain_.revT = clamp(pv(kGrainRev) * 0.01f, 0.0f, 1.0f);
-    grain_.freezeT = getBool(kGrainFrz);
+    grain_.sizeMsT = clamp(ps.grain.size, 20.0f, 500.0f);
+    grain_.densT = clamp(ps.grain.dens, 1.0f, 40.0f);
+    grain_.pitchT = clamp(ps.grain.pitch, 0, 4);
+    grain_.sprayT = clamp(ps.grain.spray * 0.01f, 0.0f, 1.0f);
+    grain_.spreadT = clamp(ps.grain.spread * 0.01f, 0.0f, 1.0f);
+    grain_.revT = clamp(ps.grain.rev * 0.01f, 0.0f, 1.0f);
+    grain_.freezeT = ps.grain.freeze;
     grain_.poolT = quality_ == kQEco ? GrainCloud::kPoolEco : (quality_ == kQHigh ? GrainCloud::kPoolHigh : GrainCloud::kPoolNormal);
     grain_.seedT = evo_.varSeed;
     // 1.40 Loop Grain: while Loop is On the loop feeds the cloud and opens it by this much.
-    if (getBool(kLoopOn) && pv(kLoopGrain) > 0.0f)
-        grain_.mixT = clamp(grain_.mixT + pv(kLoopGrain) * 0.01f, 0.0f, 1.0f);
-    wave1_ = (float)getInt(kOsc1Wave); morph1_ = pv(kOsc1Morph) * 0.01f;
-    wave2_ = (float)getInt(kOsc2Wave); morph2_ = pv(kOsc2Morph) * 0.01f;
-    cents1Base_ = getInt(kOsc1Oct) * 1200.0f + getInt(kOsc1Semi) * 100.0f + pv(kOsc1Fine);
-    cents2Base_ = getInt(kOsc2Oct) * 1200.0f + getInt(kOsc2Semi) * 100.0f + pv(kOsc2Fine);
-    subT_ = pv(kSubLevel) * 0.01f * 0.8f;
-    noiseBase_ = pv(kNoiseLevel) * 0.01f * 0.5f;
-    noiseTone_ = clamp(pv(kNoiseTone), 200.0f, 8000.0f);
-    cutLogBase_ = std::log2(clamp(pv(kCutoff), 40.0f, 18000.0f));
-    reso_ = clamp(pv(kReso) * 0.01f, 0.0f, 0.9f);
-    lfoDepth_ = pv(kLfoDepth) * 0.01f * 1.5f;   // octaves
-    lfoInc_ = clamp(pv(kLfoRate), 0.01f, 2.0f) * (float)kChunk / sr_;
-    drift_ = pv(kDrift) * 0.01f;
-    wow_ = pv(kWow) * 0.01f;
-    ampAtk_ = pv(kAttack); ampRel_ = pv(kRelease); holdFade_ = pv(kHoldFade);
-    ampDec_ = pv(kAmpDecay); ampSus_ = clamp(pv(kAmpSus) / 100.0f, 0.0f, 1.0f);   // 1.35 (100 % = exactly 1)
-    atkCurve_ = clamp(pv(kAtkCurve) * 0.01f, -1.0f, 1.0f); relCurve_ = clamp(pv(kRelCurve) * 0.01f, -1.0f, 1.0f);
-    lowCut_ = clamp(pv(kLowCut), 20.0f, 200.0f);
-    airDb_ = pv(kAir) * 0.01f * 8.0f;
-    drive_ = pv(kDrive) * 0.01f;
-    ensMix_ = pv(kEnsMix) * 0.01f; ensDepthBase_ = pv(kEnsDepth) * 0.01f;
-    dlyMix_ = pv(kDlyMix) * 0.01f;
-    revMix_ = clamp(pv(kRevMix) * 0.01f, 0.0f, 1.0f);
-    master_.setTarget(dbToGain(pv(kMaster)));
-    det_ = pv(kDetune); spr_ = pv(kSpread) * 0.01f;
-    pan1_ = pv(kOsc1Pan) * 0.01f; pan2_ = pv(kOsc2Pan) * 0.01f;
-    lvl1_ = pv(kOsc1Level) * 0.01f; lvl2_ = pv(kOsc2Level) * 0.01f;
+    if (ps.loop.on && ps.loop.grain > 0.0f)
+        grain_.mixT = clamp(grain_.mixT + ps.loop.grain * 0.01f, 0.0f, 1.0f);
+    wave1_ = (float)ps.osc.wave1; morph1_ = ps.osc.morph1 * 0.01f;
+    wave2_ = (float)ps.osc.wave2; morph2_ = ps.osc.morph2 * 0.01f;
+    cents1Base_ = ps.osc.oct1 * 1200.0f + ps.osc.semi1 * 100.0f + ps.osc.fine1;
+    cents2Base_ = ps.osc.oct2 * 1200.0f + ps.osc.semi2 * 100.0f + ps.osc.fine2;
+    subT_ = ps.osc.sub * 0.01f * 0.8f;
+    noiseBase_ = ps.osc.noise * 0.01f * 0.5f;
+    noiseTone_ = clamp(ps.osc.noiseTone, 200.0f, 8000.0f);
+    cutLogBase_ = std::log2(clamp(ps.filter.cutoff, 40.0f, 18000.0f));
+    reso_ = clamp(ps.filter.reso * 0.01f, 0.0f, 0.9f);
+    lfoDepth_ = ps.filter.lfoDepth * 0.01f * 1.5f;   // octaves
+    lfoInc_ = clamp(ps.filter.lfoRate, 0.01f, 2.0f) * (float)kChunk / sr_;
+    drift_ = ps.osc.drift * 0.01f;
+    wow_ = ps.osc.wow * 0.01f;
+    ampAtk_ = ps.amp.attack; ampRel_ = ps.amp.release; holdFade_ = ps.amp.holdFade;
+    ampDec_ = ps.amp.decay; ampSus_ = clamp(ps.amp.sustain / 100.0f, 0.0f, 1.0f);   // 1.35 (100 % = exactly 1)
+    atkCurve_ = clamp(ps.amp.atkCurve * 0.01f, -1.0f, 1.0f); relCurve_ = clamp(ps.amp.relCurve * 0.01f, -1.0f, 1.0f);
+    lowCut_ = clamp(ps.fx.lowCut, 20.0f, 200.0f);
+    airDb_ = ps.fx.air * 0.01f * 8.0f;
+    drive_ = ps.fx.drive * 0.01f;
+    ensMix_ = ps.fx.ensMix * 0.01f; ensDepthBase_ = ps.fx.ensDepth * 0.01f;
+    dlyMix_ = ps.fx.dlyMix * 0.01f;
+    revMix_ = clamp(ps.fx.revMix * 0.01f, 0.0f, 1.0f);
+    master_.setTarget(dbToGain(ps.global.master));
+    det_ = ps.osc.detune; spr_ = ps.osc.spread * 0.01f;
+    pan1_ = ps.osc.pan1 * 0.01f; pan2_ = ps.osc.pan2 * 0.01f;
+    lvl1_ = ps.osc.level1 * 0.01f; lvl2_ = ps.osc.level2 * 0.01f;
     // 1.27 Strum settings (the step clock runs in strumTick()).
-    strumAmtT_ = clamp(pv(kStrumAmt) * 0.01f, 0.0f, 1.0f);
-    strumMode_ = clamp(getInt(kStrumMode), 0, 3);
-    strumBeats_ = std::max(0.01f, divisionBeats(getInt(kStrumDiv)));
+    strumAmtT_ = clamp(ps.strum.amt * 0.01f, 0.0f, 1.0f);
+    strumMode_ = clamp(ps.strum.mode, 0, 3);
+    strumBeats_ = std::max(0.01f, divisionBeats(ps.strum.div));
     {   // 1.33 Strum Poly: N steps in the time of M divisions (1:1 leaves the value as it was)
-        const int sp = clamp(getInt(kStrumPoly), 0, kPolys - 1);
+        const int sp = clamp(ps.strum.poly, 0, kPolys - 1);
         if (sp != 0) strumBeats_ = std::max(0.01, strumBeats_ * (double)kPolyM[sp] / (double)kPolyN[sp]);
     }
     // 1.33 subharmonics (chunk glide in controlTick, increments in updateVoiceControl).
-    subh1Div_ = clamp(getInt(kSubh1Div), 0, 14) + 2;
-    subh2Div_ = clamp(getInt(kSubh2Div), 0, 14) + 2;
-    subh1T_ = clamp(pv(kSubh1Lvl) * 0.01f, 0.0f, 1.0f) * 0.5f;
-    subh2T_ = clamp(pv(kSubh2Lvl) * 0.01f, 0.0f, 1.0f) * 0.5f;
+    subh1Div_ = clamp(ps.subh.div1, 0, 14) + 2;
+    subh2Div_ = clamp(ps.subh.div2, 0, 14) + 2;
+    subh1T_ = clamp(ps.subh.lvl1 * 0.01f, 0.0f, 1.0f) * 0.5f;
+    subh2T_ = clamp(ps.subh.lvl2 * 0.01f, 0.0f, 1.0f) * 0.5f;
     // 1.34 Cross FM (xfmTick() glides the depth and maps the voices).
-    xfmT_ = clamp(pv(kXfmAmt) * 0.01f, 0.0f, 1.0f);
-    xfmMode_ = clamp(getInt(kXfmMode), 0, 2);
-    xfmTone_ = clamp(pv(kXfmTone) * 0.01f, 0.0f, 1.0f);
-    strumRing_ = clamp(pv(kStrumRing) * 0.01f, 0.1f, 8.0f);
+    xfmT_ = clamp(ps.xfm.amt * 0.01f, 0.0f, 1.0f);
+    xfmMode_ = clamp(ps.xfm.mode, 0, 2);
+    xfmTone_ = clamp(ps.xfm.tone * 0.01f, 0.0f, 1.0f);
+    strumRing_ = clamp(ps.strum.ring * 0.01f, 0.1f, 8.0f);
     // 1.31 multimode filter (fltTick() crossfades config changes, glides Flt FM).
-    fltT_.m1 = clamp(getInt(kFltMode), 0, 5);   // 1.65: + 5 LP24 Warm
-    fltT_.m2 = clamp(getInt(kFlt2Mode), 0, 4);
-    fltT_.route = fltT_.m2 != 0 ? clamp(getInt(kFltRoute), 0, 1) : 0;   // no filter 2: route moot
-    flt2Oct_ = clamp(pv(kFlt2Oct), -4.0f, 4.0f);
-    flt2Reso_ = clamp(pv(kFlt2Reso) * 0.009f, 0.0f, 0.9f);
-    fltFmT_ = clamp(pv(kFltFm) * 0.01f, 0.0f, 1.0f);
+    fltT_.m1 = clamp(ps.filter.mode1, 0, 5);   // 1.65: + 5 LP24 Warm
+    fltT_.m2 = clamp(ps.filter.mode2, 0, 4);
+    fltT_.route = fltT_.m2 != 0 ? clamp(ps.filter.route, 0, 1) : 0;   // no filter 2: route moot
+    flt2Oct_ = clamp(ps.filter.f2Oct, -4.0f, 4.0f);
+    flt2Reso_ = clamp(ps.filter.f2Reso * 0.009f, 0.0f, 0.9f);
+    fltFmT_ = clamp(ps.filter.fm * 0.01f, 0.0f, 1.0f);
     // 1.32 shimmer (applied in fxTick()).
-    shimBlend_ = clamp(pv(kShimBlend) * 0.01f, 0.0f, 1.0f);
-    shimMode_ = clamp(getInt(kShimMode), 0, 3);
+    shimBlend_ = clamp(ps.fx.shimBlend * 0.01f, 0.0f, 1.0f);
+    shimMode_ = clamp(ps.fx.shimMode, 0, 3);
 
     // Delay time: synced to the MPC tempo (120 BPM if none) or free.
     double bpm = 120.0;
     if (ctx && ctx->transport.tempoValid && ctx->transport.bpm > 1.0) bpm = ctx->transport.bpm;
-    dlyTarget_ = getBool(kDlySync) ? beatsToSamples(divisionBeats(getInt(kDlyDiv)), bpm, sr_)
-                                   : pv(kDlyTime) * 0.001f * sr_;
-    dlyFb_ = pv(kDlyFb) * 0.01f; dlyTone_ = pv(kDlyTone);
+    dlyTarget_ = ps.fx.dlySync ? beatsToSamples(divisionBeats(ps.fx.dlyDiv), bpm, sr_)
+                                   : ps.fx.dlyTime * 0.001f * sr_;
+    dlyFb_ = ps.fx.dlyFb * 0.01f; dlyTone_ = ps.fx.dlyTone;
     // 1.16: Freeze Mode Classic = the reverb loop freeze; Spectral = NebulaSpectral.h (the reverb
     // then runs unfrozen underneath).
-    const bool spectral = getInt(kFreezeMode) == 1;
-    freezeT_ = getBool(kFreeze) && !spectral ? 1.0f : 0.0f;
-    specOn_ = getBool(kFreeze) && spectral;
-    revSize_ = pv(kRevSize) * 0.01f; revPre_ = pv(kRevPre); revDamp_ = pv(kRevDamp) * 0.01f;
-    bloomBase_ = pv(kBloom) * 0.01f; shimBase_ = pv(kShimmer) * 0.01f;
-    revLush_ = getInt(kRevMode) == 1 && quality_ != kQEco; shimInt_ = getInt(kShimInt);
+    const bool spectral = ps.fx.freezeMode == 1;
+    freezeT_ = ps.fx.freeze && !spectral ? 1.0f : 0.0f;
+    specOn_ = ps.fx.freeze && spectral;
+    revSize_ = ps.fx.revSize * 0.01f; revPre_ = ps.fx.revPre; revDamp_ = ps.fx.revDamp * 0.01f;
+    bloomBase_ = ps.fx.bloom * 0.01f; shimBase_ = ps.fx.shimmer * 0.01f;
+    revLush_ = ps.fx.revMode == 1 && quality_ != kQEco; shimInt_ = ps.fx.shimInt;
     // 1.66 effects. Rev Mode Vast runs on the Lush loop (on the Classic loop in Eco, like Lush); Dly Mode, Dly Sat,
     // Ens Mode (fxTick()). Every default = the 1.65 code paths.
-    revVast_ = getInt(kRevMode) == 2;
+    revVast_ = ps.fx.revMode == 2;
     if (revVast_ && quality_ != kQEco) revLush_ = true;
-    dlyPP_ = getInt(kDlyMode) == 1;
-    dlySat_ = clamp(pv(kDlySat) * 0.01f, 0.0f, 1.0f);
-    ensVintage_ = getInt(kEnsMode) == 1;
+    dlyPP_ = ps.fx.dlyMode == 1;
+    dlySat_ = clamp(ps.fx.dlySat * 0.01f, 0.0f, 1.0f);
+    ensVintage_ = ps.fx.ensMode == 1;
 
     // Evolution macros.
-    const float segLen = 120.0f * std::pow(60.0f, -clamp(pv(kEvoSpeed) * 0.01f, 0.0f, 1.0f));   // s
+    const float segLen = 120.0f * std::pow(60.0f, -clamp(ps.evo.speed * 0.01f, 0.0f, 1.0f));   // s
     evoStep_ = (double)kChunk / ((double)segLen * (double)sr_);
-    depth_ = clamp(pv(kEvoDepth) * 0.01f, 0.0f, 1.0f);
-    lanes_.randomness = clamp(pv(kRandomness) * 0.01f, 0.0f, 1.0f);
-    stab_ = clamp(pv(kStability) * 0.01f, 0.0f, 1.0f);
-    movement_ = clamp(pv(kMovement) * 0.01f, 0.0f, 1.0f);
-    lanes_.setVariation(clamp(pv(kVariation) * 0.01f, 0.0f, 1.0f));
-    evoFreeze_ = getBool(kEvoFreeze);
+    depth_ = clamp(ps.evo.depth * 0.01f, 0.0f, 1.0f);
+    lanes_.randomness = clamp(ps.evo.randomness * 0.01f, 0.0f, 1.0f);
+    stab_ = clamp(ps.evo.stability * 0.01f, 0.0f, 1.0f);
+    movement_ = clamp(ps.evo.movement * 0.01f, 0.0f, 1.0f);
+    lanes_.setVariation(clamp(ps.evo.variation * 0.01f, 0.0f, 1.0f));
+    evoFreeze_ = ps.evo.freeze;
 
     // Harmony & tuning.
-    chordIdx_ = clamp(getInt(kDroneVox), 0, Harmony::kNumChords - 1);
-    voicing_ = clamp(getInt(kVoicing), 0, 2);
-    chordOct_ = clamp(getInt(kChordOct), -1, 1);
-    chordLvlT_ = clamp(pv(kChordLvl) * 0.01f, 0.0f, 1.0f);
-    root_ = clamp(getInt(kRoot), 0, 11);
-    scaleMask_ = Harmony::scaleMask(getInt(kScale));
-    harmDrift_ = clamp(pv(kHarmDrift) * 0.01f, 0.0f, 1.0f);
-    tuning_ = clamp(getInt(kTuning), 0, 2);
-    int planet = getInt(kPlanet);
+    chordIdx_ = clamp(ps.harm.droneVox, 0, Harmony::kNumChords - 1);
+    voicing_ = clamp(ps.harm.voicing, 0, 2);
+    chordOct_ = clamp(ps.harm.chordOct, -1, 1);
+    chordLvlT_ = clamp(ps.harm.chordLvl * 0.01f, 0.0f, 1.0f);
+    root_ = clamp(ps.harm.root, 0, 11);
+    scaleMask_ = Harmony::scaleMask(ps.harm.scale);
+    harmDrift_ = clamp(ps.harm.harmDrift * 0.01f, 0.0f, 1.0f);
+    tuning_ = clamp(ps.harm.tuning, 0, 2);
+    int planet = ps.harm.planet;
     // 1.74 DUO: one key for both engines. SOLO: Scale Free counts as natural minor (Drone Voices and layers stay in the
     // key of the chords). BED: the SOLO's key; its layers stay on the notes of the chord.
-    const bool chords = duoKey_ && getInt(kBedFrom) != 0;   // 1.77: As Played leaves both engines to themselves
+    const bool chords = duoKey_ && ps.harm.bedFrom != 0;   // 1.77: As Played leaves both engines to themselves
     if (chords && !under_ && scaleMask_ == 0) scaleMask_ = duoScale(0);
     if (isBed_) { root_ = bkRoot_; scaleMask_ = bedMask_ != 0 ? bedMask_ : bkMask_; tuning_ = bkTuning_; planet = bkPlanet_; }
     if (tuning_ == 2) Harmony::planet(planet, centerPc_, centerCents_);
     else { centerPc_ = root_; centerCents_ = 0.0f; }
     // 1.18 Strings (stage skipped while Str Mix is 0; values latched on the 128 grid), tuned to
     // the Harmony key just read: Root, Scale, Tuning (Just / Cosmic tonic).
-    strings_.mixT = clamp(pv(kStrMix) * 0.01f, 0.0f, 1.0f);
+    strings_.mixT = clamp(ps.strings.mix * 0.01f, 0.0f, 1.0f);
     strings_.muteG = muteG_[3];   // 1.60 Mute Strings
-    strings_.decayT = clamp(pv(kStrDecay), 1.0f, 30.0f);
-    strings_.brightT = clamp(pv(kStrBright) * 0.01f, 0.0f, 1.0f);
-    strings_.spreadT = clamp(pv(kStrSpread) * 0.01f, 0.0f, 1.0f);
-    strings_.rangeT = clamp(getInt(kStrRange), 0, 2);
-    strings_.detuneT = clamp(pv(kStrDetune) * 0.01f, 0.0f, 1.0f);
+    strings_.decayT = clamp(ps.strings.decay, 1.0f, 30.0f);
+    strings_.brightT = clamp(ps.strings.bright * 0.01f, 0.0f, 1.0f);
+    strings_.spreadT = clamp(ps.strings.spread * 0.01f, 0.0f, 1.0f);
+    strings_.rangeT = clamp(ps.strings.range, 0, 2);
+    strings_.detuneT = clamp(ps.strings.detune * 0.01f, 0.0f, 1.0f);
     strings_.countT = quality_ == kQEco ? SympStrings::kEco : (quality_ == kQHigh ? SympStrings::kHigh : SympStrings::kNormal);
     strings_.rootT = root_; strings_.maskT = isBed_ ? bkMask_ : scaleMask_; strings_.tuningT = tuning_;
     strings_.centerPcT = centerPc_; strings_.centerCentsT = centerCents_;
     // 1.20 Texture (stage skipped while Tex Mix is 0; values latched on the 32 grid).
-    tex_.mixT = clamp(pv(kTexMix) * 0.01f, 0.0f, 1.0f) * muteG_[4];   // 1.60 Mute Texture (x 1: the same bits)
-    tex_.slotT = clamp(getInt(kTexSlot), 0, TextureBank::kSlots - 1);
-    tex_.pitchT = clamp(getInt(kTexPitch), 0, 3);
-    tex_.scanT = clamp(pv(kTexScan) * 0.01f, 0.0f, 1.0f);
-    tex_.posT = clamp(pv(kTexPos) * 0.01f, 0.0f, 1.0f);
-    tex_.grainT = clamp(pv(kTexGrain), 20.0f, 2000.0f);
-    tex_.toneT = clamp((pv(kTexTone) - 50.0f) * 0.02f, -1.0f, 1.0f);
-    tex_.widthT = clamp(pv(kTexWidth) * 0.01f, 0.0f, 1.0f);
+    tex_.mixT = clamp(ps.tex.mix * 0.01f, 0.0f, 1.0f) * muteG_[4];   // 1.60 Mute Texture (x 1: the same bits)
+    tex_.slotT = clamp(ps.tex.slot, 0, TextureBank::kSlots - 1);
+    tex_.pitchT = clamp(ps.tex.pitch, 0, 3);
+    tex_.scanT = clamp(ps.tex.scan * 0.01f, 0.0f, 1.0f);
+    tex_.posT = clamp(ps.tex.pos * 0.01f, 0.0f, 1.0f);
+    tex_.grainT = clamp(ps.tex.grain, 20.0f, 2000.0f);
+    tex_.toneT = clamp((ps.tex.tone - 50.0f) * 0.02f, -1.0f, 1.0f);
+    tex_.widthT = clamp(ps.tex.width * 0.01f, 0.0f, 1.0f);
     tex_.quality = quality_;
     tex_.missingSlot = texMissing_.load(std::memory_order_relaxed);
     // 1.22 Water (stage skipped while WATER is off and nothing rings; events on the 32 grid).
-    water_.onT = getBool(kWaterOn);
-    water_.levelT = clamp(pv(kWaterLvl) * 0.01f, 0.0f, 1.0f) * muteG_[0];   // 1.60 Mute Water
-    water_.scene = clamp(getInt(kWaterScene), 0, 4);
-    water_.depthT = clamp(pv(kWaterDepth) * 0.01f, 0.0f, 1.0f);
+    water_.onT = ps.water.on;
+    water_.levelT = clamp(ps.water.level * 0.01f, 0.0f, 1.0f) * muteG_[0];   // 1.60 Mute Water
+    water_.scene = clamp(ps.water.scene, 0, 4);
+    water_.depthT = clamp(ps.water.depth * 0.01f, 0.0f, 1.0f);
     // 1.52: Drop Source (kDropSrc) is ignored: one drop model (the modal replica) for every scene.
-    water_.densT = clamp(pv(kDropDens) * 0.01f, 0.0f, 1.0f);
-    water_.notes = clamp(getInt(kDropNotes), 0, 2);
-    water_.amtT = clamp(pv(kSceneAmt) * 0.01f, 0.0f, 1.0f);
-    water_.bed = clamp(getInt(kWaterBed), 0, 2);
-    water_.bedLvlT = clamp(pv(kBedLvl) * 0.01f, 0.0f, 1.0f);
-    water_.wavesT = clamp(pv(kWaves) * 0.01f, 0.0f, 1.0f);
-    water_.waveSec = clamp(pv(kWavePer), 4.0f, 16.0f);
+    water_.densT = clamp(ps.water.dropDens * 0.01f, 0.0f, 1.0f);
+    water_.notes = clamp(ps.water.dropNotes, 0, 2);
+    water_.amtT = clamp(ps.water.sceneAmt * 0.01f, 0.0f, 1.0f);
+    water_.bed = clamp(ps.water.bed, 0, 2);
+    water_.bedLvlT = clamp(ps.water.bedLvl * 0.01f, 0.0f, 1.0f);
+    water_.wavesT = clamp(ps.water.waves * 0.01f, 0.0f, 1.0f);
+    water_.waveSec = clamp(ps.water.wavePer, 4.0f, 16.0f);
     // 1.36 Water Sync: the grid of the tuned water events (Off = free, the 1.35 water).
     {
         static const double kWsBeats[5] = {0.0, 1.0, 0.5, 0.25, 1.0 / 3.0};
-        waterSync_ = clamp(getInt(kWaterSync), 0, 4);
+        waterSync_ = clamp(ps.water.sync, 0, 4);
         waterDivBeats_ = waterSync_ ? kWsBeats[waterSync_] : 1.0;
         waterBpm_ = bpm;
     }
-    water_.abyssT = clamp(pv(kAbyss) * 0.01f, 0.0f, 1.0f);
-    water_.sonarT = clamp(pv(kSonar) * 0.01f, 0.0f, 1.0f);
-    water_.submergeT = clamp(pv(kSubmerge) * 0.01f, 0.0f, 1.0f);
-    water_.widthT = clamp(pv(kWaterWidth) * 0.01f, 0.0f, 1.0f);
+    water_.abyssT = clamp(ps.water.abyss * 0.01f, 0.0f, 1.0f);
+    water_.sonarT = clamp(ps.water.sonar * 0.01f, 0.0f, 1.0f);
+    water_.submergeT = clamp(ps.water.submerge * 0.01f, 0.0f, 1.0f);
+    water_.widthT = clamp(ps.water.width * 0.01f, 0.0f, 1.0f);
     // 1.62 Cosmos (NebulaCosmos.h; the stage and cosTick() are skipped while COSMOS is off and silent).
     {
         static const float kPulsarHz[8] = {0.25f, 0.5f, 0.748f, 1.0f, 2.0f, 4.0f, 11.19f, 29.95f};   // CP 1919, Vela, Crab
-        cos_.onT = getBool(kCosmosOn);
-        cos_.levelT = clamp(pv(kCosLvl) * 0.01f, 0.0f, 1.0f) * muteG_[5];   // Mute Cosmos
-        cos_.keyAmt = clamp(pv(kCosKey) * 0.01f, 0.0f, 1.0f);
-        cos_.widthT = clamp(pv(kCosWidth) * 0.01f, 0.0f, 1.0f);
-        cos_.whis = clamp(pv(kWhistlers) * 0.01f, 0.0f, 1.0f);
-        cos_.fallSec = clamp(pv(kWhisFall), 0.5f, 6.0f);
-        cos_.chorus = clamp(pv(kMagChorus) * 0.01f, 0.0f, 1.0f);
-        cos_.rise = clamp(pv(kChorusRise) * 0.01f, 0.0f, 1.0f);
-        cos_.pulsar = clamp(pv(kPulsar) * 0.01f, 0.0f, 1.0f);
-        cos_.pulsarHz = kPulsarHz[clamp(getInt(kPulsarRate), 0, 7)];
-        cos_.pTone = clamp(pv(kPulsarTone) * 0.01f, 0.0f, 1.0f);
-        cos_.hiss = clamp(pv(kCosHiss) * 0.01f, 0.0f, 1.0f);
-        cos_.stat = clamp(pv(kCosStatic) * 0.01f, 0.0f, 1.0f);
-        cos_.toneT = clamp(pv(kCosTone) * 0.01f, 0.0f, 1.0f);
+        cos_.onT = ps.cosmos.on;
+        cos_.levelT = clamp(ps.cosmos.level * 0.01f, 0.0f, 1.0f) * muteG_[5];   // Mute Cosmos
+        cos_.keyAmt = clamp(ps.cosmos.key * 0.01f, 0.0f, 1.0f);
+        cos_.widthT = clamp(ps.cosmos.width * 0.01f, 0.0f, 1.0f);
+        cos_.whis = clamp(ps.cosmos.whistlers * 0.01f, 0.0f, 1.0f);
+        cos_.fallSec = clamp(ps.cosmos.whisFall, 0.5f, 6.0f);
+        cos_.chorus = clamp(ps.cosmos.magChorus * 0.01f, 0.0f, 1.0f);
+        cos_.rise = clamp(ps.cosmos.chorusRise * 0.01f, 0.0f, 1.0f);
+        cos_.pulsar = clamp(ps.cosmos.pulsar * 0.01f, 0.0f, 1.0f);
+        cos_.pulsarHz = kPulsarHz[clamp(ps.cosmos.pulsarRate, 0, 7)];
+        cos_.pTone = clamp(ps.cosmos.pulsarTone * 0.01f, 0.0f, 1.0f);
+        cos_.hiss = clamp(ps.cosmos.hiss * 0.01f, 0.0f, 1.0f);
+        cos_.stat = clamp(ps.cosmos.stat * 0.01f, 0.0f, 1.0f);
+        cos_.toneT = clamp(ps.cosmos.tone * 0.01f, 0.0f, 1.0f);
     }
     // 1.67 City (NebulaCity.h; the stage and cityTick() are skipped while CITY is off and silent). Cosmos Key sets
     // how much of the hum sits on the root and how often an event lands on key notes.
-    city_.onT = getBool(kCityOn);
-    city_.levelT = clamp(pv(kCityLvl) * 0.01f, 0.0f, 1.0f) * muteG_[6];   // Mute City
-    city_.scene = clamp(getInt(kCityScene), 0, City::kBeds - 1);
-    city_.toneT = clamp(pv(kCityTone) * 0.01f, 0.0f, 1.0f);
-    city_.rate = clamp(pv(kEvtRate) * 0.01f, 0.0f, 1.0f);
-    city_.mix = clamp(pv(kEvtMix) * 0.01f, 0.0f, 1.0f);
-    city_.distT = clamp(pv(kCityDist) * 0.01f, 0.0f, 1.0f);
-    city_.widthT = clamp(pv(kCityWidth) * 0.01f, 0.0f, 1.0f);
-    city_.keyAmt = clamp(pv(kCosKey) * 0.01f, 0.0f, 1.0f);
+    city_.onT = ps.city.on;
+    city_.levelT = clamp(ps.city.level * 0.01f, 0.0f, 1.0f) * muteG_[6];   // Mute City
+    city_.scene = clamp(ps.city.scene, 0, City::kBeds - 1);
+    city_.toneT = clamp(ps.city.tone * 0.01f, 0.0f, 1.0f);
+    city_.rate = clamp(ps.city.evtRate * 0.01f, 0.0f, 1.0f);
+    city_.mix = clamp(ps.city.evtMix * 0.01f, 0.0f, 1.0f);
+    city_.distT = clamp(ps.city.dist * 0.01f, 0.0f, 1.0f);
+    city_.widthT = clamp(ps.city.width * 0.01f, 0.0f, 1.0f);
+    city_.keyAmt = clamp(ps.cosmos.key * 0.01f, 0.0f, 1.0f);
     // 1.64 Endless + Satellite (NebulaSky.h; the layers and skyTick() are skipped while both are 0 and silent).
     // Mute Stars mutes the Satellite too (both live on the STARS page).
-    sky_.endT = clamp(pv(kEndless) * 0.01f, 0.0f, 1.0f);
-    sky_.endFall = getInt(kEndDir) == 1;
-    sky_.endSec = clamp(pv(kEndTime), 4.0f, 120.0f);
-    sky_.endScale = getInt(kEndMode) == 1;
-    sky_.satT = clamp(pv(kSatellite) * 0.01f, 0.0f, 1.0f) * muteG_[1];
-    sky_.satPace = clamp(pv(kSatPace), 1.0f, 30.0f);
-    sky_.satGlide = clamp(pv(kSatGlide) * 0.01f, 0.0f, 1.0f);
-    sky_.satRange = clamp(getInt(kSatRange), 0, 2) + 1;
+    sky_.endT = clamp(ps.sky.endless * 0.01f, 0.0f, 1.0f);
+    sky_.endFall = ps.sky.endDir == 1;
+    sky_.endSec = clamp(ps.sky.endTime, 4.0f, 120.0f);
+    sky_.endScale = ps.sky.endMode == 1;
+    sky_.satT = clamp(ps.sky.satellite * 0.01f, 0.0f, 1.0f) * muteG_[1];
+    sky_.satPace = clamp(ps.sky.satPace, 1.0f, 30.0f);
+    sky_.satGlide = clamp(ps.sky.satGlide * 0.01f, 0.0f, 1.0f);
+    sky_.satRange = clamp(ps.sky.satRange, 0, 2) + 1;
     // 1.65 brass voice. Sub Shape (render()); the filter envelope, Vel Bright and Key Track (controlTick(): every
     // voice's own cutoff only while one of them is set, else the shared 1.64 coefficients); VLFO Delay
     // (updateVoiceControl()). Envelope steps per control tick: attack linear (Flt Env Atk), fall exponential to
     // Sus (time constant Fall / 3: there by Fall), the Bite overshoot falls with a 40 ms time constant.
     {
-        subShape_ = clamp(getInt(kSubShape), 0, 1);
-        fenvAmt_ = clamp(pv(kFenvAmt), -5.0f, 5.0f);
-        fenvSus_ = clamp(pv(kFenvSus) * 0.01f, 0.0f, 1.0f);
-        fenvBite_ = clamp(pv(kEnvBite) * 0.01f, 0.0f, 1.0f);
-        velBright_ = clamp(pv(kVelBright) * 0.01f, 0.0f, 1.0f);
-        keyTrack_ = clamp(pv(kKeyTrack) * 0.01f, 0.0f, 1.0f);
+        subShape_ = clamp(ps.osc.subShape, 0, 1);
+        fenvAmt_ = clamp(ps.fenv.amt, -5.0f, 5.0f);
+        fenvSus_ = clamp(ps.fenv.sus * 0.01f, 0.0f, 1.0f);
+        fenvBite_ = clamp(ps.fenv.bite * 0.01f, 0.0f, 1.0f);
+        velBright_ = clamp(ps.fenv.velBright * 0.01f, 0.0f, 1.0f);
+        keyTrack_ = clamp(ps.fenv.keyTrack * 0.01f, 0.0f, 1.0f);
         fenvOn_ = fenvAmt_ != 0.0f || velBright_ != 0.0f || keyTrack_ != 0.0f;
         const float tick = (float)kChunk / sr_;   // seconds per control tick
-        fenvAtkStep_ = std::min(1.0f, tick / (clamp(pv(kFenvAtk), 1.0f, 20000.0f) * 0.001f));
-        fenvFallCoef_ = std::exp(-3.0f * tick / (clamp(pv(kFenvFall), 10.0f, 20000.0f) * 0.001f));
+        fenvAtkStep_ = std::min(1.0f, tick / (clamp(ps.fenv.atk, 1.0f, 20000.0f) * 0.001f));
+        fenvFallCoef_ = std::exp(-3.0f * tick / (clamp(ps.fenv.fall, 10.0f, 20000.0f) * 0.001f));
         fenvBiteCoef_ = std::exp(-tick / 0.040f);
-        vlfoDelayTicks_ = clamp(pv(kVlfoDelay), 0.0f, 2.0f) / tick;
+        vlfoDelayTicks_ = clamp(ps.fenv.vlfoDelay, 0.0f, 2.0f) / tick;
     }
 
     applyMacros(ctx ? ctx->numFrames : 0);
@@ -269,11 +271,11 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // Movement: LFO rates/shapes, matrix slots, Gravity, Flyby settings.
     for (int i = 0; i < Move::kLfos; ++i)
     {
-        modShape_[i] = clamp(getInt(kLfo1Shape + 2 * i), 0, 5);
-        lfoSync_[i] = getBool(kLfo1Sync + 2 * i);
+        modShape_[i] = clamp(ps.mod.lfoShape[i], 0, 5);
+        lfoSync_[i] = ps.mod.lfoSync[i];
         if (!lfoSync_[i])
         {
-            const float hz = clamp(pv(kLfo1Shape + 2 * i + 1), 0.002f, 5.0f);
+            const float hz = clamp(ps.mod.lfoRate[i], 0.002f, 5.0f);
             modInc_[i] = (double)hz * (double)kChunk / (double)sr_;
             modEdge_[i] = hz * 0.05f;   // ~50 ms soft edges
         }
@@ -282,7 +284,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
             // 1.13: one cycle = LFO Div of the MPC tempo (120 BPM if none). While the transport
             // plays, modTick() locks the phase to the song position; stopped, it runs on at
             // this rate from where it is.
-            lfoBeats_[i] = kLfoDivBeats[clamp(getInt(kLfo1Div + 2 * i), 0, kLfoDivs - 1)];
+            lfoBeats_[i] = kLfoDivBeats[clamp(ps.mod.lfoDiv[i], 0, kLfoDivs - 1)];
             const double hz = bpm / 60.0 / lfoBeats_[i];
             modInc_[i] = hz * (double)kChunk / (double)sr_;
             modEdge_[i] = (float)hz * 0.05f;
@@ -290,73 +292,73 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     }
     for (int s = 0; s < Move::kSlots; ++s)
     {
-        slotSrc_[s] = clamp(getInt(kM1Src + 3 * s), 0, Move::kSources - 1);
-        slotDst_[s] = clamp(getInt(kM1Src + 3 * s + 1), 0, Move::kNumDest - 1);
-        slotAmt_[s] = clamp(pv(kM1Src + 3 * s + 2) * 0.01f, -1.0f, 1.0f);
+        slotSrc_[s] = clamp(ps.mod.slotSrc[s], 0, Move::kSources - 1);
+        slotDst_[s] = clamp(ps.mod.slotDst[s], 0, Move::kNumDest - 1);
+        slotAmt_[s] = clamp(ps.mod.slotAmt[s] * 0.01f, -1.0f, 1.0f);
     }
     // 1.76: an example is heard as it is whatever Morph does (Morph would fade a route its target does not have).
-    if (const int ex = exSlot_.load(std::memory_order_relaxed); ex >= 1 && ex <= kExSlots)
+    if (const int ex = ps.mod.exSlot; ex >= 1 && ex <= kExSlots)
     {
-        const int l = exLfo_.load(std::memory_order_relaxed);
-        slotAmt_[ex - 1] = clamp(get(kM1Src + 3 * ex - 1) * 0.01f, -1.0f, 1.0f);
+        const int l = ps.mod.exLfo;
+        slotAmt_[ex - 1] = clamp(ps.mod.exAmt * 0.01f, -1.0f, 1.0f);
         if (!lfoSync_[l])
         {
-            const float hz = clamp(get(kLfo1Shape + 2 * l + 1), 0.002f, 5.0f);
+            const float hz = clamp(ps.mod.exRate, 0.002f, 5.0f);
             modInc_[l] = (double)hz * (double)kChunk / (double)sr_;
             modEdge_[l] = hz * 0.05f;
         }
     }
     // 1.57 XY pad positions (sources 12 / 13), glided in modTick().
-    xyT_[0] = clamp(pv(kXyX) * 0.01f, 0.0f, 1.0f);
-    xyT_[1] = clamp(pv(kXyY) * 0.01f, 0.0f, 1.0f);
+    xyT_[0] = clamp(ps.mod.xyX * 0.01f, 0.0f, 1.0f);
+    xyT_[1] = clamp(ps.mod.xyY * 0.01f, 0.0f, 1.0f);
     // 1.41 binaural space.
     {
-        const bool on = getBool(kBinOn);
+        const bool on = ps.bin.on;
         if (on && !binOn_) bin_.enable();
         binOn_ = on;
-        binDepth_ = clamp(pv(kBinDepth) * 0.01f, 0.0f, 1.0f);
+        binDepth_ = clamp(ps.bin.depth * 0.01f, 0.0f, 1.0f);
     }
     // 1.39 chord progression settings (the clock runs in progTick()).
     {
-        const int pat = chords || isBed_ ? 0 : clamp(getInt(kProgPat), 0, 8);   // 1.74: with DUO the chords are played
+        const int pat = chords || isBed_ ? 0 : clamp(ps.prog.pat, 0, 8);   // 1.74: with DUO the chords are played
         if (pat != progPat_) { progStep_ = -1; if (pat != 0 && progPat_ == 0 && !starSong_) progPos_ = 0.0; }
         progPat_ = pat;
-        progDia_ = getInt(kProgMode) == 1;   // 1.42
+        progDia_ = ps.prog.mode == 1;   // 1.42
         static const int kBars[4] = {1, 2, 4, 8};
-        progBars_ = kBars[clamp(getInt(kProgBars), 0, 3)];
+        progBars_ = kBars[clamp(ps.prog.bars, 0, 3)];
         const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
         progStepPerChunk_ = (double)kChunk * bpm / (60.0 * (double)sr_ * bpb * (double)progBars_);
-        const float g = clamp(pv(kProgGlide), 10.0f, 8000.0f) * 0.001f;
+        const float g = clamp(ps.prog.glide, 10.0f, 8000.0f) * 0.001f;
         progCoef_ = 1.0f - std::exp(-(float)kChunk / (sr_ * g / 3.0f));   // ~95 % of the way in Prog Glide
     }
     // 1.61 rhythm settings (NebulaRhythm.h): the grid (Step Div, Steps, Swing, Step Chance, Human, the 16
     // levels), the Euclid layers and the Steps source (rhythmTick()), the Strum upgrades (strumTick()).
     // The Step Gate / Duck amounts are read in processBlock().
     {
-        rhyBeats_ = std::max(0.01f, divisionBeats(getInt(kStepDiv)));
-        rhy_.steps = clamp(getInt(kSteps), 1, Rhythm::kMaxSteps);
-        rhy_.swingO = 2.0 * (double)clamp(pv(kSwing) * 0.01f, 0.5f, 0.75f) - 1.0;
-        rhy_.chance = clamp(pv(kStepChance) * 0.01f, 0.0f, 1.0f);
-        rhy_.human = clamp(pv(kHuman) * 0.01f, 0.0f, 1.0f);
+        rhyBeats_ = std::max(0.01f, divisionBeats(ps.rhythm.stepDiv));
+        rhy_.steps = clamp(ps.rhythm.steps, 1, Rhythm::kMaxSteps);
+        rhy_.swingO = 2.0 * (double)clamp(ps.rhythm.swing * 0.01f, 0.5f, 0.75f) - 1.0;
+        rhy_.chance = clamp(ps.rhythm.chance * 0.01f, 0.0f, 1.0f);
+        rhy_.human = clamp(ps.rhythm.human * 0.01f, 0.0f, 1.0f);
         rhy_.seed = Stars::seed(evo_.varSeed) ^ 0x52485954u;   // "RHYT"
-        for (int k = 0; k < Rhythm::kMaxSteps; ++k) rhy_.lvl[k] = clamp(pv(kStepLvl1 + k) * 0.01f, 0.0f, 1.0f);
-        eucStars_ = clamp(getInt(kEucStars), 0, 16);
-        eucDrops_ = clamp(getInt(kEucDrops), 0, 16);
-        eucSparks_ = clamp(getInt(kEucSparks), 0, 16);
-        eucRot_ = clamp(getInt(kEucRotate), 0, 15);
+        for (int k = 0; k < Rhythm::kMaxSteps; ++k) rhy_.lvl[k] = clamp(ps.rhythm.lvl[k] * 0.01f, 0.0f, 1.0f);
+        eucStars_ = clamp(ps.rhythm.eucStars, 0, 16);
+        eucDrops_ = clamp(ps.rhythm.eucDrops, 0, 16);
+        eucSparks_ = clamp(ps.rhythm.eucSparks, 0, 16);
+        eucRot_ = clamp(ps.rhythm.eucRotate, 0, 15);
         bool sq = false;
         for (int s = 0; s < Move::kSlots; ++s)
             sq = sq || (slotSrc_[s] == Move::kSrcSteps && slotAmt_[s] != 0.0f && slotDst_[s] != 0);
         if (!sq) { seqVal_ = seqT_ = 0.0f; seqK_ = INT64_MIN; }
         seqOn_ = sq;
-        seqGlide_ = clamp(pv(kSeqGlide) * 0.01f, 0.0f, 1.0f);
-        eucPulsar_ = getBool(kCosmosOn) && pv(kPulsar) > 0.0f ? clamp(getInt(kEucPulsar), 0, 16) : 0;   // 1.62
+        seqGlide_ = clamp(ps.rhythm.seqGlide * 0.01f, 0.0f, 1.0f);
+        eucPulsar_ = ps.cosmos.on && ps.cosmos.pulsar > 0.0f ? clamp(ps.rhythm.eucPulsar, 0, 16) : 0;   // 1.62
         rhyTickOn_ = eucStars_ != 0 || eucDrops_ != 0 || eucSparks_ != 0 || eucPulsar_ != 0 || sq;
         if (!rhyTickOn_) rhyFire_ = false;
-        arpPat_ = clamp(getInt(kArpPat), 0, 5);
-        ratchet_ = clamp(pv(kRatchet) * 0.01f, 0.0f, 1.0f);
-        arpChance_ = clamp(pv(kArpChance) * 0.01f, 0.0f, 1.0f);
-        accent_ = clamp(pv(kAccent) * 0.01f, 0.0f, 1.0f);
+        arpPat_ = clamp(ps.rhythm.arpPat, 0, 5);
+        ratchet_ = clamp(ps.rhythm.ratchet * 0.01f, 0.0f, 1.0f);
+        arpChance_ = clamp(ps.rhythm.arpChance * 0.01f, 0.0f, 1.0f);
+        accent_ = clamp(ps.rhythm.accent * 0.01f, 0.0f, 1.0f);
         arpExt_ = arpPat_ != 0 || ratchet_ > 0.0f || arpChance_ < 1.0f || accent_ > 0.0f || rhy_.human > 0.0f;
     }
     // 1.37 sources: which ones a route uses, and their rates.
@@ -379,11 +381,11 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         tideOn_ = td;
         {
             static const int kTideBarN[7] = {0, 8, 16, 32, 64, 128, 256};
-            const int tb = kTideBarN[clamp(getInt(kTideBars), 0, 6)];
+            const int tb = kTideBarN[clamp(ps.mod.tideBars, 0, 6)];
             const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
             tideSync_ = tb != 0;
             tideBeats_ = (double)std::max(1, tb) * bpb;
-            const double sec = tideSync_ ? tideBeats_ * 60.0 / bpm : 60.0 * (double)clamp(pv(kTideTime), 1.0f, 60.0f);
+            const double sec = tideSync_ ? tideBeats_ * 60.0 / bpm : 60.0 * (double)clamp(ps.mod.tideTime, 1.0f, 60.0f);
             tideInc_ = (double)kChunk / ((double)sr_ * sec);
         }
         if (fl && !followOn_) followAcc_ = 0.0f;
@@ -392,21 +394,21 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         if (!wk) walk_ = walkS_ = 0.0f;
         vlfoPitchT_ = vp;
         const double chunkSec = (double)kChunk / (double)sr_;
-        chaosDt_ = 0.5 * 0.4 * (double)clamp(pv(kChaosRate), 0.01f, 5.0f) * chunkSec;   // 2 Heun steps per chunk
-        const float wr = clamp(pv(kWalkRate), 0.01f, 5.0f);
+        chaosDt_ = 0.5 * 0.4 * (double)clamp(ps.mod.chaosRate, 0.01f, 5.0f) * chunkSec;   // 2 Heun steps per chunk
+        const float wr = clamp(ps.mod.walkRate, 0.01f, 5.0f);
         walkStep_ = 1.7f * std::sqrt(wr * (float)chunkSec);
         walkCoef_ = 1.0f - std::exp(-6.2832f * wr * 2.0f * (float)chunkSec);
-        const float ft = clamp(pv(kFollowTime), 10.0f, 3000.0f) * 0.001f;
+        const float ft = clamp(ps.mod.followTime, 10.0f, 3000.0f) * 0.001f;
         followRel_ = 1.0f - std::exp(-(float)chunkSec / ft);
         followAtk_ = 1.0f - std::exp(-(float)chunkSec / (0.25f * ft));
-        followShift_ = (clamp(pv(kFollowGain), 0.0f, 100.0f) - 50.0f) * 0.4f;   // +-20 dB
-        vlfoInc_ = (double)clamp(pv(kVlfoRate), 0.02f, 10.0f) * chunkSec;
-        vlfoShape_ = clamp(getInt(kVlfoShape), 0, 1);
+        followShift_ = (clamp(ps.mod.followGain, 0.0f, 100.0f) - 50.0f) * 0.4f;   // +-20 dB
+        vlfoInc_ = (double)clamp(ps.mod.vlfoRate, 0.02f, 10.0f) * chunkSec;
+        vlfoShape_ = clamp(ps.mod.vlfoShape, 0, 1);
     }
-    gravity_ = clamp(pv(kGravity) * 0.01f, 0.0f, 1.0f);
-    gravInc_ = (double)kChunk / ((double)clamp(pv(kGravRate), 5.0f, 300.0f) * (double)sr_);
-    flySrc_ = clamp(getInt(kFlySrc), 0, 2);
-    flyNote_ = clamp(getInt(kFlyNote), 0, 127);
+    gravity_ = clamp(ps.mod.gravity * 0.01f, 0.0f, 1.0f);
+    gravInc_ = (double)kChunk / ((double)clamp(ps.mod.gravRate, 5.0f, 300.0f) * (double)sr_);
+    flySrc_ = clamp(ps.mod.flySrc, 0, 2);
+    flyNote_ = clamp(ps.mod.flyNote, 0, 127);
 
     // Express (1.7): routes and smoothing of pad pressure / mod wheel.
     // 1.65: POWER (Move::kPower, 41) from pressure / the wheel goes to exPow_ (unslewed, as in 1.65) and the route
@@ -414,8 +416,8 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // routed to POWER sums into modCur_[kPower] like any destination; modTick() adds that to the gesture.
     for (int r = 0; r < 4; ++r)
     {
-        const int d = clamp(getInt(kPrsDst1 + 2 * r), 0, (int)Move::kNumDest - 1);
-        const float a = clamp(pv(kPrsDst1 + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
+        const int d = clamp(ps.mod.exDst[r], 0, (int)Move::kNumDest - 1);
+        const float a = clamp(ps.mod.exDepth[r] * 0.01f, -1.0f, 1.0f);
         exPow_[r] = d == Move::kPower ? a : 0.0f;
         exDst_[r] = d == Move::kPower ? 0 : d;
         exAmt_[r] = d == Move::kPower ? 0.0f : a;
@@ -424,11 +426,11 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     macroOn_ = false;
     for (int m = 0; m < 4; ++m)
     {
-        macroVal_[m] = clamp(pv(kMacro1 + m) * 0.01f, 0.0f, 1.0f);
+        macroVal_[m] = clamp(ps.mod.macro[m] * 0.01f, 0.0f, 1.0f);
         for (int r = 0; r < 3; ++r)
         {
-            macroDst_[m][r] = clamp(getInt(kMac1DstA + 6 * m + 2 * r), 0, Move::kNumDest - 1);
-            macroAmt_[m][r] = clamp(pv(kMac1DstA + 6 * m + 2 * r + 1) * 0.01f, -1.0f, 1.0f);
+            macroDst_[m][r] = clamp(ps.mod.macDst[m][r], 0, Move::kNumDest - 1);
+            macroAmt_[m][r] = clamp(ps.mod.macAmt[m][r] * 0.01f, -1.0f, 1.0f);
             if (macroDst_[m][r] == 0) macroAmt_[m][r] = 0.0f;
             macroOn_ = macroOn_ || macroAmt_[m][r] != 0.0f;
         }
@@ -475,9 +477,9 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         ext168_ = e168;
         ext169_ = e169;
         // 1.69: a Pulsar route plays the Euc Pulsar pattern even while the Pulsar knob is at 0 (as the knob would).
-        if (pul && eucPulsar_ == 0 && getBool(kCosmosOn))
+        if (pul && eucPulsar_ == 0 && ps.cosmos.on)
         {
-            eucPulsar_ = clamp(getInt(kEucPulsar), 0, 16);
+            eucPulsar_ = clamp(ps.rhythm.eucPulsar, 0, 16);
             rhyTickOn_ = rhyTickOn_ || eucPulsar_ != 0;
         }
         if (ext)
@@ -489,13 +491,13 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
                 b.xfm = xfmT_; b.xfmTone = xfmTone_; b.sub1 = subh1T_; b.sub2 = subh2T_;
                 b.div1 = subh1Div_; b.div2 = subh2Div_;
                 b.sus = ampSus_; b.ac = atkCurve_; b.rc = relCurve_;
-                b.m1 = fltT_.m1; b.m2 = fltT_.m2; b.route = clamp(getInt(kFltRoute), 0, 1);
+                b.m1 = fltT_.m1; b.m2 = fltT_.m2; b.route = clamp(ps.filter.route, 0, 1);
                 b.f2oct = flt2Oct_; b.fm = fltFmT_; b.bl = shimBlend_; b.shMode = shimMode_;
             }
             if (e168)   // 1.68: the values just read (after the moods and POWER), as the bases of apply168()
             {
                 Base168& b = b168_;
-                b.atk = ampAtk_; b.rel = ampRel_; b.fatk = clamp(pv(kFenvAtk), 1.0f, 20000.0f);
+                b.atk = ampAtk_; b.rel = ampRel_; b.fatk = clamp(ps.fenv.atk, 1.0f, 20000.0f);
                 b.drive = drive_; b.city = city_.levelT; b.rate = city_.rate; b.dist = city_.distT;
             }
             if (e169)   // 1.69: the Cosmos values just read (Cosmos Level already muted), as the bases of apply169()
@@ -507,33 +509,33 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
             applyExtMod();
         }
     }
-    exCoef_ = 1.0f - std::exp(-(float)kChunk / (clamp(pv(kPrsGlide), 10.0f, 3000.0f) * 0.001f * sr_));
-    prsCurve_ = clamp(getInt(kPrsCurve), 0, 2);
+    exCoef_ = 1.0f - std::exp(-(float)kChunk / (clamp(ps.mod.prsGlide, 10.0f, 3000.0f) * 0.001f * sr_));
+    prsCurve_ = clamp(ps.mod.prsCurve, 0, 2);
 
     // Constellation.
-    starOn_ = getBool(kStarOn);
-    starLvlT_ = clamp(pv(kStarLvl) * 0.01f, 0.0f, 1.0f) * kStarGain * muteG_[1];   // 1.60 Mute Stars
-    starDens_ = clamp(pv(kStarDens) * 0.01f, 0.0f, 1.0f);
-    starLen_ = clamp(pv(kStarLen), 0.2f, 12.0f);
-    starSync_ = getInt(kStarSync) == 1;
-    starBeats_ = (double)divisionBeats(clamp(getInt(kStarDiv), 0, 16));
-    starSec_ = starSync_ ? starBeats_ * 60.0 / bpm : (double)clamp(pv(kStarRate), 0.25f, 30.0f);
-    starChord_ = getInt(kStarMode) == 1;
-    starRange_ = clamp(getInt(kStarRange), 1, 4);
-    starOct_ = clamp(getInt(kStarOct), -2, 2);
-    starTone_ = clamp(pv(kStarTone) * 0.01f, 0.0f, 1.0f);
-    starWidth_ = clamp(pv(kStarWidth) * 0.01f, 0.0f, 1.0f);
+    starOn_ = ps.stars.on;
+    starLvlT_ = clamp(ps.stars.level * 0.01f, 0.0f, 1.0f) * kStarGain * muteG_[1];   // 1.60 Mute Stars
+    starDens_ = clamp(ps.stars.dens * 0.01f, 0.0f, 1.0f);
+    starLen_ = clamp(ps.stars.len, 0.2f, 12.0f);
+    starSync_ = ps.stars.sync == 1;
+    starBeats_ = (double)divisionBeats(clamp(ps.stars.div, 0, 16));
+    starSec_ = starSync_ ? starBeats_ * 60.0 / bpm : (double)clamp(ps.stars.rate, 0.25f, 30.0f);
+    starChord_ = ps.stars.mode == 1;
+    starRange_ = clamp(ps.stars.range, 1, 4);
+    starOct_ = clamp(ps.stars.oct, -2, 2);
+    starTone_ = clamp(ps.stars.tone * 0.01f, 0.0f, 1.0f);
+    starWidth_ = clamp(ps.stars.width * 0.01f, 0.0f, 1.0f);
 
     // Orbit: evolution clock from the song position while the transport plays.
     static const int kBars[8] = {4, 8, 12, 16, 24, 32, 48, 64};
-    orbitBars_ = kBars[clamp(getInt(kOrbitLen), 0, 7)];
+    orbitBars_ = kBars[clamp(ps.evo.orbitLen, 0, 7)];
     orbitK_ = (int)std::lround((double)orbitBars_ * 2.0 / (double)segLen);   // 2 s = one 4/4 bar at 120 BPM
     if (orbitK_ < 2) orbitK_ = 2;
     bool orbit = false;
     if (ctx)
     {
         const mpc::Transport& tr = ctx->transport;
-        orbit = getBool(kOrbit) && tr.valid && tr.playing && tr.ppqValid;
+        orbit = ps.evo.orbit && tr.valid && tr.playing && tr.ppqValid;
         starSong_ = tr.valid && tr.playing && tr.ppqValid;
         blockPpq_ = tr.ppqPos;
         ppqPerSample_ = bpm / 60.0 / (double)sr_;
@@ -543,9 +545,9 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     }
     // 1.13 Orbit Sync: one evolution segment = Orbit Div bars of the tempo instead of Evo Speed;
     // with Orbit on, a whole number of segments per orbit (at least 2, like the free orbit).
-    if (getBool(kOrbSync))
+    if (ps.evo.orbSync)
     {
-        const double bars = (double)kOrbDivBars[clamp(getInt(kOrbDiv), 0, kOrbDivs - 1)];
+        const double bars = (double)kOrbDivBars[clamp(ps.evo.orbDiv, 0, kOrbDivs - 1)];
         evoStep_ = (double)kChunk * bpm / (60.0 * bars * beatsPerBar_ * (double)sr_);
         orbitK_ = (int)std::lround((double)orbitBars_ / bars);
         if (orbitK_ < 2) orbitK_ = 2;
@@ -555,10 +557,10 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
 
     // 1.53 Black Hole: its settings, and the values it acts on as read above (bhApply() works from
     // these, at every control tick). While it is applied the block starts from them again here.
-    bhKnob_ = clamp(pv(kHorizon) * 0.01f, 0.0f, 1.0f);
-    bhRed_ = isBed_ ? 0.0f : clamp(pv(kRedshift), -12.0f, 0.0f);   // 1.74: the BED stays in tune
-    bhFall_ = clamp(pv(kFallTime), 5.0f, 60.0f);
-    bhSparks_ = clamp(pv(kSparks) * 0.01f, 0.0f, 1.0f);   // 1.59
+    bhKnob_ = clamp(ps.bh.horizon * 0.01f, 0.0f, 1.0f);
+    bhRed_ = isBed_ ? 0.0f : clamp(ps.bh.redshift, -12.0f, 0.0f);   // 1.74: the BED stays in tune
+    bhFall_ = clamp(ps.bh.fallTime, 5.0f, 60.0f);
+    bhSparks_ = clamp(ps.bh.sparks * 0.01f, 0.0f, 1.0f);   // 1.59
     {
         BhBase& b = bhBase_;
         b.det = det_; b.spr = spr_; b.lfoInc = lfoInc_; b.cutLog = cutLogBase_; b.air = airDb_;
@@ -578,7 +580,8 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
 // leaves them at default renders bit-identically to Phase 3.
 inline void Nebula::applyMacros(int frames)
 {
-    const float t[4] = {pv(kDrone) * 0.01f, pv(kSpace) * 0.01f, pv(kDream) * 0.01f, pv(kMemory) * 0.01f};
+    const ParamSnapshot& ps = snap_;
+    const float t[4] = {ps.mood.drone * 0.01f, ps.mood.space * 0.01f, ps.mood.dream * 0.01f, ps.mood.memory * 0.01f};
     const float k = frames > 0 ? 1.0f - std::exp(-(float)frames / (0.06f * sr_)) : 1.0f;
     bool settled = true;
     for (int i = 0; i < 4; ++i)
