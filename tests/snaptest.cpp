@@ -53,22 +53,20 @@ static Bytes snap(const Nebula& n, uint8_t init = 0)
 
 static void setNorm(Nebula& n, int i, float v) { n.values_[(size_t)i]->store(v, std::memory_order_relaxed); }
 
-// Parameters the per-block snapshot does not hold (by name): read where they act (processBlock(), the Flyby pass,
-// the state, the live and DUO code, MUTATE, the looper, Morph), or not read at all. Changes only with a decision
+// Parameters the per-block snapshot does not hold (by name): read where they act (the Flyby pass, the state, the
+// live and DUO code, MUTATE, Morph, CPU Guard), or not read at all. Changes only with a decision
 // in the refactor plan (a later phase moves a reader to the snapshot: its parameters leave this list).
 static const char* const kNotInSnapshot[] = {
        "Fly Speed", "Fly Dist", "Fly Dir", "MUTATE", "Mutate Amt", "Mutate Harm", "Out L", "Out R", "Morph Target",
-       "Morph", "Drop Source", "MUT BACK", "MUT FWD", "Lock Osc", "Lock Filter", "Lock FX", "Lock Mod", "Mono Bass",
-       "Mono Freq", "Pulse", "Pulse Div", "Pulse Shape", "Pulse Width", "Pulse Poly", "LOOP REC", "Loop Bars",
-       "Loop Speed", "Loop Rev", "Loop Level", "CPU Guard", "COLLAPSE", "Scene", "STORE", "Scene Glide", "JOURNEY",
-       "Jrny Loop", "Leg1 Time", "Leg2 Time", "Leg3 Time", "Leg4 Time", "Leg1 Curve", "Leg2 Curve", "Leg3 Curve",
-       "Leg4 Curve", "Quantize", "Mute Water", "Mute Stars", "Mute Grain", "Mute Strings", "Mute Texture",
-       "Mute Fade", "Swell In", "FADE OUT", "Fade Time", "Safety", "Seamless", "Set List", "Fav 1", "Fav 2", "Fav 3",
-       "Fav 4", "Fav 5", "Fav 6", "Fav 7", "Fav 8", "Pad Notes", "CC Map", "Step Gate", "Step Shape", "Duck",
-       "Duck Div", "Duck Shape", "Mute Cosmos", "Init Layer", "Mut Dir", "Mute City", "Sound Type", "Sound Page",
-       "Sound", "DUO", "DUO Chords", "DUO Split", "BED Chord", "Pedal", "Chord Glide", "Drama", "Make Room",
-       "BED Volume", "BED Octave", "BED Sound", "Sound For", "Progression", "Chord Bars", "DUO Pair", "Example",
-       "Example In", "KEEP", "SET AS BED", "EDIT", "NEW CHORD", "DUO View"
+       "Morph", "Drop Source", "MUT BACK", "MUT FWD", "Lock Osc", "Lock Filter", "Lock FX", "Lock Mod", "CPU Guard",
+       "Scene", "STORE", "Scene Glide", "JOURNEY", "Jrny Loop", "Leg1 Time", "Leg2 Time", "Leg3 Time", "Leg4 Time",
+       "Leg1 Curve", "Leg2 Curve", "Leg3 Curve", "Leg4 Curve", "Quantize", "Mute Water", "Mute Stars", "Mute Grain",
+       "Mute Strings", "Mute Texture", "Mute Fade", "Swell In", "FADE OUT", "Fade Time", "Safety", "Seamless",
+       "Set List", "Fav 1", "Fav 2", "Fav 3", "Fav 4", "Fav 5", "Fav 6", "Fav 7", "Fav 8", "Pad Notes", "CC Map",
+       "Mute Cosmos", "Init Layer", "Mut Dir", "Mute City", "Sound Type", "Sound Page", "Sound", "DUO", "DUO Chords",
+       "DUO Split", "BED Chord", "Pedal", "Chord Glide", "Drama", "Make Room", "BED Volume", "BED Octave",
+       "BED Sound", "Sound For", "Progression", "Chord Bars", "DUO Pair", "Example", "Example In", "KEEP",
+       "SET AS BED", "EDIT", "NEW CHORD", "DUO View"
 };
 
 int main(int argc, char** argv)
@@ -142,7 +140,8 @@ int main(int argc, char** argv)
                                &s.grain.freeze, &s.loop.on, &s.water.on, &s.cosmos.on, &s.city.on,
                                &s.mod.lfoSync[0], &s.mod.lfoSync[1], &s.mod.lfoSync[2], &s.mod.lfoSync[3],
                                &s.bin.on, &s.stars.on, &s.hold.hold, &s.hold.releaseBtn,
-                               &s.buttons.capture, &s.buttons.recall, &s.buttons.reEvolve, &s.buttons.fly};
+                               &s.buttons.capture, &s.buttons.recall, &s.buttons.reEvolve, &s.buttons.fly,
+                               &s.buttons.collapse, &s.bus.loopOn, &s.bus.loopRec, &s.bus.loopRev};
         for (const bool* p : bools) boolEnds.push_back((int)(reinterpret_cast<const uint8_t*>(p) - base) + 1);
     }
     bool padOnly = true;
@@ -209,6 +208,21 @@ int main(int argc, char** argv)
         CHECK(s.rhythm.lvl[5] == n.pv(Nebula::kStepLvl1 + 5), "rhythm.lvl[5] = pv(Step 6)");
         CHECK(s.mod.macDst[2][1] == 7 && s.mod.macDst[2][1] == n.getInt(Nebula::kMac1DstA + 6 * 2 + 2), "mod.macDst[2][1] = getInt(Mac3 Dest B)");
         CHECK(s.hold.mode == 2, "hold.mode = getInt(Hold Mode)");
+    }
+
+    // The bus group: fillBus() alone = the bus part of fillSnapshot(), with the accessors the bus stages use.
+    {
+        n.quiet(Nebula::kPulseAmt, 33.0f); n.quiet(Nebula::kRevMode, 1.0f); n.quiet(Nebula::kLoopRev, 1.0f);
+        n.quiet(Nebula::kDuckDiv, 2.0f); n.quiet(Nebula::kCollapse, 1.0f);
+        ParamSnapshot s;
+        std::memset(&s, 0, sizeof s);
+        n.fillSnapshot(s);
+        ParamSnapshot::Bus b;
+        std::memset(&b, 0, sizeof b);
+        n.fillBus(b);
+        CHECK(std::memcmp(&b, &s.bus, sizeof b) == 0, "fillBus() = the bus group of fillSnapshot()");
+        CHECK(b.pulse == n.pv(Nebula::kPulseAmt) && b.revMode == 1 && b.loopRev && b.duckDiv == 2, "bus: Pulse = pv(), Rev Mode / Duck Div = getInt(), Loop Rev = getBool()");
+        CHECK(s.buttons.collapse, "buttons.collapse = getBool(COLLAPSE)");
     }
 
     printf("%s: %d failure(s)\n", fails ? "RESULT FAIL" : "RESULT PASS", fails);

@@ -434,7 +434,8 @@
 #include "NebulaSounds.h"       // 1.73: the SOUNDS page (programs by type)
 #include "NebulaDuoLead.h"      // 1.75 DUO: progressions, Follow, pairs
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
-#include "NebulaTypes.h"        // ParamSnapshot
+#include "NebulaTypes.h"        // ParamSnapshot, FxControls, the grids
+#include "NebulaEffects.h"      // EffectsEngine: the bus effects
 #include "NebulaParams.h"       // the parameter ids (NebulaParamIds)
 #include "NebulaProgramBank.h"   // the factory programs (data: NebulaPrograms.h)
 #include "NebulaStateCodec.h"    // the extra-state format, schema, migrations
@@ -611,7 +612,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8803;   // 1.78.3 (1*1000 + 78*100 + 3, monotonic)
+        i.version = 8804;   // 1.78.4 (1*1000 + 78*100 + 4, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -632,7 +633,7 @@ public:
         if (!inner_) lk.lock();   // 1.77: the worker may be making an engine
         sr_ = (float)sampleRate;
         guardSet_ = guardLevel_ = 0; guardLevelSnap_.store(0, std::memory_order_relaxed);   // 1.49: unthinned
-        busCache_ = lpValid_ = false; noiseToneSet_ = -1.0f;   // 1.12.2: rate-dependent caches
+        lpValid_ = false; noiseToneSet_ = -1.0f;   // 1.12.2: rate-dependent caches
         flt2CutSet_ = -1.0f;                                      // 1.31: filter 2 coefficients
         for (auto& v : voices_)
         {
@@ -641,26 +642,17 @@ public:
             v.envAtk = v.envRel = -1.0f;    // coefficients depend on the rate: set() again
         }
         noiseFL_.setSampleRate(sampleRate); noiseFR_.setSampleRate(sampleRate);
-        ens_.prepare(sampleRate);
-        delay_.prepare(sampleRate, 3.05);    // 1.66: the right line holds Ping-Pong's 1.5 x 2 s
-        reverb_.prepare(sampleRate, true);   // 1.66: the longer lines of Rev Mode Vast (allocated here, never in process())
-        limiter_.prepare(sampleRate);
-        tapeHi_.prepare(sampleRate);
-        hiStep_ = 1.0f / (0.03f * sr_);                                  // ~30 ms Normal <-> High crossfade
+        effects_.prepare(sampleRate);   // the bus effects (their lines are allocated here, never in process())
         colour_.prepare(sr_);
         grain_.prepare(sr_);
         looper_.prepare(sr_, getBool(kLoopOn));   // 1.51.1: the take buffer only with Loop On, else on first use (worker; NebulaLoop.h)
         grain_.modRing = grainRing_; grain_.modMask = kRing - 1;      // 1.19 modulation
         strings_.modRing = strRing_; strings_.modMask = kRing - 1;
-        spec_.prepare(sr_);   // 1.16: FFT / overlap-add buffers allocated here (never in process())
         strings_.prepare(sr_);   // 1.18: string delay lines allocated here
         // 1.20: Texture files decoded / resampled here (only when the rate changed), never in process().
         if (!inner_) texBank_.load(sr_);   // 1.74: the second engine plays the outer instance's files
         tex_.prepare(sr_);
         water_.prepare(sr_);   // 1.22: echo lines allocated here (never in process())
-        mono_.prepare(sr_);    // 1.25
-        pulse_.prepare(sr_);   // 1.26
-        rhy_.prepare(sr_);     // 1.61
         cos_.prepare(sr_);     // 1.62
         sky_.prepare(sr_);     // 1.64
         city_.prepare(sr_);    // 1.67: the echo lines are allocated here (never in process())
@@ -673,8 +665,6 @@ public:
             combOn_ = false;
         }
         for (auto& v : voices_) { v.tx.h[0].d = nullptr; v.tx.h[1].d = nullptr; }
-        dcL_.prepare(sampleRate); dcR_.prepare(sampleRate);
-        master_.setTime(30.0f, sampleRate);
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
         driftCoef_ = 1.0f - std::exp(-(float)kChunk / (1.5f * sr_));    // ~1.5 s drift glide
         driftCoef0_ = driftCoef_;                                         // 1.53: Black Hole time dilation scales it
@@ -686,7 +676,6 @@ public:
         fadeStep_ = (float)kChunk / (1.5f * sr_);
         tuneCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));     // ~0.3 s tuning glide
         rearSlew_ = 1.0f - std::exp(-(float)kChunk / (0.05f * sr_));    // 1.45: ~50 ms front / back slew
-        freezeCoef_ = clamp((float)kFxTick / (0.3f * sr_), 0.0f, 1.0f);  // ~300 ms Freeze crossfade
         modSlew_ = 1.0f - std::exp(-(float)kChunk / (0.010f * sr_));     // ~10 ms destination slew
         modSlewCut_ = 1.0f - std::exp(-(float)kChunk / (0.030f * sr_));  // ~30 ms for the cutoff
         flyDecay_ = std::exp(-(float)kChunk / (0.4f * sr_));            // ~0.4 s glide-out of a cut pass
@@ -709,7 +698,7 @@ public:
         if (loadingState_.load(std::memory_order_acquire) && !hardResetPending_) return;
         // 1.77: the worker is making this engine anew (the outer instance resting under DUO): it resets it itself.
         if (!inner_ && !hardResetPending_ && making_.load(std::memory_order_acquire) == this) return;
-        mixLegacy_ = true; macroSettledPrev_ = false;   // 1.50.3: see the mix ramps in process()
+        fxc_.mixLegacy = true; macroSettledPrev_ = false;   // 1.50.3: see the mix ramps (EffectsEngine::process())
         const uint32_t seq = stagedSeq_.load(std::memory_order_acquire);
         const bool newState = seq != adoptedSeq_;
         const bool hardReset = hardResetPending_;   // 1.60 (liveReset below)
@@ -737,9 +726,6 @@ public:
             progLay_ = progLayT_ = 0.0f;                                  // 1.56
             progDeg_ = progSemis_ = progFold_ = 0; diaOn_ = false;        // 1.42
             for (auto& v : voices_) { v.dia = v.diaT = 0.0f; for (auto& s : v.slots) s.dia = s.diaT = 0.0f; }
-            revSend0_ = revSend1_ = 1.0f; lastFbMod_ = 0.0f;
-            volG0_ = volG1_ = 1.0f;
-            mixSnap_ = true;
             for (auto& sv : stars_) sv = Stars::Voice();
             starLast_ = (int64_t)std::floor(star_.pos);
             starSrc_ = 0;
@@ -754,35 +740,25 @@ public:
             snapControls();
             noiseFL_.reset(); noiseFR_.reset();
             dustRng_.reseed(0x2545F491u); dustLpL_ = dustLpR_ = crL_ = crR_ = 0.0f;
-            hp_.reset(); air_.reset(); satL_.reset(); satR_.reset();
-            ens_.reset(); delay_.reset(); reverb_.reset();
-            if (!engOnly_) limiter_.reset();
-            tapeHi_.reset(); hiCur_ = hiT_;
             colour_.reset(); colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]); colour_.snap();
             stageModSnapshot();   // 1.19: Grain / Strings modulation as it is now (modTick above)
             grain_.reset(); grain_.snap(clock_);
             strings_.reset(); strings_.snap(clock_);
             tex_.reset();   // 1.20: mix at its value (no glide on open), scan from 0
             water_.reset();   // 1.22: levels at their values, noise generators reseeded
-            mono_.reset(pv(kMonoBass) >= 0.5f, pv(kMonoFreq));   // 1.25: at its value, no fade
             // 1.31 filter: at its settings, no crossfade; comb lines cleared.
             fltCur_ = fltPrev_ = fltT_; fltFade0_ = fltFade1_ = 1.0f; fltFm_ = fltFm0_ = fltFmT_;
             subStep_ = f1Step_ = f2Step_ = shStep_ = 0;   // 1.55 (the next control tick sets them from the routes)
             std::fill(combBuf_.begin(), combBuf_.end(), 0.0f); combOn_ = false;
-            pulse_.reset();   // 1.26: fades in from 0 (20 ms), phase from the song position
             cos_.reset();   // 1.62: silent, the presence rises again with the next note
             sky_.reset();   // 1.64: likewise
             city_.reset();  // 1.67: likewise
             tidePh_ = 0.0; tideVal_ = 0.0f;   // 1.64
-            rhy_.reset(); rhyFiredK_ = INT64_MIN; rhyFire_ = false; seqK_ = INT64_MIN; seqVal_ = seqT_ = 0.0f;   // 1.61
+            rhyFiredK_ = INT64_MIN; rhyFire_ = false; seqK_ = INT64_MIN; seqVal_ = seqT_ = 0.0f;   // 1.61
             strumDue_ = -1; ratN_ = ratDone_ = 1; for (auto& v : voices_) v.strumLast = -1;
-            spec_.reset();
-            dcL_.reset(); dcR_.reset();
-            freeze_ = freezeT_;
-            fxTick(fxMod_);
-            ensJump_.update(ensDepthCur_, 0.0f, true);
-            master_.snap(dbToGain(pv(kMaster)));
-            delay_.snapTime(dlyTarget_);
+            // The bus effects at their controls, silent (the shared output stage of DUO's two engines stays).
+            fillBus(snap_.bus);
+            effects_.hardReset(fxc_, snap_.bus, fxMod_, dbToGain(pv(kMaster)), !engOnly_);
             lastHold_ = getBool(kHold);
             lastMode_ = getInt(kHoldMode);
             layerCapturing_ = true;
@@ -900,21 +876,6 @@ public:
         }
     }
 
-    // 1.20.1 (Phase 29, CPU; same output bit for bit): Low Cut then Air, L and R, run side by
-    // side sample by sample (was: each filter over the whole block in turn). Every filter does the
-    // same Biquad::process() on the same inputs in the same order; its state lives in a local copy
-    // (registers), so the four recurrences overlap on an in-order core instead of running back to back.
-    void busEq(float* L, float* R, int n)
-    {
-        Biquad hl = hp_.left(), hr = hp_.right(), al = air_.left(), ar = air_.right();
-        for (int i = 0; i < n; ++i)
-        {
-            const float l = hl.process(L[i]), r = hr.process(R[i]);
-            L[i] = al.process(l); R[i] = ar.process(r);
-        }
-        hp_.left() = hl; hp_.right() = hr; air_.left() = al; air_.right() = ar;
-    }
-
     // One block, or one piece of a block while Morph moves (see process()).
     void processBlock(mpc::ProcessContext& ctx)
     {
@@ -925,7 +886,7 @@ public:
         readParams(&ctx);
         {   // 1.53 COLLAPSE: every press (a change of the switch) acts at the next control tick.
             // 1.60: with Quantize while the MPC plays, at the next bar line (liveTick()).
-            const bool cb = getBool(kCollapse);
+            const bool cb = snap_.buttons.collapse;
             if (cb != lastColBtn_) { lastColBtn_ = cb; if (liveWaits()) colPend_ = true; else bhPress_ = true; }
         }
         handleHoldControls(ctx);
@@ -947,40 +908,12 @@ public:
         float* R = ctx.numOutputs > 1 ? ctx.outputs[1] : ctx.outputs[0];
         const int n = ctx.numFrames;
 
-        // Bus EQ: Low Cut, Air. 1.12.2: coefficients (and the tape / reverb mix values below)
-        // are recomputed only when their input changed (pure functions: same input, same bits).
-        // 1.13.3 (Phase 19): a jump of Low Cut (> 0.166 oct, 5 % of its range) or Air (> 0.4 dB,
-        // 5 % of 0..8 dB) ramps over 128 samples (coefficients per 16-sample piece: Low Cut in
-        // octaves, Air in dB) instead of stepping at the block boundary. Smaller per-block moves
-        // (macro glides) take the unchanged path below, so factory sound stays bit-identical.
-        const bool lcRamp = lcJump_.update(std::log2(lowCut_), 0.166f, mixSnap_);
-        const bool airRamp = airJump_.update(airDb_, 0.4f, mixSnap_);
-        if (!lcRamp && (!busCache_ || !sameBits(lowCut_, hpHz_))) { hpHz_ = lowCut_; hp_.setCoeffs(BiquadCoeffs::highpass(sr_, lowCut_, 0.7071f)); }
-        if (!airRamp && (!busCache_ || !sameBits(airDb_, airDbSet_))) { airDbSet_ = airDb_; air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, airDb_)); }
-        if (!lcRamp && !airRamp) { if (R != L) busEq(L, R, n); }
-        else
-        {
-            int o = 0;
-            while (o < n && (lcJump_.left > 0 || airJump_.left > 0))
-            {
-                const int m = std::min(kEqPiece, n - o);
-                if (lcJump_.left > 0)
-                {
-                    lcJump_.advance(m);   // the last piece lands exactly on the target's coefficients
-                    hpHz_ = lcJump_.left > 0 ? std::exp2(lcJump_.cur) : lowCut_;
-                    hp_.setCoeffs(BiquadCoeffs::highpass(sr_, hpHz_, 0.7071f));
-                }
-                if (airJump_.left > 0)
-                {
-                    airJump_.advance(m);
-                    airDbSet_ = airJump_.left > 0 ? airJump_.cur : airDb_;
-                    air_.setCoeffs(BiquadCoeffs::highShelf(sr_, 5000.0f, 0.7071f, airDbSet_));
-                }
-                if (R != L) busEq(L + o, R + o, m);
-                o += m;
-            }
-            if (o < n && R != L) busEq(L + o, R + o, n - o);
-        }
+        // The bus parameters as they are after the block's events (Pad Notes / CC Map may have written them).
+        fillBus(snap_.bus);
+        const ParamSnapshot::Bus& bus = snap_.bus;
+
+        // Bus EQ: Low Cut, Air (EffectsEngine).
+        effects_.eq(L, R, n, fxc_);
 
         // 1.10 Colour: formant filter + tuned resonator, before the tape. Skipped entirely while
         // both mixes are 0 (default): the legacy path is untouched.
@@ -999,8 +932,8 @@ public:
         // 1.40 Looper: records the bus here and plays the take back into it (before Grain, so the
         // loop goes through the cloud, the strings and the FX). Skipped entirely while idle.
         {
-            const bool on = getBool(kLoopOn), btn = getBool(kLoopRec);
-            looper_.set(on, clamp(pv(kLoopLvl) * 0.01f, 0.0f, 1.0f), clamp(pv(kLoopSpeed) * 0.01f, 0.25f, 2.0f), getBool(kLoopRev));
+            const bool on = bus.loopOn, btn = bus.loopRec;
+            looper_.set(on, clamp(bus.loopLvl * 0.01f, 0.0f, 1.0f), clamp(bus.loopSpeed * 0.01f, 0.25f, 2.0f), bus.loopRev);
             const bool press = btn != lastLoopBtn_;
             if (!on) loopNoAuto_ = false;
             // Loop On with nothing recorded records a take first (not after a project load: the
@@ -1018,7 +951,7 @@ public:
                 static const int kBars[5] = {1, 2, 4, 8, 16};
                 const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
                 const double bpm = ppqPerSample_ > 0.0 ? ppqPerSample_ * 60.0 * (double)sr_ : 120.0;
-                const double lenS = (double)kBars[clamp(getInt(kLoopBars), 0, 4)] * bpb * 60.0 / bpm * (double)sr_;
+                const double lenS = (double)kBars[clamp(bus.loopBars, 0, 4)] * bpb * 60.0 / bpm * (double)sr_;
                 int barIn = -1;
                 if (starSong_ && ppqPerSample_ > 0.0)
                 {
@@ -1043,228 +976,28 @@ public:
         // is 0 and its ramp has ended (default): the legacy path is untouched.
         if (strings_.needsRun() && R != L) strings_.process(L, R, n, blockClock_);
 
-        // 1.13.3 (Phase 19): a Tape Drive jump > 0.05 ramps over 128 samples (gains per sample,
-        // tape low-pass cutoffs per 16 samples); smaller moves step per block as before.
-        const bool drvRamp = drvJump_.update(drive_, 0.05f, mixSnap_);
-        const float drv0 = drvRamp ? drvJump_.cur : drive_;
-        if (drvRamp) satDrive_ = -1.0f;   // tape cutoffs are mid-ramp: recompute once it ends
-        float satMix = clamp(drv0 * 3.0f, 0.0f, 1.0f);
-        float pre = 1.0f + 5.0f * drv0, bias = 0.15f * drv0;
-        float comp = 1.0f / (1.0f + 4.0f * drv0), biasOut = fastTanh(bias);
-        if (!drvRamp && (!busCache_ || !sameBits(drive_, satDrive_)))
+        // The bus effects: Step Gate / Duck, Pulse, tape, Ensemble, Delay, Reverb, Mono Bass, master, limiter
+        // (EffectsEngine). FADE OUT and Safety act between the master and the limiter.
         {
-            satDrive_ = drive_;
-            satL_.setCutoff(20000.0f - 12000.0f * drive_, sr_); satR_.setCutoff(20000.0f - 12000.0f * drive_, sr_);
+            EffectsEngine::Block b;
+            b.clock = blockClock_;
+            b.gridQ0 = rhyQ0_;
+            b.ppqPerSample = ppqPerSample_;
+            b.songPpq = starSong_ ? blockPpq_ : -1.0;
+            b.stepBeats = rhyBeats_;
+            b.grid = &rhy_;
+            b.fxRing = fxRing_;
+            b.pulseRing = pulseRing_;
+            b.pulseRoute = pulseExt_;
+            b.bare = bare_;
+            effects_.process(L, R, n, fxc_, bus, b, [this](float& l, float& r) { if (liveOut_) liveOutSample(l, r); });
         }
-        if (!busCache_ || !sameBits(revMix_, revMixSet_))
-        {
-            revMixSet_ = revMix_;
-            revDry_ = std::cos(revMix_ * kHalfPi); revWet_ = std::sin(revMix_ * kHalfPi);
-        }
-        busCache_ = true;
-        // 1.13.2: a jump (> 0.05) of the delay / ensemble mix or the reverb dry / wet gain (knob
-        // jump, program change, automation) ramps over 128 samples instead of stepping at the
-        // block boundary. Smaller per-block moves (evolution, macros) apply at once, as before
-        // (every factory program and Quality mode stays bit-identical to 1.13.1).
-        // 1.50.3: every change ramps over 128 samples, small ones too. A slow Rev Mix turn (a new
-        // value each block) or the Space / Dream macro glides stepped the dry / wet gains at each
-        // block boundary (zipper: stresstest jumps, ABY Dark Matter, 16 boundary clicks in 0.4 s),
-        // and a ramp nearing its end with blocks < 128 snapped its last <= 0.05. Values that do not
-        // change are untouched. While the Mood macros settle after a reset / program change (their
-        // ~60 ms glide from the previous program's values) the 1.13.2 rule stays (mixLegacy_), so
-        // every factory program and every project renders bit for bit as 1.50.2.
-        const float mixT[4] = {dlyMix_, ensMix_, revDry_, revWet_};
-        bool mixRamp = false;
-        for (int k = 0; k < 4; ++k)
-        {
-            const bool snap = mixSnap_ || (mixLegacy_ ? std::fabs(mixT[k] - mixCur_[k]) <= 0.05f
-                                                      : mixLeft_[k] == 0 && mixT[k] == mixCur_[k]);
-            if (snap) { mixCur_[k] = mixT[k]; mixLeft_[k] = 0; }
-            else if (mixLeft_[k] == 0 || mixT[k] != mixTgt_[k])
-            {
-                mixStep_[k] = (mixT[k] - mixCur_[k]) * (1.0f / kFxTick); mixLeft_[k] = kFxTick;
-            }
-            mixTgt_[k] = mixT[k];
-            mixRamp = mixRamp || mixLeft_[k] > 0;
-        }
-        mixSnap_ = false;
-        float dlyMix = mixCur_[0], ensMix = mixCur_[1], revDry = mixCur_[2], revWet = mixCur_[3];
-        // 1.9 Quality High: oversampled tape, crossfaded with the 1x stage (Normal / Eco skip it).
-        const bool hiRun = hiT_ > 0.0f || hiCur_ > 0.0f;
-        if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * drv0);
-        // 1.25 Mono Bass: skipped entirely while Off and faded out (bit-identical to 1.24).
-        const bool monoRun = mono_.begin(pv(kMonoBass) >= 0.5f, pv(kMonoFreq), n);
-        // 1.61 Step Gate / Duck (NebulaRhythm.h), on the bus before Pulse and the tape: skipped entirely
-        // while both are 0 and faded out (the 1.60 output bit for bit). Then the grid runs on.
-        {
+        {   // the rhythm grid runs on
             const double qps = ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_;
-            static const float kDuckBeats[4] = {2.0f, 1.0f, 0.5f, 0.25f};
-            if (rhy_.begin(rhyQ0_, qps, rhyBeats_, pv(kStepGate) * 0.01f, getInt(kStepShape) == 1,
-                           pv(kDuck) * 0.01f, kDuckBeats[clamp(getInt(kDuckDiv), 0, 3)], getInt(kDuckShape)))
-            {
-                if (R != L) for (int i = 0; i < n; ++i) { const float g = rhy_.next(); L[i] *= g; R[i] *= g; }
-                else for (int i = 0; i < n; ++i) L[i] *= rhy_.next();
-            }
             rhyFree_ = rhyQ0_ + (double)n * qps;
             if (rhyFree_ >= 1.0e9) rhyFree_ -= 1.0e9;
         }
-        // 1.26 Pulse: skipped entirely while Pulse is 0 and faded out (bit-identical to 1.25).
-        float pulseBeats = mpc::dsp::divisionBeats(getInt(kPulseDiv));
-        {   // 1.33 Pulse Poly: N pulses in the time of M divisions (1:1 leaves the value as it was)
-            const int pp = clamp(getInt(kPulsePoly), 0, kPolys - 1);
-            if (pp != 0) pulseBeats = pulseBeats * kPolyM[pp] / kPolyN[pp];
-        }
-        // 1.36: a mod route to Pulse adds to the amount per 32-sample chunk (pulseRing_, written by
-        // applyExtMod() at the chunk's control tick); no route: the 1.35 value, untouched.
-        const float pulseBase = pv(kPulseAmt) * 0.01f;
-        auto pulseAt = [&](uint64_t c) { return clamp(pulseBase + pulseRing_[(c / (uint64_t)kChunk) & (uint64_t)(kRing - 1)], 0.0f, 1.0f); };
-        const float pulseAmt = pulseExt_ ? pulseAt(blockClock_) : pulseBase;
-        const bool pulseRun = pulse_.begin(pulseAmt, pulseBeats,
-                                           getInt(kPulseShape), pv(kPulseWidth) * 0.01f,
-                                           starSong_ ? blockPpq_ : -1.0,
-                                           ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_, pulseExt_);
-
-        // 1.49 (CPU; same output bit for bit): High with constant tape settings (no Drive ramp in
-        // this block) runs the oversampled tape TapeHi::kMaxBlock samples at a time
-        // (TapeHi::processBlock: its FIR sums vectorised across time, bit-identical to process()
-        // per sample with the same parameters; nothing between Pulse and the tape depends on the
-        // samples before). The Pulse gain is applied in the same pass, in the same order.
-        const bool hiBlock = hiRun && !drvRamp;
-        float hiBuf[2][TapeHi::kMaxBlock], puBuf[2][TapeHi::kMaxBlock];
-        int hiAt = 0, hiEnd = 0;
-        for (int i = 0; i < n; ++i)
-        {
-            // FX parameters (incl. evolved ones) change only on the absolute 128-sample grid.
-            const uint64_t c = blockClock_ + (uint64_t)i;
-            if ((c % kFxTick) == 0)
-            {
-                revSend0_ = revSend1_; volG0_ = volG1_;
-                fxTick(fxRing_[(c / kFxTick) & (kRing - 1)]);   // sets revSend1_
-                // 1.13.3: an Ens Depth jump > 0.05 (knob, program change) glides over the next
-                // 128 samples (the ensemble delay times stepped); evolution moves stay per tick.
-                ensJump_.update(ensDepthCur_, 0.05f, false);
-                // 1.16 Spectral Freeze: Freeze (Mode Spectral) latched on the same grid.
-                // 1.66: the tail of Rev Mode Vast decays in its own (longer) time.
-                spec_.tick(specOn_, quality_ == kQEco, revVast_ ? ShimmerReverb::vastDecay(revSize_) : 1.2f + 28.0f * revSize_ * revSize_);
-            }
-            // 1.20.1: reverb input diffusion for the samples up to the next tick (or block end).
-            if (i == 0 || (c % kFxTick) == 0) reverb_.beginRun(std::min(n - i, kFxTick - (int)(c % kFxTick)));
-
-            if (drvRamp && drvJump_.left > 0)
-            {
-                drvJump_.advance(1);   // the last step uses drive_ itself: same values as the block path
-                const float d = drvJump_.left > 0 ? drvJump_.cur : drive_;
-                satMix = clamp(d * 3.0f, 0.0f, 1.0f);
-                pre = 1.0f + 5.0f * d; bias = 0.15f * d;
-                comp = 1.0f / (1.0f + 4.0f * d); biasOut = fastTanh(bias);
-                if ((drvJump_.left & (kEqPiece - 1)) == 0)
-                {
-                    satL_.setCutoff(20000.0f - 12000.0f * d, sr_); satR_.setCutoff(20000.0f - 12000.0f * d, sr_);
-                    if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * d);
-                    if (drvJump_.left == 0) satDrive_ = drive_;
-                }
-            }
-
-            float l, r, hl = 0.0f, hr = 0.0f;
-            if (hiBlock)
-            {
-                if (i == hiEnd)
-                {
-                    hiAt = i; hiEnd = std::min(n, i + TapeHi::kMaxBlock);
-                    for (int k = i; k < hiEnd; ++k)
-                    {
-                        float a = L[k], b = R[k];
-                        if (pulseRun)   // 1.26 Pulse (as below)
-                        {
-                            const uint64_t ck = blockClock_ + (uint64_t)k;
-                            if (pulseExt_ && (ck % (uint64_t)kChunk) == 0) pulse_.setAmt(pulseAt(ck));
-                            const float pg = pulse_.next(); a *= pg; b *= pg;
-                        }
-                        puBuf[0][k - i] = hiBuf[0][k - i] = a;
-                        puBuf[1][k - i] = hiBuf[1][k - i] = b;
-                    }
-                    tapeHi_.processBlock(hiBuf[0], hiBuf[1], hiEnd - i, pre, bias, biasOut, comp, satMix);
-                }
-                l = puBuf[0][i - hiAt]; r = puBuf[1][i - hiAt];
-                hl = hiBuf[0][i - hiAt]; hr = hiBuf[1][i - hiAt];
-            }
-            else
-            {
-                l = L[i]; r = R[i];
-                if (pulseRun)   // 1.26 Pulse
-                {
-                    if (pulseExt_ && (c % (uint64_t)kChunk) == 0) pulse_.setAmt(pulseAt(c));   // 1.36 route
-                    const float pg = pulse_.next(); l *= pg; r *= pg;
-                }
-            }
-            // Tape saturation (asymmetric tanh + gentle top roll-off).
-            if (!hiRun)
-            {
-                if (satMix > 0.0f)
-                {
-                    const float sl = satL_.process((fastTanh(pre * l + bias) - biasOut) * comp);
-                    const float sr = satR_.process((fastTanh(pre * r + bias) - biasOut) * comp);
-                    l += satMix * (sl - l); r += satMix * (sr - r);
-                }
-            }
-            else
-            {
-                if (!hiBlock) { hl = l; hr = r; tapeHi_.process(hl, hr, pre, bias, biasOut, comp, satMix); }
-                if (hiCur_ < 1.0f)
-                {
-                    if (satMix > 0.0f)
-                    {
-                        const float sl = satL_.process((fastTanh(pre * l + bias) - biasOut) * comp);
-                        const float sr = satR_.process((fastTanh(pre * r + bias) - biasOut) * comp);
-                        l += satMix * (sl - l); r += satMix * (sr - r);
-                    }
-                    l += hiCur_ * (hl - l); r += hiCur_ * (hr - r);
-                }
-                else { l = hl; r = hr; }
-                if (hiCur_ < hiT_) hiCur_ = std::min(hiT_, hiCur_ + hiStep_);
-                else if (hiCur_ > hiT_) hiCur_ = std::max(hiT_, hiCur_ - hiStep_);
-            }
-            if (mixRamp)
-            {
-                for (int k = 0; k < 4; ++k)
-                    if (mixLeft_[k] > 0) mixCur_[k] = --mixLeft_[k] == 0 ? mixTgt_[k] : mixCur_[k] + mixStep_[k];
-                dlyMix = mixCur_[0]; ensMix = mixCur_[1]; revDry = mixCur_[2]; revWet = mixCur_[3];
-            }
-            if (ensJump_.left > 0) ensJump_.advance(1);
-            ens_.process(l, r, ensMix, ensJump_.cur);
-            delay_.process(l, r, dlyMix);
-            float wl, wr;
-            // Reverb send modulation (mod matrix, Gravity, Flyby): gain into the reverb, ramped
-            // sample by sample between FX ticks; the reverb itself smooths it into a swell.
-            if (revSend0_ != 1.0f || revSend1_ != 1.0f)
-            {
-                const float t = (float)((c % kFxTick) + 1) * (1.0f / kFxTick);
-                const float sg = revSend0_ + (revSend1_ - revSend0_) * t;
-                reverb_.process(l * sg, r * sg, wl, wr);
-            }
-            else reverb_.process(l, r, wl, wr);
-            if (spec_.needsRun()) spec_.process(wl, wr);   // 1.16: Spectral Freeze (idle: skipped)
-            l = l * revDry + wl * revWet;
-            r = r * revDry + wr * revWet;
-            if (monoRun) mono_.process(l, r);   // 1.25: lows of the master in mono
-
-            // Output safety: DC blocker, master gain, limiter, soft clip.
-            const float g = master_.process();
-            l = sanitize(dcL_.process(l)) * g;
-            r = sanitize(dcR_.process(r)) * g;
-            if (volG0_ != 1.0f || volG1_ != 1.0f)   // 1.76 Volume routes (the SOLO's: before the BED joins)
-            {
-                const float vg = volG0_ + (volG1_ - volG0_) * ((float)((c % kFxTick) + 1) * (1.0f / kFxTick));
-                l *= vg; r *= vg;
-            }
-            if (bare_) { L[i] = l; R[i] = r; continue; }   // 1.77 DUO: the two engines meet before the one output stage (duoOut())
-            if (liveOut_) liveOutSample(l, r);   // 1.60 FADE OUT, Safety (skipped while both are off)
-            limiter_.process(l, r);
-            L[i] = softClip(l);
-            if (R != L) R[i] = softClip(r);
-        }
         if (liveOut_ && !bare_) liveOutEnd();
-        if (hiRun && hiCur_ == 0.0f && hiT_ == 0.0f) tapeHi_.reset();   // left High: start clean next time
         publishEvo();
     }
 
@@ -1274,9 +1007,9 @@ private:
     static constexpr int kEcoUni = 3;          // 1.9 Quality Eco: unison cap
     enum Quality { kQEco = 0, kQNormal, kQHigh };
     static constexpr int kMaxHeld = 4;
-    static constexpr int kChunk = 32;          // control-rate interval in samples (absolute grid)
-    static constexpr int kFxTick = 128;        // unison layout + FX update interval (absolute grid)
-    static constexpr int kRing = 32;           // FX ticks remembered within a block (4096 samples)
+    static constexpr int kChunk = NebulaGrid::kChunk;     // control-rate interval in samples (absolute grid)
+    static constexpr int kFxTick = NebulaGrid::kFxTick;   // unison layout + FX update interval (absolute grid)
+    static constexpr int kRing = NebulaGrid::kRing;       // FX ticks remembered within a block (4096 samples)
     static constexpr int kLanes = 8;
     static constexpr int kPubMod = 16;         // publish words 16..25 live ModState, 26..35 captured
     static constexpr int kPubStar = 36;        // words 36..37 live star clock, 38..39 captured
@@ -1302,9 +1035,7 @@ private:
         double t = 0.0;                 // evolution clock in segments
         float filtPh = 0.0f, wowPh = 0.0f, flPh = 0.0f;   // filter LFO, wow, flutter phases
     };
-    // Evolved FX values, stored per 128-sample tick so the FX loop sees them at the right sample.
-    // rev / fb: mod matrix offsets of the reverb send and delay feedback (0 = none).
-    struct FxMod { float ens = 0.5f, bloom = 0.5f, shim = 0.15f, rev = 0.0f, fb = 0.0f, vol = 0.0f; };
+    // The evolved FX values of one FX tick: FxMod (NebulaTypes.h).
     // Constellation step clock (steps): everything needed to replay the stars.
     struct StarState { double pos = 0.0; };
     // Phase 5 modulator phases (cycles): everything needed to replay the LFOs and Gravity.
@@ -1395,6 +1126,7 @@ private:
     void defineLateParams();
     static std::vector<std::string> modDests();
     void fillSnapshot(ParamSnapshot& s) const;
+    void fillBus(ParamSnapshot::Bus& b) const;   // the bus group alone (again after the block's events)
     ParamSnapshot snap_{};   // the parameters of the current block (audio thread, and reset())
 
     // Defined in NebulaControls.h.
@@ -1403,8 +1135,6 @@ private:
     void applyMacros(int frames);
 
     void layoutUnison();
-
-    void fxTick(const FxMod& m);
 
     // Defined in NebulaModulation.h.
     void handleEvoControls();
@@ -1515,15 +1245,7 @@ private:
     float reso_ = 0.15f, lfoDepth_ = 0.0f, lfoInc_ = 0.0f, drift_ = 0.0f, wow_ = 0.0f, noiseTone_ = 2500.0f;
     float ampAtk_ = 2500.0f, ampRel_ = 6000.0f, holdFade_ = 8000.0f;
     float ampDec_ = 2000.0f, ampSus_ = 1.0f, atkCurve_ = 0.0f, relCurve_ = 0.0f;   // 1.35
-    float lowCut_ = 40.0f, airDb_ = 0.0f, drive_ = 0.0f, ensMix_ = 0.0f, ensDepthCur_ = 0.5f;
-    float dlyMix_ = 0.0f, dlyTarget_ = 20000.0f, dlyFb_ = 0.4f, dlyTone_ = 3500.0f, revMix_ = 0.4f;
-    float freeze_ = 0.0f, freezeT_ = 0.0f, freezeCoef_ = 0.01f;
-    float revSize_ = 0.7f, revPre_ = 40.0f, revDamp_ = 0.4f;
-    bool revLush_ = false; int shimInt_ = 0;   // 1.8 Rev Mode / Shim Interval
-    // 1.66 effects: Rev Mode Vast (revLush_ is on with it, except in Eco), Dly Mode Ping-Pong, Dly Sat 0..1, Ens Mode
-    // Vintage; applied in fxTick() (NebulaFx.h: setVast / setExt / setVintage).
-    bool revVast_ = false, dlyPP_ = false, ensVintage_ = false;
-    float dlySat_ = 0.0f;
+    FxControls fxc_;   // the effects' controls of this block (readParams(), the macros, the Black Hole, the routes)
     float ctrlCoef_ = 0.05f, driftCoef_ = 0.001f;
     float wowCents_ = 0.0f, bendCents_ = 0.0f, noiseAmt_ = 0.0f;
     // Harmony & tuning.
@@ -1533,8 +1255,7 @@ private:
     float chordDet_ = 1.0f, slotNear_ = 0.9f, slotFar_ = 0.4f, tuneCoef_ = 0.01f, fadeStep_ = 0.0005f;
     // 1.12.2 caches: the last input of a coefficient computation and its result (see where used).
     // prepare() invalidates the ones that depend on the sample rate.
-    bool busCache_ = false, uniValid_ = false, lpValid_ = false;
-    float hpHz_ = 0.0f, airDbSet_ = 0.0f, satDrive_ = 0.0f, revMixSet_ = 0.0f, revDry_ = 1.0f, revWet_ = 0.0f;
+    bool uniValid_ = false, lpValid_ = false;
     float uniDet_ = 0.0f, chordDetX_ = 0.0f, noiseToneSet_ = -1.0f, lpCut_ = 0.0f, lpRes_ = 0.0f;
     int uniN_ = 0;
     VoiceLPCoeffs lpC_;
@@ -1582,15 +1303,10 @@ private:
     // DSP.
     WhiteNoise noiseL_{0x1234567u}, noiseR_{0x7654321u};
     SVF noiseFL_, noiseFR_;
-    StereoBiquad hp_, air_;
-    OnePoleLP satL_, satR_;
-    TapeHi tapeHi_;                                     // 1.9 Quality High (2x tape)
     Colour colour_;                                     // 1.10 Colour stage (formant + resonator)
     Colour::Tick colRing_[kRing];                       // pitch classes / vowel motion per FX tick
     float vowelMove_ = 0.0f;
     GrainCloud grain_;                                     // 1.15 Grain stage
-    SpectralFreeze spec_;                                  // 1.16 Spectral Freeze
-    bool specOn_ = false;                                  // Freeze on with Freeze Mode Spectral
     // Grain defaults (Mix, Size ms, Dens /s, Pitch, Spray, Spread, Reverse, Freeze).
     static constexpr float kGrainDef[kNumGrain] = {0.0f, 120.0f, 12.0f, 0.0f, 20.0f, 60.0f, 0.0f, 0.0f};
     SympStrings strings_;                                  // 1.18 Sympathetic strings
@@ -1606,16 +1322,14 @@ private:
     // Texture defaults (Mix %, slot, Pitch, Scan %, Pos %, Grain ms, Tone %, Width %).
     static constexpr float kTexDef[kNumTex] = {0.0f, 0.0f, 1.0f, 20.0f, 0.0f, 300.0f, 50.0f, 60.0f};
     Water water_;                                          // 1.22 Water stage
-    MonoBass mono_;                                        // 1.25 Mono Bass (master)
-    Pulse pulse_;                                          // 1.26 Pulse (drone bus, before the FX)
     // 1.27 Strum (chunk rate, audio thread): Amt and its glide, step clock in steps, settings.
     float strumAmt_ = 0.0f, strumAmtT_ = 0.0f, strumRing_ = 2.0f;
     double strumPh_ = 0.0, strumBeats_ = 1.0;
     int64_t strumStep_ = -1;
     int strumMode_ = 0;
     void strumTick();   // once per chunk, before the chord-tone gains (NebulaVoices.h)
-    // 1.61 rhythm (NebulaRhythm.h; audio thread). rhy_ = the step gate / Duck bus stage and the grid
-    // settings; rhyFree_ = the grid's position (quarter notes) while the MPC is stopped; rhyQ0_ = the
+    // 1.61 rhythm (NebulaRhythm.h; audio thread). rhy_ = the grid settings (the step gate / Duck on the bus is the
+    // EffectsEngine's, which copies them every block); rhyFree_ = the grid's position (quarter notes) while the MPC is stopped; rhyQ0_ = the
     // position at this block's first sample. rhythmTick() (per chunk, only while an Euclid layer or the
     // Steps source runs): the swung step under the chunk, a new step "fires" (after its Human delay).
     Rhythm rhy_;
@@ -1755,13 +1469,7 @@ private:
     std::atomic<int> writeRun_{-1};
     std::atomic<bool> lastMutBtn_{false}, lastBackBtn_{false}, lastFwdBtn_{false};   // MUTATE / MUT BACK / MUT FWD as last written
     int quality_ = kQNormal;
-    float hiCur_ = 0.0f, hiT_ = 0.0f, hiStep_ = 1.0f / 1323.0f;
-    Ensemble ens_;
-    StereoDelay delay_;
-    ShimmerReverb reverb_;
-    Limiter limiter_;
-    Smoother master_;
-    DCBlocker dcL_, dcR_;
+    EffectsEngine effects_;   // the bus effects (NebulaEffects.h)
 
     // Held-note snapshot (audio thread -> UI thread) and staged state (UI -> audio thread).
     std::atomic<uint32_t> heldNotesSnap_{0xFFFFFFFFu}, heldVelsSnap_{0};
@@ -1807,36 +1515,7 @@ private:
     float modCur_[kModN] = {}, modOff_[kModN] = {}, modPrev_[kModN] = {};
     float modSlew_ = 0.07f, modSlewCut_ = 0.03f, modCents_ = 0.0f, modDetMul_ = 1.0f, modCut_ = 0.0f, modReso_ = 0.0f;
     float busPan0_ = 0.0f, busPan1_ = 0.0f, busWid0_ = 1.0f, busWid1_ = 1.0f, busGain0_ = 1.0f, busGain1_ = 1.0f;
-    float lastFbMod_ = 0.0f;
-    float revSend0_ = 1.0f, revSend1_ = 1.0f;   // reverb send gain at the previous / current FX tick
-    float volG0_ = 1.0f, volG1_ = 1.0f;         // 1.76: the Volume destination, likewise
-    // 1.13.2: delay mix, ensemble mix, reverb dry, reverb wet: value used, target, ramp step / samples left.
-    float mixCur_[4] = {0.0f, 0.0f, 1.0f, 0.0f}, mixTgt_[4] = {0.0f, 0.0f, 1.0f, 0.0f}, mixStep_[4] = {};
-    int mixLeft_[4] = {};
-    bool mixSnap_ = true;
-    bool mixLegacy_ = true, macroSettledPrev_ = false;   // 1.50.3: 1.13.2 mix rule until the macros settle
-    // 1.13.3 (Phase 19): jump ramps of Low Cut (log2 Hz), Air (dB), Tape Drive and Ens Depth (0..1).
-    // update(): a move > thr starts (or retargets) a 128-sample linear ramp; a smaller one (or a
-    // snap after reset) jumps there at once, exactly as before. advance(k): k samples on.
-    struct JumpRamp
-    {
-        float cur = 0.0f, tgt = 0.0f, step = 0.0f;
-        int left = 0;
-        bool update(float t, float thr, bool snap)
-        {
-            if (snap || std::fabs(t - cur) <= thr) { cur = t; left = 0; }
-            else if (left == 0 || t != tgt) { step = (t - cur) * (1.0f / kFxTick); left = kFxTick; }
-            tgt = t;
-            return left > 0;
-        }
-        void advance(int k)
-        {
-            if (k >= left) { left = 0; cur = tgt; }
-            else { left -= k; cur += step * (float)k; }
-        }
-    };
-    static constexpr int kEqPiece = 16;        // samples per coefficient update during a ramp
-    JumpRamp lcJump_, airJump_, drvJump_, ensJump_;
+    bool macroSettledPrev_ = false;   // 1.50.3: the mood macros settled (the mix rule: FxControls::mixLegacy)
     int flySrc_ = 0, flyNote_ = 36;
     uint32_t flyCount_ = 0;
     bool flyOn_ = false, flyReq_ = false, lastFlyBtn_ = false;
@@ -1934,11 +1613,7 @@ private:
     // 1.33 subharmonics: levels (chunk glide like the sub) and divisors; polyrhythm ratios.
     float subh1_ = 0.0f, subh1T_ = 0.0f, subh2_ = 0.0f, subh2T_ = 0.0f;
     int subh1Div_ = 3, subh2Div_ = 4;
-    static constexpr int kPolys = 9;
-    static constexpr float kPolyN[kPolys] = {1, 3, 4, 5, 5, 7, 2, 3, 4};   // N steps ...
-    static constexpr float kPolyM[kPolys] = {1, 2, 3, 4, 3, 4, 3, 4, 5};   // ... in the time of M divisions
-    float shimBlend_ = 0.0f;   // 1.32 (readParams -> fxTick)
-    int shimMode_ = 0;
+    // Poly ratios: PolyRatios (NebulaTypes.h).
     // 1.55 routes to the Cross FM / subharmonic / envelope / filter / shimmer destinations (Move::kXfm ..
     // kShimMd): the values readParams() read (bases) and the step offsets of the stepped ones (hysteresis).
     struct Base155
@@ -2289,7 +1964,7 @@ private:
 #include "NebulaParams.h"       // parameter definitions, the snapshot fill
 #include "NebulaSetup.h"        // constructor
 #include "NebulaState.h"        // extra state save / load, parameterChanged, formatValue
-#include "NebulaControls.h"     // readParams, mood macros, unison layout, FX tick
+#include "NebulaControls.h"     // readParams, mood macros, unison layout
 #include "NebulaModulation.h"   // evolution, movement (LFOs, Gravity, Flyby), stars, harmony
 #include "NebulaVoices.h"       // Hold system, MIDI, voice allocation, synthesis, render
 #include "NebulaLive.h"         // 1.60 scenes, journey, set list, quantize, mutes, swell / fade, safety, pads

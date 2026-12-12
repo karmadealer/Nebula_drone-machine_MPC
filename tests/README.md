@@ -992,8 +992,8 @@ Keep harnesses here; never put build outputs in this folder.
   - **snaptest.exe** `[verbose]` (engine refactor R1; build like scenregress, `-Iplugins/Nebula/src`; < 1 s): the parameter
     snapshot without the audio path (NebulaTypes.h included first, on its own; Nebula.cpp compiled in). The fill is pure
     and deterministic; each parameter's footprint (snapshot bytes that change between normalised 0 and 1) is disjoint
-    from every other; the parameters outside the snapshot are exactly its `kNotInSnapshot` list (101 at 1.78.2: a later
-    phase that moves a reader into the snapshot takes its parameters off the list); every byte the fill leaves alone is
+    from every other; the parameters outside the snapshot are exactly its `kNotInSnapshot` list (101 at 1.78.2, 83 at
+    1.78.4: a later phase that moves a reader into the snapshot takes its parameters off the list); every byte the fill leaves alone is
     padding after a bool; the example on trial is read with get(); spot checks of named fields. `verbose` prints the
     parameters outside the snapshot.
   - **r2test.exe** (engine refactor R2; `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src
@@ -1004,6 +1004,16 @@ Keep harnesses here; never put build outputs in this folder.
     deterministic, Amt 0 changes nothing, Lock Osc keeps its family, MUT BACK / FWD restore the exact values, the last 8
     steps kept, save -> read -> adopt -> save byte-identical, damaged / cut history blocks rejected, the guard;
     `Mutator::hash` = `nebula::Sources::hash`; 201 programs with unique names, the pre-1.48 numbers distinct.
+  - **r3test.exe** (engine refactor R3; `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src
+    plugins/Nebula/tests/r3test.cpp`; ~2 s): the EffectsEngine (NebulaEffects.h, included first, no Nebula.cpp) on a
+    deterministic noise bus. Not polymorphic; silence in = silence out; two engines give the same bits; a hard reset
+    clears every line (silence after a loud run with long tails; a reset engine is not bit for bit a fresh one: the
+    reverb starts its line lengths and pre-delay at its last settings, a new one at its constructor's); the output hook runs once per sample before the limiter, never with `bare`, and
+    bare + `limit()` + soft clip = the whole chain bit for bit; Step Gate / Duck / Pulse / Mono Bass at 0 / Off leave the
+    default bits whatever their other settings, and each stage switched on changes the output; mixes 0 and Drive 0 =
+    Low Cut, Air and the DC blocker only (< 1e-5); a ring entry acts from its own 128-sample tick (blocks of 37); every
+    setting at its maximum for 20 s, then frozen: finite, sounding, within the soft clip's bound. snaptest also checks
+    the bus group (`fillBus()` = the bus part of `fillSnapshot()`).
   - Found by stateregress, 1.78.0 behaviour (not changed by the refactor): a project with DUO on, loaded and saved
     again, differs in 4 bytes near the end of the BED's own state (a float, about 0.73, comes back as `ff ff ff ff`); from
     then on it saves the same.

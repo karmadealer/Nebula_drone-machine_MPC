@@ -1212,7 +1212,22 @@ inline void Nebula::fillSnapshot(ParamSnapshot& s) const
     s.bh.horizon = pv(kHorizon); s.bh.redshift = pv(kRedshift); s.bh.fallTime = pv(kFallTime); s.bh.sparks = pv(kSparks);
     s.hold.hold = getBool(kHold); s.hold.mode = getInt(kHoldMode); s.hold.releaseBtn = getBool(kReleaseBtn);
     s.buttons.capture = getBool(kCapture); s.buttons.recall = getBool(kRecall); s.buttons.reEvolve = getBool(kReEvolve);
-    s.buttons.fly = getBool(kFlyBtn);
+    s.buttons.fly = getBool(kFlyBtn); s.buttons.collapse = getBool(kCollapse);
+    fillBus(s.bus);
+}
+
+// The bus group alone: at the start of the block (fillSnapshot()) and again after the block's events (processBlock(),
+// reset()), where the bus stages act.
+inline void Nebula::fillBus(ParamSnapshot::Bus& b) const
+{
+    b.monoBass = pv(kMonoBass); b.monoFreq = pv(kMonoFreq);
+    b.pulse = pv(kPulseAmt); b.pulseWidth = pv(kPulseWidth);
+    b.pulseDiv = getInt(kPulseDiv); b.pulseShape = getInt(kPulseShape); b.pulsePoly = getInt(kPulsePoly);
+    b.stepGate = pv(kStepGate); b.duck = pv(kDuck);
+    b.stepShape = getInt(kStepShape); b.duckDiv = getInt(kDuckDiv); b.duckShape = getInt(kDuckShape);
+    b.revMode = getInt(kRevMode);
+    b.loopLvl = pv(kLoopLvl); b.loopSpeed = pv(kLoopSpeed); b.loopBars = getInt(kLoopBars);
+    b.loopOn = getBool(kLoopOn); b.loopRec = getBool(kLoopRec); b.loopRev = getBool(kLoopRev);
 }
 
 #endif // NEBULA_PARAMS_DEFS

@@ -945,7 +945,7 @@ inline void Nebula::duoOut(float* L, float* R, int n, bool mix)
         float l = L[i], r = R[i];
         if (mix) { l += duoBuf_[0][i]; r += duoBuf_[1][i]; }
         if (liveOut_) liveOutSample(l, r);
-        limiter_.process(l, r);
+        effects_.limit(l, r);
         L[i] = softClip(l);
         if (R != L) R[i] = softClip(r);
     }

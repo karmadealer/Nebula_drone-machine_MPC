@@ -4,6 +4,45 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.4 — Engine refactor R3: the effects engine
+
+Version 8804; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R3 of the
+engine refactor (`design/claude/plan-refactor-engines.md`): moves only, no arithmetic touched.
+- **NebulaEffects.h** (new): `class EffectsEngine` (member `effects_`), the bus effects that were inline in
+  `processBlock()` and `fxTick()`: `eq()` = Low Cut, Air (with their jump ramps and coefficient caches); `process()` =
+  Step Gate / Duck, Pulse (Poly, the route ring), tape 1x / 2x (Quality High crossfade, Drive ramp), the mix ramps,
+  Ensemble, Delay, Reverb (send ramp), Spectral Freeze, dry / wet, Mono Bass, DC blocker, Master, the Volume route,
+  the limiter and the soft clip; `fxTick()` on the 128-sample grid; `prepare()`, `hardReset()`; `limit()` for DUO's
+  shared output stage (`duoOut()`), `swellTrigger()` for the note-on. `processBlock()` now reads: voices / layers ->
+  `effects_.eq()` -> Colour, looper, Grain, Strings -> `effects_.process()`; the inline stages stay between the two
+  calls (R4). FADE OUT / Safety run through an output hook (a lambda Nebula passes, inlined), so the engine knows
+  nothing of the live code; `Block::bare` replaces `bare_` inside the loop. The engine owns its own `Rhythm` for the
+  step gate and copies the grid settings (Steps, Swing, Chance, Human, levels, seed) from Nebula's `rhy_` every block;
+  `rhyFree_` advances in Nebula. Header includes only NebulaTypes.h and shared DSP headers; no virtual.
+- **NebulaTypes.h**: `NebulaGrid` (kChunk / kFxTick / kRing, Nebula's constants now point there), `PolyRatios` (the
+  Pulse / Strum Poly tables), `FxMod` (moved out of class Nebula), `FxControls` (the effects' controls of one block:
+  every former `lowCut_` .. `ensVintage_`, `shimBlend_`, `shimMode_`, `specOn_`, `hiT_`, `mixLegacy_`, plus the master
+  gain and Eco), written by readParams(), the mood macros, POWER, the Black Hole and the 1.55 / 1.68 routes as before
+  (member `fxc_`). `ParamSnapshot` gains `buttons.collapse` and the **bus group** (`bus`: Mono Bass / Freq, Pulse and
+  its Div / Shape / Width / Poly, Step Gate / Shape, Duck / Div / Shape, Rev Mode, the looper's Loop / LOOP REC / Level /
+  Speed / Rev / Bars). The bus group is filled at the block start and again after the block's events
+  (`Nebula::fillBus()`), the moment these parameters were read before (Pad Notes / CC Map can write them mid-block):
+  decision recorded in the plan. Morph and Morph Target stay read directly in Nebula.cpp (they drive the morphed values
+  the snapshot reads); CPU Guard's `guardBites()` stays for R8.
+- **tests/r3test.cpp** (new, rule 18): the EffectsEngine without the plugin (see tests/README.md). snaptest: 83
+  parameters outside the snapshot (18 fewer), the bus group checked; freezetest reads `effects_.reverb_`.
+- **Results**, 1.78.4 against 1.78.3 (a23cee8): regress 201 x 2 and regressq 1217 runs bit-identical, scenregress 64
+  runs (audio, parameters, chunks) and stateregress 1607 checks identical; the same with both DLLs built with
+  `-mcpu=x86_64_v3`; r3test, snaptest and r2test PASS; freezetest PASS and the six harnesses that compile Nebula.cpp
+  build. The final DLL differs from the tested one only in its timestamp and the version number. bench pinned to CPU
+  2, best of 5: reference / new 0.995-1.006. Builds native / arm32 / arm64 and Nebula FX: 0 errors, 0 warnings,
+  validate PASS.
+- Found, not changed (NebulaFx.h, shared with Nebula FX): `ShimmerReverb::reset()` puts the line lengths and the
+  pre-delay at the targets of its last `set()`, and the `set()` that follows glides them (2 % per block) to the new
+  ones; a new reverb starts from its constructor's values. So a hard reset after other settings (a project load over
+  another sound) glides the reverb's lengths for a moment instead of jumping, and a reset engine is not bit for bit a
+  fresh one. The lines themselves are cleared (r3test).
+
 ## 1.78.3 — Engine refactor R2: state codec, factory programs, MUTATE
 
 Version 8803; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R2 of the

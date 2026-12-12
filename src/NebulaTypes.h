@@ -6,8 +6,58 @@
 // (or Morph piece) by Nebula::fillSnapshot() (NebulaParams.h) and constant for the rest of it. The values are raw,
 // as the parameters give them: plain units (%, ms, Hz, st, ct, s, dB), choice indices and switch states, morphed
 // by Program Morph where the parameter morphs. Every clamp, scaling and derivation stays with the code that uses
-// the value. Engines read these named fields, never a parameter index.
+// the value. Engines read these named fields, never a parameter index. One group is the exception: `bus`, the
+// parameters of the bus stages that act after the block's events, is read again after them (Nebula::fillBus()),
+// because Pad Notes / CC Map may write a parameter in the middle of the block.
+//
+// NebulaGrid: the control grids of the absolute sample clock. FxMod: the evolved / modulated FX values of one FX
+// tick. FxControls: the effects' controls of one block (EffectsEngine). PolyRatios: the Poly ratios of Pulse and Strum.
 #pragma once
+
+// The control grids (absolute sample clock): the control tick, the FX tick, and the rings that keep one value per
+// tick for a whole block (kRing FX ticks = 4096 samples; kRing chunks = 1024 samples, at least one block).
+struct NebulaGrid
+{
+    static constexpr int kChunk = 32;     // control-rate interval in samples
+    static constexpr int kFxTick = 128;   // unison layout + FX update interval
+    static constexpr int kRing = 32;      // ticks remembered within a block
+};
+
+// Poly (Pulse Poly, Strum Poly): N steps in the time of M divisions (entry 0 = 1:1).
+struct PolyRatios
+{
+    static constexpr int kCount = 9;
+    static constexpr float kN[kCount] = {1, 3, 4, 5, 5, 7, 2, 3, 4};   // N steps ...
+    static constexpr float kM[kCount] = {1, 2, 3, 4, 3, 4, 3, 4, 5};   // ... in the time of M divisions
+};
+
+// Evolved FX values, kept per 128-sample tick so the FX loop sees them at the right sample.
+// rev / fb / vol: mod matrix offsets of the reverb send, the delay feedback and the volume (0 = none).
+struct FxMod { float ens = 0.5f, bloom = 0.5f, shim = 0.15f, rev = 0.0f, fb = 0.0f, vol = 0.0f; };
+
+// The effects' controls of one block: the values the control code made of the parameters (mood macros, Black Hole,
+// mod routes included). Written by Nebula at the start of the block and at its control ticks (the Black Hole and
+// the routes act there), read by the EffectsEngine after the voices and layers.
+struct FxControls
+{
+    float lowCut = 40.0f, airDb = 0.0f;            // Low Cut (Hz), Air (dB)
+    float drive = 0.0f;                            // Tape Drive 0..1
+    float ensMix = 0.0f;                           // Ensemble mix
+    float dlyMix = 0.0f, dlyTarget = 20000.0f, dlyFb = 0.4f, dlyTone = 3500.0f, dlySat = 0.0f;   // delay time in samples
+    float revMix = 0.4f, revSize = 0.7f, revPre = 40.0f, revDamp = 0.4f;
+    float shimBlend = 0.0f;
+    float freezeT = 0.0f;                          // the reverb loop freeze (Freeze Mode Classic): target 0 / 1
+    float master = 1.0f;                           // master gain (linear)
+    float hiT = 0.0f;                              // Quality High: the 2x tape's share (target 0 / 1)
+    int shimInt = 0, shimMode = 0;                 // Shim Intvl, Shim Mode
+    bool revLush = false, revVast = false;         // Rev Mode Lush loop (Vast runs on it, except in Eco), Vast
+    bool dlyPP = false, ensVintage = false;        // Dly Mode Ping-Pong, Ens Mode Vintage
+    bool specOn = false;                           // Spectral Freeze (Freeze with Freeze Mode Spectral, or the Black Hole)
+    bool eco = false;                              // Quality Eco
+    // The mix rule while the mood macros settle after a reset / program change (their ~60 ms glide from the
+    // previous program): a mix move <= 0.05 applies at once (else every change ramps over 128 samples).
+    bool mixLegacy = true;
+};
 
 struct ParamSnapshot
 {
@@ -124,5 +174,19 @@ struct ParamSnapshot
     } stars;
     struct BlackHole { float horizon, redshift, fallTime, sparks; } bh;
     struct Hold { bool hold; int mode; bool releaseBtn; } hold;   // HOLD, Hold Mode, RELEASE
-    struct Buttons { bool capture, recall, reEvolve, fly; } buttons;   // CAPTURE, RECALL, RE-EVOLVE, FLYBY
+    struct Buttons { bool capture, recall, reEvolve, fly, collapse; } buttons;   // CAPTURE, RECALL, RE-EVOLVE, FLYBY, COLLAPSE
+    // The bus stages that act after the block's events: read at the start of the block and again after its
+    // events (Nebula::fillBus()).
+    struct Bus
+    {
+        float monoBass, monoFreq;             // Mono Bass (on at >= 0.5), Mono Freq
+        float pulse, pulseWidth;              // Pulse, Pulse Width
+        int pulseDiv, pulseShape, pulsePoly;
+        float stepGate, duck;                 // Step Gate, Duck
+        int stepShape, duckDiv, duckShape;
+        int revMode;                          // Rev Mode (EffectsEngine::fxTick(): the shimmer interval of Classic)
+        float loopLvl, loopSpeed;             // the looper: Loop Level, Loop Speed, Loop Bars, Loop, LOOP REC, Loop Rev
+        int loopBars;
+        bool loopOn, loopRec, loopRev;
+    } bus;
 };
