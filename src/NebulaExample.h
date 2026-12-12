@@ -81,7 +81,7 @@ inline void Nebula::exGo(int e)
         if (!used) lfo = l;
     }
     dispReq_ = true;
-    if (slot == 0 || lfo < 0 || jRun_)   // a journey rewrites the slots on its way
+    if (slot == 0 || lfo < 0 || live_.journeyRuns())   // a journey rewrites the slots on its way
     {
         exSlot_.store(kExNoRoom, std::memory_order_relaxed);
         quiet(kExample, 0.0f); quiet(kExIn, (float)kExNoRoom);
@@ -106,7 +106,7 @@ inline void Nebula::exGo(int e)
 // Audio thread, start of every block: a tap (after a program or scene glide, which still writes the slots).
 inline void Nebula::exTick()
 {
-    if (exReq_.load(std::memory_order_relaxed) >= 0 && (!glActive_ || jRun_))
+    if (exReq_.load(std::memory_order_relaxed) >= 0 && (!live_.gliding() || live_.journeyRuns()))
     {
         const int r = exReq_.exchange(-1, std::memory_order_acq_rel);
         if (r == kExKeepReq) exDrop();

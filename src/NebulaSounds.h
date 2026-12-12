@@ -4,7 +4,7 @@
 //
 // {type, factory program (its name in the MPC's list), name on the SOUNDS page}. The order here is the order of the
 // buttons, twelve a page, at most kSndSlots a type. The names on the page have no family prefix and are all different.
-// One list for both sides: the engine looks the programs up by name (soundInit(), NebulaLive.h) and skin_build.py
+// One list for both sides: the engine looks the programs up by name (LiveEngine::soundInit(), NebulaLive.h) and skin_build.py
 // reads this file for the button texts (keep one {..} row per program). tests/soundstest.cpp: every program once.
 #pragma once
 

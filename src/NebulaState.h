@@ -82,16 +82,7 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
     for (int i = kPubSrc; i < kPubSrc + kSrcWords; ++i) w.u32(pub[i]);
     w.u8(pub[kPubSrc + 2 * kSrcWords] ? 1 : 0);
     for (int i = kPubSrc + kSrcWords; i < kPubSrc + 2 * kSrcWords; ++i) w.u32(pub[i]);
-    // v43: the eight scenes (normalised values of every parameter; a scene uses the sound ones).
-    w.u8(1);
-    w.u8(8);
-    w.u16((uint32_t)kNumParams);
-    for (int sc = 0; sc < 8; ++sc)
-    {
-        const bool has = scnHas_[sc].load(std::memory_order_acquire);
-        w.u8(has ? 1 : 0);
-        if (has) for (int i = 0; i < kNumParams; ++i) w.f32(scn_[sc][i].load(std::memory_order_relaxed));
-    }
+    live_.saveScenes(w);   // v43: the eight scenes (LiveEngine)
     // v52: the notes of the BED's chord.
     w.u8(1);
     w.u8((uint32_t)kRoles);
@@ -132,7 +123,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false; stagedHasStar_ = false;
     stagedHasWater_ = false;
     stagedHasSrc_ = false; stagedSrcCapValid_ = false;   // 1.44
-    for (auto& h : scnHas_) h.store(false, std::memory_order_release);   // 1.60: the project's scenes (v43) or none
+    live_.clearScenes();   // the project's scenes (v43) or none
     if (v >= 3 && size >= pos + 1 + 28 && data[pos] == 1)
     {
         readEvo(data + pos + 1, stagedEvo_);
@@ -221,37 +212,9 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                     // v43 (1.60): the scenes. A parameter the project does not have yet
                                     // (a later version saved fewer) takes its default.
                                     size_t z = r + 2 + 2 * kSrcBytes;
-                                    if (v >= 43 && size >= z + 4 && data[z] == 1)
+                                    LivePort lp{*this};
+                                    if (v >= 43 && live_.readScenes(lp, data, size, z, v, oldDest))   // the scenes (LiveEngine)
                                     {
-                                        const int ns = std::min((int)data[z + 1], 8);
-                                        const int np = (int)data[z + 2] | ((int)data[z + 3] << 8);
-                                        z += 4;
-                                        for (int s = 0; s < ns && size >= z + 1; ++s)
-                                        {
-                                            const bool has = data[z++] == 1;
-                                            if (!has) continue;
-                                            if (size < z + (size_t)np * 4) break;
-                                            for (int i = 0; i < kNumParams; ++i)
-                                                scn_[s][i].store(i < np ? StateCodec::getF(data + z + (size_t)i * 4, 0.0f, 1.0f)
-                                                                        : param(i).toNormalised(param(i).def), std::memory_order_relaxed);
-                                            // 1.66: Rev Mode grew a third choice (Vast); a scene stores normalised
-                                            // values, so one saved before keeps its Classic / Lush (index / 1).
-                                            if (v < StateCodec::kSchemaVast)
-                                            {
-                                                const float o = scn_[s][kRevMode].load(std::memory_order_relaxed);
-                                                scn_[s][kRevMode].store(param(kRevMode).toNormalised(o >= 0.5f ? 1.0f : 0.0f),
-                                                                        std::memory_order_relaxed);
-                                            }
-                                            if (v < 54)   // 1.68 / 1.69 / 1.76: the destinations, through their 41- / 42- / 49- / 56-choice lists
-                                                for (int i = 0; i < kNumParams && i < np; ++i)
-                                                {
-                                                    const float o = scn_[s][i].load(std::memory_order_relaxed);
-                                                    const float d = oldDest(i, o);
-                                                    if (d != o) scn_[s][i].store(d, std::memory_order_relaxed);
-                                                }
-                                            scnHas_[s].store(true, std::memory_order_release);
-                                            z += (size_t)np * 4;
-                                        }
                                         // v52 (1.74): the BED's voicing.
                                         if (v >= 52 && size >= z + 2 + (size_t)kRoles && data[z] == 1 && data[z + 1] == kRoles)
                                         {
@@ -269,7 +232,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
         }
     }
     stagedSchema_ = v;   // adoptEvoState(): the parameters this project does not have go to their defaults
-    sceneShown_.store(getInt(kScene), std::memory_order_relaxed);
+    live_.setSceneShown(getInt(kScene));
     // The counter is used only by a press, on the thread that presses MUTATE: set it here.
     mut_.setCount(mutLoaded);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
@@ -330,7 +293,7 @@ inline void Nebula::parameterChanged(int index, float plain)
         const bool on = plain >= 0.5f;
         const bool was = lastMutBtn_.exchange(on, std::memory_order_relaxed);
         // 1.60 Quantize: while the MPC plays, the press acts at the next bar line (liveTick()).
-        if (!inRun && on != was && liveWaits()) { mutReq_.store(true, std::memory_order_release); return; }
+        if (!inRun && on != was && liveWaits()) { live_.askMutate(); return; }
         if (!inRun && on != was && mut_.enter())
         {
             mutate();
@@ -595,7 +558,7 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
     if (index == kOutL || index == kOutR) { out = "-"; return true; }
     // 1.63: a MUTATE / COLLAPSE press made while the MPC plays waits for the bar line (Quantize): say so.
     {
-        const int w = barSnap_.load(std::memory_order_relaxed);
+        const int w = live_.barShown();
         if ((index == kMutate && (w & 1)) || (index == kCollapse && (w & 2))) { out = "Next bar"; return true; }
     }
     // 1.20: the project's texture file is not in Content/Textures (the built-in texture plays).

@@ -81,7 +81,7 @@ static void bedTests()
         CHECK(std::fabs(N(a).bedE().getNormalised(iCut) - 0.33f) < 1e-5f && std::fabs(N(a).soloE().getNormalised(iCut) - 0.8f) < 1e-5f, "then a knob moves the BED alone");
         up(a, 74); key(a, 77); sec(a, 0.1); CHECK(soloNotes(a) == 1 && held(N(a).bedE()) == "38 45 53 ", "the keyboard still plays the SOLO"); up(a, 77);
         a.prog(byName(a, "FRZ Glacier Hymn")); sec(a, 0.3);
-        CHECK(N(a).bedE().currentProgram() == byName(a, "FRZ Glacier Hymn") && N(a).soloE().currentProgram() == byName(a, "DST Colony Brass") && held(N(a).bedE()) == "38 45 53 " && N(a).bedE().glActive_, "the MPC's program list changes the BED, gliding, its notes go on");
+        CHECK(N(a).bedE().currentProgram() == byName(a, "FRZ Glacier Hymn") && N(a).soloE().currentProgram() == byName(a, "DST Colony Brass") && held(N(a).bedE()) == "38 45 53 " && N(a).bedE().live_.gliding(), "the MPC's program list changes the BED, gliding, its notes go on");
         sec(a, 1); a.set(iSet, 1.0f); sec(a, 0.1); CHECK(a.textNow(iSet) == "This is the BED" && N(a).setSt_ == 0, "SET AS BED while editing the BED says so");
         edit(a, false); sec(a, 0.1); CHECK(std::fabs(a.get(iCut) - 0.8f) < 1e-5f, "EDIT SOLO: the SOLO as it was left");
         sec(a, 3); a.set(iSet, 1.0f); sec(a, 0.1); CHECK(a.textNow(iSet) == "Hold a chord" && N(a).setSt_ == 0, "SET AS BED with no note says what to do");
@@ -94,7 +94,7 @@ static void bedTests()
         a.prog(byName(a, "DST Skyline")); sec(a, 0.5); edit(a, true); sec(a, 0.1);
         int bad = 0;
         std::vector<int> ids;
-        for (int i = 0; i < Nebula::kNumParams; ++i) if (N(a).progSet_[i] && !Nebula::isGlobal(i)) ids.push_back(i);
+        for (int i = 0; i < Nebula::kNumParams; ++i) if (N(a).live_.progSet()[i] && !Nebula::isGlobal(i)) ids.push_back(i);
         auto v = [&](int i, int bed) { const auto& p = N(a).param(i); return p.toNormalised(p.toPlain((float)((i * 37 + bed * 41) % 97) / 96.0f)); };
         for (int bed = 1; bed >= 0; --bed) { edit(a, bed); sec(a, 0.1); for (int i : ids) a.e->setParameter(a.e, i, v(i, bed)); a.run(B); }
         sec(a, 0.5);
@@ -195,7 +195,7 @@ static void bedTests()
                 b.load(st); b.run(B); b.run(B); sec(b, play ? 1.0 : 0.05);
                 const auto s0 = vals(N(a).soloE()), b0 = vals(N(a).bedE()), s1 = vals(N(b).soloE()), b1 = vals(N(b).bedE());
                 int ds = 0, db = 0; std::string who;
-                for (int i = 0; i < Nebula::kNumParams; ++i) if (N(a).progSet_[i]) { if (s0[i] != s1[i]) { ++ds; who += N(a).param(i).name + " "; } if (b0[i] != b1[i]) { ++db; who += "BED " + N(a).param(i).name + " "; } }
+                for (int i = 0; i < Nebula::kNumParams; ++i) if (N(a).live_.progSet()[i]) { if (s0[i] != s1[i]) { ++ds; who += N(a).param(i).name + " "; } if (b0[i] != b1[i]) { ++db; who += "BED " + N(a).param(i).name + " "; } }
                 CHECK(ds == 0 && db == 0, ((play ? "loaded over a playing DUO: every value of both sounds " : "a project: every value of both sounds ") + who).c_str());
                 CHECK(held(N(b).bedE()) == held(N(a).bedE()) && held(N(b).soloE()).empty() && b.get(iEdit) == 0.0f && std::fabs(b.get(iDrama) - 0.8f) < 1e-4f && b.textNow(iProg) == a.textNow(iProg), ("its notes " + held(N(b).bedE()) + "and settings").c_str());
                 auto again = b.chunk(); Inst c; c.load(again); sec(c, 0.05); CHECK(held(N(c).bedE()) == held(N(a).bedE()), "saved and opened once more");

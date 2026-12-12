@@ -1023,6 +1023,17 @@ Keep harnesses here; never put build outputs in this folder.
     insert on = Grain and Strings on silence (they come after it); each insert switched on changes the bus; two engines
     give the same bits, blocks of 37 = blocks of 128; the Black Hole ticked darkens the bus; every insert at its maximum
     on a loud bus for 20 s: finite.
+  - **r5test.exe** (engine refactor R5; `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src
+    plugins/Nebula/tests/r5test.cpp`; < 1 s): the LiveEngine (NebulaLive.h with LiveGlide and SoundsPage, after the
+    parameter ids only, no Nebula.cpp) on a fake parameter set, through a fake port that counts what the engine asks of
+    the rest of Nebula. Not polymorphic; the program set holds no live parameter and a scene recalled leaves them alone;
+    at rest a tick writes nothing and asks for nothing, needs no pieces, the output stage off, every mute gain exactly 1;
+    a scene glide (continuous values in between, a switch at half-way, the exact values at the end), Jump, a knob taking
+    a parameter over, an edit showing Scene None; Quantize (the bar line from the transport, a favourite, COLLAPSE and
+    MUTATE waiting for it, then firing on it); a mute fading in Mute Fade; FADE OUT silent after Fade Time, the notes let
+    go once, back in 2 s; Safety bit for bit on a quiet signal, catching a loud one; Pad Notes and the CC Map's soft
+    takeover; Swell In; the scene block saves -> reads -> saves byte for byte; two engines on a journey write the same
+    values.
   - Found by stateregress, 1.78.0 behaviour (not changed by the refactor): a project with DUO on, loaded and saved
     again, differs in 4 bytes near the end of the BED's own state (a float, about 0.73, comes back as `ff ff ff ff`); from
     then on it saves the same.

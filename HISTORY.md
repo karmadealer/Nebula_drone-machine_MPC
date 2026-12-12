@@ -4,6 +4,42 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.6 — Engine refactor R5: the live engine
+
+Version 8806; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R5 of the
+engine refactor (`design/claude/plan-refactor-engines.md`): moves only, no arithmetic touched.
+- **NebulaLive.h** (rewritten): `class LiveEngine` (member `live_`) owns the live performance that was ~25 member
+  functions and ~80 fields of `Nebula`: scenes (store, recall, the scene / program sets), Journey, the set list,
+  bar Quantize and the requests waiting for it, Seamless, the layer mutes, Init Layer, Swell In, FADE OUT, Safety,
+  Pad Notes, the CC map, their value texts and the scene block of the extra state (v43: `saveScenes()` /
+  `readScenes()`, same bytes; the parser's layout thresholds stay in `loadExtraState()`). Interface: `init()`,
+  `prepare()`, `tick()` (start of every block / piece), `outTick()`, `outSample()` / `outEnd()` (the output stage),
+  `reset()`, `progGo()`, `pad()`, `cc()`, `swellMs()`, `paramChanged()`, `soundChanged()`, `edited()`, `text()`, and
+  read-only accessors (`mute(k)`, `outRuns()`, `fading()`, `gliding()`, ...).
+- Two support classes: **NebulaLiveGlide.h** (`LiveGlide`: the glide every scene / favourite / leg / program change
+  uses, with the routed-depth V) and **NebulaLiveSounds.h** (`SoundsPage`: the SOUNDS page's programs, browsing,
+  the tapped-sound request).
+- The engine reads and writes the parameters live through a port (`Nebula::LivePort`), like the Mutator: tick() runs
+  before readParams() and writes the values the block then reads, the parameter / text calls run on the UI thread,
+  and it rereads what it has just written. Everything that belongs to the rest of Nebula (the program number, MUTATE,
+  COLLAPSE, the modulation examples, DUO's pairs and SET AS BED, the held notes, the redraw request) it asks for
+  through the port: the engine touches no other engine's state.
+- Nebula keeps thin wrappers with the old names (`liveTick`, `liveReset`, `livePad`, `swellMs`, `progGo`, ...), the
+  MPC redraw throttle (after `live_.tick()`), `quiet()`, `dispReq_` and `evPos_`. `liveParamChanged()` routes the live
+  parameters to the engine and keeps DUO's and the examples' branches; the DUO value texts moved verbatim into
+  `Nebula::duoText()`. The control code reads the mute gains as `live_.mute(k)`; DUO, the examples and the state code
+  use the accessors.
+- **Decision** (rule 9, in the plan): DUO (NebulaDuo.h: the host of the second engine, its host calls, MIDI and shared
+  values) and the modulation examples (NebulaExample.h: presets written into free mod slots) are host-level code of
+  Nebula, not engines: their direct parameter reads stay, as Nebula.cpp's; R8 decides on their files.
+- **tests/r5test.cpp** (new, rule 18): the LiveEngine without the plugin (51 checks, see tests/README.md). duotest /
+  duobed.h read the glide and the program set through `live_`.
+- **Results**, 1.78.6 against 1.78.5 (393deed): regress 201 x 2 and regressq 1217 runs bit-identical, scenregress 64
+  runs (audio, parameters, chunks; Live, looper and DUO included) and stateregress 1607 checks identical; the same with
+  both DLLs built with `-mcpu=x86_64_v3`; r5test, r4test, r3test, r2test, snaptest, duotest, livetest, freezetest,
+  synctest, offtest PASS. bench pinned to CPU 2, best of 5: reference / new 0.986-1.015. Builds native / arm32 /
+  arm64 and Nebula FX: 0 errors, 0 warnings, validate PASS.
+
 ## 1.78.5 — Engine refactor R4: the layer engine
 
 Version 8805; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R4 of the

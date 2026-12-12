@@ -38,7 +38,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     vowelMove_ = clamp(ps.colour.vowelMove * 0.01f, 0.0f, 1.0f);
     // 1.15 Grain (stage skipped while Grain Mix is 0; values latched on the 128 grid).
     layers_.grain().mixT = clamp(ps.grain.mix * 0.01f, 0.0f, 1.0f);
-    layers_.grain().muteG = muteG_[2];   // 1.60 Mute Grain (1 = not muted: the same bits)
+    layers_.grain().muteG = live_.mute(2);   // 1.60 Mute Grain (1 = not muted: the same bits)
     layers_.grain().sizeMsT = clamp(ps.grain.size, 20.0f, 500.0f);
     layers_.grain().densT = clamp(ps.grain.dens, 1.0f, 40.0f);
     layers_.grain().pitchT = clamp(ps.grain.pitch, 0, 4);
@@ -158,7 +158,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // 1.18 Strings (stage skipped while Str Mix is 0; values latched on the 128 grid), tuned to
     // the Harmony key just read: Root, Scale, Tuning (Just / Cosmic tonic).
     layers_.strings().mixT = clamp(ps.strings.mix * 0.01f, 0.0f, 1.0f);
-    layers_.strings().muteG = muteG_[3];   // 1.60 Mute Strings
+    layers_.strings().muteG = live_.mute(3);   // 1.60 Mute Strings
     layers_.strings().decayT = clamp(ps.strings.decay, 1.0f, 30.0f);
     layers_.strings().brightT = clamp(ps.strings.bright * 0.01f, 0.0f, 1.0f);
     layers_.strings().spreadT = clamp(ps.strings.spread * 0.01f, 0.0f, 1.0f);
@@ -168,7 +168,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     layers_.strings().rootT = root_; layers_.strings().maskT = isBed_ ? bkMask_ : scaleMask_; layers_.strings().tuningT = tuning_;
     layers_.strings().centerPcT = centerPc_; layers_.strings().centerCentsT = centerCents_;
     // 1.20 Texture (stage skipped while Tex Mix is 0; values latched on the 32 grid).
-    tex_.mixT = clamp(ps.tex.mix * 0.01f, 0.0f, 1.0f) * muteG_[4];   // 1.60 Mute Texture (x 1: the same bits)
+    tex_.mixT = clamp(ps.tex.mix * 0.01f, 0.0f, 1.0f) * live_.mute(4);   // 1.60 Mute Texture (x 1: the same bits)
     tex_.slotT = clamp(ps.tex.slot, 0, TextureBank::kSlots - 1);
     tex_.pitchT = clamp(ps.tex.pitch, 0, 3);
     tex_.scanT = clamp(ps.tex.scan * 0.01f, 0.0f, 1.0f);
@@ -180,7 +180,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     tex_.missingSlot = texMissing_.load(std::memory_order_relaxed);
     // 1.22 Water (stage skipped while WATER is off and nothing rings; events on the 32 grid).
     layers_.water().onT = ps.water.on;
-    layers_.water().levelT = clamp(ps.water.level * 0.01f, 0.0f, 1.0f) * muteG_[0];   // 1.60 Mute Water
+    layers_.water().levelT = clamp(ps.water.level * 0.01f, 0.0f, 1.0f) * live_.mute(0);   // 1.60 Mute Water
     layers_.water().scene = clamp(ps.water.scene, 0, 4);
     layers_.water().depthT = clamp(ps.water.depth * 0.01f, 0.0f, 1.0f);
     // 1.52: Drop Source (kDropSrc) is ignored: one drop model (the modal replica) for every scene.
@@ -206,7 +206,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     {
         static const float kPulsarHz[8] = {0.25f, 0.5f, 0.748f, 1.0f, 2.0f, 4.0f, 11.19f, 29.95f};   // CP 1919, Vela, Crab
         layers_.cosmos().onT = ps.cosmos.on;
-        layers_.cosmos().levelT = clamp(ps.cosmos.level * 0.01f, 0.0f, 1.0f) * muteG_[5];   // Mute Cosmos
+        layers_.cosmos().levelT = clamp(ps.cosmos.level * 0.01f, 0.0f, 1.0f) * live_.mute(5);   // Mute Cosmos
         layers_.cosmos().keyAmt = clamp(ps.cosmos.key * 0.01f, 0.0f, 1.0f);
         layers_.cosmos().widthT = clamp(ps.cosmos.width * 0.01f, 0.0f, 1.0f);
         layers_.cosmos().whis = clamp(ps.cosmos.whistlers * 0.01f, 0.0f, 1.0f);
@@ -223,7 +223,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // 1.67 City (NebulaCity.h; the stage and cityTick() are skipped while CITY is off and silent). Cosmos Key sets
     // how much of the hum sits on the root and how often an event lands on key notes.
     layers_.city().onT = ps.city.on;
-    layers_.city().levelT = clamp(ps.city.level * 0.01f, 0.0f, 1.0f) * muteG_[6];   // Mute City
+    layers_.city().levelT = clamp(ps.city.level * 0.01f, 0.0f, 1.0f) * live_.mute(6);   // Mute City
     layers_.city().scene = clamp(ps.city.scene, 0, City::kBeds - 1);
     layers_.city().toneT = clamp(ps.city.tone * 0.01f, 0.0f, 1.0f);
     layers_.city().rate = clamp(ps.city.evtRate * 0.01f, 0.0f, 1.0f);
@@ -237,7 +237,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     layers_.sky().endFall = ps.sky.endDir == 1;
     layers_.sky().endSec = clamp(ps.sky.endTime, 4.0f, 120.0f);
     layers_.sky().endScale = ps.sky.endMode == 1;
-    layers_.sky().satT = clamp(ps.sky.satellite * 0.01f, 0.0f, 1.0f) * muteG_[1];
+    layers_.sky().satT = clamp(ps.sky.satellite * 0.01f, 0.0f, 1.0f) * live_.mute(1);
     layers_.sky().satPace = clamp(ps.sky.satPace, 1.0f, 30.0f);
     layers_.sky().satGlide = clamp(ps.sky.satGlide * 0.01f, 0.0f, 1.0f);
     layers_.sky().satRange = clamp(ps.sky.satRange, 0, 2) + 1;
@@ -515,7 +515,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
 
     // Constellation.
     starOn_ = ps.stars.on;
-    starLvlT_ = clamp(ps.stars.level * 0.01f, 0.0f, 1.0f) * kStarGain * muteG_[1];   // 1.60 Mute Stars
+    starLvlT_ = clamp(ps.stars.level * 0.01f, 0.0f, 1.0f) * kStarGain * live_.mute(1);   // 1.60 Mute Stars
     starDens_ = clamp(ps.stars.dens * 0.01f, 0.0f, 1.0f);
     starLen_ = clamp(ps.stars.len, 0.2f, 12.0f);
     starSync_ = ps.stars.sync == 1;
@@ -745,9 +745,9 @@ inline void Nebula::guardUpdate(int setting, double seconds, int frames)
 inline void Nebula::applyExtMod()
 {
     const float* m = modCur_;
-    tex_.mixT = clamp(extBase_[3] + 0.6f * m[Move::kTexMix] * muteG_[4], 0.0f, 1.0f);   // 1.60: the base is muted already
+    tex_.mixT = clamp(extBase_[3] + 0.6f * m[Move::kTexMix] * live_.mute(4), 0.0f, 1.0f);   // 1.60: the base is muted already
     tex_.scanT = clamp(extBase_[4] + 0.5f * m[Move::kTexScan], 0.0f, 1.0f);
-    layers_.water().levelT = clamp(extBase_[5] + 0.6f * m[Move::kWaterLvl] * muteG_[0], 0.0f, 1.0f);
+    layers_.water().levelT = clamp(extBase_[5] + 0.6f * m[Move::kWaterLvl] * live_.mute(0), 0.0f, 1.0f);
     strumAmtT_ = clamp(extBase_[6] + 0.6f * m[Move::kStrum], 0.0f, 1.0f);
     pulseRing_[(clock_ / (uint64_t)kChunk) & (uint64_t)(kRing - 1)] = 0.6f * m[Move::kPulse];
     if (ext155_) apply155();
@@ -765,7 +765,7 @@ inline void Nebula::apply169()
     const float* m = modCur_;
     const Base169& b = b169_;
     auto add = [](float base, float x) { return x == 0.0f ? base : clamp(base + 0.6f * x, 0.0f, 1.0f); };
-    layers_.cosmos().levelT = add(b.lvl, m[Move::kCosLvlD] * muteG_[5]);   // the base is muted already
+    layers_.cosmos().levelT = add(b.lvl, m[Move::kCosLvlD] * live_.mute(5));   // the base is muted already
     layers_.cosmos().whis = add(b.whis, m[Move::kWhisD]);
     layers_.cosmos().chorus = add(b.chorus, m[Move::kChorusD]);
     layers_.cosmos().pulsar = add(b.pulsar, m[Move::kPulsarD]);
@@ -802,7 +802,7 @@ inline void Nebula::apply168()
     const float fatk = scale(b.fatk, m[Move::kFenvAtkD], 1.0f, 20000.0f);
     fenvAtkStep_ = std::min(1.0f, ((float)kChunk / sr_) / (fatk * 0.001f));
     fxc_.drive = clamp(b.drive + 0.6f * m[Move::kDriveD], 0.0f, 1.0f);
-    layers_.city().levelT = clamp(b.city + 0.6f * m[Move::kCityLvlD] * muteG_[6], 0.0f, 1.0f);   // the base is muted already
+    layers_.city().levelT = clamp(b.city + 0.6f * m[Move::kCityLvlD] * live_.mute(6), 0.0f, 1.0f);   // the base is muted already
     layers_.city().rate = clamp(b.rate + 0.6f * m[Move::kEvtRateD], 0.0f, 1.0f);
     layers_.city().distT = clamp(b.dist + 0.6f * m[Move::kCityDistD], 0.0f, 1.0f);
 }

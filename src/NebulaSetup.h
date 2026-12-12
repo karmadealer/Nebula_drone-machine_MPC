@@ -39,8 +39,9 @@ inline Nebula::Nebula(Nebula* top) : mpc::Plugin(makeInfo()), looper_(true, top 
     defineLateParams();
     pairInit();   // the DUO pairs' program numbers (the program names are known now)
     if (numParams() != kNumParams) mpc::log("Nebula: parameter count mismatch");
-    soundInit();
-    liveInit();   // which parameters a scene / a program glide moves (NebulaLive.h)
+    live_.soundInit(progs_.names());   // the SOUNDS page's programs
+    live_.init();   // which parameters a scene / a program glide moves (NebulaLive.h)
+    for (int i = 0; i < kNumParams; ++i) globalAt_[i] = isGlobal(i) ? 1 : 0;   // DUO: the values both engines share
 
     // B = what selecting the program sets: its values before Quality + its Colour values (the
     // Sync params are discrete). Morphed: every continuous (Float) parameter a program sets.

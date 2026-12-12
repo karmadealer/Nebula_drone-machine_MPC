@@ -441,6 +441,7 @@
 #include "NebulaProgramBank.h"   // the factory programs (data: NebulaPrograms.h)
 #include "NebulaStateCodec.h"    // the extra-state format, schema, migrations
 #include "NebulaMutator.h"       // MUTATE, its history, the press guard
+#include "NebulaLive.h"          // LiveEngine: scenes, journey, set list, quantize, mutes, swell / fade, safety, pads
 
 #include <algorithm>
 #include <array>
@@ -613,7 +614,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8805;   // 1.78.5 (1*1000 + 78*100 + 5, monotonic)
+        i.version = 8806;   // 1.78.6 (1*1000 + 78*100 + 6, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -673,11 +674,7 @@ public:
         flyDecay_ = std::exp(-(float)kChunk / (0.4f * sr_));            // ~0.4 s glide-out of a cut pass
         starKill_ = std::exp(-6.9078f / (0.025f * sr_));                // stolen star: -60 dB in 25 ms
         morph_.prepare(sr_, kFxTick);
-        {   // 1.60 Safety: level follower 5 ms / 300 ms, reference rise 6 s / fall 2 s, gain 10 ms / 1.5 s
-            auto pole = [&](float s) { return 1.0f - std::exp(-1.0f / (s * sr_)); };
-            sfEnvA_ = pole(0.005f); sfEnvR_ = pole(0.3f); sfRefUp_ = pole(6.0f); sfRefDn_ = pole(2.0f);
-            sfGA_ = pole(0.01f); sfGR_ = pole(1.5f);
-        }
+        live_.prepare(sr_);   // the Safety's time constants
         hardResetPending_ = true;
         reset();
         if (!inner_) duoPrepare();   // 1.74
@@ -876,7 +873,7 @@ public:
         {   // 1.53 COLLAPSE: every press (a change of the switch) acts at the next control tick.
             // 1.60: with Quantize while the MPC plays, at the next bar line (liveTick()).
             const bool cb = snap_.buttons.collapse;
-            if (cb != lastColBtn_) { lastColBtn_ = cb; if (liveWaits()) colPend_ = true; else bhPress_ = true; }
+            if (cb != lastColBtn_) { lastColBtn_ = cb; if (liveWaits()) live_.collapseLater(); else bhPress_ = true; }
         }
         handleHoldControls(ctx);
         handleEvoControls();
@@ -921,14 +918,14 @@ public:
             b.pulseRing = pulseRing_;
             b.pulseRoute = pulseExt_;
             b.bare = bare_;
-            effects_.process(L, R, n, fxc_, bus, b, [this](float& l, float& r) { if (liveOut_) liveOutSample(l, r); });
+            effects_.process(L, R, n, fxc_, bus, b, [this](float& l, float& r) { if (live_.outRuns()) live_.outSample(l, r); });
         }
         {   // the rhythm grid runs on
             const double qps = ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_;
             rhyFree_ = rhyQ0_ + (double)n * qps;
             if (rhyFree_ >= 1.0e9) rhyFree_ -= 1.0e9;
         }
-        if (liveOut_ && !bare_) liveOutEnd();
+        if (live_.outRuns() && !bare_) liveOutEnd();
         publishEvo();
     }
 
@@ -1676,42 +1673,115 @@ private:
     // route from them adds exactly 0.
     float xyT_[2] = {0.0f, 0.0f}, xyCur_[2] = {0.0f, 0.0f}, xyCoef_ = 0.3f;
 
-    // ---- 1.60 live performance (NebulaLive.h) ----
-    void liveInit();
-    void quiet(int i, float plain);
-    float liveCurve(int c, float p) const;
-    void storeScene(int s);
-    void glideTo(const float* to, const uint8_t* set, float sec, int curve, uint64_t start);
-    void glideStep(uint64_t gc);
-    int64_t liveBarIn(const mpc::ProcessContext& ctx) const;
-    bool liveWaits() const;
-    void journeyStop(bool done);
-    void journeyStart(uint64_t gc);
-    void journeyNext(uint64_t gc);
-    void favGo(int f, uint64_t start);
-    void progGo(int pr, uint64_t start);   // 1.73: the set list's and the SOUNDS page's program change
-    // 1.73 SOUNDS page
-    void soundInit();
-    void soundView(int type);              // the page shows this type (and the sound playing, when it is one of its)
-    void soundSync(int pr);                // the page goes to program pr
-    int sndProg_[nebsounds::kTypes][nebsounds::kSndSlots] = {}, sndN_[nebsounds::kTypes] = {};
-    std::vector<int> sndType_, sndSlot_;   // per program: its type (-1 = on no page), its slot 1..36
-    std::vector<const char*> sndLabel_;    // per program: its name on the page
-    std::atomic<int> sndCur_{0}, sndReq_{0};   // the program chosen last; a tapped program + 1 (0 = none)
-    int pendSnd_ = 0;
-    void sceneGo(int s, uint64_t start);
-    void liveTick(const mpc::ProcessContext& ctx);
-    bool liveMoving() const;
-    void liveReset(bool fresh);
-    void liveParamChanged(int index, float plain, bool inRun);
-    void liveEdited(int index);
-    bool livePad(const mpc::MidiEvent& ev);
-    bool liveCc(const mpc::MidiEvent& ev);
-    float swellMs(bool newPhrase);
-    void liveOutSample(float& l, float& r);
-    void liveOutEnd();
-    bool liveText(int index, float plain, std::string& out);
-    void initLayer(int k);   // 1.63 Init Layer (NebulaLive.h)
+    // ---- live performance (LiveEngine, NebulaLive.h): scenes, Journey, set list, SOUNDS page, Quantize, mutes,
+    // Swell In, FADE OUT, Safety, Pad Notes, CC Map ----
+    // A parameter write that is not a press, not a run, no parameterChanged() (any thread).
+    void quiet(int i, float plain) { values_[(size_t)i]->store(param(i).toNormalised(plain), std::memory_order_relaxed); }
+    // The LiveEngine reads and writes the parameters live, and asks for what belongs to the rest of Nebula, through
+    // this port (see NebulaLive.h).
+    struct LivePort
+    {
+        Nebula& n;
+        float plain(int i) const { return n.get(i); }
+        int whole(int i) const { return n.getInt(i); }
+        bool on(int i) const { return n.getBool(i); }
+        float norm(int i) const { return n.getNormalised(i); }
+        bool isFloat(int i) const { return n.param(i).kind == mpc::Param::Kind::Float; }
+        float def(int i) const { return n.param(i).def; }
+        float normOf(int i, float plain) const { return n.param(i).toNormalised(plain); }
+        void quiet(int i, float plain) { n.quiet(i, plain); }
+        void store(int i, float norm) { n.values_[(size_t)i]->store(norm, std::memory_order_relaxed); }
+        void set(int i, float plain) { n.set(i, plain); }
+        void flip(int i) { (isGlobal(i) ? n.top_ : &n)->quiet(i, n.getBool(i) ? 0.0f : 1.0f); }   // a global one: the outer instance's
+        void texChosen() { n.texMissing_.store(-1, std::memory_order_relaxed); }
+        float sr() const { return n.sr_; }
+        uint64_t clock() const { return n.clock_; }
+        uint64_t now() const { return n.blockClock_ + (uint64_t)std::max(0, n.evPos_); }
+        int program() const { return n.currentProgram(); }
+        void setProgram(int pr) { n.currentProgram_ = pr; }
+        int numPrograms() const { return n.morph_.numPrograms(); }
+        float progNorm(int pr, int i) const { return n.morph_.progNorm(pr, i); }
+        const std::vector<std::string>& names() const { return n.progs_.names(); }
+        float seamSec() const { return n.seamSec(); }
+        void keepKey(uint8_t* set) const { if (n.duoKey_) for (int i : kDuoKey) set[i] = 0; }
+        bool under() const { return n.under_; }
+        bool engOnly() const { return n.engOnly_; }
+        bool ownsOutput() const { return !n.inner_ && !n.duoRun_; }
+        bool topFading() const { return n.top_->live_.fading(); }
+        bool anyVoice() const
+        {
+            bool any = false;
+            for (const auto& v : n.voices_) any = any || v.env.isActive();
+            return any;
+        }
+        bool loading() const { return n.loadingState_.load(std::memory_order_acquire); }
+        int padBase() const { return n.padBaseNow(); }
+        void mutate() { if (n.mut_.enter()) { n.mutate(); n.mut_.leave(); } }
+        void collapse() { n.bhPress_ = true; }
+        void exDrop() { n.exDrop(); }
+        void exTick() { n.exTick(); }
+        void exReset() { n.exReset(); }
+        bool exPending() const { return n.exReq_.load(std::memory_order_relaxed) >= 0; }
+        int takePair() { return n.top_->pairReq_.exchange(0, std::memory_order_acq_rel); }
+        void pairGo(int p, uint64_t start) { n.top_->pairGo(p, start); }
+        void pairCheck() { n.top_->pairCheck(); }
+        bool pairAsked() const { return n.pairReq_.load(std::memory_order_relaxed) != 0; }
+        void clearPair() { n.pairReq_.store(0, std::memory_order_relaxed); }
+        bool setBusy() const { return n.top_->setSt_.load(std::memory_order_acquire) != 0; }
+        void setBedProgram(int pr) { n.top_->setProg_.store(pr, std::memory_order_release); }
+        void releaseSolo() { Nebula& s = n.soloE(); s.releaseHeld(); s.publishHeld(); }
+        void redraw() { n.dispReq_ = true; }
+        void requestDisplayUpdate() { n.requestDisplayUpdate(); }
+    };
+    LiveEngine live_;
+    static LiveEngine::Transport liveTransport(const mpc::ProcessContext& ctx)
+    {
+        const mpc::Transport& t = ctx.transport;
+        LiveEngine::Transport o;
+        o.playing = t.valid && t.playing && t.ppqValid;
+        o.timed = t.valid && t.playing && t.ppqValid && t.tempoValid && t.bpm > 1.0;
+        o.bpm = t.bpm; o.ppq = t.ppqPos; o.rate = ctx.sampleRate;
+        o.num = t.timeSigNumerator; o.den = t.timeSigDenominator;
+        o.frames = ctx.numFrames;
+        return o;
+    }
+    // Start of every block / piece (before readParams): glides write their values, bar-quantized actions fire;
+    // then the MPC's redraw: at most every 0.1 s on a change (a scene reached, a mute, a pad), every second while
+    // gliding (with DUO, duoDisplay() does it).
+    void liveTick(const mpc::ProcessContext& ctx)
+    {
+        LivePort p{*this};
+        live_.tick(p, liveTransport(ctx));
+        if (top_->duoRun_) return;
+        const bool moving = live_.shows() || live_.fading();
+        const bool tick = moving && clock_ >= dispTick_;
+        if ((tick || dispReq_.load(std::memory_order_relaxed)) && clock_ >= dispNext_)
+        {
+            dispReq_.store(false, std::memory_order_relaxed);
+            dispNext_ = clock_ + (uint64_t)(0.1f * sr_);
+            if (tick) dispTick_ = clock_ + (uint64_t)sr_;
+            requestDisplayUpdate();
+        }
+    }
+    void outTick() { LivePort p{*this}; live_.outTick(p); }   // either engine (DUO: duoPiece())
+    bool liveMoving() { LivePort p{*this}; return live_.moving(p); }
+    bool liveWaits() { LivePort p{*this}; return live_.waits(p); }
+    int64_t liveBarIn(const mpc::ProcessContext& ctx) { LivePort p{*this}; return live_.barIn(p, liveTransport(ctx)); }
+    void liveReset(bool fresh) { LivePort p{*this}; live_.reset(p, fresh); }
+    void liveEdited(int index) { LivePort p{*this}; live_.edited(p, index); }
+    bool livePad(const mpc::MidiEvent& ev) { LivePort p{*this}; return live_.pad(p, ev.isNoteOn(), ev.isNoteOff(), ev.note()); }
+    bool liveCc(const mpc::MidiEvent& ev) { LivePort p{*this}; return live_.cc(p, ev.isController(), ev.controller(), ev.controllerValue()); }
+    float swellMs(bool newPhrase) { LivePort p{*this}; return live_.swellMs(p, newPhrase); }
+    void liveOutEnd() { LivePort p{*this}; live_.outEnd(p); }
+    void progGo(int pr, uint64_t start) { LivePort p{*this}; live_.progGo(p, pr, start); }   // the set list's, SOUNDS page's, DUO's
+    void soundView(int type) { LivePort p{*this}; live_.soundView(p, type); }   // the page shows this type
+    void soundSync(int pr) { LivePort p{*this}; live_.soundSync(p, pr); }       // the page goes to program pr
+    void liveParamChanged(int index, float plain, bool inRun);   // after the class: the live, DUO and example parameters
+    bool liveText(int index, float plain, std::string& out);     // after the class
+    bool duoText(int index, float plain, std::string& out);
+    uint64_t dispNext_ = 0, dispTick_ = 0;
+    std::atomic<bool> dispReq_{false};   // ask the MPC to redraw (any part, any thread)
+    int evPos_ = 0;                      // where in the block the event being handled is (Swell In)
     int padBaseNow() const   // the first note of Pad Notes (-1 = Off)
     {
         static const int kPadBase[6] = {-1, 0, 12, 24, 36, 48};
@@ -1724,7 +1794,7 @@ private:
     static uint16_t duoScale(int scale);
     static void duoChordPcs(uint16_t mask, int c, int* o);
     std::string chordName(int c) const;
-    int sndShown() const { return sndCur_.load(std::memory_order_relaxed); }
+    int sndShown() const { return live_.soundShown(); }
 
     // The outer instance: it owns the second engine and everything the two share. Which engine is the SOLO changes with
     // SET AS BED; nobody else may assume that the outer instance is the one being played.
@@ -1798,7 +1868,6 @@ private:
     int leadMode_ = 0, leadVel_ = 90;
     bool leadTap_ = false;
     std::atomic<int> pairReq_{0};
-    int pendPair_ = 0;
     int pairSolo_[nebduo::kNumPairs] = {}, pairBed_[nebduo::kNumPairs] = {};   // program numbers
     std::atomic<bool> setReq_{false}, pairNow_{false};   // pairNow_: the BED changes with the pair, no second wait
     std::atomic<int> setSt_{0}, setProg_{-1}, msg_{0};   // SET AS BED: 0 idle, 1 the old BED fades, 2 the new SOLO is being made, 3 called off by a load, 4 the two change places
@@ -1836,12 +1905,10 @@ private:
     void exLoad(const uint8_t* d, size_t size);
 
     // Either engine.
-    void outTick();
     void duoKeepKey();
     bool duoKey_ = false, duoKeyOk_ = false;         // DUO is on: programs leave the key alone
     float duoKeyN_[4] = {};
     bool bare_ = false, engOnly_ = false;            // no output stage / a reset that leaves the shared output stage alone
-    bool dispMove_ = false;
     std::atomic<bool> keepG_{false};                 // a preset for this engine only: the shared values stay
     std::atomic<bool> adopting_{false};
     uint8_t loadVoicing_[kRoles] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -1878,51 +1945,6 @@ private:
     bool bkPedal_ = true;
     float bkGlide_ = 1500.0f, drama_ = 0.5f, dramaT_ = 0.5f, bloom_ = 0.0f, bloomT_ = 0.0f, roomDark_ = 0.0f;
     uint32_t bedSig_ = 0;
-
-    uint8_t scnSet_[kNumParams] = {};    // 1 = the sound: what a scene stores and a glide moves
-    uint8_t progSet_[kNumParams] = {};   // 1 = also what a program change writes (set list, Seamless)
-    int16_t rt0_[kNumParams] = {}, rt1_[kNumParams] = {};   // a routed depth's route parameters (-1 = none)
-    std::atomic<float> scn_[8][kNumParams];   // the scenes (normalised); any thread
-    std::atomic<bool> scnHas_[8];
-    // The glide (audio thread).
-    float glFrom_[kNumParams] = {}, glTo_[kNumParams] = {}, glLast_[kNumParams] = {};
-    uint8_t glKind_[kNumParams] = {};    // 0 = left the glide, 1 continuous, 2 discrete (half-way), 3 V depth
-    int16_t glIdx_[kNumParams] = {};
-    int glN_ = 0, glCurve_ = 1;
-    bool glActive_ = false;
-    uint64_t glStart_ = 0;
-    double glLen_ = 1.0;
-    float glP_ = 0.0f, glHoldF_ = 0.2f;
-    // Journey.
-    bool jRun_ = false, jLast_ = false;
-    int jSeq_[4] = {0, 1, 2, 3}, jN_ = 0, jPos_ = -1, jFrom_ = 0, jTo_ = 1;
-    std::atomic<int> jState_{0}, jLeg_{0}, jSecs_{0};   // texts: 0 off, 1 running, 2 needs scenes, 3 done
-    // Requests (UI thread / pads) and bar-quantized actions.
-    std::atomic<int> sceneReq_{0}, favReq_{0}, sceneShown_{0}, sceneSnap_{0};
-    std::atomic<bool> mutReq_{false}, songPlaying_{false}, dispReq_{false};
-    int pendScene_ = 0, pendFav_ = 0, lastSetList_ = 0, liveProg_ = 0;
-    bool pendMut_ = false, colPend_ = false, pendWait_ = false;
-    uint64_t dispNext_ = 0, dispTick_ = 0;
-    // Seamless: the sound before a program change.
-    float prevNorm_[kNumParams] = {};
-    bool prevValid_ = false;
-    // Mutes (Water, Stars, Grain, Strings, Texture), Swell In, FADE OUT, Safety.
-    static constexpr int kMutes = 7;   // 1.67: Water, Stars, Grain, Strings, Texture, Cosmos, City
-    float muteG_[kMutes] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};   // 1.62: [5] = Mute Cosmos (1.67: [6] = Mute City)
-    std::atomic<int> muteSnap_{0}, barSnap_{0}, initShown_{0};   // 1.63 texts: mutes fading (bits), MUTATE / COLLAPSE wait, last Init Layer
-    static int muteParam(int k) { return k < 5 ? kMuteWater + k : (k == 5 ? kMuteCosmos : kMuteCity); }   // 1.62: the layer mutes (1.67: + City)
-    uint64_t muteClock_ = 0, swEnd_ = 0;
-    bool muteMoving_ = false;
-    int evPos_ = 0;
-    bool fadeLast_ = false, fdRun_ = false, fdDone_ = false, safetyOn_ = false, liveOut_ = false;
-    float fdU_ = 0.0f, fdRate_ = 0.0f;
-    std::atomic<int> fadeSnap_{0}, sfSnap_{0};
-    float sfEnv_ = 0.0f, sfRef_ = 1.0f, sfG_ = 1.0f;
-    float sfEnvA_ = 0.01f, sfEnvR_ = 0.001f, sfRefUp_ = 1.0e-5f, sfRefDn_ = 1.0e-5f, sfGA_ = 0.002f, sfGR_ = 1.0e-5f;
-    // MIDI: pad notes, knob CCs (soft takeover).
-    int padBase_ = -1, ccBase_ = -1;
-    bool ccLive_[8] = {};
-    float ccLast_[8] = {-1, -1, -1, -1, -1, -1, -1, -1}, ccSent_[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
 };
 
 // Member function definitions, by responsibility (Phase 12 split; pure move, 1.12.4).
@@ -1934,8 +1956,114 @@ private:
 #include "NebulaControls.h"     // readParams, mood macros, unison layout
 #include "NebulaModulation.h"   // evolution, movement (LFOs, Gravity, Flyby), stars, harmony
 #include "NebulaVoices.h"       // Hold system, MIDI, voice allocation, synthesis, render
-#include "NebulaLive.h"         // 1.60 scenes, journey, set list, quantize, mutes, swell / fade, safety, pads
 #include "NebulaDuo.h"          // 1.74 DUO: the second engine and its chords
+
+// ---- parameterChanged() of a live parameter (any thread): the LiveEngine's, DUO's and the examples' -------------
+inline void Nebula::liveParamChanged(int index, float plain, bool inRun)
+{
+    if (inRun || loadingState_.load(std::memory_order_acquire) || adopting_.load(std::memory_order_relaxed)) return;
+    if (index == kDuoChords) { quiet(kBedFrom, (float)fromChords((int)std::lround(plain))); return; }   // old automation
+    if (index >= kSetBed)
+    {   // the outer instance
+        if (index == kSetBed) { if (plain >= 0.5f) { quiet(kSetBed, 0.0f); const int m = msg_.load(std::memory_order_relaxed); if (m != kMsgBusy && m != kMsgDone) setReq_.store(true, std::memory_order_release); } }
+        else if (index == kEdit) editTo(plain >= 0.5f);
+        else if (index == kNewChord && !getBool(kDuo)) quiet(kNewChord, 0.0f);
+        else if (index == kDuoView) viewShow();   // shows, never sets
+        requestDisplayUpdate();
+        return;
+    }
+    LivePort p{*this};
+    if (index < kSndType) { live_.paramChanged(p, index, plain); return; }   // Scene, Set List, Init Layer
+    if (index >= kExample) { exChanged(index, plain); return; }
+    if (index == kDuoPair && plain >= 0.5f) { pairReq_.store((int)std::lround(plain), std::memory_order_release); requestDisplayUpdate(); }
+    if (index > kSound) return;   // DUO: read by the audio thread
+    live_.soundChanged(p, index, plain);   // the SOUNDS page: a type or a page only browses, a sound changes the program
+}
+
+// ---- value texts of the live parameters (UI thread) ------------------------------------------------------------
+inline bool Nebula::liveText(int index, float plain, std::string& out)
+{
+    LivePort p{*this};
+    return live_.text(p, index, plain, out) || duoText(index, plain, out);
+}
+
+inline bool Nebula::duoText(int index, float plain, std::string& out)
+{
+    char b[32];
+    auto secs = [&](float s) {
+        if (s < 9.95f) std::snprintf(b, sizeof b, "%.1f s", s);
+        else if (s < 100.0f) std::snprintf(b, sizeof b, "%.0f s", s);
+        else std::snprintf(b, sizeof b, "%d:%02d", (int)s / 60, (int)s % 60);
+        return std::string(b);
+    };
+    const int iv = (int)std::lround(plain);
+    switch (index)
+    {
+        case kDuo:
+        {
+            const int st = bedSt_.load(std::memory_order_relaxed);
+            out = plain < 0.5f ? "Off" : st == 3 ? "No RAM" : st == 1 ? "Loading" : "On";
+            return true;
+        }
+        case kDuoChords:
+        {
+            static const char* const kT[4] = {"Left: low keys", "Pads: 8 notes", "Auto: in bars", "Pads: 8 notes"};   // Follow rests
+            out = kT[clamp(iv, 0, 3)];
+            return true;
+        }
+        case kBedFrom:
+        {
+            static const char* const kT[4] = {"Played: yours", "Left: low keys", "Pads: 8 notes", "Auto: in bars"};
+            out = kT[clamp(iv, 0, 3)];
+            return true;
+        }
+        case kSetBed:
+        {
+            static const char* const kT[6] = {"Hold + tap", "Hold a chord", "This is the BED", "BED is set", "Wait...", "No RAM"};
+            out = kT[clamp(msg_.load(std::memory_order_relaxed), 0, 5)];
+            return true;
+        }
+        case kEdit: out = plain >= 0.5f ? "BED" : "SOLO"; return true;
+        case kNewChord: out = plain >= 0.5f ? "Play a chord" : "Tap + play"; return true;
+        case kDuoPair:
+            out = (live_.barShown() & 8) && iv > 0 && iv == getInt(kDuoPair) ? "Next bar" : "";
+            return !out.empty();
+        case kDuoSplit:
+        {
+            static const char* const kN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+            out = std::string(kN[iv % 12]) + std::to_string(iv / 12 - 2) + " up: solo";
+            return true;
+        }
+        case kBedChord:
+            if (iv < 1) out = "Off";
+            else if (!getBool(kDuo)) return false;
+            else out = chordName(clamp(iv, 1, 8));
+            return true;
+        case kBedGlide: out = secs(plain * 0.001f); return true;
+        case kDrama:
+            std::snprintf(b, sizeof b, "%s %.0f%%", plain < 20.0f ? "Buried" : plain < 45.0f ? "Dark" : plain <= 55.0f ? "Natural" : plain < 80.0f ? "Open" : "Epic", plain);
+            out = b;
+            return true;
+        case kMakeRoom:
+            if (plain < 0.5f) { out = "Off"; return true; }
+            std::snprintf(b, sizeof b, "%s -%.0f dB", plain < 35.0f ? "Soft" : plain < 70.0f ? "Back" : "Far", plain * 0.1f);
+            out = b;
+            return true;
+        case kBedVol:
+            std::snprintf(b, sizeof b, "%.1f dB", plain);
+            out = b;
+            return true;
+        case kBedOct: out = iv < 0 ? "Low" : iv > 0 ? "High" : "Normal"; return true;
+        case kBedProg:
+        {
+            const int pr = clamp(iv, 0, (int)progs_.names().size() - 1);
+            const char* l = live_.soundLabel(pr);
+            out = l[0] ? std::string(l) : progs_.names()[(size_t)pr];
+            return true;
+        }
+        default: return false;   // choices: their names
+    }
+}
 
 // 1.77: MPC_PLUGIN_ENTRY with Nebula's own host calls on top (Nebula::create(), NebulaDuo.h).
 extern "C" MPC_EXPORT AEffect* VSTPluginMain(audioMasterCallback host)

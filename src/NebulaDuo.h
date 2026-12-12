@@ -268,7 +268,7 @@ inline void Nebula::stashLoad(Nebula& e)
     e.chordIn_[0].store((uint32_t)stashN_, std::memory_order_relaxed);
     e.chordNew_.store(true, std::memory_order_release);
     const int pr = clamp(getInt(kBedProg), 0, numPrograms() - 1);   // a chunk does not name its program
-    e.currentProgram_ = pr; e.liveProg_ = pr; e.sndCur_.store(pr, std::memory_order_relaxed);
+    e.currentProgram_ = pr; e.live_.seeProgram(pr); e.live_.setSoundShown(pr);
     bedProgCur_.store(pr, std::memory_order_release);
     stash_.clear(); stashN_ = 0;
     bedHas_ = true;
@@ -322,7 +322,7 @@ inline bool Nebula::bedMake(int job)
             overGlobals(over);
             for (int i : {(int)kHold, (int)kLoopOn, (int)kProgPat}) over.push_back({i, 0.0f});   // a SOLO to play with
             chunkLoad(b, c.data(), c.size(), over);
-            b.currentProgram_ = soloE().currentProgram_; b.liveProg_ = b.currentProgram_; b.sndCur_.store(soloE().sndShown(), std::memory_order_relaxed);
+            b.currentProgram_ = soloE().currentProgram_; b.live_.seeProgram(b.currentProgram_); b.live_.setSoundShown(soloE().sndShown());
             b.looper_.reset();
             b.bedRole(false);
             stash_.clear(); stashN_ = 0;
@@ -336,7 +336,7 @@ inline bool Nebula::bedMake(int job)
             {
                 stash_.clear(); stashN_ = 0;
                 for (int i = 0; i < kNumParams; ++i) if (isLive(i) && !isGlobal(i)) b.quiet(i, param(i).def);
-                for (auto& h : b.scnHas_) h.store(false, std::memory_order_release);
+                b.live_.clearScenes();
                 b.setProgram(pr);
                 b.quiet(kHold, 1.0f);
                 b.looper_.reset();
@@ -420,7 +420,7 @@ inline void Nebula::duoDisplay(int n)
     if (msgLeft_ > 0 && (msgLeft_ -= n) <= 0) say(kMsgNone);
     const int g = editGuard_.load(std::memory_order_relaxed);
     if (g > 0) { editGuard_.store(std::max(0, g - n), std::memory_order_relaxed); if (g <= n) dispReq_ = true; }
-    bool move = fdRun_ || engine((view_.load(std::memory_order_relaxed) & kEditBed) != 0).dispMove_;
+    bool move = live_.fading() || engine((view_.load(std::memory_order_relaxed) & kEditBed) != 0).live_.shows();
     if (two_ != nullptr && two_->dispReq_.exchange(false, std::memory_order_relaxed)) dispReq_ = true;
     const bool tick = move && shellClk_ >= shellTick_;
     if ((tick || dispReq_.load(std::memory_order_relaxed)) && shellClk_ >= shellDisp_)
@@ -822,8 +822,8 @@ inline void Nebula::duoPiece(mpc::ProcessContext& ctx)
         if (want) e->duoKeepKey(); else e->duoKeyOk_ = false;
         e->guardLevel_ = guardLevel_;
     }
-    if (fdDone_ && !duoFd_ && b != nullptr) b->quiet(kHold, 0.0f);   // FADE OUT reached silence: both let go
-    duoFd_ = fdDone_;
+    if (live_.faded() && !duoFd_ && b != nullptr) b->quiet(kHold, 0.0f);   // FADE OUT reached silence: both let go
+    duoFd_ = live_.faded();
 
     bedMidiN_ = 0;
     if (b != nullptr && set == 0)
@@ -944,12 +944,12 @@ inline void Nebula::duoOut(float* L, float* R, int n, bool mix)
     {
         float l = L[i], r = R[i];
         if (mix) { l += duoBuf_[0][i]; r += duoBuf_[1][i]; }
-        if (liveOut_) liveOutSample(l, r);
+        if (live_.outRuns()) live_.outSample(l, r);
         effects_.limit(l, r);
         L[i] = softClip(l);
         if (R != L) R[i] = softClip(r);
     }
-    if (liveOut_) liveOutEnd();
+    if (live_.outRuns()) liveOutEnd();
 }
 
 // ---- 1.75 Auto, pairs (NebulaDuoLead.h) ---------------------------------------------------------------------------
@@ -998,8 +998,8 @@ inline void Nebula::pairGo(int p, uint64_t start)
     s.duoKey_ = true;    // the SOLO's program leaves the key alone
     s.duoKeepKey();
     s.progGo(pairSolo_[p], start);
-    s.sndCur_.store(pairSolo_[p], std::memory_order_relaxed);
-    s.soundView(std::max(0, s.sndType_[(size_t)s.sndShown()]));
+    s.live_.setSoundShown(pairSolo_[p]);
+    s.soundView(std::max(0, s.live_.soundType(s.sndShown())));
 }
 
 // Another sound in either place: it is no longer that pair.

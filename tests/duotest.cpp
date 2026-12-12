@@ -232,7 +232,7 @@ int main(int argc, char** argv)
         edit(a, true); sec(a, 0.2); CHECK(a.textNow(P("Sound")) == "Deep Space Drone" && std::lround(a.get(P("Sound Type")) * 7) == 1, "EDIT BED: SOUNDS shows the BED's sound");
         a.set(P("Sound"), chN(4, 37)); a.run(B); a.run(B);
         CHECK(a.textNow(iProg) == "Dark Matter" && N(a).currentProgram() == p0 && N(a).bedE().currentProgram() == byName(a, "ABY Dark Matter"), "a tap there changes the BED, not the solo");
-        CHECK(N(a).bedE().glActive_ && notes(a)[1] > 0, "gliding, the chord goes on");
+        CHECK(N(a).bedE().live_.gliding() && notes(a)[1] > 0, "gliding, the chord goes on");
         edit(a, false); sec(a, 0.2); a.prog(5); a.run(B); CHECK(N(a).bedE().currentProgram() == byName(a, "ABY Dark Matter"), "a solo program change leaves the BED alone");
         CHECK(a.textNow(P("Sound")) != "Dark Matter" && a.textNow(P("Sound")) != own, "back to SOLO: the solo's sound");
         a.set(P("Quantize"), chN(1, 5)); a.playing = true; a.ppq = 1.0; a.run(B);
@@ -291,7 +291,7 @@ int main(int argc, char** argv)
             if (!std::strncmp(q.solo, "DST", 3))
             {   // the program itself is untouched: only the key differs
                 ++dst;
-                for (int i = 0; i < Nebula::kNumParams; ++i) if (N(a).progSet_[i] && i != Nebula::kRoot && i != Nebula::kScale && i != Nebula::kTuning && i != Nebula::kPlanet && N(a).getNormalised(i) != N(a).morph_.progNorm(N(a).currentProgram(), i)) { ++bad; who += "values "; break; }
+                for (int i = 0; i < Nebula::kNumParams; ++i) if (N(a).live_.progSet()[i] && i != Nebula::kRoot && i != Nebula::kScale && i != Nebula::kTuning && i != Nebula::kPlanet && N(a).getNormalised(i) != N(a).morph_.progNorm(N(a).currentProgram(), i)) { ++bad; who += "values "; break; }
                 bad += N(a).getBool(Nebula::kCityOn) || N(a).getBool(Nebula::kWaterOn);
             }
         }
