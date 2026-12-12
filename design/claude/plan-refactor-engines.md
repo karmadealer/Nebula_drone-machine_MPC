@@ -1,6 +1,6 @@
 # Piano: Nebula diviso in engine (refactoring senza cambi di suono)
 
-Stato: **in corso**, R0 fatta (2026-12-12). Ogni fase va in una sessione nuova, in sequenza.
+Stato: **in corso**, R0 e R1 fatte (2026-12-12). Ogni fase va in una sessione nuova, in sequenza.
 I commit restano locali finché la fase non passa tutte le verifiche.
 
 ## Come partire
@@ -21,7 +21,7 @@ le regole della sezione 4 e le verifiche della regola 17."*
 | Fase | Stato | Versione | Commit | Bench | Note |
 |---|---|---|---|---|---|
 | R0 Rete di sicurezza | **fatta** 2026-12-12 | 1.78.1 | ddafc29 | 0,991–1,005 | riferimento 1.78.0 (255ee43, `build/native/nebula_ref178.dll` + `nebula_ref178fma.dll`); regress esteso a tutti i 201 programmi (regressq li copriva già); nuovi `tests/scenario.h` + `scenregress` (scenario Live / MUTATE / Hold / XY / layer / looper / DUO: audio, valori dei parametri e chunk a 14 checkpoint) e `stateregress` (round-trip dei progetti in entrambe le direzioni, progetti suonati, progetti 1.70 / 1.75 / 1.77.1); tutto identico, anche FMA. Trovato e non toccato: un progetto con DUO, ricaricato e risalvato, cambia 4 byte nello stato del BED (comportamento 1.78.0, poi stabile) |
-| R1 Parametri | da fare | | | | |
+| R1 Parametri | **fatta** 2026-12-12 | 1.78.2 | 6aec2f2 | 0,990–1,007 | riferimento 1.78.1 (ddafc29, `nebula_new1781.dll` + `fma`); nuovi `NebulaParams.h` (id in `struct NebulaParamIds`, base pubblica di `Nebula`; `defineParams()` / `defineLateParams()`, stesso ordine di `addParam`) e `NebulaTypes.h` (`ParamSnapshot`, 343 parametri in gruppi con nome); `fillSnapshot()` riempito all'inizio di `readParams()`, che con `applyMacros`, `handleHoldControls` e `handleEvoControls` legge solo lo snapshot; test `snaptest`. Tutto identico, anche FMA. **Decisione (regola 9):** restano letture dirette dove avvengono in un altro momento del blocco (dopo il MIDI del blocco, che con Pad Notes / CC Map può già aver scritto un parametro): `processBlock` (Morph, COLLAPSE, looper, Pulse / Step Gate / Duck / Mono Bass) e `fxTick` (Rev Mode) → R3; `guardBites` (CPU Guard) → R3/R8; Flyby e hash di CAPTURE → R6; HOLD al note-on → R7; Live, DUO, esempi → R5; MUTATE e stato → R2. Ogni fase sposta le sue letture e toglie quei parametri dalla lista `kNotInSnapshot` di snaptest |
 | R2 Stato e programmi | da fare | | | | |
 | R3 EffectsEngine | da fare | | | | |
 | R4 LayerEngine | da fare | | | | |
