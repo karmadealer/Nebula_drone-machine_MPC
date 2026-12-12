@@ -1046,6 +1046,17 @@ Keep harnesses here; never put build outputs in this folder.
     back bit for bit, the output gliding over the jump, no RECALL without a capture; RE-EVOLVE (new generation and
     seed, the lanes glide); Evo Freeze; Orbit and Orbit Sync; Follow; hardReset(); the ModState / SrcState blocks pack
     -> read back bit for bit, bad values refused; two engines given the same calls give the same frames.
+  - **r7test.exe** (engine refactor R7a; `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src
+    plugins/Nebula/tests/r7test.cpp`; < 1 s): the VoiceEngine (NebulaVoiceEngine.h alone, no Nebula.cpp) through a
+    fake port that starts and releases a voice's envelope and counts what the engine asks (HOLD, DUO's voice, the
+    Voices limit). Not polymorphic; a note (gate, not held, velocity curve, pitch, order) and its note-off; the same
+    note reuses its voice; the Voices limit and the steal order (releasing, then playing, then held); HOLD Normal,
+    Latch (a new chord replaces the held one), Drone (a held note played again goes), Layer (capture, then notes over
+    it); 4 held at most (the oldest goes with Hold Fade); the block-start edges (HOLD on / off, RELEASE, a repeat is
+    not a press, the transport stopping keeps a drone and lets HOLD Normal go); the published held notes; the edges
+    DUO's BED runs, resetHold / adoptHeld / handOver; Express (Press Curve, the loudest pad, pad up, All Notes Off
+    clears the pressure, wheel, bend); a voice forced by the BED keeps its role, a solo note on it clears it; two
+    engines given the same calls end the same (43 checks).
   - Found by stateregress, 1.78.0 behaviour (not changed by the refactor): a project with DUO on, loaded and saved
     again, differs in 4 bytes near the end of the BED's own state (a float, about 0.73, comes back as `ff ff ff ff`); from
     then on it saves the same.

@@ -1,65 +1,34 @@
-// Nebula - Hold system, MIDI / Express, voice allocation, synthesis (control tick, render).
+// Nebula - the MIDI of a block (decoded here, played by the VoiceEngine) and the synthesis of the voices
+// (start / release of a note, control tick, render).
 //
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Out-of-line member functions of class Nebula (Nebula.cpp). Not a standalone header:
-// Nebula.cpp includes it after the class definition. Moved verbatim in 1.12.4 (Phase 12).
+// Nebula.cpp includes it after the class definition. Who plays which voice (HOLD, allocation,
+// Express input): VoiceEngine (NebulaVoiceEngine.h), through Nebula::VoicePort.
 #pragma once
 
-// ---- Hold system -----------------------------------------------------------
+// ---- Hold system and MIDI ----------------------------------------------------
 inline void Nebula::handleHoldControls(const mpc::ProcessContext& ctx)
 {
-    if (under_) { bedHold(); return; }   // 1.74: the BED has its own latch (NebulaDuo.h)
-    const bool hold = snap_.hold.hold;
-    const int mode = snap_.hold.mode;
-    const bool relBtn = snap_.hold.releaseBtn;
-
-    if (mode != lastMode_)
-    {
-        lastMode_ = mode;
-        if (mode == kModeLayer) layerCapturing_ = heldCount() == 0;
-    }
-    if (hold && !lastHold_)
-    {
-        int marked = 0;
-        for (auto& v : voices_)
-            if (v.env.isActive() && v.gate && !v.held) { v.held = true; ++marked; }
-        layerCapturing_ = (mode == kModeLayer) && marked == 0;
-        enforceHeldMax();
-    }
-    else if (!hold && lastHold_)
-    {
-        for (auto& v : voices_)
-            if (v.held) { if (v.gate) v.held = false; else releaseVoice(v, true); }
-    }
-    lastHold_ = hold;
-
-    if (relBtn != lastRelBtn_)
-    {
-        lastRelBtn_ = relBtn;
-        releaseHeld();
-        if (mode == kModeLayer) layerCapturing_ = true;
-    }
-
-    const bool playing = ctx.transport.valid && ctx.transport.playing;
-    if (lastPlaying_ && !playing) allNotesOff();
-    lastPlaying_ = playing;
-    publishHeld();
+    if (under_) { bedHold(); return; }   // DUO: the BED has its own latch (NebulaDuo.h)
+    VoicePort p{*this};
+    vox_.holdControls(p, snap_.hold, ctx.transport.valid && ctx.transport.playing);
 }
 
 inline void Nebula::handleMidi(const mpc::MidiEvent& ev)
 {
-    if (under_) { bedEvent(ev); return; }    // 1.74
-    if (livePad(ev) || liveCc(ev)) return;   // 1.60 Pad Notes / CC Map (Off: nothing consumed)
+    if (under_) { bedEvent(ev); return; }    // DUO's BED
+    if (livePad(ev) || liveCc(ev)) return;   // Pad Notes / CC Map (Off: nothing consumed)
     if (ev.isNoteOn()) noteOn(ev.note() & 0x7F, ev.velocity());
     else if (ev.isNoteOff())
     {
         const int n = ev.note() & 0x7F;
-        if (polyPress_[n] != 0.0f) { polyPress_[n] = 0.0f; updatePolyMax(); }   // pad up: no stuck pressure
+        vox_.padUp(n);   // pad up: no stuck pressure
         noteOff(n);
     }
     else if (ev.isAllNotesOff()) allNotesOff();
-    else if (ev.isPitchBend()) bendCents_ = (float)ev.pitchBend() / 8192.0f * 200.0f;
+    else if (ev.isPitchBend()) vox_.pitchBend(ev.pitchBend());
     else
     {
         handleExpress(ev);
@@ -68,172 +37,74 @@ inline void Nebula::handleMidi(const mpc::MidiEvent& ev)
     publishHeld();
 }
 
-// Express (1.7): channel aftertouch (0xD0), poly aftertouch (0xA0, the loudest pressed pad
-// wins) and CC 1 (mod wheel). Values only set targets; modTick smooths them.
+// Express: channel aftertouch (0xD0), poly aftertouch (0xA0, the loudest pressed pad wins) and
+// CC 1 (mod wheel). Values only set targets; the movement smooths them.
 inline void Nebula::handleExpress(const mpc::MidiEvent& ev)
 {
-    if (ev.isAftertouch()) chanPress_ = (float)(ev.data[1] & 0x7F) * (1.0f / 127.0f);
-    else if (ev.status() == 0xA0)
-    {
-        polyPress_[ev.data[1] & 0x7F] = (float)(ev.data[2] & 0x7F) * (1.0f / 127.0f);
-        updatePolyMax();
-    }
-    else if (ev.isController() && ev.controller() == 1)
-        wheelT_ = (float)(ev.controllerValue() & 0x7F) * (1.0f / 127.0f);
-}
-
-inline void Nebula::updatePolyMax()
-{
-    float m = 0.0f;
-    for (float p : polyPress_) m = std::max(m, p);
-    polyMax_ = m;
-}
-
-inline float Nebula::pressureTarget() const
-{
-    const float x = clamp(std::max(chanPress_, polyMax_), 0.0f, 1.0f);
-    if (prsCurve_ == 0) return x * (2.0f - x);   // Soft: responds early
-    if (prsCurve_ == 2) return x * x;            // Hard: needs a firm press
-    return x;
+    if (ev.isAftertouch()) vox_.chanPressure(ev.data[1]);
+    else if (ev.status() == 0xA0) vox_.polyPressure(ev.data[1], ev.data[2]);
+    else if (ev.isController() && ev.controller() == 1) vox_.modWheel(ev.controllerValue());
 }
 
 inline void Nebula::noteOn(int n, int vel)
 {
     if (mod_.flySrc() != 0 && n == mod_.flyNote()) { mod_.requestFly(); return; }   // Flyby trigger note
-    if (!keyDown_[n]) { keyDown_[n] = true; ++keysDown_; }
-    effects_.swellTrigger();   // 1.32 Shim Mode Swell (ignored otherwise)
-    const bool hold = getBool(kHold);
-    if (!hold) { startVoice(n, vel, false); return; }
-    switch (getInt(kHoldMode))
-    {
-        case kModeNormal:
-            startVoice(n, vel, true);
-            break;
-        case kModeLatch:
-            if (keysDown_ == 1) releaseHeld();          // new chord replaces the held one
-            startVoice(n, vel, true);
-            break;
-        case kModeDrone:
-        {
-            Voice* h = findVoice(n, true);
-            if (h && h->held) releaseVoice(*h, true);    // play a held note again: remove it
-            else startVoice(n, vel, true);
-            break;
-        }
-        case kModeLayer:
-        default:
-            startVoice(n, vel, layerCapturing_);
-            break;
-    }
-    enforceHeldMax();
+    effects_.swellTrigger();   // Shim Mode Swell (ignored otherwise)
+    VoicePort p{*this};
+    vox_.noteOn(p, n, vel);
 }
 
 inline void Nebula::noteOff(int n)
 {
-    if (mod_.flySrc() != 0 && n == mod_.flyNote() && !keyDown_[n]) return;   // Flyby trigger note
-    if (keyDown_[n]) { keyDown_[n] = false; --keysDown_; }
-    for (auto& v : voices_)
-    {
-        if (v.note != n || !v.gate || !v.env.isActive()) continue;
-        if (v.held) v.gate = false;
-        else releaseVoice(v, false);
-    }
-    if (layerCapturing_ && keysDown_ == 0 && heldCount() > 0) layerCapturing_ = false;
+    if (mod_.flySrc() != 0 && n == mod_.flyNote() && !vox_.keyDown(n)) return;   // Flyby trigger note
+    VoicePort p{*this};
+    vox_.noteOff(p, n);
 }
 
 // Transport stop, All Notes Off / All Sound Off.
 inline void Nebula::allNotesOff()
 {
-    std::memset(keyDown_, 0, sizeof(keyDown_)); keysDown_ = 0;
-    std::memset(polyPress_, 0, sizeof(polyPress_)); polyMax_ = 0.0f; chanPress_ = 0.0f;   // no stuck pressure
-    const bool keepDrone = getBool(kHold) && getInt(kHoldMode) != kModeNormal;
-    for (auto& v : voices_)
-    {
-        if (!v.env.isActive()) continue;
-        if (v.held && keepDrone) { v.gate = false; continue; }
-        if (v.gate || v.held) releaseVoice(v, v.held);
-    }
-    if (layerCapturing_ && heldCount() > 0) layerCapturing_ = false;
+    VoicePort p{*this};
+    vox_.allNotesOff(p);
 }
 
-inline Nebula::Voice* Nebula::findVoice(int n, bool includeHeld)
+// The synthesis start of a note on the voice the engine chose (its note, velocity, gate and order set).
+inline void Nebula::startSound(Voice& v, bool wasSounding)
 {
-    for (auto& v : voices_)
-        if (v.env.isActive() && v.note == n && (includeHeld || !v.held)) return &v;
-    return nullptr;
-}
-
-inline int Nebula::allocVoice(int n, bool held)
-{
-    if (bedAlloc_ >= 0) return bedAlloc_;   // 1.74: the BED chose it
-    // Same note already sounding (and not part of a drone we must keep): reuse it.
-    const bool layerDrone = getBool(kHold) && getInt(kHoldMode) == kModeLayer && !held;
-    if (Voice* v = findVoice(n, !layerDrone)) return (int)(v - voices_);
-    int active = 0, freeIdx = -1;
-    for (int i = 0; i < kMaxVoices; ++i)
-    {
-        if (voices_[i].env.isActive()) ++active;
-        else if (freeIdx < 0) freeIdx = i;
-    }
-    if (freeIdx >= 0 && active < voiceLimit_) return freeIdx;
-    // Steal: oldest releasing, then oldest playing, then oldest held.
-    int best = -1;
-    for (int pass = 0; pass < 3 && best < 0; ++pass)
-        for (int i = 0; i < kMaxVoices; ++i)
-        {
-            const Voice& v = voices_[i];
-            if (!v.env.isActive()) continue;
-            const bool ok = pass == 0 ? (!v.gate && !v.held) : (pass == 1 ? !v.held : true);
-            if (ok && (best < 0 || v.order < voices_[best].order)) best = i;
-        }
-    return best >= 0 ? best : 0;
-}
-
-inline void Nebula::startVoice(int n, int vel, bool held)
-{
-    Voice& v = voices_[allocVoice(n, held)];
-    const bool wasSounding = v.env.isActive();
-    if (bedAlloc_ < 0 && v.role >= 0) { v.role = -1; v.gl = v.glFrom = v.glLen = v.glT = v.oc1 = v.oc2 = 0.0f; }   // 1.77: a chord voice before
-    v.note = n;
-    v.baseHz = midiToHz((float)n);
-    v.vel = 0.55f + 0.45f * (float)clamp(vel, 1, 127) / 127.0f;
-    v.gate = true;
-    v.held = held;
-    v.fadeRel = false;
-    v.order = ++orderCounter_;
+    const int n = v.note;
     if (!wasSounding)
     {
-        v.rng.reseed(0x9E3779B9u ^ (uint32_t)(n * 7919 + orderCounter_ * 104729));
+        v.rng.reseed(0x9E3779B9u ^ (uint32_t)(n * 7919 + v.order * 104729));
         for (int k = 0; k < kMaxUni; ++k) { v.o1[k].setPhase(v.rng.nextFloat()); v.o2[k].setPhase(v.rng.nextFloat()); }
         v.subPh = 0.0f;
         v.fl.reset(); v.fr.reset();
         for (int j = 0; j < 2; ++j) { v.drift[j] = v.driftT[j] = 0.0f; v.driftCnt[j] = 0; }
         for (auto& s : v.slots) { s.g = s.gT = s.a0 = s.a1 = 0.0f; }
-        for (int k = 0; k < kSlots; ++k) v.strumEnv[k] = v.strumLvl[k] = 0.0f;   // 1.27
-        // 1.31: filter 2 and comb state of the new note (the comb line only while the comb runs).
+        for (int k = 0; k < kSlots; ++k) v.strumEnv[k] = v.strumLvl[k] = 0.0f;
+        // Filter 2 and comb state of the new note (the comb line only while the comb runs).
         v.f2l.reset(); v.f2r.reset(); v.combLp[0] = v.combLp[1] = 0.0f; v.combW = 0;
-        v.fw.reset(); v.fwr.reset(); v.fenv = v.fenvBite = 0.0f; v.cutSet = -1.0f;   // 1.65 LP24 Warm, filter envelope
-        v.sh1.setPhase(0.0f); v.sh2.setPhase(0.0f);   // 1.33: subharmonics start with the note
-        // 1.34: no Cross FM signal from the voice's previous note.
+        v.fw.reset(); v.fwr.reset(); v.fenv = v.fenvBite = 0.0f; v.cutSet = -1.0f;   // LP24 Warm, filter envelope
+        v.sh1.setPhase(0.0f); v.sh2.setPhase(0.0f);   // subharmonics start with the note
+        // No Cross FM signal from the voice's previous note.
         for (int i = 0; i < kChunk; ++i) v.xfmCur[i] = v.xfmPrev[i] = 0.0f;
         v.xfmLp = 0.0f; for (auto& u : v.xfmLpU) u = 0.0f;
         if (combOn_)
         {
-            const int vi = (int)(&v - voices_);
+            const int vi = vox_.index(v);
             std::fill(combBuf_.begin() + (size_t)vi * 2 * (size_t)combLen_, combBuf_.begin() + (size_t)(vi + 1) * 2 * (size_t)combLen_, 0.0f);
         }
         assignTones(v, true);    // chord tones start with the note (the amp envelope fades them in)
     }
     else assignTones(v, false);
-    v.swellMs = swellMs(true);   // 1.60 Swell In (0 = the note's own attack)
-    // 1.65: every note-on starts the filter envelope's attack (from where it is: a retriggered voice rises from its
+    v.swellMs = swellMs(true);   // Swell In (0 = the note's own attack)
+    // Every note-on starts the filter envelope's attack (from where it is: a retriggered voice rises from its
     // current value) and the VLFO Delay fade.
     v.fenvStage = 0; v.age = 0;
     setEnv(v, ampRel_);
     v.env.noteOn();
     updateVoiceControl(v);
-    // 1.20 Texture: new grains for a new note (own random generator: v.rng is untouched), pitch now.
-    if (!wasSounding) v.tx.start(n, orderCounter_);
+    // Texture: new grains for a new note (own random generator: v.rng is untouched), pitch now.
+    if (!wasSounding) v.tx.start(n, v.order);
     if (tex_.wants()) tex_.setVoice(v.tx, texKeyHz(v));
 }
 
@@ -241,52 +112,10 @@ inline void Nebula::releaseVoice(Voice& v, bool fade)
 {
     v.gate = false; v.held = false; v.fadeRel = fade;
     setEnv(v, fade ? holdFade_ : ampRel_);
-    // 1.65: the filter envelope falls to 0 with the amp release (time constant release / 3).
+    // The filter envelope falls to 0 with the amp release (time constant release / 3).
     v.fenvStage = 2;
     v.fenvRelCoef = std::exp(-3.0f * (float)kChunk / (std::max(10.0f, fade ? holdFade_ : ampRel_) * 0.001f * sr_));
     v.env.noteOff();
-}
-
-inline void Nebula::releaseHeld()
-{
-    for (auto& v : voices_) if (v.held && v.env.isActive()) releaseVoice(v, true);
-}
-
-inline int Nebula::heldCount() const
-{
-    int c = 0;
-    for (const auto& v : voices_) if (v.held && v.env.isActive()) ++c;
-    return c;
-}
-
-inline void Nebula::enforceHeldMax()
-{
-    while (heldCount() > kMaxHeld)
-    {
-        Voice* oldest = nullptr;
-        for (auto& v : voices_)
-            if (v.held && v.env.isActive() && (!oldest || v.order < oldest->order)) oldest = &v;
-        if (!oldest) break;
-        releaseVoice(*oldest, true);
-    }
-}
-
-// Snapshot of the held notes for saveExtraState() and the HOLD value text.
-inline void Nebula::publishHeld()
-{
-    uint32_t notes = 0xFFFFFFFFu, vels = 0;
-    int c = 0;
-    for (const auto& v : voices_)
-    {
-        if (!(v.held && v.env.isActive()) || c >= kMaxHeld) continue;
-        const int vel = clamp((int)std::lround((v.vel - 0.55f) / 0.45f * 127.0f), 1, 127);
-        notes &= ~(0xFFu << (8 * c)); notes |= (uint32_t)v.note << (8 * c);
-        vels |= (uint32_t)vel << (8 * c);
-        ++c;
-    }
-    heldNotesSnap_.store(notes, std::memory_order_release);
-    heldVelsSnap_.store(vels, std::memory_order_release);
-    heldCountSnap_.store(c, std::memory_order_relaxed);
 }
 
 // ---- synthesis ---------------------------------------------------------------
@@ -317,7 +146,7 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
         v.drift[j] += driftCoef_ * (v.driftT[j] - v.drift[j]);
     }
     const ModFrame& mf = mod_.frame();
-    float common = wowCents_ + bendCents_ + v.tune + mf.cents;
+    float common = wowCents_ + vox_.bend() + v.tune + mf.cents;
     if (progCents_ != 0.0f) common += progCents_;   // 1.39 chord progression
     if (bhCents_ != 0.0f) common += bhCents_;       // 1.53 Black Hole redshift
     if (v.dia != 0.0f) common += v.dia;             // 1.42 Diatonic: this note's own move
@@ -467,7 +296,7 @@ inline void Nebula::strumTick()
             const float at = ratDone_ == 0 ? strumDueAt_ : std::max(strumDueAt_, (float)ratDone_ / (float)ratN_);
             if (frac >= at) { hit = ratDone_ == 0 ? 1 : 2; hitLvl = ratDone_ == 0 ? ratLvl_ : ratLvl_ * 0.8f; ++ratDone_; }
         }
-        for (auto& v : voices_)
+        for (auto& v : vox_)
         {
             if (!v.env.isActive()) continue;
             if (hit != 0)
@@ -513,7 +342,7 @@ inline void Nebula::strumTick()
         }
         return;
     }
-    for (auto& v : voices_)
+    for (auto& v : vox_)
     {
         if (!v.env.isActive()) continue;
         if (fire)
@@ -555,7 +384,7 @@ inline void Nebula::fltTick()
     if (fltT_ != fltCur_)
     {
         // 1.65: LP24 Warm comes in: its second stage starts from rest (the 15 ms crossfade covers it).
-        if (fltT_.m1 == 5 && fltCur_.m1 != 5 && fltPrev_.m1 != 5) for (auto& v : voices_) { v.fw.reset(); v.fwr.reset(); }
+        if (fltT_.m1 == 5 && fltCur_.m1 != 5 && fltPrev_.m1 != 5) for (auto& v : vox_) { v.fw.reset(); v.fwr.reset(); }
         fltPrev_ = fltCur_; fltCur_ = fltT_; fltFade1_ = 0.0f;
     }
     fltFade0_ = fltFade1_;
@@ -571,7 +400,7 @@ inline void Nebula::fltTick()
         if (!sameBits(flt2Oct_, flt2OctSet_)) { flt2OctSet_ = flt2Oct_; flt2Mul_ = std::exp2(flt2Oct_); }
         const float cut2 = clamp(cutHz_ * flt2Mul_, 20.0f, 20000.0f);
         if (!sameBits(cut2, flt2CutSet_) || !sameBits(flt2Reso_, flt2ResSet_))
-        { flt2CutSet_ = cut2; flt2ResSet_ = flt2Reso_; lp2C_ = voices_[0].fl.coeffs(cut2, flt2Reso_); }
+        { flt2CutSet_ = cut2; flt2ResSet_ = flt2Reso_; lp2C_ = vox_[0].fl.coeffs(cut2, flt2Reso_); }
     }
     if (c.m1 == 4 || p.m1 == 4)
     {
@@ -579,7 +408,7 @@ inline void Nebula::fltTick()
         if (!combOn_)
         {
             std::fill(combBuf_.begin(), combBuf_.end(), 0.0f);
-            for (auto& v : voices_) { v.combLp[0] = v.combLp[1] = 0.0f; v.combW = 0; }
+            for (auto& v : vox_) { v.combLp[0] = v.combLp[1] = 0.0f; v.combW = 0; }
             combOn_ = true; combD0_ = combD1_ = d;
         }
         else { combD0_ = combD1_; combD1_ = d; }
@@ -696,7 +525,7 @@ inline void Nebula::renderFilterExtSb(const int* fv, int nfv, float (*vb)[2][kCh
     float* xs[2 * kMaxVoices]; const float* sps[2 * kMaxVoices];
     for (int q = 0; q < nfv; ++q)
     {
-        Voice& v = voices_[fv[q]];
+        Voice& v = vox_[fv[q]];
         f1[2 * q] = &v.fl; f1[2 * q + 1] = &v.fr;
         f2[2 * q] = &v.f2l; f2[2 * q + 1] = &v.f2r;
         f3[2 * q] = &v.fw; f3[2 * q + 1] = &v.fwr;   // 1.65 LP24 Warm
@@ -869,7 +698,7 @@ inline void Nebula::xfmTick()
     if (xfm_ == 0.0f && xfm0_ == 0.0f) { xfmOn_ = false; return; }
     if (!xfmOn_)
     {
-        for (auto& v : voices_)
+        for (auto& v : vox_)
         {
             for (int i = 0; i < kChunk; ++i) v.xfmCur[i] = v.xfmPrev[i] = 0.0f;
             v.xfmLp = 0.0f; for (auto& u : v.xfmLpU) u = 0.0f;
@@ -885,13 +714,13 @@ inline void Nebula::xfmTick()
     int ord[kMaxVoices], n = 0;
     for (int vi = 0; vi < kMaxVoices; ++vi)
     {
-        Voice& v = voices_[vi];
+        Voice& v = vox_[vi];
         xfmSrc_[vi] = -1;
         if (!v.env.isActive()) continue;
         std::memcpy(v.xfmPrev, v.xfmCur, sizeof v.xfmPrev);
         v.xfmEg = v.env.level() * v.vel;   // latched per chunk: a block split inside the chunk reads the same
         int j = n++;   // insertion by pitch (note, then slot): the same map whatever the allocation
-        while (j > 0 && (voices_[ord[j - 1]].note > v.note || (voices_[ord[j - 1]].note == v.note && ord[j - 1] > vi))) { ord[j] = ord[j - 1]; --j; }
+        while (j > 0 && (vox_[ord[j - 1]].note > v.note || (vox_[ord[j - 1]].note == v.note && ord[j - 1] > vi))) { ord[j] = ord[j - 1]; --j; }
         ord[j] = vi;
     }
     if (xfmMode_ == 0)
@@ -1091,7 +920,7 @@ inline void Nebula::controlTick()
     float envSum = 0.0f;
     bool lpSet = false;
     VoiceLPCoeffs lp;
-    for (auto& v : voices_)
+    for (auto& v : vox_)
         if (v.env.isActive())
         {
             if (v.role >= 0) bedGlide(v);            // 1.74
@@ -1140,7 +969,7 @@ inline void Nebula::controlTick()
     if (tex_.wants())
     {
         tex_.tick();
-        for (auto& v : voices_)
+        for (auto& v : vox_)
             if (v.env.isActive()) tex_.setVoice(v.tx, texKeyHz(v));
     }
 }
@@ -1166,20 +995,20 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         float subP[kMaxVoices][kChunk];
         {
             int sv[kMaxVoices], ns = 0;
-            for (int vi = 0; vi < kMaxVoices; ++vi) if (voices_[vi].env.isActive()) sv[ns++] = vi;
+            for (int vi = 0; vi < kMaxVoices; ++vi) if (vox_[vi].env.isActive()) sv[ns++] = vi;
 #if NEBULA_SIMD
             // 1.22.2: arm64 (NEON): the sub phases of up to 8 voices in two vector registers (NebulaSimd.h,
             // same adds / wraps per lane: bit-identical).
             {
                 float* ph[kMaxVoices]; float inc[kMaxVoices]; float* out[kMaxVoices];
-                for (int q = 0; q < ns; ++q) { Voice& v = voices_[sv[q]]; ph[q] = &v.subPh; inc[q] = v.subInc; out[q] = subP[sv[q]]; }
+                for (int q = 0; q < ns; ++q) { Voice& v = vox_[sv[q]]; ph[q] = &v.subPh; inc[q] = v.subInc; out[q] = subP[sv[q]]; }
                 phaseRun(ph, inc, out, ns, n);
             }
 #else
             int j = 0;
             for (; j + 4 <= ns; j += 4)
             {
-                Voice& v0 = voices_[sv[j]]; Voice& v1 = voices_[sv[j + 1]]; Voice& v2 = voices_[sv[j + 2]]; Voice& v3 = voices_[sv[j + 3]];
+                Voice& v0 = vox_[sv[j]]; Voice& v1 = vox_[sv[j + 1]]; Voice& v2 = vox_[sv[j + 2]]; Voice& v3 = vox_[sv[j + 3]];
                 float p0 = v0.subPh, p1 = v1.subPh, p2 = v2.subPh, p3 = v3.subPh;
                 const float d0 = v0.subInc, d1 = v1.subInc, d2 = v2.subInc, d3 = v3.subInc;
                 float* t0 = subP[sv[j]]; float* t1 = subP[sv[j + 1]]; float* t2 = subP[sv[j + 2]]; float* t3 = subP[sv[j + 3]];
@@ -1196,7 +1025,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
             }
             for (; j + 2 <= ns; j += 2)
             {
-                Voice& v0 = voices_[sv[j]]; Voice& v1 = voices_[sv[j + 1]];
+                Voice& v0 = vox_[sv[j]]; Voice& v1 = vox_[sv[j + 1]];
                 float p0 = v0.subPh, p1 = v1.subPh;
                 const float d0 = v0.subInc, d1 = v1.subInc;
                 float* t0 = subP[sv[j]]; float* t1 = subP[sv[j + 1]];
@@ -1211,7 +1040,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
             }
             for (; j < ns; ++j)
             {
-                Voice& v = voices_[sv[j]];
+                Voice& v = vox_[sv[j]];
                 float* t0 = subP[sv[j]];
                 for (int i = 0; i < n; ++i) { t0[i] = v.subPh; v.subPh += v.subInc; if (v.subPh >= 1.0f) v.subPh -= 1.0f; }
             }
@@ -1236,7 +1065,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
 
         for (int vi = 0; vi < kMaxVoices; ++vi)
         {
-            Voice& v = voices_[vi];
+            Voice& v = vox_[vi];
             if (!v.env.isActive()) continue;
             // Chord-tone slots sounding in this chunk (gains fixed per chunk, like unison).
             // Gains ramp linearly over the chunk by absolute position, so a split chunk
@@ -1278,7 +1107,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                 for (int i = 0; i < n; ++i) { const float a = xfm0_ + xd * (float)(phase + 1 + i); xidx[i] = 0.45f * a * a; }
                 if (xsrc >= 0)   // Pairs / Chain: the partner's previous chunk moves both oscillators
                 {
-                    const float* src = voices_[xsrc].xfmPrev + phase;
+                    const float* src = vox_[xsrc].xfmPrev + phase;
                     float off[kChunk];
                     for (int i = 0; i < n; ++i) off[i] = xidx[i] * src[i];
                     for (int q = 0; q < 2 * nUni_; ++q)
@@ -1454,7 +1283,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                 VoiceLP* fl[2 * kMaxVoices]; float* fx[2 * kMaxVoices];
                 for (int q = 0; q < nfv; ++q)
                 {
-                    Voice& v = voices_[fv[q]];
+                    Voice& v = vox_[fv[q]];
                     fl[2 * q] = &v.fl; fx[2 * q] = vb[fv[q]][0];
                     fl[2 * q + 1] = &v.fr; fx[2 * q + 1] = vb[fv[q]][1];
                 }

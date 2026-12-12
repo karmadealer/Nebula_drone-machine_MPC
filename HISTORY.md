@@ -4,6 +4,41 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.8 — Engine refactor R7a: the voice engine (who plays the voices)
+
+Version 8808; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R7a of the
+engine refactor (`design/claude/plan-refactor-engines.md`; R7 is split as the plan allows: R7a hold + allocation,
+R7b synthesis + filter): moves only, no arithmetic touched.
+- **NebulaVoiceEngine.h** (new): `class VoiceEngine` (member `vox_`) owns the eight voices (`Voice` and `Slot`, moved
+  from the class `Nebula`: data the synthesis fills), the keys that are down and the note order, the HOLD system
+  (Normal / Latch / Drone / Layer, the Layer capture, at most four held notes, the HOLD / RELEASE / Hold Mode edges of
+  the block start, the transport stop = All Notes Off), the allocation (the same note again, a free voice under the
+  Voices limit, else the steal: oldest releasing, oldest playing, oldest held), the held-note snapshot for the state
+  save and the HOLD text, and the Express input (channel / poly aftertouch, the loudest pad, pad up, mod wheel, pitch
+  bend; `pressure(curve)` with Press Curve). Interface: `holdControls()`, `noteOn()`, `noteOff()`, `allNotesOff()`,
+  `start()`, `releaseHeld()`, `publishHeld()`, the Express setters, iteration over the voices (`begin()` / `end()` /
+  `operator[]` / `index()`), and the edges DUO's BED and `reset()` need (`holdLatched()`, `latch()`, `holdEdge()`,
+  `releaseEdge()`, `seeMode()`, `seeRelease()`, `resetHold()`, `adoptHeld()`, `handOver()`, `clearKeys()`).
+- The engine reaches the rest of Nebula through a port (`Nebula::VoicePort`): HOLD and Hold Mode read live at the
+  note (Pad Notes, the CC map and DUO may have written them earlier in the block: the moment of the read is the old
+  one, so they stay in snaptest's `kNotInSnapshot`; R1 had left this read to R7), DUO's chosen voice (`bedAlloc_`), the
+  Voices limit, and the synthesis start / release of a note (`Nebula::startSound()`, the rest of the old
+  `startVoice()`; `Nebula::releaseVoice()`).
+- **NebulaVoiceLP.h** (new): `VoiceLP` / `VoiceLPCoeffs`, the voice low-pass, moved from Nebula.cpp.
+- **NebulaVoices.h**: the MIDI of a block is decoded there (Flyby trigger note, Shim Swell, Pad Notes / CC map, DUO's
+  BED first) and handed to the engine; the synthesis (control tick, Strum, Cross FM, the multimode filter, the
+  progression, render) stays a part of `Nebula` until R7b, reading the voices through `vox_`.
+- **Decisions** (rule 9, in the plan): Texture (rendered per voice inside the voice loop) goes with the synthesis in
+  R7b; the code that writes the layers' targets and the layer mutes (NebulaControlTicks.h / NebulaControls.h) is
+  control code, not voice code: R8 (with `readParams()`), not R7.
+- **tests/r7test.cpp** (new, rule 18): the VoiceEngine without the plugin (43 checks, see tests/README.md). duotest
+  and duobed.h read the moved state through `vox_`.
+- **Results**, 1.78.8 against 1.78.7 (c4ca31f): regress 201 x 2 and regressq 1217 runs bit-identical, scenregress 64
+  runs (audio, parameters, chunks) and stateregress 1607 checks identical; the same with both DLLs built with
+  `-mcpu=x86_64_v3`; r7test, r6test, r5test, r4test, r3test, r2test, snaptest, synctest, duotest, livetest, offtest,
+  guardtest PASS. bench pinned to CPU 2, best of 5: reference / new 0.994-1.011. Builds native / arm32 / arm64 and
+  Nebula FX: 0 errors, 0 warnings, validate PASS.
+
 ## 1.78.7 — Engine refactor R6: the modulation engine
 
 Version 8807; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R6 of the

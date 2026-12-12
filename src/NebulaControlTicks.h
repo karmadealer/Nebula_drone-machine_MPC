@@ -64,7 +64,7 @@ inline void Nebula::modTick(bool advance)
     if (exGlide_.load(std::memory_order_relaxed)) { exGlide_.store(false, std::memory_order_relaxed); t.jump = true; }   // an example on / off
     t.song = starSong_ && ppqPerSample_ > 0.0;
     t.ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
-    t.wheel = wheelT_;
+    t.wheel = vox_.wheel();
     t.steps = seqVal_;   // the 16-step sequence (rhythmTick(); 0 while unused)
     t.binOn = binOn_;
     ModPort p{*this};
@@ -139,7 +139,7 @@ inline void Nebula::starTick()
         if (!v.on) continue;
         if (!any)
         {
-            float c = wowCents_ + bendCents_ + mod_.frame().cents;
+            float c = wowCents_ + vox_.bend() + mod_.frame().cents;
             if (bhCents_ != 0.0f) c += bhCents_;   // 1.53 redshift
             if (progLay_ != 0.0f) c += progLay_;   // 1.56 Parallel chord progression (glides with the drone)
             mul = std::exp2(c / 1200.0f) / sr_; any = true;
@@ -158,7 +158,7 @@ inline void Nebula::starTrigger(int64_t k, float lvl, bool euc)
     // Stars shine only while the drone has a note on; they take its pitch classes.
     uint16_t mask = 0;
     bool drone = false;
-    for (const auto& v : voices_)
+    for (const auto& v : vox_)
         if (v.env.isActive() && (v.gate || v.held) && v.note >= 0)
         {
             drone = true;
@@ -256,7 +256,7 @@ inline void Nebula::waterTick()
     key.centerPc = music_.centerPc; key.centerCents = music_.centerCents;
     key.shift = bhCents_;   // 1.53: new tuned water events take the redshift
     if (progLayT_ != 0.0f) key.shift += progLayT_;   // 1.56: and the chord they land in (Parallel)
-    for (const auto& v : voices_)
+    for (const auto& v : vox_)
         if (v.env.isActive() && (v.gate || v.held) && v.note >= 0)
         {
             key.drone = true;
@@ -357,7 +357,7 @@ inline bool Nebula::keyTable()
 {
     uint16_t mask = 0;
     bool drone = false;
-    for (const auto& v : voices_)
+    for (const auto& v : vox_)
         if (v.env.isActive() && v.note >= 0)
         {
             if (v.gate || v.held) drone = true;
@@ -440,7 +440,7 @@ inline void Nebula::harmonyTick()
     const int64_t j = (int64_t)std::floor(tt);
     auto u = [&](int lane) { return clamp(0.5f * (mod_.seedRnd(lane, j) + 1.0f), 0.0f, 0.9999f); };
     hU_[0] = u(8); hU_[1] = u(9); hU_[2] = u(10);
-    for (auto& v : voices_) if (v.env.isActive()) assignTones(v, false);
+    for (auto& v : vox_) if (v.env.isActive()) assignTones(v, false);
 }
 
 // 1.10 Colour: the sounding pitch classes (strongest first) and the vowel motion, on the
@@ -481,9 +481,9 @@ inline void Nebula::colourSnapshot(Colour::Tick& t)
         }
         if (m < 24) { pc[m] = p; w[m] = wt; ++m; }
     };
-    float common = bendCents_ + mod_.frame().cents + progCents_;   // 1.39: + the chord progression
+    float common = vox_.bend() + mod_.frame().cents + progCents_;   // 1.39: + the chord progression
     if (bhCents_ != 0.0f) common += bhCents_;            // 1.53: + the Black Hole redshift
-    for (const auto& v : voices_)
+    for (const auto& v : vox_)
     {
         if (!v.env.isActive() || v.note < 0) continue;
         const float vw = v.env.level() * v.vel;
@@ -545,7 +545,7 @@ inline void Nebula::assignTones(Voice& v, bool snapNow)
         s.dia = s.diaT = 0.0f;   // 1.42: set by diaTargets() below (a new tone starts at its target)
         s.g = snapNow ? gain : 0.0f;
         s.a0 = s.a1 = s.g * chordLvl_ * 0.5f;
-        const uint32_t h = EvoLanes::mix32((uint32_t)(v.note * 131 + t[i] + 64) ^ (orderCounter_ * 0x9E3779B9u));
+        const uint32_t h = EvoLanes::mix32((uint32_t)(v.note * 131 + t[i] + 64) ^ (vox_.order() * 0x9E3779B9u));
         s.oL.setPhase((float)(h >> 8) * (1.0f / 16777216.0f));
         s.oR.setPhase((float)(EvoLanes::mix32(h) >> 8) * (1.0f / 16777216.0f));
     }

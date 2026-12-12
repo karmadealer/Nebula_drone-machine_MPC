@@ -36,8 +36,8 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
     StateWriter w{out};
     w.bytes("NEBX", 4);
     w.u32(StateCodec::kSchemaVersion);
-    const uint32_t notes = heldNotesSnap_.load(std::memory_order_acquire);
-    const uint32_t vels = heldVelsSnap_.load(std::memory_order_acquire);
+    const uint32_t notes = vox_.heldNotes();
+    const uint32_t vels = vox_.heldVels();
     uint8_t n[kMaxHeld], vl[kMaxHeld];
     int count = 0;
     for (int i = 0; i < kMaxHeld; ++i)
@@ -575,7 +575,7 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
     }
     if (index == kHold)
     {
-        const int n = heldCountSnap_.load(std::memory_order_relaxed);
+        const int n = vox_.heldShown();
         if (plain < 0.5f) out = "Off";
         else if (n > 0) { out = "Held "; out += (char)('0' + n); }
         else out = "Armed";

@@ -65,7 +65,7 @@ static void duoOn(Inst& a) { if (a.get(iBy) == 0.0f && N(a).bedSt_ == 0 && !N(a)
 static std::vector<int> notes(Inst& a)
 {
     std::vector<int> v;
-    for (int r : N(a).bedE().role_) v.push_back(r < 0 ? -1 : N(a).bedE().voices_[r].note);
+    for (int r : N(a).bedE().role_) v.push_back(r < 0 ? -1 : N(a).bedE().vox_[r].note);
     return v;
 }
 static std::string show(const std::vector<int>& v) { std::string s; for (int n : v) s += std::to_string(n) + " "; return s; }
@@ -73,7 +73,7 @@ static int chordNow(Inst& a) { return (int)std::lround(a.get(iChord) * 8.0f); }
 static void chord(Inst& a, int c) { a.set(iChord, chN(c, 9)); }
 static void key(Inst& a, int n, int v = 100) { a.midi(0x90, (unsigned char)n, (unsigned char)v); }
 static void up(Inst& a, int n) { a.midi(0x80, (unsigned char)n, 0); }
-static int soloNotes(Inst& a) { int c = 0; for (auto& v : N(a).soloE().voices_) c += v.env.isActive() && v.gate; return c; }
+static int soloNotes(Inst& a) { int c = 0; for (auto& v : N(a).soloE().vox_) c += v.env.isActive() && v.gate; return c; }
 static int byName(Inst& a, const char* nm) { for (int p = 0; p < a.numPrograms(); ++p) if (a.progName(p) == nm) return p; return -1; }
 static void bedProg(Inst& a, int p) { a.set(iProg, chN(p, a.numPrograms())); }
 static void sec(Inst& a, double s) { a.run((int)(s * SR)); }
@@ -190,7 +190,7 @@ int main(int argc, char** argv)
         a.playing = true; sec(a, 0.2); a.playing = false; sec(a, 0.2); CHECK(notes(a)[1] > 0, "transport stop: the chord stays");
         a.midi(0xB0, 123, 0); sec(a, 0.1); CHECK(notes(a)[1] > 0, "All Notes Off: the chord stays (latched)");
         a.midi(0xE0, 127, 127); a.midi(0xB0, 1, 127); a.midi(0xD0, 127, 0); sec(a, 0.2);
-        CHECK(N(a).bedE().bendCents_ == 0.0f && N(a).bedE().mod_.whlCur_ == 0.0f && N(a).bedE().mod_.prsCur_ == 0.0f, "bend, wheel and pressure are the solo's alone");
+        CHECK(N(a).bedE().vox_.bend() == 0.0f && N(a).bedE().mod_.whlCur_ == 0.0f && N(a).bedE().mod_.prsCur_ == 0.0f, "bend, wheel and pressure are the solo's alone");
         a.set(iRel, 1.0f); sec(a, 0.1); CHECK(notes(a)[1] > 0, "RELEASE while editing the SOLO: the BED stays");
         edit(a, true); sec(a, 0.2); a.set(iRel, 1.0f); sec(a, 0.1); edit(a, false); sec(a, 0.1); CHECK(notes(a)[1] < 0 && chordNow(a) == 0, "RELEASE while editing the BED lets its chord go");
         chord(a, 5); sec(a, 1); CHECK(notes(a)[1] > 0, "and a chord starts it again");
@@ -202,7 +202,7 @@ int main(int argc, char** argv)
         a.run(B); duoOn(a); sec(a, 1); CHECK(notes(a)[1] > 0, "DUO on again: the same chord");
         std::vector<float> L, R; a.set(iDuo, 0.0f); sec(a, 0.1); a.set(iDuo, 1.0f); a.render((int)SR, L, R); CHECK(N(a).bedSt_ == 2 && notes(a)[1] > 0 && peak(L) > 0.01f, "off and on within the fade: it goes on");
         for (int k = 0; k < 200; ++k) { const int n = 36 + (k * 7) % 60; key(a, n); a.run(64); if (k % 3 == 0) by(a, (k / 3) % 3); if (k % 11 == 0) a.set(iDuo, (k / 11) & 1 ? 1.0f : 0.0f); up(a, n); a.run(64); }
-        CHECK(soloNotes(a) == 0 && N(a).keysDown_ == 0, "200 notes over changing modes: no stuck note");
+        CHECK(soloNotes(a) == 0 && N(a).vox_.keysDown() == 0, "200 notes over changing modes: no stuck note");
     }
     {   // levels
         Inst a; a.set(iRoom, 0.0f); duoOn(a); sec(a, 8);

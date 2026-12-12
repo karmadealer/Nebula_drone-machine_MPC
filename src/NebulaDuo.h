@@ -548,7 +548,7 @@ inline void Nebula::setSwap()
 inline bool Nebula::chordTake()
 {
     int n = 0;
-    for (auto& v : voices_)
+    for (auto& v : vox_)
     {
         if (!v.env.isActive() || !(v.gate || v.held)) continue;
         v.held = true; v.gate = false;
@@ -557,10 +557,8 @@ inline bool Nebula::chordTake()
     if (n == 0) return false;
     chordN_ = n;
     chordPublish();
-    std::memset(keyDown_, 0, sizeof keyDown_); keysDown_ = 0;
-    std::memset(polyPress_, 0, sizeof polyPress_); polyMax_ = chanPress_ = 0.0f;   // pressure eases off like a hand
-    layerCapturing_ = false;
-    quiet(kHold, 1.0f); lastHold_ = true;
+    quiet(kHold, 1.0f);
+    vox_.handOver();   // no key stays down, the pressure eases off like a hand, HOLD on
     publishHeld();
     return true;
 }
@@ -584,13 +582,13 @@ inline void Nebula::chordStart()
     }
     evPos_ = 0;
     for (int k = 0; k < chordN_; ++k) startVoice(chord_[k].note, chord_[k].vel, true);
-    for (auto& v : voices_) if (v.held) v.gate = false;
+    for (auto& v : vox_) if (v.held) v.gate = false;
     publishHeld();
 }
 
 inline void Nebula::chordStop(bool fade)
 {
-    for (auto& v : voices_) if (v.env.isActive() && v.role < 0 && (v.gate || v.held)) releaseVoice(v, fade);
+    for (auto& v : vox_) if (v.env.isActive() && v.role < 0 && (v.gate || v.held)) releaseVoice(v, fade);
     publishHeld();
 }
 
@@ -603,7 +601,7 @@ inline void Nebula::chordPut(int note, int vel)
     chordPublish();
     evPos_ = 0;
     startVoice(note, vel, true);
-    for (auto& v : voices_) if (v.held) v.gate = false;
+    for (auto& v : vox_) if (v.held) v.gate = false;
     publishHeld();
 }
 
@@ -611,11 +609,10 @@ inline void Nebula::chordPut(int note, int vel)
 inline void Nebula::bedHold()
 {
     const bool rel = getBool(kReleaseBtn);
-    if (rel != lastRelBtn_) { lastRelBtn_ = rel; quiet(kHold, 0.0f); dispReq_ = true; }
-    lastMode_ = getInt(kHoldMode);
+    if (vox_.releaseEdge(rel)) { quiet(kHold, 0.0f); dispReq_ = true; }
+    vox_.seeMode(getInt(kHoldMode));
     const bool hold = getBool(kHold);
-    if (hold == lastHold_) return;
-    lastHold_ = hold;
+    if (!vox_.holdEdge(hold)) return;
     if (isBed_) top_->quiet(kBedChord, hold ? (float)top_->duoLast_ : 0.0f);
     else if (hold) chordStart();
     else chordStop(true);
@@ -643,20 +640,20 @@ inline void Nebula::duoMode(Nebula& b, bool fresh)
         b.chordStop(false);
         b.isBed_ = true; b.bedChord_ = 0; b.bedMask_ = 0; b.bedSig_ = 0;
         duoChord_ = 0;
-        if (!fresh && b.lastHold_ && getInt(kBedChord) == 0) quiet(kBedChord, (float)duoLast_);
+        if (!fresh && b.vox_.holdLatched() && getInt(kBedChord) == 0) quiet(kBedChord, (float)duoLast_);
     }
     else if (!chords && b.isBed_)
     {
         if (b.chordN_ == 0)   // nothing was ever played for it: the chord it has
         {
-            for (int r : b.role_) if (r >= 0) b.chord_[b.chordN_++] = {(uint8_t)b.voices_[r].note, 90};
+            for (int r : b.role_) if (r >= 0) b.chord_[b.chordN_++] = {(uint8_t)b.vox_[r].note, 90};
             b.chordPublish();
         }
         for (int r = 0; r < kRoles; ++r) b.bedSet(r, -1, false);
         b.isBed_ = false; b.bedChord_ = 0; b.bedMask_ = 0;
         start = true;
     }
-    if (start && !chords && b.getBool(kHold)) { b.lastHold_ = true; b.chordStart(); }
+    if (start && !chords && b.getBool(kHold)) { b.vox_.latch(true); b.chordStart(); }
 }
 
 // ---- audio thread, outer instance -------------------------------------------------------------------------------
@@ -678,7 +675,7 @@ inline bool Nebula::duoTakes(const mpc::MidiEvent& ev, Nebula& s, bool ready)
     const int from = getInt(kBedFrom);
     if (from == 0 || (!on && !off && ev.status() != 0xA0)) return false;
     const int n = ev.data[1] & 0x7F, pb = padBaseNow();
-    if (!on && s.keyDown_[n]) return false;   // the SOLO holds this key (played before DUO, the split or the mode changed)
+    if (!on && s.vox_.keyDown(n)) return false;   // the SOLO holds this key (played before DUO, the split or the mode changed)
     int chord = 0;
     if (from != 1)
     {   // Auto leaves every key to the SOLO; with Pad Notes on, its chord notes are taps
@@ -755,7 +752,7 @@ inline void Nebula::duoMidi(mpc::ProcessContext& ctx, Nebula& s, Nebula* b, bool
                 }
                 b->chordStop(false);
                 b->chordN_ = 0;
-                b->quiet(kHold, 1.0f); b->lastHold_ = true;
+                b->quiet(kHold, 1.0f); b->vox_.latch(true);
             }
             if (!ncDown_[n]) { ncDown_[n] = true; ++ncKeys_; }
             b->chordPut(n, ev.velocity());
@@ -841,7 +838,7 @@ inline void Nebula::duoPiece(mpc::ProcessContext& ctx)
             }
             else { leadMode_ = mode; leadTap_ = false; }
             if (c != duoChord_) duoSend(c, leadVel_, 0);
-            if (b->getBool(kHold) == b->lastHold_ && b->lastHold_ != (c != 0)) { b->lastHold_ = c != 0; b->quiet(kHold, c != 0 ? 1.0f : 0.0f); }
+            if (b->getBool(kHold) == b->vox_.holdLatched() && b->vox_.holdLatched() != (c != 0)) { b->vox_.latch(c != 0); b->quiet(kHold, c != 0 ? 1.0f : 0.0f); }
         }
         else leadMode_ = 0;
     }
@@ -881,7 +878,7 @@ inline void Nebula::duoPiece(mpc::ProcessContext& ctx)
             if (wait != duoWait_.load(std::memory_order_relaxed)) { duoWait_.store(wait, std::memory_order_relaxed); dispReq_ = true; }
             // Make Room: how much the SOLO plays (a drone HOLD keeps does not count).
             float lv = 0.0f;
-            for (const auto& v : s.voices_)
+            for (const auto& v : s.vox_)
                 if (v.env.isActive() && !(v.held && !v.gate)) lv = std::max(lv, v.env.level() * v.vel);
             room_ += (lv > room_ ? roomAtk_ : roomRel_) * (clamp(lv, 0.0f, 1.0f) - room_);
             const float rm = clamp(get(kMakeRoom) * 0.01f, 0.0f, 1.0f) * room_;
@@ -925,7 +922,7 @@ inline void Nebula::duoPiece(mpc::ProcessContext& ctx)
         for (int r = 0; r < kRoles; ++r)
         {
             const int vi = b->role_[r];
-            const uint32_t nt = vi >= 0 ? (uint32_t)b->voices_[vi].note : 0xFFu;
+            const uint32_t nt = vi >= 0 ? (uint32_t)b->vox_[vi].note : 0xFFu;
             uint32_t& w = r < 4 ? a : c;
             const int sh = 8 * (r & 3);
             w = (w & ~(0xFFu << sh)) | (nt << sh);
@@ -1012,7 +1009,7 @@ inline void Nebula::pairCheck()
 // ---- audio thread, the BED ----------------------------------------------------------------------------------------
 inline bool Nebula::bedSounds() const
 {
-    for (const auto& v : voices_) if (v.env.isActive()) return true;
+    for (const auto& v : vox_) if (v.env.isActive()) return true;
     return false;
 }
 
@@ -1059,16 +1056,16 @@ static inline int nebNearest(int pc, float at, int lo, int hi)
 inline void Nebula::bedSet(int r, int note, bool hit)
 {
     int vi = role_[r];
-    if (vi >= 0 && !voices_[vi].env.isActive()) vi = role_[r] = -1;   // a program without sustain: it has died away
+    if (vi >= 0 && !vox_[vi].env.isActive()) vi = role_[r] = -1;   // a program without sustain: it has died away
     if (note < 0)
     {
-        if (vi >= 0) releaseVoice(voices_[vi], false);
+        if (vi >= 0) releaseVoice(vox_[vi], false);
         role_[r] = -1;
         return;
     }
     if (vi >= 0)
     {
-        Voice& v = voices_[vi];
+        Voice& v = vox_[vi];
         if (v.note != note)
         {
             v.gl += 100.0f * (float)(v.note - note);
@@ -1091,12 +1088,12 @@ inline void Nebula::bedSet(int r, int note, bool hit)
         bool used = false;
         for (int q : role_) used = used || q == i;
         if (used) continue;
-        const float l = voices_[i].env.isActive() ? voices_[i].env.level() + 1.0f : 0.0f;
+        const float l = vox_[i].env.isActive() ? vox_[i].env.level() + 1.0f : 0.0f;
         if (l < lv) { lv = l; best = i; }
     }
     if (best < 0) return;
     role_[r] = best;
-    Voice& v = voices_[best];
+    Voice& v = vox_[best];
     v.gl = v.glFrom = v.glLen = v.glT = 0.0f;
     v.role = r; v.vibNote = note;
     bedAlloc_ = best;
@@ -1128,7 +1125,7 @@ inline void Nebula::bedVoices(bool hit)
     int pc[4];
     for (int k = 0; k < 4; ++k) pc[k] = rel[k] < 0 ? -1 : Harmony::pc(rel[k] + bkRoot_);
     const int sh = 12 * bkOct_;
-    auto now = [&](int r) { return role_[r] >= 0 ? voices_[role_[r]].note : -1; };
+    auto now = [&](int r) { return role_[r] >= 0 ? vox_[role_[r]].note : -1; };
     const bool fresh = now(1) < 0 || now(2) < 0 || now(3) < 0;
     int to[kRoles] = {-1, -1, -1, -1, -1, -1};
 

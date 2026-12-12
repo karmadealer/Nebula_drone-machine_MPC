@@ -443,6 +443,7 @@
 #include "NebulaMutator.h"       // MUTATE, its history, the press guard
 #include "NebulaLive.h"          // LiveEngine: scenes, journey, set list, quantize, mutes, swell / fade, safety, pads
 #include "NebulaModulation.h"    // ModulationEngine: mod matrix, sources, Express, macros, POWER, Flyby
+#include "NebulaVoiceEngine.h"   // VoiceEngine: the voices, HOLD, allocation, Express input
 
 #include <algorithm>
 #include <array>
@@ -458,153 +459,13 @@
 using namespace mpc::dsp;
 using namespace nebula;
 
-// 1.12.2: the voice low-pass. The same arithmetic as mpc::dsp::SVF (set(), processAll(), the
-// low-pass output, drive 1: voices never set a drive), but the coefficients can be computed
-// once and copied: every voice and both channels get the same cutoff and resonance at a control
-// tick, so the tan() runs once per tick instead of twice per voice. Bit-identical to SVF.
-struct VoiceLPCoeffs { float a1 = 1.0f, a2 = 0.0f, a3 = 0.0f, g = 0.0f, k = 2.0f; };   // 1.31: + g, k
-
-class VoiceLP
-{
-public:
-    void setSampleRate(double sr) { sr_ = (float)sr; nyq_ = 0.49f * sr_; }
-    // = SVF::set() (k is not needed by the low-pass output).
-    VoiceLPCoeffs coeffs(float cutoffHz, float resonance) const
-    {
-        cutoffHz = clamp(cutoffHz, 5.0f, nyq_);
-        resonance = clamp(resonance, 0.0f, 1.0f);
-        const float g = std::tan(kPi * cutoffHz / sr_);
-        const float k = 2.0f - 1.98f * resonance;
-        VoiceLPCoeffs c;
-        c.a1 = 1.0f / (1.0f + g * (g + k));
-        c.a2 = g * c.a1;
-        c.a3 = g * c.a2;
-        c.g = g; c.k = k;   // 1.31: for the other outputs and Flt FM (the low-pass ignores them)
-        return c;
-    }
-    void set(const VoiceLPCoeffs& c) { c_ = c; }
-    const VoiceLPCoeffs& get() const { return c_; }
-    void reset() { ic1eq_ = ic2eq_ = 0.0f; }
-    // 1.49: the two integrator states (the side-by-side multimode run, Nebula::renderFilterExtSb).
-    float s1() const { return ic1eq_; }
-    float s2() const { return ic2eq_; }
-    void setState(float a, float b) { ic1eq_ = a; ic2eq_ = b; }
-    // 1.31 multimode: one step of the same SVF with the given coefficients (FM: per sample), band
-    // (v1) and low (v2) out; high = x - k v1 - v2, notch = x - k v1, normalised band = k v1.
-    void step(float x, float a1, float a2, float a3, float& v1, float& v2)
-    {
-        const float v3 = x - ic2eq_;
-        v1 = a1 * ic1eq_ + a2 * v3;
-        v2 = ic2eq_ + a2 * ic1eq_ + a3 * v3;
-        ic1eq_ = 2.0f * v1 - ic1eq_;
-        ic2eq_ = 2.0f * v2 - ic2eq_;
-    }
-    // = SVF::process(x, Lowpass).
-    float process(float x)
-    {
-        const float v3 = x - ic2eq_;
-        const float v1 = c_.a1 * ic1eq_ + c_.a2 * v3;
-        const float v2 = ic2eq_ + c_.a2 * ic1eq_ + c_.a3 * v3;
-        ic1eq_ = 2.0f * v1 - ic1eq_;
-        ic2eq_ = 2.0f * v2 - ic2eq_;
-        return v2;
-    }
-
-#if NEBULA_SIMD
-    // 1.22.2 (CPU; same output bit for bit): m filters side by side, x[j] filtered in place over n
-    // samples (= n calls of f[j]->process()). Four filters share one vector register (NEON on
-    // arm64) and two registers run interleaved, so the core overlaps 8 recurrences
-    // (one voice alone is a chain of dependent multiply-adds that waits on its own latency).
-    // n <= kMaxRun. Two registers (8 filters = 4 voices) at a time: 2 x (3 coefficients + 2
-    // states + 4 samples) + temporaries fit the 32 NEON registers (three would spill to the stack).
-    static constexpr int kMaxRun = 32;
-    static void run(VoiceLP* const* f, float* const* x, int m, int n)
-    {
-        int j = 0;
-        for (; m - j > 4; j += 8) runG<2>(f + j, x + j, m - j < 8 ? m - j : 8, n);
-        if (m - j > 0) runG<1>(f + j, x + j, m - j, n);
-    }
-#endif
-
-private:
-#if NEBULA_SIMD
-    template <int G>
-    static void runG(VoiceLP* const* f, float* const* x, int m, int n)
-    {
-        using nebula::F4; using nebula::f4load; using nebula::f4store; using nebula::f4transpose;
-        constexpr int L = 4 * G;
-        alignas(16) float a1[L], a2[L], a3[L], s1[L], s2[L];
-        // Unused lanes: a filter with a2 = a3 = 0 on a silent pad (it stays silent: no branches).
-        float pad[kMaxRun] = {};
-        float* xs[L];
-        for (int j = 0; j < L; ++j)
-        {
-            const bool on = j < m;
-            a1[j] = on ? f[j]->c_.a1 : 1.0f; a2[j] = on ? f[j]->c_.a2 : 0.0f; a3[j] = on ? f[j]->c_.a3 : 0.0f;
-            s1[j] = on ? f[j]->ic1eq_ : 0.0f; s2[j] = on ? f[j]->ic2eq_ : 0.0f;
-            xs[j] = on ? x[j] : pad;
-        }
-        F4 c1[G], c2[G], c3[G], ic1[G], ic2[G];
-        for (int g = 0; g < G; ++g)
-        {
-            c1[g] = f4load(a1 + 4 * g); c2[g] = f4load(a2 + 4 * g); c3[g] = f4load(a3 + 4 * g);
-            ic1[g] = f4load(s1 + 4 * g); ic2[g] = f4load(s2 + 4 * g);
-        }
-        int i = 0;
-        for (; i + 4 <= n; i += 4)
-        {
-            F4 v[G][4];
-            for (int g = 0; g < G; ++g)
-            {
-                for (int k = 0; k < 4; ++k) v[g][k] = f4load(xs[4 * g + k] + i);
-                f4transpose(v[g][0], v[g][1], v[g][2], v[g][3]);   // v[g][k] = sample i + k of the 4 filters
-            }
-            for (int k = 0; k < 4; ++k)
-                for (int g = 0; g < G; ++g)
-                {
-                    const F4 v3 = v[g][k] - ic2[g];
-                    const F4 v1 = c1[g] * ic1[g] + c2[g] * v3;
-                    const F4 v2 = ic2[g] + c2[g] * ic1[g] + c3[g] * v3;
-                    ic1[g] = 2.0f * v1 - ic1[g];
-                    ic2[g] = 2.0f * v2 - ic2[g];
-                    v[g][k] = v2;
-                }
-            for (int g = 0; g < G; ++g)
-            {
-                f4transpose(v[g][0], v[g][1], v[g][2], v[g][3]);
-                for (int k = 0; k < 4; ++k) f4store(xs[4 * g + k] + i, v[g][k]);
-            }
-        }
-        for (; i < n; ++i)
-        {
-            alignas(16) float in[L];
-            for (int j = 0; j < L; ++j) in[j] = xs[j][i];
-            for (int g = 0; g < G; ++g)
-            {
-                const F4 v3 = f4load(in + 4 * g) - ic2[g];
-                const F4 v1 = c1[g] * ic1[g] + c2[g] * v3;
-                const F4 v2 = ic2[g] + c2[g] * ic1[g] + c3[g] * v3;
-                ic1[g] = 2.0f * v1 - ic1[g];
-                ic2[g] = 2.0f * v2 - ic2[g];
-                f4store(in + 4 * g, v2);
-            }
-            for (int j = 0; j < m; ++j) xs[j][i] = in[j];
-        }
-        for (int g = 0; g < G; ++g) { f4store(s1 + 4 * g, ic1[g]); f4store(s2 + 4 * g, ic2[g]); }
-        for (int j = 0; j < m; ++j) { f[j]->ic1eq_ = s1[j]; f[j]->ic2eq_ = s2[j]; }
-    }
-#endif
-    float sr_ = 44100.0f, nyq_ = 21609.0f;
-    VoiceLPCoeffs c_;
-    float ic1eq_ = 0.0f, ic2eq_ = 0.0f;
-};
-
 class Nebula : public mpc::Plugin, public NebulaParamIds
 {
 public:
     // The parameter ids and their layout: NebulaParamIds (NebulaParams.h).
 
-    enum HoldMode { kModeNormal = 0, kModeLatch, kModeDrone, kModeLayer };
+    enum HoldMode { kModeNormal = VoiceEngine::kModeNormal, kModeLatch = VoiceEngine::kModeLatch,
+                    kModeDrone = VoiceEngine::kModeDrone, kModeLayer = VoiceEngine::kModeLayer };
 
     // The extra-state format, its schema version and the migrations of older projects: StateCodec
     // (NebulaStateCodec.h).
@@ -615,7 +476,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8807;   // 1.78.7 (1*1000 + 78*100 + 7, monotonic)
+        i.version = 8808;   // 1.78.8 (1*1000 + 78*100 + 8, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -638,7 +499,7 @@ public:
         guardSet_ = guardLevel_ = 0; guardLevelSnap_.store(0, std::memory_order_relaxed);   // 1.49: unthinned
         lpValid_ = false; noiseToneSet_ = -1.0f;   // 1.12.2: rate-dependent caches
         flt2CutSet_ = -1.0f;                                      // 1.31: filter 2 coefficients
-        for (auto& v : voices_)
+        for (auto& v : vox_)
         {
             v.fl.setSampleRate(sampleRate); v.fr.setSampleRate(sampleRate);
             v.env.setSampleRate(sampleRate);
@@ -659,7 +520,7 @@ public:
             combBuf_.assign((size_t)kMaxVoices * 2 * (size_t)len, 0.0f);
             combOn_ = false;
         }
-        for (auto& v : voices_) { v.tx.h[0].d = nullptr; v.tx.h[1].d = nullptr; }
+        for (auto& v : vox_) { v.tx.h[0].d = nullptr; v.tx.h[1].d = nullptr; }
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
         driftCoef_ = 1.0f - std::exp(-(float)kChunk / (1.5f * sr_));    // ~1.5 s drift glide
         driftCoef0_ = driftCoef_;                                         // 1.53: Black Hole time dilation scales it
@@ -692,8 +553,8 @@ public:
         if (hardResetPending_)
         {
             hardResetPending_ = false;
-            for (auto& v : voices_) { v.env.reset(); v.fl.reset(); v.fr.reset(); v.f2l.reset(); v.f2r.reset(); v.note = -1; v.gate = v.held = false; v.role = -1; v.gl = v.glLen = v.oc1 = v.oc2 = 0.0f; }
-            std::memset(keyDown_, 0, sizeof(keyDown_)); keysDown_ = 0;
+            for (auto& v : vox_) { v.env.reset(); v.fl.reset(); v.fr.reset(); v.f2l.reset(); v.f2r.reset(); v.note = -1; v.gate = v.held = false; v.role = -1; v.gl = v.glLen = v.oc1 = v.oc2 = 0.0f; }
+            vox_.clearKeys();
             clock_ = 0;
             morph_.snap(get(kMorph) * 0.01f, getInt(kMorphTgt), clock_);   // 1.14: no glide on open
             readParams(nullptr);   // targets first, so the FX resets below start at them
@@ -704,7 +565,7 @@ public:
             progPos_ = 0.0; progStep_ = -1; progCents_ = progT_ = 0.0f;   // 1.39
             progLay_ = progLayT_ = 0.0f;                                  // 1.56
             progDeg_ = progSemis_ = progFold_ = 0; diaOn_ = false;        // 1.42
-            for (auto& v : voices_) { v.dia = v.diaT = 0.0f; for (auto& s : v.slots) s.dia = s.diaT = 0.0f; }
+            for (auto& v : vox_) { v.dia = v.diaT = 0.0f; for (auto& s : v.slots) s.dia = s.diaT = 0.0f; }
             for (auto& sv : stars_) sv = Stars::Voice();
             starLast_ = (int64_t)std::floor(star_.pos);
             starSrc_ = 0;
@@ -731,26 +592,23 @@ public:
             layers_.resetGenerators();   // Water at its levels (noise reseeded); Cosmos, Sky, City silent until the next note
             mod_.resetTide();   // the Tide from its start
             rhyFiredK_ = INT64_MIN; rhyFire_ = false; seqK_ = INT64_MIN; seqVal_ = seqT_ = 0.0f;   // 1.61
-            strumDue_ = -1; ratN_ = ratDone_ = 1; for (auto& v : voices_) v.strumLast = -1;
+            strumDue_ = -1; ratN_ = ratDone_ = 1; for (auto& v : vox_) v.strumLast = -1;
             // The bus effects at their controls, silent (the shared output stage of DUO's two engines stays).
             fillBus(snap_.bus);
             effects_.hardReset(fxc_, snap_.bus, fxMod_, dbToGain(pv(kMaster)), !engOnly_);
-            lastHold_ = getBool(kHold);
-            lastMode_ = getInt(kHoldMode);
-            layerCapturing_ = true;
-            lastPlaying_ = false;
+            vox_.resetHold(getBool(kHold), getInt(kHoldMode));
         }
         else if (!newState)
         {
             // Program change: keep HOLD, its mode and the drone; everything else glides.
-            set(kHold, lastHold_ ? 1.0f : 0.0f);
-            set(kHoldMode, (float)lastMode_);
+            set(kHold, vox_.holdLatched() ? 1.0f : 0.0f);
+            set(kHoldMode, (float)vox_.holdModeSeen());
             // 1.74: with DUO on the key (Root, Scale, Tuning, Planet) is the player's, so SOLO and BED stay together.
             if (duoKeyOk_ && getBool(kDuo))
                 for (int k = 0; k < 4; ++k) values_[(size_t)kDuoKey[k]]->store(duoKeyN_[k], std::memory_order_relaxed);
         }
         // Edge-triggered buttons: a program change or state load is not a press.
-        lastRelBtn_ = getBool(kReleaseBtn);
+        vox_.seeRelease(getBool(kReleaseBtn));
         lastCapBtn_ = getBool(kCapture);
         lastRecBtn_ = getBool(kRecall);
         lastReEvoBtn_ = getBool(kReEvolve);
@@ -769,9 +627,7 @@ public:
             {
                 releaseHeld();
                 for (int i = 0; i < stagedCount_; ++i) startVoice(stagedNotes_[i], stagedVels_[i], true);
-                lastHold_ = true;
-                lastMode_ = mode;
-                layerCapturing_ = false;
+                vox_.adoptHeld(mode);
             }
             publishHeld();
         }
@@ -961,11 +817,11 @@ private:
             && loadShown_.exchange(false, std::memory_order_relaxed)) requestDisplayUpdate();
     }
 
-    static constexpr int kMaxVoices = 8;
-    static constexpr int kMaxUni = 7;
+    static constexpr int kMaxVoices = VoiceEngine::kMaxVoices;
+    static constexpr int kMaxUni = VoiceEngine::kMaxUni;
     static constexpr int kEcoUni = 3;          // 1.9 Quality Eco: unison cap
     enum Quality { kQEco = 0, kQNormal, kQHigh };
-    static constexpr int kMaxHeld = 4;
+    static constexpr int kMaxHeld = VoiceEngine::kMaxHeld;
     static constexpr int kChunk = NebulaGrid::kChunk;     // control-rate interval in samples (absolute grid)
     static constexpr int kFxTick = NebulaGrid::kFxTick;   // unison layout + FX update interval (absolute grid)
     static constexpr int kRing = NebulaGrid::kRing;       // FX ticks remembered within a block (4096 samples)
@@ -983,7 +839,7 @@ private:
     static constexpr uint32_t kBaseSeed = EvoLanes::kBaseSeed;
     static constexpr float kVoiceGain = 0.22f;
     static constexpr float kStarGain = 0.3f;   // star level at Star Level 100 %
-    static constexpr int kSlots = 6;           // chord-tone slots per voice (4 sounding + 2 fading)
+    static constexpr int kSlots = VoiceEngine::kSlots;   // chord-tone slots per voice (4 sounding + 2 fading)
     static constexpr double kHarmSeg = 2.0;    // harmony step length in evolution segments
 
     struct StarState { double pos = 0.0; };
@@ -991,64 +847,9 @@ private:
     using ModState = ModulationEngine::ModState;
     using SrcState = ModulationEngine::SrcState;
 
-    // One chord tone of a voice: a stereo pair of oscillators that crossfades in and out.
-    struct Slot
-    {
-        MorphOsc oL, oR;
-        int off = 0;                     // semitones from the played note
-        float c = 0.0f, cT = 0.0f;       // pitch offset in cents (glides on tuning changes)
-        float g = 0.0f, gT = 0.0f;       // gain and its target (0 = fading out / free)
-        float a0 = 0.0f, a1 = 0.0f;      // output gain at the start / end of the current chunk
-        float expC = 0.0f, expV = 1.0f;  // 1.12.2: last exp2(c / 1200) and its input (exp2(0) = 1)
-        float dia = 0.0f, diaT = 0.0f;   // 1.42 Diatonic progression: cents on top of c (glides in Prog Glide)
-    };
-
-    struct Voice
-    {
-        MorphOsc o1[kMaxUni], o2[kMaxUni];
-        Slot slots[kSlots];
-        float tune = 0.0f, tuneT = 0.0f; // tuning offset of the played note in cents
-        float dia = 0.0f, diaT = 0.0f;   // 1.42 Diatonic progression: this note's cents beyond progCents_
-        float subPh = 0.0f, subInc = 0.0f;
-        VoiceLP fl, fr;                  // 1.12.2: SVF low-pass with shared coefficients
-        AmpEnv env;                      // 1.35 (was ADSR: same output at the default curves)
-        float envAtk = -1.0f, envRel = -1.0f;   // 1.12.2: last env.set() arguments (-1 = none)
-        float envDec = -1.0f, envSus = -1.0f, envAc = 0.0f, envRc = 0.0f;   // 1.35
-        int note = -1;
-        float vel = 1.0f, baseHz = 440.0f;
-        bool gate = false;       // key (or capture) still down
-        bool held = false;       // owned by the Hold system
-        bool fadeRel = false;    // released by the Hold system: use Hold Fade
-        uint32_t order = 0;
-        float strumEnv[kSlots] = {}, strumLvl[kSlots] = {};   // 1.27 Strum: per chord-tone envelope
-        int strumLast = -1;              // 1.61: the chord tone the last strum step played (Ratchet repeats it)
-        float swellMs = 0.0f;            // 1.60 Swell In: this note's attack is stretched to the swell's end (0 = none)
-        VoiceLP f2l, f2r;                // 1.31 filter 2 (own state, coefficients per control tick)
-        VoiceLP fw, fwr;                 // 1.65 LP24 Warm: the fixed-Q (0.707) stage after filter 1 (own state)
-        // 1.65 filter envelope (control rate): fenv = the envelope (0..1), fenvBite = the Bite overshoot still on top,
-        // fenvStage 0 attack, 1 fall / sustain, 2 release; age = control ticks since the note-on (VLFO Delay);
-        // cutOfs = this voice's cutoff offset in octaves (envelope x Flt Env Amt + velocity + key).
-        float fenv = 0.0f, fenvBite = 0.0f, fenvRelCoef = 0.0f, cutOfs = 0.0f;
-        float cutSet = -1.0f, resSet = -1.0f;   // the cutoff / resonance its coefficients were made for (-1 = shared)
-        int fenvStage = 2;
-        uint32_t age = 0;
-        MorphOsc sh1, sh2;               // 1.33 subharmonics of Osc 1 / Osc 2 (mono, centre)
-        // 1.34 Cross FM: this voice's oscillator sum (mono, low-passed) of the current chunk and of
-        // the previous one (what the other voices read), modulator low-pass states.
-        float xfmCur[kChunk] = {}, xfmPrev[kChunk] = {};
-        float xfmLp = 0.0f, xfmLpU[kMaxUni] = {};
-        float xfmEg = 0.0f;              // envelope x velocity at the chunk start (latched in xfmTick)
-        float combLp[2] = {0, 0};        // 1.31 comb: loop damping state (buffer in combBuf_)
-        int combW = 0;                   // 1.31 comb write position
-        float drift[2] = {0, 0}, driftT[2] = {0, 0};
-        int driftCnt[2] = {0, 0};
-        Xorshift32 rng;
-        TexVoice tx;                     // 1.20 Texture heads (own random generator)
-        // 1.74 the BED (NebulaDuo.h; all 0 in the SOLO): the glide to the note (cents, counted in control ticks), the
-        // oscillators' snap to the chord (cents), the note the vibrato phase belongs to, the voice's part in the chord.
-        float gl = 0.0f, glFrom = 0.0f, glT = 0.0f, glLen = 0.0f, oc1 = 0.0f, oc2 = 0.0f;
-        int vibNote = 0, role = -1;
-    };
+    // A voice and one of its chord tones: data of the VoiceEngine (NebulaVoiceEngine.h).
+    using Slot = VoiceEngine::Slot;
+    using Voice = VoiceEngine::Voice;
 
     // MUTATE (Mutator, NebulaMutator.h): the parameters through this port, live (see the Mutator's notes).
     struct MutPort
@@ -1117,16 +918,30 @@ private:
 
     void snapControls();
 
-    // Defined in NebulaVoices.h.
+    // The voices, HOLD, allocation and the Express input (VoiceEngine, NebulaVoiceEngine.h). The engine asks for
+    // the live HOLD / Hold Mode, DUO's chosen voice, the Voices limit, and the synthesis start / release of a note
+    // through this port, at the moment the note plays.
+    struct VoicePort
+    {
+        Nebula& n;
+        VoiceEngine::Hold hold() const { return {n.getBool(kHold), n.getInt(kHoldMode)}; }
+        int forced() const { return n.bedAlloc_; }
+        int limit() const { return n.voiceLimit_; }
+        void sound(Voice& v, bool wasSounding) { n.startSound(v, wasSounding); }
+        void release(Voice& v, bool fade) { n.releaseVoice(v, fade); }
+    };
+    VoiceEngine vox_;
+    void startVoice(int n, int vel, bool held) { VoicePort p{*this}; vox_.start(p, n, vel, held); }
+    void releaseHeld() { VoicePort p{*this}; vox_.releaseHeld(p); }
+    void publishHeld() { vox_.publishHeld(); }
+    float pressureTarget() const { return vox_.pressure(prsCurve_); }
+
+    // Defined in NebulaVoices.h: the MIDI of a block (decoded here, into the engine) and the synthesis.
     void handleHoldControls(const mpc::ProcessContext& ctx);
 
     void handleMidi(const mpc::MidiEvent& ev);
 
     void handleExpress(const mpc::MidiEvent& ev);
-
-    void updatePolyMax();
-
-    float pressureTarget() const;
 
     void noteOn(int n, int vel);
 
@@ -1134,21 +949,9 @@ private:
 
     void allNotesOff();
 
-    Voice* findVoice(int n, bool includeHeld);
-
-    int allocVoice(int n, bool held);
-
-    void startVoice(int n, int vel, bool held);
+    void startSound(Voice& v, bool wasSounding);   // a note on a voice the engine chose
 
     void releaseVoice(Voice& v, bool fade);
-
-    void releaseHeld();
-
-    int heldCount() const;
-
-    void enforceHeldMax();
-
-    void publishHeld();
 
     void setEnv(Voice& v, float rel);
     float voiceReso() const;
@@ -1163,12 +966,6 @@ private:
 
     // ---- state -----------------------------------------------------------------
     float sr_ = 44100.0f;
-    Voice voices_[kMaxVoices];
-    uint32_t orderCounter_ = 0;
-    bool keyDown_[128] = {};
-    int keysDown_ = 0;
-    bool lastHold_ = false, lastRelBtn_ = false, lastPlaying_ = false, layerCapturing_ = true;
-    int lastMode_ = kModeDrone;
     bool hardResetPending_ = true;
 
     // Per-block values and control-rate state.
@@ -1183,7 +980,7 @@ private:
     float ampDec_ = 2000.0f, ampSus_ = 1.0f, atkCurve_ = 0.0f, relCurve_ = 0.0f;   // 1.35
     FxControls fxc_;   // the effects' controls of this block (readParams(), the macros, the Black Hole, the routes)
     float ctrlCoef_ = 0.05f, driftCoef_ = 0.001f;
-    float wowCents_ = 0.0f, bendCents_ = 0.0f, noiseAmt_ = 0.0f;
+    float wowCents_ = 0.0f, noiseAmt_ = 0.0f;
     // Harmony & tuning.
     int chordIdx_ = 0, voicing_ = 0, chordOct_ = 0;
     MusicContext music_;   // the key of the block (readParams()): Root, Scale, Tuning and its centre
@@ -1380,7 +1177,7 @@ private:
     std::string texMissingName_;                           // its name (UI thread: kept in the state)
     float texKeyHz(const Voice& v) const
     {
-        float c = wowCents_ + bendCents_ + v.tune + mod_.frame().cents + progCents_ + v.dia;
+        float c = wowCents_ + vox_.bend() + v.tune + mod_.frame().cents + progCents_ + v.dia;
         if (bhCents_ != 0.0f) c += bhCents_;   // 1.53 redshift
         if (v.gl != 0.0f) c += v.gl;           // 1.74 BED
         return v.baseHz * std::exp2(c / 1200.0f);
@@ -1391,9 +1188,7 @@ private:
     int quality_ = kQNormal;
     EffectsEngine effects_;   // the bus effects (NebulaEffects.h)
 
-    // Held-note snapshot (audio thread -> UI thread) and staged state (UI -> audio thread).
-    std::atomic<uint32_t> heldNotesSnap_{0xFFFFFFFFu}, heldVelsSnap_{0};
-    std::atomic<int> heldCountSnap_{0};
+    // Staged state (UI -> audio thread); the held-note snapshot (audio -> UI thread) is the VoiceEngine's.
     std::atomic<uint32_t> stagedSeq_{0};
     std::atomic<bool> loadingState_{false};
     uint32_t adoptedSeq_ = 0;
@@ -1556,9 +1351,7 @@ private:
     }
     struct PlainMemo { uint32_t bits = 0xFFFFFFFFu; float plain = 0.0f; };   // NaN bits: never a value
     mutable PlainMemo memo_[kNumParams];
-    float polyPress_[128] = {};
-    float chanPress_ = 0.0f, polyMax_ = 0.0f, wheelT_ = 0.0f;   // Express: pressure, the mod wheel (targets)
-    int prsCurve_ = 1;                                          // Press Curve (pressureTarget())
+    int prsCurve_ = 1;   // Press Curve (pressureTarget())
     Stars::Voice stars_[Stars::kPool];
     int64_t starLast_ = 0;
     int starSrc_ = 0;   // step clock source: 0 free, 1 song position, 2 Orbit
@@ -1635,7 +1428,7 @@ private:
         bool anyVoice() const
         {
             bool any = false;
-            for (const auto& v : n.voices_) any = any || v.env.isActive();
+            for (const auto& v : n.vox_) any = any || v.env.isActive();
             return any;
         }
         bool loading() const { return n.loadingState_.load(std::memory_order_acquire); }
@@ -2041,7 +1834,7 @@ inline uint32_t Nebula::soundHash() const
         h = (h ^ b) * 16777619u;
     }
     int notes[kMaxHeld], c = 0;
-    for (const auto& v : voices_)
+    for (const auto& v : vox_)
         if (v.held && v.env.isActive() && c < kMaxHeld) notes[c++] = v.note;
     for (int i = 1; i < c; ++i)
         for (int j = i; j > 0 && notes[j - 1] > notes[j]; --j) std::swap(notes[j - 1], notes[j]);
@@ -2062,7 +1855,7 @@ inline uint32_t Nebula::soundHashCached()
         if (b != hashNorm_[i]) { hashNorm_[i] = b; same = false; }
     }
     int notes[kMaxHeld], c = 0;
-    for (const auto& v : voices_)
+    for (const auto& v : vox_)
         if (v.held && v.env.isActive() && c < kMaxHeld) notes[c++] = v.note;
     if (c != hashNoteN_) { hashNoteN_ = c; same = false; }
     for (int i = 0; i < c; ++i) if (notes[i] != hashNotes_[i]) { hashNotes_[i] = notes[i]; same = false; }

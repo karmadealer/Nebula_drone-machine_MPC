@@ -5,7 +5,7 @@
 static std::string held(Nebula& n)
 {
     std::vector<int> v;
-    for (auto& x : n.voices_) if (x.env.isActive() && (x.held || x.gate)) v.push_back(x.note);
+    for (auto& x : n.vox_) if (x.env.isActive() && (x.held || x.gate)) v.push_back(x.note);
     std::sort(v.begin(), v.end());
     std::string s; for (int k : v) s += std::to_string(k) + " ";
     return s;
@@ -145,7 +145,7 @@ static void bedTests()
         for (int k = 0; k < 2000 && N(a).setSt_ != 0; ++k) { a.run(B); std::this_thread::sleep_for(std::chrono::milliseconds(1)); }
         sec(a, 0.05);
         CHECK(held(N(a).bedE()) == "38 45 53 " && held(N(a).soloE()) == "72 " && N(a).soloE().currentProgram() == byName(a, "DST Colony Brass") && N(a).bedE().currentProgram() == byName(a, "ABY Dark Matter"), "played and chosen while the SOLO is made: they arrive there");
-        up(a, 72); a.run(B); CHECK(soloNotes(a) == 0 && N(a).soloE().keysDown_ == 0, "and no note hangs");
+        up(a, 72); a.run(B); CHECK(soloNotes(a) == 0 && N(a).soloE().vox_.keysDown() == 0, "and no note hangs");
     }
     {   // a HOLD drone, Chord Prog, its own key
         Inst a; a.playing = true; a.prog(byName(a, "PRG Pop Drone")); a.run(B); a.set(iHold, 1.0f); a.run(B); key(a, 48); key(a, 55); sec(a, 0.2); up(a, 48); up(a, 55); sec(a, 0.5);
@@ -161,7 +161,7 @@ static void bedTests()
         Inst a; drone(a, "COS Deep Space Drone"); sec(a, 0.5); setBed(a); up(a, 38); up(a, 45); up(a, 53); key(a, 76); sec(a, 0.2);
         a.set(iNew, 1.0f); a.run(B); CHECK(a.textNow(iNew) == "Play a chord", "NEW CHORD waits for the keys");
         key(a, 41); sec(a, 0.05); key(a, 48); up(a, 76); sec(a, 0.05); key(a, 56); up(a, 41); sec(a, 0.1);
-        CHECK(held(N(a).bedE()) == "41 48 56 " && soloNotes(a) == 0 && N(a).soloE().keysDown_ == 0, "the keys play the BED; a solo key held before is let go as usual");
+        CHECK(held(N(a).bedE()) == "41 48 56 " && soloNotes(a) == 0 && N(a).soloE().vox_.keysDown() == 0, "the keys play the BED; a solo key held before is let go as usual");
         up(a, 48); up(a, 56); sec(a, 0.1); key(a, 60); sec(a, 0.1);
         CHECK(a.get(iNew) == 0.0f && held(N(a).bedE()) == "41 48 56 " && held(N(a).soloE()) == "60 ", "all keys up: done, the keyboard is the SOLO's again"); up(a, 60);
         edit(a, true); sec(a, 0.1); CHECK(a.get(iHold) == 1.0f, "EDIT BED shows HOLD on");
@@ -233,7 +233,7 @@ static void bedTests()
         for (int k = 0; k < 3000 && N(a).setSt_ != 0; ++k) { a.run(B); std::this_thread::sleep_for(std::chrono::milliseconds(1)); }
         sec(a, 0.5);
         printf("      %d calls from another thread while playing, peak %.2f\n", n.load(), pk);
-        CHECK(fin && pk <= 1.0f && N(a).soloE().keysDown_ == 0 && soloNotes(a) == 0, "values, programs, saves and loads from another thread: no crash, no stuck note");
+        CHECK(fin && pk <= 1.0f && N(a).soloE().vox_.keysDown() == 0 && soloNotes(a) == 0, "values, programs, saves and loads from another thread: no crash, no stuck note");
     }
 }
 

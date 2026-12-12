@@ -425,7 +425,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     }
     if (bhOn_) bhApply();
 
-    for (auto& v : voices_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
+    for (auto& v : vox_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
 }
 
 // Mood macros on top of the values readParams() just read. The macros glide (~60 ms, per
@@ -649,7 +649,7 @@ inline void Nebula::apply168()
     if (!sameBits(atk, ampAtk_) || !sameBits(rel, ampRel_))
     {
         ampAtk_ = atk; ampRel_ = rel;
-        for (auto& v : voices_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
+        for (auto& v : vox_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
     }
     const float fatk = scale(b.fatk, m[Move::kFenvAtkD], 1.0f, 20000.0f);
     fenvAtkStep_ = std::min(1.0f, ((float)kChunk / sr_) / (fatk * 0.001f));
@@ -707,7 +707,7 @@ inline void Nebula::apply155()
         if (!sameBits(sus, ampSus_) || !sameBits(ac, atkCurve_) || !sameBits(rc, relCurve_))
         {
             ampSus_ = sus; atkCurve_ = ac; relCurve_ = rc;
-            for (auto& v : voices_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
+            for (auto& v : vox_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
         }
     }
     // Filter: a new step only once the last config crossfade has finished.
@@ -888,7 +888,7 @@ inline void Nebula::bhSpark(int64_t k, float vel, float lv)
     }
     else
     {
-        for (const auto& v : voices_)
+        for (const auto& v : vox_)
             if (v.env.isActive() && v.note >= 0) mask |= (uint16_t)(1u << Harmony::pc(progPc(v.note)));
         if (mask == 0) mask = (uint16_t)(1u << music_.root);
     }
