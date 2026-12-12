@@ -996,6 +996,14 @@ Keep harnesses here; never put build outputs in this folder.
     phase that moves a reader into the snapshot takes its parameters off the list); every byte the fill leaves alone is
     padding after a bool; the example on trial is read with get(); spot checks of named fields. `verbose` prints the
     parameters outside the snapshot.
+  - **r2test.exe** (engine refactor R2; `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src
+    plugins/Nebula/tests/r2test.cpp`; < 1 s): StateCodec, Mutator and ProgramBank on their own (their headers after the
+    parameter ids only, no Nebula.cpp). StateWriter's little-endian bytes and the read helpers' clamps; the migration
+    tables in schema order and range, `resetOlder()` = the 1.78.2 flag chain (same parameters, same order) for every
+    schema 0..56, `loadDefaults()` and `oldDest()` = their 1.78.2 code; the Mutator on a fake parameter set:
+    deterministic, Amt 0 changes nothing, Lock Osc keeps its family, MUT BACK / FWD restore the exact values, the last 8
+    steps kept, save -> read -> adopt -> save byte-identical, damaged / cut history blocks rejected, the guard;
+    `Mutator::hash` = `nebula::Sources::hash`; 201 programs with unique names, the pre-1.48 numbers distinct.
   - Found by stateregress, 1.78.0 behaviour (not changed by the refactor): a project with DUO on, loaded and saved
     again, differs in 4 bytes near the end of the BED's own state (a float, about 0.73, comes back as `ff ff ff ff`); from
     then on it saves the same.

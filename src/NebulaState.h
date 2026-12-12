@@ -33,9 +33,9 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
         out.insert(out.end(), loadedExtra_.begin(), loadedExtra_.end());
         return;
     }
-    const char magic[4] = {'N', 'E', 'B', 'X'};
-    out.insert(out.end(), magic, magic + 4);
-    put32(out, kSchemaVersion);
+    StateWriter w{out};
+    w.bytes("NEBX", 4);
+    w.u32(StateCodec::kSchemaVersion);
     const uint32_t notes = heldNotesSnap_.load(std::memory_order_acquire);
     const uint32_t vels = heldVelsSnap_.load(std::memory_order_acquire);
     uint8_t n[kMaxHeld], vl[kMaxHeld];
@@ -46,100 +46,69 @@ inline void Nebula::saveExtraState(std::vector<uint8_t>& out)
         if (note == 0xFF) continue;
         n[count] = note; vl[count] = (uint8_t)(vels >> (8 * i)); ++count;
     }
-    out.push_back((uint8_t)count);
-    for (int i = 0; i < count; ++i) { out.push_back(n[i]); out.push_back(vl[i]); }
+    w.u8((uint32_t)count);
+    for (int i = 0; i < count; ++i) { w.u8(n[i]); w.u8(vl[i]); }
 
-    uint32_t w[kPubWords];
-    readPub(w);
-    out.push_back(1);
-    for (int i = 0; i < 7; ++i) put32(out, w[i]);
-    out.push_back((uint8_t)(w[7] ? 1 : 0));
-    if (w[7]) for (int i = 8; i < kPubMod; ++i) put32(out, w[i]);
-    const int prog = currentProgram();
-    out.push_back((uint8_t)(prog & 0xFF)); out.push_back((uint8_t)(prog >> 8));
-    out.push_back(1);
-    for (int i = kPubMod; i < kPubStar; ++i) put32(out, w[i]);
-    out.push_back(1);
-    for (int i = kPubStar; i < kPubStar + 4; ++i) put32(out, w[i]);
-    out.push_back(1);
-    put32(out, mutCount_.load(std::memory_order_relaxed));
+    uint32_t pub[kPubWords];
+    readPub(pub);
+    w.u8(1);
+    for (int i = 0; i < 7; ++i) w.u32(pub[i]);
+    w.u8(pub[7] ? 1 : 0);
+    if (pub[7]) for (int i = 8; i < kPubMod; ++i) w.u32(pub[i]);
+    w.u16((uint32_t)currentProgram());
+    w.u8(1);
+    for (int i = kPubMod; i < kPubStar; ++i) w.u32(pub[i]);
+    w.u8(1);
+    for (int i = kPubStar; i < kPubStar + 4; ++i) w.u32(pub[i]);
+    w.u8(1);
+    w.u32(mut_.count());
     // v18: the file of the selected Texture slot (or the project's missing file, still missing).
     std::string tn;
     const int ts = getInt(kTexSlot);
     if (ts == texMissing_.load(std::memory_order_relaxed)) tn = texMissingName_;
     else if (ts >= 0 && ts < TextureBank::kSlots) tn = texBank_.name[ts];
     if (tn.size() > 255) tn.resize(255);
-    out.push_back(1);
-    out.push_back((uint8_t)tn.size());
-    out.insert(out.end(), tn.begin(), tn.end());
-    // v20: the MUTATE history (waits for a press in progress).
-    const bool locked = histLock();
-    out.push_back(1);
-    out.push_back((uint8_t)histN_);
-    out.push_back((uint8_t)histPos_);
-    auto putF = [&](float f) { uint32_t b; std::memcpy(&b, &f, 4); put32(out, b); };
-    for (int k = 0; k < histN_; ++k)
-    {
-        const MutStep& e = hist_[k];
-        int c = 0;
-        for (int i = 0; i < kNumParams; ++i) c += e.before[i] != e.after[i];
-        out.push_back((uint8_t)c); out.push_back((uint8_t)(c >> 8));
-        for (int i = 0; i < kNumParams; ++i)
-            if (e.before[i] != e.after[i])
-            {
-                out.push_back((uint8_t)i); out.push_back((uint8_t)(i >> 8));
-                putF(e.before[i]); putF(e.after[i]);
-            }
-    }
+    w.u8(1);
+    w.u8((uint32_t)tn.size());
+    w.bytes(tn.data(), tn.size());
+    // v20: the MUTATE history (waits for a press in progress; the guard is held to the end of the save).
+    const bool locked = mut_.lock();
+    mut_.save(w);
     // v30: the Water clock, live and captured.
-    out.push_back(1);
-    for (int i = kPubWater; i < kPubWater + 4; ++i) put32(out, w[i]);
-    // v37 (1.44): the mod sources, live, then a captured flag and the captured ones.
-    out.push_back(1);
-    for (int i = kPubSrc; i < kPubSrc + kSrcWords; ++i) put32(out, w[i]);
-    out.push_back((uint8_t)(w[kPubSrc + 2 * kSrcWords] ? 1 : 0));
-    for (int i = kPubSrc + kSrcWords; i < kPubSrc + 2 * kSrcWords; ++i) put32(out, w[i]);
-    // v43 (1.60): the eight scenes (normalised values of every parameter; a scene uses the sound ones).
-    out.push_back(1);
-    out.push_back(8);
-    out.push_back((uint8_t)(kNumParams & 0xFF)); out.push_back((uint8_t)(kNumParams >> 8));
-    for (int s = 0; s < 8; ++s)
+    w.u8(1);
+    for (int i = kPubWater; i < kPubWater + 4; ++i) w.u32(pub[i]);
+    // v37: the mod sources, live, then a captured flag and the captured ones.
+    w.u8(1);
+    for (int i = kPubSrc; i < kPubSrc + kSrcWords; ++i) w.u32(pub[i]);
+    w.u8(pub[kPubSrc + 2 * kSrcWords] ? 1 : 0);
+    for (int i = kPubSrc + kSrcWords; i < kPubSrc + 2 * kSrcWords; ++i) w.u32(pub[i]);
+    // v43: the eight scenes (normalised values of every parameter; a scene uses the sound ones).
+    w.u8(1);
+    w.u8(8);
+    w.u16((uint32_t)kNumParams);
+    for (int sc = 0; sc < 8; ++sc)
     {
-        const bool has = scnHas_[s].load(std::memory_order_acquire);
-        out.push_back(has ? 1 : 0);
-        if (has) for (int i = 0; i < kNumParams; ++i) putF(scn_[s][i].load(std::memory_order_relaxed));
+        const bool has = scnHas_[sc].load(std::memory_order_acquire);
+        w.u8(has ? 1 : 0);
+        if (has) for (int i = 0; i < kNumParams; ++i) w.f32(scn_[sc][i].load(std::memory_order_relaxed));
     }
-    // v52 (1.74): the notes of the BED's chord.
-    out.push_back(1);
-    out.push_back((uint8_t)kRoles);
-    for (int r = 0; r < kRoles; ++r) out.push_back((uint8_t)(top_->duoPub_[r >> 2].load(std::memory_order_relaxed) >> (8 * (r & 3))));
-    exSave(out);   // v54 (1.76)
-    if (locked) mutating_.store(false, std::memory_order_release);
+    // v52: the notes of the BED's chord.
+    w.u8(1);
+    w.u8((uint32_t)kRoles);
+    for (int r = 0; r < kRoles; ++r) w.u8((uint8_t)(top_->duoPub_[r >> 2].load(std::memory_order_relaxed) >> (8 * (r & 3))));
+    exSave(out);   // v54
+    if (locked) mut_.leave();
 }
 
 inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
 {
     if (size < 8 || std::memcmp(data, "NEBX", 4) != 0) return;
     loadingState_.store(true, std::memory_order_release);
-    const uint32_t v = get32(data + 4);
-    // 1.68: the destination lists grew 41 -> 49 choices (Express 42 -> 49, POWER kept at 41). A scene and the
-    // MUTATE history store normalised values: one saved before schema 50 is read through its old list (scenes:
-    // schema >= 43, all with 41 choices; the history only from schema 41 on, where the lists had 41 choices for
-    // certain: older entries are read as before).
+    const uint32_t v = StateCodec::get32(data + 4);
+    // A destination stored over an older (shorter) choice list, as today's normalised value (StateCodec).
     auto oldDest = [&](int i, float o) -> float
     {
-        // 1.69: 49 -> 56 choices (every list): one saved at schema 50 is read through the 49-choice list.
-        // 1.76: 56 -> 57 (Volume): likewise up to schema 53.
-        if (v >= 54) return o;
-        int n = 0;
-        const int mod = v >= 51 ? Move::kDest175 : v >= 50 ? Move::kDest168 : Move::kDest167;
-        const int ex = v >= 50 ? mod : Move::kDest167 + (v >= 47 ? 1 : 0);
-        if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1) n = mod;
-        else if (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 0) n = mod;
-        else if (i >= kPrsDst1 && i < kPrsDst1 + 8 && ((i - kPrsDst1) & 1) == 0) n = ex;
-        if (n == 0) return o;
-        const int idx = clamp((int)std::lround(clamp(o, 0.0f, 1.0f) * (float)(n - 1)), 0, n - 1);
-        return param(i).toNormalised((float)idx);
+        return StateCodec::oldDest(v, i, o, [&](int k, float x) { return param(k).toNormalised(x); });
     };
     exSlot_.store(0, std::memory_order_release);   // 1.76: the project's (v54) or none
     uint8_t voicing[kRoles] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};   // 1.74
@@ -158,10 +127,8 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     }
     stagedCount_ = count;
     uint32_t mutLoaded = 0;
-    // 1.23: the MUTATE history of the project (v20; older projects: empty), set at the end.
-    struct HistEntry { int n; uint16_t idx[kNumParams]; float b[kNumParams], a[kNumParams]; };
-    std::vector<HistEntry> histIn;
-    int histPosIn = 0;
+    // The MUTATE history of the project (v20; older projects: empty), adopted at the end.
+    Mutator::Loaded histIn;
     stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false; stagedHasStar_ = false;
     stagedHasWater_ = false;
     stagedHasSrc_ = false; stagedSrcCapValid_ = false;   // 1.44
@@ -174,7 +141,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
         if (size >= pos + 1 && data[pos] == 1 && size >= pos + 1 + 32)
         {
             readEvo(data + pos + 1, stagedCap_);
-            stagedCapHash_ = get32(data + pos + 1 + 28);
+            stagedCapHash_ = StateCodec::get32(data + pos + 1 + 28);
             stagedCapValid_ = true;
             pos += 1 + 32;
         }
@@ -185,7 +152,7 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
         {
             int prog = (int)data[pos] | ((int)data[pos + 1] << 8);
             // 1.48: a 1.47 or older project stores the old program number (see orderPrograms()).
-            if (v < 38 && prog >= 0 && prog < (int)legacyProg_.size()) prog = legacyProg_[(size_t)prog];
+            if (v < StateCodec::kSchemaOrder && prog >= 0 && prog < (int)progs_.legacy().size()) prog = progs_.legacy()[(size_t)prog];
             if (prog != currentProgram() && prog >= 0 && prog < numPrograms())
             {
                 float vals[kNumParams];
@@ -205,14 +172,14 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
             // v7: Constellation step clock, live and captured.
             if (v >= 7 && size >= pos + 17 && data[pos] == 1)
             {
-                stagedStar_ = readF64(data + pos + 1);
-                stagedStarCap_ = readF64(data + pos + 9);
+                stagedStar_ = StateCodec::readF64(data + pos + 1);
+                stagedStarCap_ = StateCodec::readF64(data + pos + 9);
                 stagedHasStar_ = true;
                 pos += 17;
                 // v12: MUTATE press counter (the next press continues the same sequence).
                 if (v >= 12 && size >= pos + 5 && data[pos] == 1)
                 {
-                    mutLoaded = get32(data + pos + 1);
+                    mutLoaded = StateCodec::get32(data + pos + 1);
                     pos += 5;
                     // v18: Texture file name -> its slot now (files may have been added / removed).
                     if (v >= 18 && size >= pos + 2 && data[pos] == 1 && size >= pos + 2 + data[pos + 1])
@@ -233,33 +200,15 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                         // v20: MUTATE history. Read whole or not at all (a damaged block = empty).
                         if (v >= 20 && size >= pos + 3 && data[pos] == 1)
                         {
-                            const int steps = std::min((int)data[pos + 1], kHist);
                             size_t q = pos + 3;
-                            bool ok = data[pos + 2] <= steps;
-                            for (int k = 0; k < steps && ok; ++k)
-                            {
-                                if (size < q + 2) { ok = false; break; }
-                                HistEntry e;
-                                e.n = (int)data[q] | ((int)data[q + 1] << 8);
-                                q += 2;
-                                if (e.n > kNumParams || size < q + (size_t)e.n * 10) { ok = false; break; }
-                                for (int j = 0; j < e.n; ++j, q += 10)
-                                {
-                                    const int i = (int)data[q] | ((int)data[q + 1] << 8);
-                                    const float fb = getF(data + q + 2, 0.0f, 1.0f), fa = getF(data + q + 6, 0.0f, 1.0f);
-                                    if (i >= kNumParams) { ok = false; break; }
-                                    e.idx[j] = (uint16_t)i; e.b[j] = fb; e.a[j] = fa;
-                                    if (v >= 41) { e.b[j] = oldDest(i, fb); e.a[j] = oldDest(i, fa); }   // 1.68
-                                }
-                                histIn.push_back(e);
-                            }
-                            if (ok) histPosIn = data[pos + 2];
-                            else histIn.clear();
+                            // Schema 41 on: the destinations through their older lists (oldDest); before, as stored.
+                            const bool ok = Mutator::read(data, size, pos, q,
+                                [&](int i, float f) { return v >= 41 ? oldDest(i, f) : f; }, histIn);
                             // v30: Water clock, live and captured (after a whole history only).
                             if (ok && v >= 30 && size >= q + 17 && data[q] == 1)
                             {
-                                stagedWater_ = readF64(data + q + 1);
-                                stagedWaterCap_ = readF64(data + q + 9);
+                                stagedWater_ = StateCodec::readF64(data + q + 1);
+                                stagedWaterCap_ = StateCodec::readF64(data + q + 9);
                                 stagedHasWater_ = std::isfinite(stagedWater_) && std::isfinite(stagedWaterCap_)
                                                   && std::fabs(stagedWater_) < 1.0e15 && std::fabs(stagedWaterCap_) < 1.0e15;
                                 // v37 (1.44): the mod sources, live and captured (after the Water clock).
@@ -283,11 +232,11 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                             if (!has) continue;
                                             if (size < z + (size_t)np * 4) break;
                                             for (int i = 0; i < kNumParams; ++i)
-                                                scn_[s][i].store(i < np ? getF(data + z + (size_t)i * 4, 0.0f, 1.0f)
+                                                scn_[s][i].store(i < np ? StateCodec::getF(data + z + (size_t)i * 4, 0.0f, 1.0f)
                                                                         : param(i).toNormalised(param(i).def), std::memory_order_relaxed);
                                             // 1.66: Rev Mode grew a third choice (Vast); a scene stores normalised
                                             // values, so one saved before keeps its Classic / Lush (index / 1).
-                                            if (v < 48)
+                                            if (v < StateCodec::kSchemaVast)
                                             {
                                                 const float o = scn_[s][kRevMode].load(std::memory_order_relaxed);
                                                 scn_[s][kRevMode].store(param(kRevMode).toNormalised(o >= 0.5f ? 1.0f : 0.0f),
@@ -319,91 +268,30 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
             }
         }
     }
-    stagedLegacy_ = v < 3;
-    stagedPreHarm_ = v < 4;
-    stagedPreMood_ = v < 5;
-    stagedPreMove_ = v < 6;
-    stagedPreStar_ = v < 7;
-    stagedPreExpr_ = v < 8;
-    stagedPreRev_ = v < 9;
-    stagedPreQual_ = v < 10;
-    stagedPreCol_ = v < 11;
-    stagedPreMut_ = v < 12;
-    stagedPreSync_ = v < 13;
-    stagedPreMorph_ = v < 14;
-    stagedPreGrain_ = v < 15;
-    stagedPreSpec_ = v < 16;
-    stagedPreStr_ = v < 17;
-    stagedPreTex_ = v < 18;
-    stagedPreWater_ = v < 19;
-    stagedPreLock_ = v < 21;
-    stagedPreMono_ = v < 22;
-    stagedPrePulse_ = v < 23;
-    stagedPreStrum_ = v < 24;
-    stagedPreFilt_ = v < 25;
-    stagedPreShim_ = v < 26;
-    stagedPreSubh_ = v < 27;
-    stagedPreXfm_ = v < 28;
-    stagedPreAmp_ = v < 29;
-    stagedPreWsync_ = v < 30;
-    stagedPreSrc_ = v < 31;
-    stagedPreMacro_ = v < 32;
-    stagedPreProg_ = v < 33;
-    stagedPreLoop_ = v < 34;
-    stagedPreBin_ = v < 35;
-    stagedPreDia_ = v < 36;
-    stagedPreOrder_ = v < 38;
-    stagedPreGuard_ = v < 39;
-    stagedPreBh_ = v < 40;
-    stagedPreXy_ = v < 41;
-    stagedPreSparks_ = v < 42;
-    stagedPreLive_ = v < 43;
-    stagedPreRhy_ = v < 44;
-    stagedPreCos_ = v < 45;
-    stagedPreX3_ = v < 46;
-    stagedPreX4_ = v < 47;
-    stagedPreX5_ = v < 48;
-    stagedPreCity_ = v < 49;
-    stagedPreDuo_ = v < 52;
+    stagedSchema_ = v;   // adoptEvoState(): the parameters this project does not have go to their defaults
     sceneShown_.store(getInt(kScene), std::memory_order_relaxed);
-    // The counter is used only by mutate(), on the thread that presses MUTATE: set it here.
-    mutCount_.store(mutLoaded, std::memory_order_relaxed);
+    // The counter is used only by a press, on the thread that presses MUTATE: set it here.
+    mut_.setCount(mutLoaded);
     lastMutBtn_.store(getBool(kMutate), std::memory_order_relaxed);
     // 1.23: the loaded MUT BACK / FWD values are not presses; the history is the project's. A
     // step's untouched parameters hold the loaded values on both sides (never written by it).
     lastBackBtn_.store(getBool(kMutBack), std::memory_order_relaxed);
     lastFwdBtn_.store(getBool(kMutFwd), std::memory_order_relaxed);
-    if (histLock())
+    if (mut_.lock())
     {
-        histN_ = (int)histIn.size();
-        histPos_ = histN_ > 0 ? histPosIn : 0;
-        for (int k = 0; k < histN_; ++k)
-        {
-            MutStep& e = hist_[k];
-            for (int i = 0; i < kNumParams; ++i) e.before[i] = e.after[i] = getNormalised(i);
-            for (int j = 0; j < histIn[(size_t)k].n; ++j)
-            {
-                e.before[histIn[(size_t)k].idx[j]] = histIn[(size_t)k].b[j];
-                e.after[histIn[(size_t)k].idx[j]] = histIn[(size_t)k].a[j];
-            }
-        }
-        histPublish();
-        mutating_.store(false, std::memory_order_release);
+        MutPort p{*this};
+        mut_.adopt(histIn, p);
+        mut_.leave();
     }
     // 1.23: the state load's in-order run ends here, so the next write (a press of the parameter
     // after the last one the project has) is never mistaken for part of it.
     writeRun_.store(-1, std::memory_order_relaxed);
     loadedExtra_.assign(data, data + size);
-    // 1.74 projects (schema 52) do not have the 1.75 parameters: defaults. Done here, once (adoptEvoState() may run again
-    // for the same project); the layout is the same, so the copy becomes schema 53. DUO Chords needs nothing although its
-    // list grew: the framework also stores the plain value and goes by it when the two no longer agree.
-    if (v == 52 && !keepG_.load(std::memory_order_acquire))
-    {
-        for (int i = kDuoProg; i < kExample; ++i) quiet(i, param(i).def);
-        loadedExtra_[4] = 53;
-    }
-    // 1.75 and older: no modulation example (the copy keeps its schema: its scenes use the 56-choice lists).
-    if (v < 54) for (int i = kExample; i <= kExKeep; ++i) quiet(i, param(i).def);
+    // The parameters this project does not have and a later adoptEvoState() would not set (it may run again for the
+    // same project): their defaults, here, once (StateCodec::loadDefaults()).
+    const uint32_t copySchema = StateCodec::loadDefaults(v, v == 52 && keepG_.load(std::memory_order_acquire),
+                                                         [&](int i) { quiet(i, param(i).def); });
+    if (copySchema != v) loadedExtra_[4] = (uint8_t)copySchema;
     std::memcpy(loadVoicing_, voicing, sizeof loadVoicing_);   // 1.77: hostLoad() makes the BED (NebulaDuo.h)
     loadedPending_.store(true, std::memory_order_release);
     stagedSeq_.fetch_add(1, std::memory_order_acq_rel);
@@ -443,10 +331,10 @@ inline void Nebula::parameterChanged(int index, float plain)
         const bool was = lastMutBtn_.exchange(on, std::memory_order_relaxed);
         // 1.60 Quantize: while the MPC plays, the press acts at the next bar line (liveTick()).
         if (!inRun && on != was && liveWaits()) { mutReq_.store(true, std::memory_order_release); return; }
-        if (!inRun && on != was && !mutating_.exchange(true, std::memory_order_acquire))
+        if (!inRun && on != was && mut_.enter())
         {
             mutate();
-            mutating_.store(false, std::memory_order_release);
+            mut_.leave();
         }
         return;
     }
@@ -455,13 +343,13 @@ inline void Nebula::parameterChanged(int index, float plain)
     {
         const bool on = plain >= 0.5f;
         const bool was = (index == kMutBack ? lastBackBtn_ : lastFwdBtn_).exchange(on, std::memory_order_relaxed);
-        if (!inRun && on != was && !mutating_.exchange(true, std::memory_order_acquire))
+        if (!inRun && on != was && mut_.enter())
         {
-            exOff();   // 1.76
-            if (index == kMutBack && histPos_ > 0) histApply(--histPos_, false);
-            else if (index == kMutFwd && histPos_ < histN_) histApply(histPos_++, true);
-            histPublish();
-            mutating_.store(false, std::memory_order_release);
+            exOff();
+            MutPort p{*this};
+            if (index == kMutBack) mut_.back(p);
+            else mut_.forward(p);
+            mut_.leave();
             requestDisplayUpdate();
         }
         return;
@@ -471,25 +359,25 @@ inline void Nebula::parameterChanged(int index, float plain)
     exDrop();   // 1.76: the slots are the program's (a state load writes its own example later in the run)
     writeRun_.store(-1, std::memory_order_relaxed);   // the Colour / Sync writes below are not a run
     // 1.23: a program (or a state load, which sets its own history afterwards) starts a new history.
-    if (histLock()) { histClear(); mutating_.store(false, std::memory_order_release); }
-    if (pr >= 0 && pr < (int)colProg_.size())
+    if (mut_.lock()) { mut_.clear(); mut_.leave(); }
+    if (pr >= 0 && pr < progs_.size())
     {
-        for (int k = 0; k < kNumColour; ++k) set(kVowel + k, colProg_[(size_t)pr][(size_t)k]);
+        for (int k = 0; k < kNumColour; ++k) set(kVowel + k, progs_.colour(pr)[(size_t)k]);
         // 1.15: Grain values of the program (default = Grain off) go with the Colour ones.
-        for (int k = 0; k < kNumGrain; ++k) set(kGrainMix + k, grainProg_[(size_t)pr][(size_t)k]);
+        for (int k = 0; k < kNumGrain; ++k) set(kGrainMix + k, progs_.grain(pr)[(size_t)k]);
         // 1.18: Strings values of the program (default = Strings off), likewise.
-        for (int k = 0; k < kNumStr; ++k) set(kStrMix + k, strProg_[(size_t)pr][(size_t)k]);
+        for (int k = 0; k < kNumStr; ++k) set(kStrMix + k, progs_.strings(pr)[(size_t)k]);
         // 1.20: Texture values of the program (default = Texture off), likewise.
-        for (int k = 0; k < kNumTex; ++k) set(kTexMix + k, texProg_[(size_t)pr][(size_t)k]);
+        for (int k = 0; k < kNumTex; ++k) set(kTexMix + k, progs_.texture(pr)[(size_t)k]);
         // 1.22: Water values of the program (default = Water off), likewise.
-        for (int k = 0; k < kNumWater; ++k) set(kWaterOn + k, waterProg_[(size_t)pr][(size_t)k]);
+        for (int k = 0; k < kNumWater; ++k) set(kWaterOn + k, progs_.water(pr)[(size_t)k]);
         // 1.25+: late values of the program (default = every late feature off), likewise.
         for (int k = 0; k < kNumLate; ++k)
             if (kLateFirst + k != kLoopOn && kLateFirst + k != kLoopRec && kLateFirst + k != kCpuGuard   // 1.40: performance, kept; 1.49: a setting
                 && kLateFirst + k != kCollapse)   // 1.53: a performance button (a program is never a press)
-                set(kLateFirst + k, lateProg_[(size_t)pr][(size_t)k]);
+                set(kLateFirst + k, progs_.late(pr)[(size_t)k]);
         // 1.61: rhythm values of the program (default = every rhythm feature off), likewise.
-        for (int k = 0; k < kNumTail; ++k) set(tailParam(k), rhyProg_[(size_t)pr][(size_t)k]);   // 1.62: + Cosmos (1.64: + extras)
+        for (int k = 0; k < kNumTail; ++k) set(tailParam(k), progs_.tail(pr)[(size_t)k]);   // 1.62: + Cosmos (1.64: + extras)
     }
     // 1.13: every program is free-running (its LFO Rates and Evo Speed are the sound): Sync Off.
     // A state load writes its own Sync values later in the run, so they win.
@@ -716,7 +604,7 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
     // that the default Off / On, so tools still see plain switches, like CAPTURE).
     if (index == kMutBack || index == kMutFwd)
     {
-        const int p = histPosSnap_.load(std::memory_order_relaxed), hn = histNSnap_.load(std::memory_order_relaxed);
+        const int p = mut_.shownPos(), hn = mut_.shownSteps();
         if (hn == 0) return false;
         const int k = index == kMutBack ? p : hn - p;
         out = k <= 0 ? "None" : (std::to_string(k) + (k == 1 ? " step" : " steps"));
@@ -1088,10 +976,10 @@ inline void Nebula::publishEvo()
     w[15] = capHash_;
     packMod(mod_, w + kPubMod);
     packMod(modCap_, w + kPubMod + 10);
-    packF64(star_.pos, w + kPubStar);
-    packF64(starCap_.pos, w + kPubStar + 2);
-    packF64((double)waterK_, w + kPubWater);       // 1.36
-    packF64((double)waterCap_, w + kPubWater + 2);
+    StateCodec::packF64(star_.pos, w + kPubStar);
+    StateCodec::packF64(starCap_.pos, w + kPubStar + 2);
+    StateCodec::packF64((double)waterK_, w + kPubWater);       // 1.36
+    StateCodec::packF64((double)waterCap_, w + kPubWater + 2);
     packSrc(getSrc(), w + kPubSrc);                  // 1.44
     packSrc(srcCap_, w + kPubSrc + kSrcWords);
     w[kPubSrc + 2 * kSrcWords] = srcCapValid_ ? 1u : 0u;
@@ -1135,7 +1023,7 @@ inline void Nebula::packMod(const ModState& m, uint32_t* w)
 // 1.44 SrcState <-> words / bytes: f64 x, y, z, Vox LFO phase, f32 walk, walkS, u32 walk counter.
 inline void Nebula::packSrc(const SrcState& s, uint32_t* w)
 {
-    packF64(s.x, w); packF64(s.y, w + 2); packF64(s.z, w + 4); packF64(s.vlfo, w + 6);
+    StateCodec::packF64(s.x, w); StateCodec::packF64(s.y, w + 2); StateCodec::packF64(s.z, w + 4); StateCodec::packF64(s.vlfo, w + 6);
     std::memcpy(&w[8], &s.walk, 4); std::memcpy(&w[9], &s.walkS, 4); w[10] = s.walkN;
 }
 
@@ -1143,17 +1031,17 @@ inline bool Nebula::readSrc(const uint8_t* p, SrcState& s)
 {
     auto f64 = [&](const uint8_t* q, double& d)
     {
-        const uint64_t b = (uint64_t)get32(q) | ((uint64_t)get32(q + 4) << 32);
+        const uint64_t b = (uint64_t)StateCodec::get32(q) | ((uint64_t)StateCodec::get32(q + 4) << 32);
         std::memcpy(&d, &b, 8);
         return std::isfinite(d);
     };
     SrcState t;
     bool ok = f64(p, t.x) && f64(p + 8, t.y) && f64(p + 16, t.z) && f64(p + 24, t.vlfo);
     ok = ok && std::fabs(t.x) <= 100.0 && std::fabs(t.y) <= 100.0 && std::fabs(t.z) <= 200.0 && t.vlfo >= 0.0 && t.vlfo < 1.0e6;
-    const uint32_t a = get32(p + 32), b = get32(p + 36);
+    const uint32_t a = StateCodec::get32(p + 32), b = StateCodec::get32(p + 36);
     std::memcpy(&t.walk, &a, 4); std::memcpy(&t.walkS, &b, 4);
     ok = ok && std::isfinite(t.walk) && std::isfinite(t.walkS) && std::fabs(t.walk) <= 1.0f && std::fabs(t.walkS) <= 1.0f;
-    t.walkN = get32(p + 40);
+    t.walkN = StateCodec::get32(p + 40);
     if (ok) s = t;
     return ok;
 }
@@ -1170,56 +1058,26 @@ inline void Nebula::setSrc(const SrcState& s)
     lzX_ = s.x; lzY_ = s.y; lzZ_ = s.z; vlfoPh_ = s.vlfo; walk_ = s.walk; walkS_ = s.walkS; walkN_ = s.walkN;
 }
 
-inline void Nebula::packF64(double d, uint32_t* w)
-{
-    uint64_t b; std::memcpy(&b, &d, 8);
-    w[0] = (uint32_t)b; w[1] = (uint32_t)(b >> 32);
-}
-
-inline double Nebula::readF64(const uint8_t* p)
-{
-    const uint64_t b = (uint64_t)get32(p) | ((uint64_t)get32(p + 4) << 32);
-    double d; std::memcpy(&d, &b, 8);
-    return (std::isfinite(d) && std::fabs(d) < 1.0e12) ? d : 0.0;
-}
-
 inline void Nebula::readMod(const uint8_t* p, ModState& m)
 {
     for (int i = 0; i < 5; ++i)
     {
-        const uint64_t b = (uint64_t)get32(p + 8 * i) | ((uint64_t)get32(p + 8 * i + 4) << 32);
+        const uint64_t b = (uint64_t)StateCodec::get32(p + 8 * i) | ((uint64_t)StateCodec::get32(p + 8 * i + 4) << 32);
         double d; std::memcpy(&d, &b, 8);
         if (!std::isfinite(d) || d < 0.0 || d > 1.0e9) d = 0.0;
         (i < Move::kLfos ? m.lfo[i] : m.grav) = d;
     }
 }
 
-inline void Nebula::put32(std::vector<uint8_t>& out, uint32_t v)
-{
-    for (int b = 0; b < 4; ++b) out.push_back((uint8_t)(v >> (8 * b)));
-}
-
-inline uint32_t Nebula::get32(const uint8_t* p)
-{
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
-
-inline float Nebula::getF(const uint8_t* p, float lo, float hi)
-{
-    const uint32_t b = get32(p);
-    float f; std::memcpy(&f, &b, 4);
-    return std::isfinite(f) ? clamp(f, lo, hi) : lo;
-}
-
 inline void Nebula::readEvo(const uint8_t* p, EvoState& e)
 {
-    e.varSeed = get32(p); e.gen = get32(p + 4);
-    const uint64_t t = (uint64_t)get32(p + 8) | ((uint64_t)get32(p + 12) << 32);
+    e.varSeed = StateCodec::get32(p); e.gen = StateCodec::get32(p + 4);
+    const uint64_t t = (uint64_t)StateCodec::get32(p + 8) | ((uint64_t)StateCodec::get32(p + 12) << 32);
     std::memcpy(&e.t, &t, 8);
     if (!std::isfinite(e.t) || e.t < 0.0 || e.t > 1.0e12) e.t = 0.0;
-    e.filtPh = getF(p + 16, 0.0f, 0.999999f);
-    e.wowPh = getF(p + 20, 0.0f, 0.999999f);
-    e.flPh = getF(p + 24, 0.0f, 0.999999f);
+    e.filtPh = StateCodec::getF(p + 16, 0.0f, 0.999999f);
+    e.wowPh = StateCodec::getF(p + 20, 0.0f, 0.999999f);
+    e.flPh = StateCodec::getF(p + 24, 0.0f, 0.999999f);
     if (e.gen == 0) e.varSeed = kBaseSeed;
 }
 
@@ -1242,17 +1100,8 @@ inline void Nebula::adoptEvoState()
     {
         evo_ = EvoState();
         capValid_ = false;
-        if (stagedLegacy_) set(kEvoDepth, 0.0f);
+        if (stagedSchema_ < StateCodec::kSchemaEvo) set(kEvoDepth, 0.0f);
     }
-    // Projects saved before Phase 3 (schema < 4) have no harmony parameters: make them neutral.
-    if (stagedPreHarm_)
-        for (int i = kDroneVox; i < kMutate; ++i) set(i, param(i).def);
-    // Projects saved before Phase 4 (schema < 5): mood macros neutral.
-    if (stagedPreMood_)
-        for (int i = kDrone; i < kMutate; ++i) set(i, param(i).def);
-    // Projects saved before Phase 5 (schema < 6): movement neutral, phases from zero.
-    if (stagedPreMove_)
-        for (int i = kLfo1Shape; i < kMutate; ++i) set(i, param(i).def);
     if (stagedHasMod_) { mod_ = stagedMod_; modCap_ = stagedModCap_; }
     else { mod_ = ModState(); modCap_ = ModState(); }
     // 1.44: the sources go on from where the project left them; older projects keep the running ones
@@ -1260,136 +1109,17 @@ inline void Nebula::adoptEvoState()
     if (stagedHasSrc_) setSrc(stagedSrc_);
     srcCapValid_ = stagedSrcCapValid_;
     srcCap_ = stagedSrcCapValid_ ? stagedSrcCap_ : SrcState();
-    // Projects saved before Phase 6 (schema < 7): Constellation off, clock from zero.
-    if (stagedPreStar_)
-        for (int i = kStarOn; i < kMutate; ++i) set(i, param(i).def);
-    // Projects saved before 1.7 (schema < 8): Express routes neutral.
-    if (stagedPreExpr_)
-        for (int i = kPrsDst1; i < kMutate; ++i) set(i, param(i).def);
-    // Projects saved before 1.8 (schema < 9): Rev Mode Classic, Shim Interval +12.
-    if (stagedPreRev_)
-        for (int i = kRevMode; i < kMutate; ++i) set(i, param(i).def);
-    // Projects saved before 1.9 (schema < 10): Quality Normal.
-    if (stagedPreQual_)
-        for (int i = kQuality; i < kMutate; ++i) set(i, param(i).def);
-    // Projects saved before 1.10 (schema < 11): Colour off.
-    if (stagedPreCol_)
-        for (int i = kVowel; i < kMutate; ++i) set(i, param(i).def);
-    // Projects saved before 1.11 (schema < 12): Mutate Amt / Harm at default. Never MUTATE itself
-    // (writing the button is a press, see parameterChanged); its counter is reset in loadExtraState().
-    if (stagedPreMut_) { set(kMutAmt, param(kMutAmt).def); set(kMutHarm, param(kMutHarm).def); }
-    // Projects saved before 1.13 (schema < 13): tempo sync Off (free-running LFOs, Evo Speed).
-    if (stagedPreSync_)
-        for (int i = kLfo1Sync; i <= kOrbDiv; ++i) set(i, param(i).def);
-    // Projects saved before 1.14 (schema < 14): Morph 0 (target at default).
-    if (stagedPreMorph_) { set(kMorphTgt, param(kMorphTgt).def); set(kMorph, param(kMorph).def); }
-    // Projects saved before 1.15 (schema < 15): Grain off (every Grain param at default).
-    if (stagedPreGrain_)
-        for (int i = kGrainMix; i < kStageEnd; ++i) set(i, param(i).def);
-    // Projects saved before 1.16 (schema < 16): Freeze Mode Classic.
-    if (stagedPreSpec_) set(kFreezeMode, param(kFreezeMode).def);
-    // Projects saved before 1.18 (schema < 17): Strings off (every Strings param at default).
-    if (stagedPreStr_)
-        for (int i = kStrMix; i < kStageEnd; ++i) set(i, param(i).def);
-    // Projects saved before 1.20 (schema < 18): Texture off (every Texture param at default).
-    if (stagedPreTex_)
-        for (int i = kTexMix; i < kStageEnd; ++i) set(i, param(i).def);
-    // Projects saved before 1.22 (schema < 19): Water off (every Water param at default).
-    if (stagedPreWater_)
-        for (int i = kWaterOn; i < kStageEnd; ++i) set(i, param(i).def);
-    // Projects saved before 1.24 (schema < 21): every MUTATE lock off.
-    if (stagedPreLock_)
-        for (int i = kLockOsc; i <= kLockMod; ++i) set(i, param(i).def);
-    // Projects saved before 1.25 (schema < 22): Mono Bass off (and every later late parameter).
-    if (stagedPreMono_)
-        for (int i = kLateFirst; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.26 (schema < 23): Pulse 0 (and every later late parameter).
-    else if (stagedPrePulse_)
-        for (int i = kPulseAmt; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.27 (schema < 24): Strum 0 (and every later late parameter).
-    else if (stagedPreStrum_)
-        for (int i = kStrumAmt; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.31 (schema < 25): filter LP, filter 2 off (and every later late parameter).
-    else if (stagedPreFilt_)
-        for (int i = kFltMode; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.32 (schema < 26): Shim Blend 0, Normal (and every later late parameter).
-    else if (stagedPreShim_)
-        for (int i = kShimBlend; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.33 (schema < 27): subharmonics off, Poly 1:1 (and every later late parameter).
-    else if (stagedPreSubh_)
-        for (int i = kSubh1Div; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.34 (schema < 28): Cross FM 0 (and every later late parameter).
-    else if (stagedPreXfm_)
-        for (int i = kXfmAmt; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.35 (schema < 29): Sustain 100 %, curves 0 (and every later late parameter).
-    else if (stagedPreAmp_)
-        for (int i = kAmpDecay; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.36 (schema < 30): Water Sync Off (and every later late parameter).
-    else if (stagedPreWsync_)
-        for (int i = kWaterSync; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.37 (schema < 31): source settings at default (and every later one).
-    else if (stagedPreSrc_)
-        for (int i = kChaosRate; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.38 (schema < 32): macros at 0, routes Off (and every later one).
-    else if (stagedPreMacro_)
-        for (int i = kMacro1; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.39 (schema < 33): Chord Prog Off (and every later one).
-    else if (stagedPreProg_)
-        for (int i = kProgPat; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.40 (schema < 34): Loop Off (and every later one).
-    else if (stagedPreLoop_)
-        for (int i = kLoopOn; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.41 (schema < 35): Binaural Off (and every later one).
-    else if (stagedPreBin_)
-        for (int i = kBinOn; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.42 (schema < 36): Prog Mode Parallel (and every later one).
-    else if (stagedPreDia_)
-        for (int i = kProgMode; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.49 (schema < 39): CPU Guard Off (and every later one).
-    else if (stagedPreGuard_)
-        for (int i = kCpuGuard; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.53 (schema < 40): Black Hole off (and every later one).
-    else if (stagedPreBh_)
-        for (int i = kHorizon; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.57 (schema < 41): the XY pad at rest (its routes are the project's own slots).
-    else if (stagedPreXy_)
-        for (int i = kXyX; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.59 (schema < 42): Sparks at its default (50 %).
-    else if (stagedPreSparks_)
-        for (int i = kSparks; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.60 (schema < 43): every live control at its default (no scene, Off).
-    else if (stagedPreLive_)
-        for (int i = kLiveFirst; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.61 (schema < 44): every rhythm parameter at its default (off).
-    else if (stagedPreRhy_)
-        for (int i = kRhyFirst; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.62 (schema < 45): every Cosmos parameter at its default (COSMOS Off, not muted).
-    else if (stagedPreCos_)
-        for (int i = kCosFirst; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.64 (schema < 46): Mut Dir Random, Tide / Endless / Satellite at their defaults (off).
-    else if (stagedPreX3_)
-        for (int i = kMutDir; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.65 (schema < 47): Sub Shape Sine, the filter envelope, Vel Bright, Key Track and VLFO
-    // Delay at their defaults (off).
-    else if (stagedPreX4_)
-        for (int i = kSubShape; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.66 (schema < 48): Dly Mode Stereo, Dly Sat 0, Ens Mode Normal.
-    else if (stagedPreX5_)
-        for (int i = kDlyMode; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.67 (schema < 49): every City parameter at its default (CITY Off, not muted).
-    else if (stagedPreCity_)
-        for (int i = kCityOn; i < kNumParams; ++i) set(i, param(i).def);
-    // Projects saved before 1.74 (schema < 52): DUO Off, everything of it at its default.
-    else if (stagedPreDuo_)
-        for (int i = kDuo; i < kNumParams; ++i) set(i, param(i).def);
+    // The parameters this project does not have (it predates them): their defaults (StateCodec's tables). Never
+    // MUTATE itself (writing the button is a press, see parameterChanged); its counter is set in loadExtraState().
+    StateCodec::resetOlder(stagedSchema_, [&](int i) { set(i, param(i).def); });
     // Projects saved before 1.48 (schema < 38): Morph Target holds a 1.47 program number.
-    if (stagedPreOrder_)
+    if (stagedSchema_ < StateCodec::kSchemaOrder)
     {
         const int t = getInt(kMorphTgt);
-        if (t >= 0 && t < (int)legacyProg_.size()) set(kMorphTgt, (float)legacyProg_[(size_t)t]);
+        if (t >= 0 && t < (int)progs_.legacy().size()) set(kMorphTgt, (float)progs_.legacy()[(size_t)t]);
     }
     // ... and Shim Intvl +12 where Rev Mode is Classic: Classic ignored it before 1.32 (same sound).
-    if (stagedPreShim_ && getInt(kRevMode) == 0) set(kShimInt, 0.0f);
+    if (stagedSchema_ < StateCodec::kSchemaShim && getInt(kRevMode) == 0) set(kShimInt, 0.0f);
     // 1.36: the Water clock continues from the project's (set at the next water tick, after a
     // possible reset of the sample clock); older projects keep the running one.
     if (stagedHasWater_)

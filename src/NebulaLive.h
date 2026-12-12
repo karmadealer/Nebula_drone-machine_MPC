@@ -242,12 +242,12 @@ inline void Nebula::journeyNext(uint64_t gc)
 // ---- 1.73 SOUNDS page ----------------------------------------------------------------------------------
 inline void Nebula::soundInit()
 {
-    sndType_.assign(progNames_.size(), -1);
-    sndSlot_.assign(progNames_.size(), 0);
-    sndLabel_.assign(progNames_.size(), "");
+    sndType_.assign(progs_.names().size(), -1);
+    sndSlot_.assign(progs_.names().size(), 0);
+    sndLabel_.assign(progs_.names().size(), "");
     for (const nebsounds::Sound& s : nebsounds::kSounds)
-        for (size_t p = 0; p < progNames_.size(); ++p)
-            if (progNames_[p] == s.program && sndType_[p] < 0 && sndN_[s.type] < nebsounds::kSndSlots)
+        for (size_t p = 0; p < progs_.names().size(); ++p)
+            if (progs_.names()[p] == s.program && sndType_[p] < 0 && sndN_[s.type] < nebsounds::kSndSlots)
             {
                 sndProg_[s.type][sndN_[s.type]++] = (int)p;
                 sndType_[p] = s.type; sndSlot_[p] = sndN_[s.type]; sndLabel_[p] = s.label;
@@ -344,10 +344,10 @@ inline void Nebula::liveTick(const mpc::ProcessContext& ctx)
             if (pendMut_)
             {
                 pendMut_ = false;
-                if (!mutating_.exchange(true, std::memory_order_acquire))
+                if (mut_.enter())
                 {
                     mutate();
-                    mutating_.store(false, std::memory_order_release);
+                    mut_.leave();
                 }
             }
         }
@@ -806,7 +806,7 @@ inline bool Nebula::liveText(int index, float plain, std::string& out)
         {
             if (iv < 1 || iv > 8) { out = "None"; return true; }
             const int pr = getInt(kFav1 + iv - 1);
-            std::string nm = pr >= 0 && pr < (int)progNames_.size() ? progNames_[(size_t)pr] : std::string("?");
+            std::string nm = pr >= 0 && pr < (int)progs_.names().size() ? progs_.names()[(size_t)pr] : std::string("?");
             if (nm.size() > 4 && nm[3] == ' ') nm = nm.substr(4);   // "DRM Velvet Sky" -> "Velvet Sky"
             out = std::to_string(iv) + " " + nm;
             return true;
@@ -815,7 +815,7 @@ inline bool Nebula::liveText(int index, float plain, std::string& out)
         {   // 1.73: the sound playing, whatever the page lists; "Next:" while it waits for the bar line
             const int pr = sndShown();
             out = (barSnap_.load(std::memory_order_relaxed) & 4) != 0 ? "Next: " : "";
-            out += pr >= 0 && pr < (int)sndLabel_.size() && sndLabel_[(size_t)pr][0] ? std::string(sndLabel_[(size_t)pr]) : progNames_[(size_t)pr];
+            out += pr >= 0 && pr < (int)sndLabel_.size() && sndLabel_[(size_t)pr][0] ? std::string(sndLabel_[(size_t)pr]) : progs_.names()[(size_t)pr];
             return true;
         }
         // 1.74 DUO
@@ -877,8 +877,8 @@ inline bool Nebula::liveText(int index, float plain, std::string& out)
         case kBedOct: out = iv < 0 ? "Low" : iv > 0 ? "High" : "Normal"; return true;
         case kBedProg:
         {
-            const int pr = clamp(iv, 0, (int)progNames_.size() - 1);
-            out = sndLabel_[(size_t)pr][0] ? std::string(sndLabel_[(size_t)pr]) : progNames_[(size_t)pr];
+            const int pr = clamp(iv, 0, (int)progs_.names().size() - 1);
+            out = sndLabel_[(size_t)pr][0] ? std::string(sndLabel_[(size_t)pr]) : progs_.names()[(size_t)pr];
             return true;
         }
         default: return false;   // choices: their names

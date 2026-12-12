@@ -144,7 +144,7 @@ inline void Nebula::exSave(std::vector<uint8_t>& out) const
     out.push_back(1);
     out.push_back((uint8_t)(s <= kExSlots ? s : 0));
     out.push_back((uint8_t)exLfo_.load(std::memory_order_relaxed));
-    for (const auto& b : exBak_) { const float f = b.load(std::memory_order_relaxed); uint32_t u; std::memcpy(&u, &f, 4); put32(out, u); }
+    for (const auto& b : exBak_) { const float f = b.load(std::memory_order_relaxed); uint32_t u; std::memcpy(&u, &f, 4); StateCodec::put32(out, u); }
 }
 
 inline void Nebula::exLoad(const uint8_t* d, size_t size)
@@ -154,7 +154,7 @@ inline void Nebula::exLoad(const uint8_t* d, size_t size)
     {
         s = d[1];
         exLfo_.store(d[2], std::memory_order_relaxed);
-        for (int k = 0; k < kExVals; ++k) exBak_[k].store(getF(d + 3 + 4 * k, 0.0f, 1.0f), std::memory_order_relaxed);
+        for (int k = 0; k < kExVals; ++k) exBak_[k].store(StateCodec::getF(d + 3 + 4 * k, 0.0f, 1.0f), std::memory_order_relaxed);
     }
     exSlot_.store(s, std::memory_order_release);
 }

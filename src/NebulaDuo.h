@@ -101,8 +101,8 @@ inline VstIntPtr Nebula::hostCall(AEffect* e, VstInt32 op, VstInt32 index, VstIn
 inline bool Nebula::chunkScan(const uint8_t* d, size_t size, size_t& end, std::vector<std::pair<std::string, size_t>>& at)
 {
     if (d == nullptr || size < 12 || std::memcmp(d, "MPCP", 4) != 0) return false;
-    const size_t val = get32(d + 4) >= 2 ? 8 : 4;
-    const uint32_t n = get32(d + 8);
+    const size_t val = StateCodec::get32(d + 4) >= 2 ? 8 : 4;
+    const uint32_t n = StateCodec::get32(d + 8);
     size_t pos = 12;
     for (uint32_t k = 0; k < n; ++k)
     {
@@ -110,8 +110,8 @@ inline bool Nebula::chunkScan(const uint8_t* d, size_t size, size_t& end, std::v
         at.emplace_back(std::string(reinterpret_cast<const char*>(d + pos + 1), d[pos]), pos + 1 + d[pos]);
         pos += 1 + (size_t)d[pos] + val;
     }
-    if (pos + 4 > size || get32(d + pos) > size - pos - 4) return false;
-    end = pos + 4 + get32(d + pos);
+    if (pos + 4 > size || StateCodec::get32(d + pos) > size - pos - 4) return false;
+    end = pos + 4 + StateCodec::get32(d + pos);
     return true;
 }
 
@@ -127,7 +127,7 @@ inline void Nebula::chunkLoad(Nebula& e, const uint8_t* data, size_t size, const
         {
             if (a.first != param(o.i).id) continue;
             const float v[2] = {param(o.i).toPlain(o.n), o.n};
-            std::memcpy(&buf[a.second], v, get32(data + 4) >= 2 ? 8 : 4);
+            std::memcpy(&buf[a.second], v, StateCodec::get32(data + 4) >= 2 ? 8 : 4);
             break;
         }
     e.keepG_.store(true, std::memory_order_release);
@@ -167,10 +167,10 @@ inline VstIntPtr Nebula::hostSave(void** out)
     {
         const char magic[4] = {'N', 'D', 'U', 'O'};
         chunkOut_.insert(chunkOut_.end(), magic, magic + 4);
-        put32(chunkOut_, 1);
+        StateCodec::put32(chunkOut_, 1);
         chunkOut_.push_back((uint8_t)n);
         for (int k = 0; k < n; ++k) { chunkOut_.push_back(nt[k].note); chunkOut_.push_back(nt[k].vel); }
-        put32(chunkOut_, (uint32_t)bed.size());
+        StateCodec::put32(chunkOut_, (uint32_t)bed.size());
         chunkOut_.insert(chunkOut_.end(), bed.begin(), bed.end());
     }
     *out = chunkOut_.data();
@@ -185,7 +185,7 @@ inline bool Nebula::hostLoad(const uint8_t* data, size_t size)
     std::vector<std::pair<std::string, size_t>> at;
     size_t end = 0;
     if (!chunkScan(data, size, end, at)) return soloE().internalLoadState(data, size);
-    const bool norm = get32(data + 4) >= 2;
+    const bool norm = StateCodec::get32(data + 4) >= 2;
     auto value = [&](int i) -> float   // normalised; a parameter the project does not have: its default
     {
         for (const auto& a : at)
@@ -223,7 +223,7 @@ inline bool Nebula::hostLoad(const uint8_t* data, size_t size)
     editTo(false);
     const uint8_t* x = nullptr;   // the extra state
     for (size_t p = at.empty() ? 12 : at.back().second + (norm ? 8 : 4); p + 12 <= end; p = end) x = data + p + 4;
-    const uint32_t v = x != nullptr && std::memcmp(x, "NEBX", 4) == 0 ? get32(x + 4) : 0;
+    const uint32_t v = x != nullptr && std::memcmp(x, "NEBX", 4) == 0 ? StateCodec::get32(x + 4) : 0;
     for (int i = 0; i < kNumParams; ++i) if (isGlobal(i)) values_[(size_t)i]->store(value(i), std::memory_order_relaxed);
     Nebula& s = soloE();
     if (&s == this) { keepG_.store(false, std::memory_order_release); internalLoadState(data, end); }
@@ -232,12 +232,12 @@ inline bool Nebula::hostLoad(const uint8_t* data, size_t size)
     for (int i : {(int)kSetBed, (int)kEdit, (int)kNewChord}) quiet(i, 0.0f);
 
     stash_.clear(); stashN_ = 0;
-    if (size >= end + 13 && std::memcmp(data + end, "NDUO", 4) == 0 && get32(data + end + 4) == 1)
+    if (size >= end + 13 && std::memcmp(data + end, "NDUO", 4) == 0 && StateCodec::get32(data + end + 4) == 1)
     {
         const size_t n = data[end + 8], p = end + 9 + 2 * n;
-        if (n <= (size_t)kMaxVoices && size >= p + 4 && get32(data + p) <= size - p - 4)
+        if (n <= (size_t)kMaxVoices && size >= p + 4 && StateCodec::get32(data + p) <= size - p - 4)
         {
-            stash_.assign(data + p + 4, data + p + 4 + get32(data + p));
+            stash_.assign(data + p + 4, data + p + 4 + StateCodec::get32(data + p));
             for (size_t k = 0; k < n; ++k) stashNt_[stashN_++] = {(uint8_t)(data[end + 9 + 2 * k] & 0x7F), (uint8_t)clamp((int)data[end + 10 + 2 * k], 1, 127)};
         }
     }
@@ -972,10 +972,10 @@ inline int Nebula::duoLead(const mpc::ProcessContext& ctx, int chord, bool tap, 
 inline void Nebula::pairInit()
 {
     for (int p = 0; p < nebduo::kNumPairs; ++p)
-        for (size_t i = 0; i < progNames_.size(); ++i)
+        for (size_t i = 0; i < progs_.names().size(); ++i)
         {
-            if (progNames_[i] == nebduo::kPairs[p].solo) pairSolo_[p] = (int)i;
-            if (progNames_[i] == nebduo::kPairs[p].bed) pairBed_[p] = (int)i;
+            if (progs_.names()[i] == nebduo::kPairs[p].solo) pairSolo_[p] = (int)i;
+            if (progs_.names()[i] == nebduo::kPairs[p].bed) pairBed_[p] = (int)i;
         }
 }
 

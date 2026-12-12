@@ -495,7 +495,7 @@ inline void Nebula::strumTick()
                         default:
                             if (strumMode_ == 1) pos = n - 1 - j;
                             else if (strumMode_ == 2 && n > 1) { const int p = (int)(s % (2 * n - 2)); pos = p < n ? p : 2 * n - 2 - p; }
-                            else if (strumMode_ == 3) pos = (int)(mutHash((uint32_t)s * 0x9E3779B9u + (uint32_t)v.note) % (uint32_t)n);
+                            else if (strumMode_ == 3) pos = (int)(Mutator::hash((uint32_t)s * 0x9E3779B9u + (uint32_t)v.note) % (uint32_t)n);
                             else pos = j;
                             break;
                     }
@@ -532,7 +532,7 @@ inline void Nebula::strumTick()
                 const int64_t s = step < 0 ? 0 : step;
                 if (strumMode_ == 1) pos = n - 1 - (int)(s % n);
                 else if (strumMode_ == 2 && n > 1) { const int p = (int)(s % (2 * n - 2)); pos = p < n ? p : 2 * n - 2 - p; }
-                else if (strumMode_ == 3) pos = (int)(mutHash((uint32_t)s * 0x9E3779B9u + (uint32_t)v.note) % (uint32_t)n);
+                else if (strumMode_ == 3) pos = (int)(Mutator::hash((uint32_t)s * 0x9E3779B9u + (uint32_t)v.note) % (uint32_t)n);
                 else pos = (int)(s % n);
                 v.strumEnv[idx[pos]] = 1.0f;
             }
@@ -932,7 +932,7 @@ inline void Nebula::progTick()
             if (p == 7)   // Drift: I, IV, V or vi, from a hash of the step (step 0 = I)
             {
                 static const int kD[4] = {0, 3, 4, 5};
-                deg = step == 0 ? 0 : kD[mutHash((uint32_t)step * 0x9E3779B9u ^ 0x50524F47u) >> 30];
+                deg = step == 0 ? 0 : kD[Mutator::hash((uint32_t)step * 0x9E3779B9u ^ 0x50524F47u) >> 30];
             }
             else deg = kPat[p][(int)(step % kLen[p])];
             progDeg_ = deg;

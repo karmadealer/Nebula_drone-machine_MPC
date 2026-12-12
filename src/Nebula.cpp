@@ -235,7 +235,7 @@
 //   the reverb mix; the side goes through a 24 dB / oct high-pass at Mono Freq (NebulaMono.h), so
 //   the lows are mono. On / Off crossfades in 20 ms; Off and faded out skips the stage (output bit
 //   for bit 1.24). First of the "late" sound parameters (kLateFirst..): every factory program sets
-//   them (lateProg_, default off), Morph glides Mono Freq, older projects load with them off.
+//   them (ProgramBank::late(), default off), Morph glides Mono Freq, older projects load with them off.
 //
 // 1.26 PULSE (Pulse / Pulse Div / Pulse Shape / Pulse Width, late parameters): a tempo-synced gate
 //   on the drone bus before the FX (NebulaPulse.h), so delay and reverb ring through the gaps.
@@ -436,6 +436,9 @@
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
 #include "NebulaTypes.h"        // ParamSnapshot
 #include "NebulaParams.h"       // the parameter ids (NebulaParamIds)
+#include "NebulaProgramBank.h"   // the factory programs (data: NebulaPrograms.h)
+#include "NebulaStateCodec.h"    // the extra-state format, schema, migrations
+#include "NebulaMutator.h"       // MUTATE, its history, the press guard
 
 #include <algorithm>
 #include <array>
@@ -599,67 +602,8 @@ public:
 
     enum HoldMode { kModeNormal = 0, kModeLatch, kModeDrone, kModeLayer };
 
-    // Version of the extra-state block. v1: magic + version. v2: + held notes.
-    // v3: + evolution state (live and captured). v4: same layout; marks that the project has
-    // the Phase 3 harmony parameters (older ones load with harmony neutral). v5: same layout;
-    // marks the Phase 4 mood macros (older projects load with the macros neutral). v6: + LFO and
-    // Gravity phases (live and captured); older projects load with the Phase 5 params neutral.
-    // v7: + Constellation step clock (live and captured); older projects load with it off.
-    // v8: same layout; marks the 1.7 Express parameters (older projects load with them neutral).
-    // v9: same layout; marks the 1.8 Rev Mode / Shim Interval (older projects load Classic, +12).
-    // v10: same layout; marks the 1.9 Quality parameter (older projects load Normal).
-    // v11: same layout; marks the 1.10 Colour parameters (older projects load Colour off).
-    // v12: + u8 1, u32 MUTATE press counter (older projects: 0, Mutate Amt / Harm at default).
-    // v13: same layout; marks the 1.13 tempo-sync parameters (older projects load Sync Off).
-    // v14: same layout; marks the 1.14 Morph parameters (older projects load Morph 0).
-    // v15: same layout; marks the 1.15 Grain parameters (older projects load Grain off).
-    // v16: same layout; marks the 1.16 Freeze Mode parameter (older projects load Classic).
-    // v17: same layout; marks the 1.18 Strings parameters (older projects load Strings off).
-    // v18: + u8 1, u8 length, Texture file name (the slot is found again by name on load).
-    // v19: same layout; marks the 1.22 Water parameters (older projects load with Water off).
-    // v20: + u8 1, MUTATE history (1.23; older projects load with an empty history).
-    // v21: same layout; marks the 1.24 MUTATE locks (older projects load with every lock off).
-    // v22: same layout; marks the 1.25 Mono Bass parameters (older projects load with it off).
-    // v23: same layout; marks the 1.26 Pulse parameters (older projects load with Pulse 0).
-    // v24: same layout; marks the 1.27 Strum parameters (older projects load with Strum 0).
-    // v25: same layout; marks the 1.31 filter parameters (older projects load LP, filter 2 off).
-    // v26: same layout; marks the 1.32 shimmer parameters (older projects: Shim Blend 0, Normal, and
-    //      Shim Intvl +12 when Rev Mode is Classic, where it did nothing before 1.32).
-    // v27: same layout; marks the 1.33 subharmonics / polyrhythm parameters (older: off, 1:1).
-    // v28: same layout; marks the 1.34 Cross FM parameters (older projects load with Cross FM 0).
-    // v29: same layout; marks the 1.35 amp envelope parameters (older: Sustain 100 %, curves 0).
-    // v30: + u8 1, f64 live Water clock, f64 captured Water clock (32-sample ticks; 1.36).
-    // v31: same layout; marks the 1.37 source parameters (older: defaults).
-    // v32: same layout; marks the 1.38 macros (older: Macro 0, routes Off).
-    // v33: same layout; marks the 1.39 chord progression (older: Off).
-    // v34: same layout; marks the 1.40 looper (older: Loop Off; the take itself is never saved).
-    // v35: same layout; marks the 1.41 binaural space (older: Off).
-    // v38: same layout; marks the 1.48 program order (older: program and Morph Target numbers are
-    //      the 1.47 ones, mapped through legacyProg_).
-    // v39: same layout; marks the 1.49 CPU Guard (older: Off).
-    // v40: same layout; marks the 1.53 Black Hole (older: Horizon 0, every Black Hole value at default).
-    // v41: same layout; marks the 1.57 XY pad (older: XY X / XY Y at rest, 0 %).
-    // v42: same layout; marks the 1.59 Sparks amount (older: Sparks at its default, 50 %).
-    // v43: + u8 1, u8 8, u16 parameter count, 8 x {u8 stored, [count x f32 normalised]}: the 1.60 scenes
-    //      (older: no scenes, every live parameter at its default).
-    // v44: same layout; marks the 1.61 rhythm parameters (older: every rhythm parameter at its default, off).
-    // v45: same layout; marks the 1.62 Cosmos parameters (older: every Cosmos parameter at its default, Off).
-    // v46: same layout; marks the 1.64 extras (older: Mut Dir Random, Tide / Endless / Satellite at their defaults, off).
-    // v47: same layout; marks the 1.65 brass voice (older: Sub Shape Sine, filter envelope / Vel Bright / Key Track /
-    //      VLFO Delay at their defaults, off).
-    // v48: same layout; marks the 1.66 effects (older: Dly Mode Stereo, Dly Sat 0, Ens Mode Normal).
-    // v49: same layout; marks the 1.67 City (older: every City parameter at its default, Off, not muted).
-    // v50: same layout; marks the 1.68 destination lists (49 choices; older scenes / MUTATE history store the
-    //      destinations normalised over 41, Express over 42: loadExtraState() maps them).
-    // v51: same layout; marks the 1.69 destination lists (56 choices; older scenes / MUTATE history store the
-    //      destinations normalised over 49 (schema 50) or 41 / 42 (older): loadExtraState() maps them).
-    // v52: + u8 1, u8 6, 6 x u8 (the notes of the BED's chord, 255 = none): 1.74 DUO (older: DUO Off, its defaults).
-    // v53: same layout; marks the 1.75 DUO parameters (Progression, Chord Bars, DUO Pair; older: their defaults).
-    // v54: + u8 1, u8 slot (0 none), u8 LFO, 7 x f32 (1.76: the example on trial and what its slot and LFO held);
-    //      marks the 1.76 destination lists (57 choices; older scenes / MUTATE history: over 56).
-    // v55: same layout; marks the 1.77 DUO parameters (older: Chords By from DUO Chords, Follow = Pads). The BED itself
-    //      follows the framework's chunk (hostSave(), NebulaDuo.h), where older versions do not look.
-    static constexpr uint32_t kSchemaVersion = 55;
+    // The extra-state format, its schema version and the migrations of older projects: StateCodec
+    // (NebulaStateCodec.h).
 
     static mpc::PluginInfo makeInfo()
     {
@@ -667,7 +611,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8802;   // 1.78.2 (1*1000 + 78*100 + 2, monotonic)
+        i.version = 8803;   // 1.78.3 (1*1000 + 78*100 + 3, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1429,24 +1373,22 @@ private:
         int vibNote = 0, role = -1;
     };
 
-    // Defined in NebulaSetup.h.
-    void prog(const char* name, const std::vector<std::pair<int, float>>& ov);
-    // 1.68: the brace lists of the programs go through the vector form (DST programs build theirs from a shared base).
-    void prog(const char* name, std::initializer_list<std::pair<int, float>> ov) { prog(name, std::vector<std::pair<int, float>>(ov)); }
-    void orderPrograms();   // 1.48: the MPC's list in sound families (NebulaSetup.h)
-
-    static uint32_t mutHash(uint32_t x);
-    float mutRnd(uint32_t press, int what, int salt) const;
-    void mutF(uint32_t n, float a, int i, float lo, float hi);
-    void mutC(uint32_t n, float a, float p, int i, std::initializer_list<int> set_);
-    void mutLean(uint32_t n, float full, int dir, const float* prev);   // 1.64 Mut Dir
-    static float shapeGain(float p);
-    void mutate();
-    // 1.23 MUTATE history (NebulaSetup.h). UI thread, inside the mutating_ guard.
-    void histApply(int step, bool forward);
-    void histClear();
-    void histPublish();
-    bool histLock();   // spin on mutating_ (never the audio thread); false = gave up
+    // MUTATE (Mutator, NebulaMutator.h): the parameters through this port, live (see the Mutator's notes).
+    struct MutPort
+    {
+        Nebula& n;
+        float plain(int i) const { return n.get(i); }
+        int whole(int i) const { return n.getInt(i); }
+        bool on(int i) const { return n.getBool(i); }
+        float norm(int i) const { return n.getNormalised(i); }
+        void setPlain(int i, float v) { n.set(i, v); }
+        void setNorm(int i, float v) { n.setNormalised(i, v); }
+        const mpc::Param& info(int i) const { return n.param(i); }
+    };
+    // A press, inside the guard. An example on trial is not part of the sound that mutates; the host re-reads
+    // names / values once per press.
+    void mutate() { exOff(); MutPort p{*this}; mut_.press(p); requestDisplayUpdate(); }
+    Mutator mut_;
 
     // Defined in NebulaParams.h: the parameters (constructor) and the snapshot of one block (readParams()).
     void defineParams();
@@ -1479,16 +1421,11 @@ private:
     void readPub(uint32_t* w) const;
     static void packEvo(const EvoState& e, uint32_t* w);
     static void packMod(const ModState& m, uint32_t* w);
-    static void packF64(double d, uint32_t* w);
-    static double readF64(const uint8_t* p);
     static void readMod(const uint8_t* p, ModState& m);
     static void packSrc(const SrcState& s, uint32_t* w);   // 1.44: kSrcWords words (also the extra state)
     static bool readSrc(const uint8_t* p, SrcState& s);
     SrcState getSrc() const;
     void setSrc(const SrcState& s);
-    static void put32(std::vector<uint8_t>& out, uint32_t v);
-    static uint32_t get32(const uint8_t* p);
-    static float getF(const uint8_t* p, float lo, float hi);
     static void readEvo(const uint8_t* p, EvoState& e);
 
     void adoptEvoState();
@@ -1651,18 +1588,12 @@ private:
     Colour colour_;                                     // 1.10 Colour stage (formant + resonator)
     Colour::Tick colRing_[kRing];                       // pitch classes / vowel motion per FX tick
     float vowelMove_ = 0.0f;
-    static constexpr int kNumColour = kResoBright + 1 - kVowel;   // 1.11: Mutate params are not program values
-    std::vector<std::array<float, kNumColour>> colProg_;   // Colour values of each factory program
     GrainCloud grain_;                                     // 1.15 Grain stage
-    static constexpr int kNumGrain = kGrainFrz + 1 - kGrainMix;
     SpectralFreeze spec_;                                  // 1.16 Spectral Freeze
     bool specOn_ = false;                                  // Freeze on with Freeze Mode Spectral
-    std::vector<std::array<float, kNumGrain>> grainProg_;  // Grain values of each factory program
     // Grain defaults (Mix, Size ms, Dens /s, Pitch, Spray, Spread, Reverse, Freeze).
     static constexpr float kGrainDef[kNumGrain] = {0.0f, 120.0f, 12.0f, 0.0f, 20.0f, 60.0f, 0.0f, 0.0f};
     SympStrings strings_;                                  // 1.18 Sympathetic strings
-    static constexpr int kNumStr = kStrDetune + 1 - kStrMix;
-    std::vector<std::array<float, kNumStr>> strProg_;      // Strings values of each factory program
     // 1.19 (Phase 26): mod-matrix / Express values of the Grain and Strings destinations, one
     // entry per FX tick (like colRing_); the stages read them when they latch on the 128 grid.
     GrainCloud::Mod grainRing_[kRing];
@@ -1672,8 +1603,6 @@ private:
     static constexpr float kStrDef[kNumStr] = {0.0f, 8.0f, 50.0f, 70.0f, 1.0f, 15.0f};
     TextureBank texBank_;                                  // 1.20 Texture files (constructor / prepare)
     TexturePlayer tex_;                                    // 1.20 Texture player (audio thread)
-    static constexpr int kNumTex = kTexWidth + 1 - kTexMix;
-    std::vector<std::array<float, kNumTex>> texProg_;      // Texture values of each factory program
     // Texture defaults (Mix %, slot, Pitch, Scan %, Pos %, Grain ms, Tone %, Width %).
     static constexpr float kTexDef[kNumTex] = {0.0f, 0.0f, 1.0f, 20.0f, 0.0f, 300.0f, 50.0f, 60.0f};
     Water water_;                                          // 1.22 Water stage
@@ -1734,7 +1663,6 @@ private:
     float strumDueAt_ = 0.0f;
     int ratN_ = 1, ratDone_ = 1;       // the current step's ratchet count and hits played
     float ratLvl_ = 1.0f;
-    std::vector<std::vector<float>> rhyProg_;              // 1.61: rhythm values of each factory program (1.62: + Cosmos)
     // Rhythm defaults (Step Gate 0, 1/16, 16 steps, Soft, Swing 50, Chance 100, Human 0, Seq Glide 20,
     // Euclid Off x3, Rotate 0, Duck 0, 1/4, Soft, Arp As Mode, Ratchet 0, Arp Chance 100, Accent 0,
     // Step 1..16 levels: an accented two-bar groove).
@@ -1746,7 +1674,7 @@ private:
     static_assert(sizeof(kRhyDef) / sizeof(kRhyDef[0]) == (size_t)kNumRhy, "one default per rhythm parameter");
     // 1.62 Cosmos defaults (COSMOS Off, Level 70, Key 80, Width 70, Whistlers 40, Whistle Fall 2 s, Mag Chorus 30,
     // Chorus Rise 50, Pulsar 0, Pulsar Rate CP 1919, Euc Pulsar Off, Pulsar Tone 50, Hiss 25, Static 0, Tone 50).
-    // rhyProg_ holds the tail: kRhyDef, then these.
+    // the program tail holds: kRhyDef, then these.
     static constexpr float kCosDef[] = {0.0f, 70.0f, 80.0f, 70.0f, 40.0f, 2.0f, 30.0f, 50.0f,
                                         0.0f, 2.0f, 0.0f, 50.0f, 25.0f, 0.0f, 50.0f};
     static_assert(sizeof(kCosDef) / sizeof(kCosDef[0]) == (size_t)kNumCos, "one default per Cosmos parameter");
@@ -1787,7 +1715,6 @@ private:
     void filterExtRunG(VoiceLP* const* f1, VoiceLP* const* f2, VoiceLP* const* f3, const VoiceLPCoeffs* const* k1,
                        float* const* xs, const float* const* sps, int m, int n, int phase);
 #endif
-    std::vector<std::vector<float>> lateProg_;             // 1.25+: late values of each factory program
     // Late defaults (the programs are built before these parameters exist): Mono Bass Off, 120 Hz;
     // Pulse 0 %, 1/8, Sine, 50 %; Strum 0 %, Up, 1/4, 200 %; 1.31 filter LP, Flt2 Off, +1 oct, 0 %,
     // Series, Flt FM 0 %.
@@ -1811,8 +1738,6 @@ private:
                                          0.0f, 0.0f,                   // 1.57 XY X / XY Y at rest (0 %: no route moves)
                                          50.0f};                       // 1.59 Sparks 50 % (sparse)
     static_assert(sizeof(kLateDef) / sizeof(kLateDef[0]) == (size_t)kNumLate, "one default per late parameter");
-    static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
-    std::vector<std::array<float, kNumWater>> waterProg_;  // Water values of each factory program
     // Water defaults (WATER, Level %, Scene, Depth %, Drop Source, Density %, Notes, Scene Amt %,
     // Bed, Bed Level %, Waves %, Wave Period s, Abyss %, Sonar %, Submerge %, Width %).
     static constexpr float kWaterDef[kNumWater] = {0.0f, 70.0f, 0.0f, 0.0f, 1.0f, 35.0f, 1.0f, 50.0f,
@@ -1828,20 +1753,7 @@ private:
     }
     int texSlotOf(const char* file) const { const int i = texBank_.find(file); return i < 0 ? 0 : i; }
     std::atomic<int> writeRun_{-1};
-    std::atomic<uint32_t> mutCount_{0};                    // 1.11: MUTATE presses (extra state v12)
-    std::atomic<bool> lastMutBtn_{false}, mutating_{false};                        // in-order parameter writes seen (see parameterChanged)
-    // 1.23 MUTATE history: the normalised values of every parameter before / after each of the
-    // last kHist mutations that changed something (oldest first). histPos_ = steps that can be
-    // undone; entries from histPos_ to histN_ can be redone. Owned by the thread holding mutating_.
-    static constexpr int kHist = 8;
-    struct MutStep { float before[kNumParams]; float after[kNumParams]; };
-    MutStep hist_[kHist];
-    int histN_ = 0, histPos_ = 0;
-    // For the value texts: histPublish() writes the pending pair, the audio thread copies it to the
-    // shown pair once per block (handleEvoControls), like the CAPTURE status. So a host that probes
-    // the buttons' texts without running audio (the SDK's parameter dump) sees plain Off / On.
-    std::atomic<int> histPosPend_{0}, histNPend_{0}, histPosSnap_{0}, histNSnap_{0};
-    std::atomic<bool> lastBackBtn_{false}, lastFwdBtn_{false};
+    std::atomic<bool> lastMutBtn_{false}, lastBackBtn_{false}, lastFwdBtn_{false};   // MUTATE / MUT BACK / MUT FWD as last written
     int quality_ = kQNormal;
     float hiCur_ = 0.0f, hiT_ = 0.0f, hiStep_ = 1.0f / 1323.0f;
     Ensemble ens_;
@@ -1869,8 +1781,8 @@ private:
     std::atomic<uint32_t> genSnap_{0};
     EvoState stagedEvo_, stagedCap_;
     uint32_t stagedCapHash_ = 0;
-    bool stagedHasEvo_ = false, stagedCapValid_ = false, stagedLegacy_ = false, stagedPreHarm_ = false;
-    bool stagedPreMood_ = false;
+    bool stagedHasEvo_ = false, stagedCapValid_ = false;
+    uint32_t stagedSchema_ = StateCodec::kSchemaVersion;   // the schema of the loaded project (adoptEvoState())
 
     // Movement (Phase 5): modulator phases, matrix settings, slewed destinations, Flyby.
     ModState mod_, modCap_, stagedMod_, stagedModCap_;
@@ -1878,7 +1790,7 @@ private:
     // capture has none: RECALL leaves the sources running, as it did then).
     SrcState srcCap_, stagedSrc_, stagedSrcCap_;
     bool srcCapValid_ = false, stagedHasSrc_ = false, stagedSrcCapValid_ = false;
-    bool stagedHasMod_ = false, stagedPreMove_ = false, modInit_ = false;
+    bool stagedHasMod_ = false, modInit_ = false;
     int modShape_[Move::kLfos] = {}, slotSrc_[Move::kSlots] = {}, slotDst_[Move::kSlots] = {};
     double modInc_[Move::kLfos] = {}, gravInc_ = 0.0;
     float modEdge_[Move::kLfos] = {}, slotAmt_[Move::kSlots] = {}, gravity_ = 0.0f;
@@ -1940,13 +1852,12 @@ private:
     int64_t waterOff_ = 0, waterK_ = 0, waterCap_ = 0, waterLoadK_ = 0;
     bool waterLoadPending_ = false;
     double stagedWater_ = 0.0, stagedWaterCap_ = 0.0;
-    bool stagedHasWater_ = false, stagedPreWsync_ = false, stagedPreSrc_ = false, stagedPreMacro_ = false;
+    bool stagedHasWater_ = false;
     // 1.38 macros: knob value and three routes each (read per block, summed in modTick like Express).
     float macroVal_[4] = {}, macroAmt_[4][3] = {};
     int macroDst_[4][3] = {};
     bool macroOn_ = false;
     // 1.39 chord progression: the drone moves through scale degrees (progTick(), 32-sample grid).
-    bool stagedPreProg_ = false;
     int progPat_ = 0, progBars_ = 2;
     double progPos_ = 0.0, progStepPerChunk_ = 0.0;
     int64_t progStep_ = -1;
@@ -1979,25 +1890,11 @@ private:
     void diaTargets(Voice& v, bool snapNow);
     // 1.40 looper (NebulaLoop.h): state for the Loop status text, edge detection of the buttons.
     Looper looper_;   // 1.74: built in the constructor's list (its worker also makes the BED)
-    bool stagedPreLoop_ = false, lastLoopBtn_ = false, loopNoAuto_ = false, loopPressPending_ = false;   // 1.51.1: press waiting for the buffer
+    bool lastLoopBtn_ = false, loopNoAuto_ = false, loopPressPending_ = false;   // 1.51.1: press waiting for the buffer
     std::atomic<int> loopStateSnap_{0};
     std::atomic<bool> loadShown_{false};   // 1.52.1: the Loop text was read as "Loading" (formatValue, UI thread)
     // 1.41 binaural space (binTick() per chunk after modTick; the render ramps across the chunk).
-    bool stagedPreBin_ = false, binOn_ = false;
-    bool stagedPreDia_ = false;   // 1.42
-    bool stagedPreOrder_ = false; // 1.48: program numbers of 1.47 (Morph Target mapped)
-    bool stagedPreGuard_ = false; // 1.49: CPU Guard Off
-    bool stagedPreBh_ = false;    // 1.53: Black Hole off
-    bool stagedPreXy_ = false;    // 1.57: XY pad at rest
-    bool stagedPreSparks_ = false; // 1.59: Sparks at default
-    bool stagedPreLive_ = false;   // 1.60: every live control at default, no scenes
-    bool stagedPreRhy_ = false;    // 1.61: every rhythm parameter at default (off)
-    bool stagedPreCos_ = false;    // 1.62: every Cosmos parameter at default (COSMOS Off)
-    bool stagedPreX3_ = false;     // 1.64: Mut Dir and every extra (Tide, Endless, Satellite) at default
-    bool stagedPreX4_ = false;     // 1.65: every brass-voice parameter at default (Sub Shape Sine, filter envelope off ...)
-    bool stagedPreX5_ = false;     // 1.66: every effects parameter at default (Dly Mode Stereo, Dly Sat 0, Ens Mode Normal)
-    bool stagedPreDuo_ = false;    // 1.74: DUO Off, its parameters at their defaults
-    bool stagedPreCity_ = false;   // 1.67: every City parameter at default (CITY Off, not muted)
+    bool binOn_ = false;
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     float rearCur_ = 0.0f, rearSlew_ = 0.05f;   // 1.45: behind-the-head amount (slewed), its coefficient
@@ -2025,18 +1922,8 @@ private:
     float pulseRing_[kRing] = {};   // 1.36 Pulse route per 32-sample chunk (kRing chunks = 1024 samples >= a block)
     void applyExtMod();
     void sourceTick();   // 1.37
-    bool stagedHasStar_ = false, stagedPreStar_ = false;
+    bool stagedHasStar_ = false;
 
-    // Express (1.7): live pad pressure and mod wheel. Targets are set by MIDI, smoothed on the
-    // 32-sample grid. Routes: 0-1 pressure, 2-3 wheel.
-    bool stagedPreExpr_ = false;
-    bool stagedPreRev_ = false;
-    bool stagedPreQual_ = false;
-    bool stagedPreCol_ = false, stagedPreMut_ = false, stagedPreSync_ = false, stagedPreMorph_ = false;
-    bool stagedPreGrain_ = false, stagedPreSpec_ = false, stagedPreStr_ = false, stagedPreTex_ = false;
-    bool stagedPreWater_ = false, stagedPreLock_ = false, stagedPreMono_ = false, stagedPrePulse_ = false, stagedPreStrum_ = false;
-    bool stagedPreFilt_ = false, stagedPreShim_ = false, stagedPreSubh_ = false, stagedPreXfm_ = false;
-    bool stagedPreAmp_ = false;   // 1.35
     // 1.34 Cross FM (audio thread): depth glide (chunk rate, ramped per sample), mode, modulator
     // low-pass coefficient, the modulator of each voice this chunk (-1 = itself, Osc 2 -> Osc 1).
     float xfm_ = 0.0f, xfm0_ = 0.0f, xfmT_ = 0.0f, xfmTone_ = 0.6f, xfmToneSet_ = -1.0f, xfmLpA_ = 1.0f;
@@ -2081,9 +1968,7 @@ private:
     Base169 b169_;
     void apply169();
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
-    std::vector<std::string> progNames_;
-    std::vector<std::vector<float>> progVals_;
-    std::vector<int> legacyProg_;   // 1.48: program number of 1.47 and older -> number in the list
+    ProgramBank progs_;   // the factory programs (NebulaProgramBank.h): names, values, the pre-1.48 numbers
     ProgramMorph morph_;
     mpc::MidiEvent subMidi_[kMaxMidiEvents];   // MIDI of one piece of a block (process())
     // A continuous parameter as the engine uses it: the knob value (A) while Morph is 0 (get()
@@ -2402,7 +2287,7 @@ private:
 #include "NebulaExample.h"      // 1.76 modulation examples
 #define NEBULA_PARAM_DEFS
 #include "NebulaParams.h"       // parameter definitions, the snapshot fill
-#include "NebulaSetup.h"        // constructor, factory programs; MUTATE
+#include "NebulaSetup.h"        // constructor
 #include "NebulaState.h"        // extra state save / load, parameterChanged, formatValue
 #include "NebulaControls.h"     // readParams, mood macros, unison layout, FX tick
 #include "NebulaModulation.h"   // evolution, movement (LFOs, Gravity, Flyby), stars, harmony

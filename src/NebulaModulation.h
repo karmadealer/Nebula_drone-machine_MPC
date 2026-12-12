@@ -19,9 +19,8 @@ inline void Nebula::handleEvoControls()
     curHash_ = soundHashCached();
     const int status = !capValid_ ? 0 : (curHash_ == capHash_ ? 1 : 2);
     statusSnap_.store(status, std::memory_order_relaxed);
-    // 1.23: MUT BACK / FWD value texts (see histPosPend_).
-    histPosSnap_.store(histPosPend_.load(std::memory_order_relaxed), std::memory_order_relaxed);
-    histNSnap_.store(histNPend_.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    // 1.23: MUT BACK / FWD value texts (Mutator::latchTexts()).
+    mut_.latchTexts();
 }
 
 // Hash of everything that shapes the sound (parameters except performance switches,

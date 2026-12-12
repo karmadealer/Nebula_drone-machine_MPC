@@ -227,7 +227,7 @@ struct NebulaParamIds
         kLockFx,      // Lock FX: Drive, Ensemble, Delay, Reverb, Bloom, Shimmer
         kLockMod,     // Lock Mod: mod-matrix LFO rates / shapes and the mod slots
         // ---- "late" sound parameters: every one from here on is set by every program
-        // (lateProg_, default = off) and reset to default for older projects. No buttons here. ----
+        // (ProgramBank::late(), default = off) and reset to default for older projects. No buttons here. ----
         kMonoBass,    // Mono Bass: Off / On (lows of the master in mono)
         kMonoFreq,    // Mono Freq: below this the master is mono (Hz)
         kPulseAmt,    // Pulse: depth of the tempo-synced gate (0 = off)
@@ -313,7 +313,7 @@ struct NebulaParamIds
         kPadNotes,    // Pad Notes: a MIDI note range that plays scenes / favourites / mutes / actions (Off)
         kCcMap,       // CC Map: eight knob CCs (MPK mini K1..K8) to Macro 1-4, XY X / Y, Horizon, Space (Off)
         // ---- rhythm (NebulaRhythm.h). Sound parameters again (program values, kRhyFirst..kNumParams,
-        // rhyProg_, default = off), after the live block. ----
+        // ProgramBank::tail(), default = off), after the live block. ----
         kStepGate,    // Step Gate: depth of the 16-step gate on the drone bus (0 = off)
         kStepDiv,     // Step Div: length of one step (note division of the MPC tempo); also the Euclid / Seq grid
         kSteps,       // Steps: pattern length 1..16 (gate, Euclid layers and the Steps mod source)
@@ -335,7 +335,7 @@ struct NebulaParamIds
         kAccent,      // Accent: the first step of every beat louder than the others
         kStepLvl1,    // Step 1 .. Step 16: level of each step (gate and the Steps mod source)
         kStepLvlLast = kStepLvl1 + 15,
-        // ---- Cosmos (NebulaCosmos.h). Sound parameters (program values in the tail, rhyProg_), default
+        // ---- Cosmos (NebulaCosmos.h). Sound parameters (program values in the tail, ProgramBank::tail()), default
         // COSMOS Off. ----
         kCosmosOn,    // COSMOS: the Cosmos stage plays with the drone (space radio in the key)
         kCosLvl,      // Cosmos Level
@@ -355,7 +355,7 @@ struct NebulaParamIds
         kMuteCosmos,  // Mute Cosmos: a live layer mute (like the other mutes; never in a program or scene)
         kInitLayer,   // Init Layer: a pad row on MIXER; a tap resets one layer's settings (live, back to None)
         // ---- extras. Mut Dir is a MUTATE setting (like Mutate Amt: never in a program, never in a scene); the
-        // rest are sound parameters (program values in the tail, rhyProg_), every default off. ----
+        // rest are sound parameters (program values in the tail, ProgramBank::tail()), every default off. ----
         kMutDir,      // Mut Dir: Random / Darker / Brighter / Wider / Calmer / Livelier (which way MUTATE leans)
         kTideTime,    // Tide Time: one tide (the Tide mod source's cycle) in minutes, 1..60
         kTideBars,    // Tide Bars: Free (Tide Time) / 8..256 bars of the MPC tempo
@@ -367,7 +367,7 @@ struct NebulaParamIds
         kSatPace,     // Sat Pace: seconds per note
         kSatGlide,    // Sat Glide: how much of a note glides to the next (% of a note)
         kSatRange,    // Sat Range: 1 / 2 / 3 octaves the line wanders over
-        // ---- brass voice. Sound parameters (program values: the tail of rhyProg_ goes on), every default
+        // ---- brass voice. Sound parameters (program values: the program tail goes on), every default
         // off. ----
         kSubShape,    // Sub Shape: Sine (sin01) / Parabola (the raw parabola: a rounder, buzzier sub)
         kFenvAmt,     // Flt Env Amt: how far the filter envelope moves the cutoff, -5..+5 octaves (0 = off)
@@ -378,12 +378,12 @@ struct NebulaParamIds
         kVelBright,   // Vel Bright: velocity moves the cutoff (harder = brighter), up to +-2 octaves
         kKeyTrack,    // Key Track: the cutoff follows the played note (100 % = one octave per octave)
         kVlfoDelay,   // VLFO Delay: the Vox LFO -> Pitch vibrato fades in over this time after each note-on
-        // ---- effects. Sound parameters (program values: the tail of rhyProg_ goes on), every default = the
+        // ---- effects. Sound parameters (program values: the program tail goes on), every default = the
         // plain effect. Rev Mode's third choice, Vast, needs no slot. ----
         kDlyMode,     // Dly Mode: Stereo / Ping-Pong (L / R at 2 : 3 of Dly Time or Dly Div)
         kDlySat,      // Dly Sat: saturation in the delay feedback (0 = clean): the repeats thicken and darken
         kEnsMode,     // Ens Mode: Normal / Vintage (0.55 Hz sweep, 6 Hz flutter, darker)
-        // ---- City (NebulaCity.h). Sound parameters (program values: the tail of rhyProg_ goes on), default
+        // ---- City (NebulaCity.h). Sound parameters (program values: the program tail goes on), default
         // CITY Off. Mute City last (live, like Mute Cosmos). ----
         kCityOn,      // CITY: the City stage plays with the drone (a city at night around it)
         kCityLvl,     // City Level
@@ -431,7 +431,7 @@ struct NebulaParamIds
     };
     static constexpr int kLateFirst = kMonoBass;
     static constexpr int kLiveFirst = kScene;   // the live parameters (never in a program, see above)
-    static constexpr int kRhyFirst = kStepGate; // the rhythm parameters (program values again, rhyProg_)
+    static constexpr int kRhyFirst = kStepGate; // the rhythm parameters (program values again, ProgramBank::tail())
     static constexpr int kCosFirst = kCosmosOn; // the Cosmos parameters (program values, after the rhythm)
     static constexpr int kTailEnd = kMuteCosmos; // rhythm + Cosmos = the program values after the live block
     static constexpr int kNumRhy = kCosFirst - kRhyFirst;
@@ -440,7 +440,7 @@ struct NebulaParamIds
     static constexpr int kX3First = kTideTime;
     static constexpr int kX3End = kMuteCity;    // the tail stops before Mute City (live)
     static constexpr int kNumX3 = kX3End - kX3First;
-    static constexpr int kNumTail = kTailEnd - kRhyFirst + kNumX3;   // rhyProg_ holds them all (rhythm, Cosmos, extras)
+    static constexpr int kNumTail = kTailEnd - kRhyFirst + kNumX3;   // the program tail holds them all (rhythm, Cosmos, extras)
     static constexpr int tailParam(int k) { return k < kTailEnd - kRhyFirst ? kRhyFirst + k : kX3First + (k - (kTailEnd - kRhyFirst)); }
     static constexpr bool isTail(int i) { return (i >= kRhyFirst && i < kTailEnd) || (i >= kX3First && i < kX3End); }
     static constexpr int tailIdx(int i) { return i < kTailEnd ? i - kRhyFirst : (kTailEnd - kRhyFirst) + (i - kX3First); }
@@ -457,6 +457,12 @@ struct NebulaParamIds
     // the old-project resets of the Grain .. Water stages ("every param from X to the end") stop
     // here, so they never write a later button (a button write is a press, see parameterChanged).
     static constexpr int kStageEnd = kWaterWidth + 1;
+    // the stages a program sets after Quality (their program values: ProgramBank)
+    static constexpr int kNumColour = kResoBright + 1 - kVowel;   // the Mutate parameters are not program values
+    static constexpr int kNumGrain = kGrainFrz + 1 - kGrainMix;
+    static constexpr int kNumStr = kStrDetune + 1 - kStrMix;
+    static constexpr int kNumTex = kTexWidth + 1 - kTexMix;
+    static constexpr int kNumWater = kWaterWidth + 1 - kWaterOn;
 };
 
 #endif // NEBULA_PARAMS_IDS
@@ -688,7 +694,7 @@ inline void Nebula::defineLateParams()
     using namespace mpc;
     // Program Morph (appended after the programs were defined: the target choices are their
     // names). Not program values: a program change keeps Morph and its target.
-    addParam(choiceParam("morphtgt",  "Morph Target", progNames_, 0));
+    addParam(choiceParam("morphtgt",  "Morph Target", progs_.names(), 0));
     addParam(floatParam ("morph",     "Morph",       0.0f, 100.0f, 0.0f, "%", 0));
     // Grain (appended after Morph; Grain Mix 0 = stage off). Defaults = kGrainDef (prog()).
     addParam(floatParam ("grainmix",  "Grain Mix",   0.0f, 100.0f, kGrainDef[0], "%", 0));
@@ -877,17 +883,17 @@ inline void Nebula::defineLateParams()
         addParam(choiceParam("setlist",   "Set List",     slots, 0));
         // The eight favourites: a starting set across the families (any program can go in any slot).
         auto progAt = [&](const char* nm) {
-            for (size_t i = 0; i < progNames_.size(); ++i) if (progNames_[i] == nm) return (int)i;
+            for (size_t i = 0; i < progs_.names().size(); ++i) if (progs_.names()[i] == nm) return (int)i;
             return 0;
         };
         const char* favs[8] = {"NEB Soft Glow", "DRM Velvet Sky", "COS Deep Space Drone", "MEL Rainy Window",
                                "FRZ Still Aurora", "ABY Abyssal Tide", "MOV Breathing Cloud", "COS Event Horizon"};
         for (int k = 0; k < 8; ++k)
-            addParam(choiceParam(("fav" + std::to_string(k + 1)).c_str(), ("Fav " + std::to_string(k + 1)).c_str(), progNames_, progAt(favs[k])));
+            addParam(choiceParam(("fav" + std::to_string(k + 1)).c_str(), ("Fav " + std::to_string(k + 1)).c_str(), progs_.names(), progAt(favs[k])));
         addParam(choiceParam("padnotes",  "Pad Notes",    {"Off", "C-2 (0)", "C-1 (12)", "C0 (24)", "C1 (36)", "C2 (48)"}, 0));
         addParam(choiceParam("ccmap",     "CC Map",       {"Off", "MPK 70-77", "CC 20-27", "CC 102-109"}, 0));
     }
-    // rhythm (appended; NebulaRhythm.h). Program values (rhyProg_), every default off.
+    // rhythm (appended; NebulaRhythm.h). Program values (ProgramBank::tail()), every default off.
     {
         std::vector<std::string> hits = {"Off"};
         for (int k = 1; k <= 16; ++k) hits.push_back(std::to_string(k));
@@ -914,7 +920,7 @@ inline void Nebula::defineLateParams()
             addParam(floatParam(("step" + std::to_string(k + 1)).c_str(), ("Step " + std::to_string(k + 1)).c_str(),
                                 0.0f, 100.0f, kRhyDef[kStepLvl1 - kRhyFirst + k], "%", 0));
     }
-    // Cosmos (appended; NebulaCosmos.h). Program values (the tail of rhyProg_), COSMOS Off.
+    // Cosmos (appended; NebulaCosmos.h). Program values (the program tail), COSMOS Off.
     {
         std::vector<std::string> hits = {"Off"};
         for (int k = 1; k <= 16; ++k) hits.push_back(std::to_string(k));
@@ -939,7 +945,7 @@ inline void Nebula::defineLateParams()
         addParam(choiceParam("initlayer", "Init Layer",   {"None", "Water", "Stars", "Grain", "Strings", "Texture", "Cosmos", "City"}, 0));   // + City
     }
     // extras. Mut Dir: a MUTATE setting (never in a program or a scene).
-    // Tide / Endless / Satellite: program values (the tail of rhyProg_), every default off.
+    // Tide / Endless / Satellite: program values (the program tail), every default off.
     {
         addParam(choiceParam("mutdir",    "Mut Dir",      {"Random", "Darker", "Brighter", "Wider", "Calmer", "Livelier"}, 0));
         addParam(logParam   ("tidetime",  "Tide Time",    1.0f, 60.0f, kX3Def[0], "min", 0));
@@ -953,7 +959,7 @@ inline void Nebula::defineLateParams()
         addParam(floatParam ("satglide",  "Sat Glide",    0.0f, 100.0f, kX3Def[8], "%", 0));
         addParam(choiceParam("satrange",  "Sat Range",    {"1 Oct", "2 Oct", "3 Oct"}, (int)kX3Def[9]));
     }
-    // brass voice. Program values (the tail of rhyProg_ goes on), every default off: Sub Shape Sine, Flt Env Amt 0 (the envelope moves nothing), Vel Bright 0, Key Track 0, VLFO Delay 0.
+    // brass voice. Program values (the program tail goes on), every default off: Sub Shape Sine, Flt Env Amt 0 (the envelope moves nothing), Vel Bright 0, Key Track 0, VLFO Delay 0.
     {
         addParam(choiceParam("subshape",  "Sub Shape",    {"Sine", "Parabola"}, (int)x4Def(kSubShape)));
         addParam(floatParam ("fenvamt",   "Flt Env Amt",  -5.0f, 5.0f, x4Def(kFenvAmt), "oct", 1));
@@ -965,13 +971,13 @@ inline void Nebula::defineLateParams()
         addParam(floatParam ("keytrack",  "Key Track",    0.0f, 100.0f, x4Def(kKeyTrack), "%", 0));
         addParam(floatParam ("vlfodelay", "VLFO Delay",   0.0f, 2.0f, x4Def(kVlfoDelay), "s", 2));
     }
-    // effects. Program values (the tail of rhyProg_ goes on), every default = the plain effect: Dly Mode Stereo, Dly Sat 0 (clean repeats), Ens Mode Normal. Rev Mode's third choice (Vast) is above.
+    // effects. Program values (the program tail goes on), every default = the plain effect: Dly Mode Stereo, Dly Sat 0 (clean repeats), Ens Mode Normal. Rev Mode's third choice (Vast) is above.
     {
         addParam(choiceParam("dlymode",   "Dly Mode",     {"Stereo", "Ping-Pong"}, (int)x4Def(kDlyMode)));
         addParam(floatParam ("dlysat",    "Dly Sat",      0.0f, 100.0f, x4Def(kDlySat), "%", 0));
         addParam(choiceParam("ensmode",   "Ens Mode",     {"Normal", "Vintage"}, (int)x4Def(kEnsMode)));
     }
-    // City (NebulaCity.h). Program values (the tail of rhyProg_ goes on), CITY Off. The flying car is FLYBY, the static Radio Static, rain and thunder WATER: not rebuilt here.
+    // City (NebulaCity.h). Program values (the program tail goes on), CITY Off. The flying car is FLYBY, the static Radio Static, rain and thunder WATER: not rebuilt here.
     {
         addParam(boolParam  ("city",      "CITY",         false));
         addParam(floatParam ("citylvl",   "City Level",   0.0f, 100.0f, x4Def(kCityLvl), "%", 0));
@@ -996,7 +1002,7 @@ inline void Nebula::defineLateParams()
     // DUO (appended; live).
     {
         int deep = 0;
-        for (size_t i = 0; i < progNames_.size(); ++i) if (progNames_[i] == "COS Deep Space Drone") deep = (int)i;
+        for (size_t i = 0; i < progs_.names().size(); ++i) if (progs_.names()[i] == "COS Deep Space Drone") deep = (int)i;
         addParam(boolParam  ("duo",       "DUO",          false));
         addParam(choiceParam("duochords", "DUO Chords",   {"Left Hand", "Pads", "Auto", "Follow"}, 0));   // + Auto, Follow
         addParam(intParam   ("duosplit",  "DUO Split",    36, 84, 60));
@@ -1007,7 +1013,7 @@ inline void Nebula::defineLateParams()
         addParam(floatParam ("makeroom",  "Make Room",    0.0f, 100.0f, 40.0f, "%", 0));
         addParam(floatParam ("bedvol",    "BED Volume",   -40.0f, 6.0f, -4.0f, "dB", 1));
         addParam(intParam   ("bedoct",    "BED Octave",   -1, 1, 0));
-        addParam(choiceParam("bedprog",   "BED Sound",    progNames_, deep));
+        addParam(choiceParam("bedprog",   "BED Sound",    progs_.names(), deep));
         addParam(choiceParam("sndfor",    "Sound For",    {"SOLO", "BED"}, 0));
     }
     // DUO leads itself (appended; live).

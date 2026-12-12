@@ -4,6 +4,41 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.3 — Engine refactor R2: state codec, factory programs, MUTATE
+
+Version 8803; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R2 of the
+engine refactor (`design/claude/plan-refactor-engines.md`): moves only, no arithmetic touched. NebulaSetup.h now holds
+only the constructor.
+- **NebulaPrograms.h** (new, data only): the 201 factory programs as tables (`nebprog::Factory::kPrograms`, in
+  definition order, and `kOrder`, the MPC's list order), with the shared lists of the DST / SKY / NOR families and the
+  Texture files by name. No logic.
+- **NebulaProgramBank.h** (new): `class ProgramBank`, what `prog()` and `orderPrograms()` did: builds every program from
+  the parameters' defaults and its table, then puts them in list order; accessors for the values before Quality and the
+  stages after it (Colour, Grain, Strings, Texture, Water, late, tail) and the pre-1.48 number map (`legacy()`). The
+  constructor builds it (`progs_`) and adds the programs from it; `kNumColour` .. `kNumWater` moved to NebulaParamIds.
+- **NebulaMutator.h** (new): `class Mutator`, MUTATE (press, Mut Dir lean, locks), its history (MUT BACK / FWD, save /
+  read / adopt of the v20 block), the press guard (enter / lock / leave), the press counter and the MUT BACK / FWD text
+  latch. It reads and writes the parameters live through a port (`Nebula::MutPort`), not through the snapshot: a press
+  runs on the pressing thread (or the audio thread at a quantized bar line) and rereads what it has just written
+  (decision recorded in the plan). `Mutator::hash` replaces `Nebula::mutHash` (the voices' Random strum and the chord
+  walk).
+- **NebulaStateCodec.h** (new): the NEBX format notes and `kSchemaVersion` (moved out of class Nebula), `StateWriter`
+  (saveExtraState() now writes through it, the same bytes), the read helpers (`get32`, `getF`, `readF64`, `packF64`),
+  and the migrations: the 46 `stagedLegacy_` / `stagedPre…_` flags are one `stagedSchema_`, and the resets of older
+  projects are two tables in schema order (`kResets`, each on its own; `kLateResets`, only the oldest applies) run by `resetOlder()`;
+  `oldDest()` (destinations stored over shorter lists) and `loadDefaults()` (the 1.75 DUO parameters and the example
+  of older projects) moved there too. In adoptEvoState() the mod / source adoption now runs before the resets (it
+  touches no parameter; parameterChanged() never reads it).
+- **tests/r2test.cpp** (new, rule 18): the three classes without the plugin. `resetOlder()` against a copy of the
+  1.78.2 flag chain for every schema 0..56 (same parameters, same order), `loadDefaults()` / `oldDest()` against their
+  1.78.2 code, StateWriter bytes, the Mutator on a fake parameter set (deterministic, Amt 0, locks, back / forward
+  exact, 8 steps, save / read / adopt byte-identical, damaged blocks), 201 programs.
+- **Results**, 1.78.3 against 1.78.2 (6aec2f2): regress 201 x 2 and regressq 1217 runs bit-identical, scenregress 64 runs (audio,
+  parameters, chunks) and stateregress 1607 checks (older projects from 1.70.0 / 1.75.0 / 1.77.1) identical; the same with
+  both DLLs built with `-mcpu=x86_64_v3`; r2test 38 checks and snaptest PASS; the six harnesses that compile Nebula.cpp in
+  build. The final DLL differs from the tested one only in its timestamp and the version number. bench pinned to CPU 2,
+  best of 5: reference / new 0.992-1.006. Builds native / arm32 / arm64 and Nebula FX: 0 errors, 0 warnings, validate PASS.
+
 ## 1.78.2 — Engine refactor R1: parameters and the snapshot
 
 Version 8802; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R1 of the
