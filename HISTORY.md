@@ -4,6 +4,45 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.10 — Engine refactor R7b2: Strum / Arp, the progression and the voice synthesis
+
+Version 8810; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R7b2 of the
+engine refactor (`design/claude/plan-refactor-engines.md`), the end of R7: moves and renames only, no arithmetic
+touched. `controlTick()` and `render()` stay in Nebula as the orchestrators, calling the classes in the same order.
+- **NebulaVoiceStrum.h** (new): `class VoiceStrum` (`vox_.strum()`): the Strum Amt glide, the step clock, Strum
+  Up / Down / Up-Down / Random and the Arp (patterns, Arp Chance, Human, Accent, Ratchet). Was strumTick() and 8 fields.
+- **NebulaVoiceProg.h** (new): `class ChordProgression` (`vox_.prog()`): the Chord Prog steps (free clock or song
+  position), the Parallel shift of the drone and the layers (`cents()`, `lay()`), Diatonic (`pc()`, `shift()`, the
+  voices' targets `targets()`). Was progTick, progScale, diaShift, diaTargets and 12 fields.
+- **NebulaTypes.h**: `struct VoiceClock` (song, ppq per sample, block ppq, beats per bar, clock, block clock), the
+  step clock the strum and the progression read (`Nebula::voiceClock()`).
+- **NebulaVoiceSynth.h** (new): `class VoiceSynth` (`vox_.synth()`), the sound of the voices: `start()` / `release()`
+  (was startSound / releaseVoice), `setEnv()`, `voiceControl()` (was updateVoiceControl), `tick()` (the control
+  tick's glides of the oscillator controls, Strum, Cross FM, chord-tone detune and spread, the filter LFO and the
+  shared cutoff, the voice filter's tick, wow / flutter, noise tone, every sounding voice, noise and dust levels,
+  Texture), `renderVoices()` (sub phases, unison oscillators, chord tones, subharmonics, Cross FM, Texture, the voice
+  filter and the envelope), `renderNoise()` (the noise layer and the Memory dust), and the `TexturePlayer`. Templates
+  on the voice container and a port (`Nebula::SynthPort`: Black Hole redshift, DUO's glide, Texture pitch, chord
+  tones, Swell In, the step clock, Rhythm Human, wow, the Texture files). 43 fields moved out of Nebula (glided
+  oscillator controls, unison gains, chord level / detune / spread, cutoff, wow, noise and dust generators, Cross FM,
+  subharmonics, the tuning glide, the Texture player); bhEnv_ is now `vox_.synth().drone()`. Nebula keeps thin
+  startSound / releaseVoice / setEnv for the engine's port and the control code.
+- **Decisions** (rule 9, in the plan): progPos_ and progStep_ belong to the ChordProgression; the control code's
+  write on a Chord Prog change goes through `patternChange()` at the same moment as before. progLay_ and progCents_
+  belong to it too, read through `lay()` / `cents()` (Stars, Strings, Black Hole, Texture pitch). The glided controls
+  the control code snapped (snapControls) are written through `VoiceSynth::snap()`.
+- **tests/r7b2test.cpp** (new, rule 18): progression, Strum / Arp and the synthesis without the plugin (26 checks,
+  see tests/README.md); duobed.h reads the progression's degree through `vox_.prog().deg()`.
+- **Results**, 1.78.10 against 1.78.9 (2440f23): regress 201 x 2 and regressq 1217 runs bit-identical, scenregress 64
+  runs and stateregress 1607 checks identical; the same with both DLLs built with `-mcpu=x86_64_v3`. `-DNEBULA_SCALAR`
+  builds (the arm32 path) against the scalar 1.78.8 (equal to scalar 1.78.9): regress and regressq bit-identical,
+  plain and FMA. r7b2test, r7b1test, r7test, r6test, r5test, r4test, r3test, r2test, snaptest, synctest, duotest (3 runs),
+  livetest, offtest, guardtest PASS. bench pinned to CPU 2, best of 5: reference / new 0.989-1.004. Builds native /
+  arm32 / arm64 and Nebula FX: 0 errors, 0 warnings, validate PASS; the final sources (version, comments) rebuilt: regress
+  bit-identical, plain and FMA.
+- **Still open** (as in 1.78.9): the vector and scalar builds of one version differ on programs 183, 184, 185, 190;
+  duotest's single crash under load in 1.78.9 did not come back here.
+
 ## 1.78.9 — Engine refactor R7b1: the voices' controls and the voice filter
 
 Version 8809; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R7b1 of the

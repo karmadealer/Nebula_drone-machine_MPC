@@ -77,7 +77,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     vc_.det = ps.osc.detune; vc_.spr = ps.osc.spread * 0.01f;
     pan1_ = ps.osc.pan1 * 0.01f; pan2_ = ps.osc.pan2 * 0.01f;
     lvl1_ = ps.osc.level1 * 0.01f; lvl2_ = ps.osc.level2 * 0.01f;
-    // 1.27 Strum settings (the step clock runs in strumTick()).
+    // 1.27 Strum settings (the step clock runs in VoiceStrum::tick()).
     vc_.strumAmtT = clamp(ps.strum.amt * 0.01f, 0.0f, 1.0f);
     vc_.strumMode = clamp(ps.strum.mode, 0, 3);
     vc_.strumBeats = std::max(0.01f, divisionBeats(ps.strum.div));
@@ -85,12 +85,12 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         const int sp = clamp(ps.strum.poly, 0, PolyRatios::kCount - 1);
         if (sp != 0) vc_.strumBeats = std::max(0.01, vc_.strumBeats * (double)PolyRatios::kM[sp] / (double)PolyRatios::kN[sp]);
     }
-    // 1.33 subharmonics (chunk glide in controlTick, increments in updateVoiceControl).
+    // 1.33 subharmonics (chunk glide in VoiceSynth::tick(), increments in VoiceSynth::voiceControl()).
     vc_.subh1Div = clamp(ps.subh.div1, 0, 14) + 2;
     vc_.subh2Div = clamp(ps.subh.div2, 0, 14) + 2;
     vc_.subh1T = clamp(ps.subh.lvl1 * 0.01f, 0.0f, 1.0f) * 0.5f;
     vc_.subh2T = clamp(ps.subh.lvl2 * 0.01f, 0.0f, 1.0f) * 0.5f;
-    // 1.34 Cross FM (xfmTick() glides the depth and maps the voices).
+    // 1.34 Cross FM (VoiceSynth::xfmTick() glides the depth and maps the voices).
     vc_.xfmT = clamp(ps.xfm.amt * 0.01f, 0.0f, 1.0f);
     vc_.xfmMode = clamp(ps.xfm.mode, 0, 2);
     vc_.xfmTone = clamp(ps.xfm.tone * 0.01f, 0.0f, 1.0f);
@@ -164,16 +164,16 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     layers_.strings().rootT = music_.root; layers_.strings().maskT = isBed_ ? bkMask_ : music_.scaleMask; layers_.strings().tuningT = music_.tuning;
     layers_.strings().centerPcT = music_.centerPc; layers_.strings().centerCentsT = music_.centerCents;
     // 1.20 Texture (stage skipped while Tex Mix is 0; values latched on the 32 grid).
-    tex_.mixT = clamp(ps.tex.mix * 0.01f, 0.0f, 1.0f) * live_.mute(4);   // 1.60 Mute Texture (x 1: the same bits)
-    tex_.slotT = clamp(ps.tex.slot, 0, TextureBank::kSlots - 1);
-    tex_.pitchT = clamp(ps.tex.pitch, 0, 3);
-    tex_.scanT = clamp(ps.tex.scan * 0.01f, 0.0f, 1.0f);
-    tex_.posT = clamp(ps.tex.pos * 0.01f, 0.0f, 1.0f);
-    tex_.grainT = clamp(ps.tex.grain, 20.0f, 2000.0f);
-    tex_.toneT = clamp((ps.tex.tone - 50.0f) * 0.02f, -1.0f, 1.0f);
-    tex_.widthT = clamp(ps.tex.width * 0.01f, 0.0f, 1.0f);
-    tex_.quality = quality_;
-    tex_.missingSlot = texMissing_.load(std::memory_order_relaxed);
+    vox_.synth().tex().mixT = clamp(ps.tex.mix * 0.01f, 0.0f, 1.0f) * live_.mute(4);   // 1.60 Mute Texture (x 1: the same bits)
+    vox_.synth().tex().slotT = clamp(ps.tex.slot, 0, TextureBank::kSlots - 1);
+    vox_.synth().tex().pitchT = clamp(ps.tex.pitch, 0, 3);
+    vox_.synth().tex().scanT = clamp(ps.tex.scan * 0.01f, 0.0f, 1.0f);
+    vox_.synth().tex().posT = clamp(ps.tex.pos * 0.01f, 0.0f, 1.0f);
+    vox_.synth().tex().grainT = clamp(ps.tex.grain, 20.0f, 2000.0f);
+    vox_.synth().tex().toneT = clamp((ps.tex.tone - 50.0f) * 0.02f, -1.0f, 1.0f);
+    vox_.synth().tex().widthT = clamp(ps.tex.width * 0.01f, 0.0f, 1.0f);
+    vox_.synth().tex().quality = quality_;
+    vox_.synth().tex().missingSlot = texMissing_.load(std::memory_order_relaxed);
     // 1.22 Water (stage skipped while WATER is off and nothing rings; events on the 32 grid).
     layers_.water().onT = ps.water.on;
     layers_.water().levelT = clamp(ps.water.level * 0.01f, 0.0f, 1.0f) * live_.mute(0);   // 1.60 Mute Water
@@ -239,7 +239,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     layers_.sky().satRange = clamp(ps.sky.satRange, 0, 2) + 1;
     // 1.65 brass voice. Sub Shape (render()); the filter envelope, Vel Bright and Key Track (controlTick(): every
     // voice's own cutoff only while one of them is set, else the shared 1.64 coefficients); VLFO Delay
-    // (updateVoiceControl()). Envelope steps per control tick: attack linear (Flt Env Atk), fall exponential to
+    // (VoiceSynth::voiceControl()). Envelope steps per control tick: attack linear (Flt Env Atk), fall exponential to
     // Sus (time constant Fall / 3: there by Fall), the Bite overshoot falls with a 40 ms time constant.
     {
         vc_.subShape = clamp(ps.osc.subShape, 0, 1);
@@ -274,10 +274,10 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         binOn_ = on;
         binDepth_ = clamp(ps.bin.depth * 0.01f, 0.0f, 1.0f);
     }
-    // 1.39 chord progression settings (the clock runs in progTick()).
+    // 1.39 chord progression settings (the clock runs in ChordProgression::tick()).
     {
         const int pat = chords || isBed_ ? 0 : clamp(ps.prog.pat, 0, 8);   // 1.74: with DUO the chords are played
-        if (pat != vc_.progPat) { progStep_ = -1; if (pat != 0 && vc_.progPat == 0 && !starSong_) progPos_ = 0.0; }
+        if (pat != vc_.progPat) vox_.prog().patternChange(pat != 0 && vc_.progPat == 0 && !starSong_);
         vc_.progPat = pat;
         vc_.progDia = ps.prog.mode == 1;   // 1.42
         static const int kBars[4] = {1, 2, 4, 8};
@@ -288,7 +288,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         vc_.progCoef = 1.0f - std::exp(-(float)kChunk / (sr_ * g / 3.0f));   // ~95 % of the way in Prog Glide
     }
     // 1.61 rhythm settings (NebulaRhythm.h): the grid (Step Div, Steps, Swing, Step Chance, Human, the 16
-    // levels), the Euclid layers and the Steps source (rhythmTick()), the Strum upgrades (strumTick()).
+    // levels), the Euclid layers and the Steps source (rhythmTick()), the Strum upgrades (VoiceStrum::tick()).
     // The Step Gate / Duck amounts are in the bus group of the snapshot (read again after the block's events).
     {
         rhyBeats_ = std::max(0.01f, divisionBeats(ps.rhythm.stepDiv));
@@ -352,7 +352,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         }
         if (ext)
         {
-            extBase_[3] = tex_.mixT; extBase_[4] = tex_.scanT; extBase_[5] = layers_.water().levelT; extBase_[6] = vc_.strumAmtT;
+            extBase_[3] = vox_.synth().tex().mixT; extBase_[4] = vox_.synth().tex().scanT; extBase_[5] = layers_.water().levelT; extBase_[6] = vc_.strumAmtT;
             if (e155)   // 1.55: the values just read, as the bases of apply155()
             {
                 Base155& b = b155_;
@@ -597,8 +597,8 @@ inline void Nebula::guardUpdate(int setting, double seconds, int frames)
 inline void Nebula::applyExtMod()
 {
     const float* m = mod_.frame().cur;
-    tex_.mixT = clamp(extBase_[3] + 0.6f * m[Move::kTexMix] * live_.mute(4), 0.0f, 1.0f);   // 1.60: the base is muted already
-    tex_.scanT = clamp(extBase_[4] + 0.5f * m[Move::kTexScan], 0.0f, 1.0f);
+    vox_.synth().tex().mixT = clamp(extBase_[3] + 0.6f * m[Move::kTexMix] * live_.mute(4), 0.0f, 1.0f);   // 1.60: the base is muted already
+    vox_.synth().tex().scanT = clamp(extBase_[4] + 0.5f * m[Move::kTexScan], 0.0f, 1.0f);
     layers_.water().levelT = clamp(extBase_[5] + 0.6f * m[Move::kWaterLvl] * live_.mute(0), 0.0f, 1.0f);
     vc_.strumAmtT = clamp(extBase_[6] + 0.6f * m[Move::kStrum], 0.0f, 1.0f);
     pulseRing_[(clock_ / (uint64_t)kChunk) & (uint64_t)(kRing - 1)] = 0.6f * m[Move::kPulse];
@@ -831,7 +831,7 @@ inline void Nebula::bhTick(bool advance)
         else if (0.5f * (EvoLanes::hashRnd(seed, 0, k) + 1.0f) < p)
             bhSpark(k * 4 + 3, 0.5f + 0.5f * (0.5f * (EvoLanes::hashRnd(seed, 1, k) + 1.0f)), 0.8f + 0.2f * sa);
     }
-    layers_.blackHole().tick(h, bhEnv_, progLay_ != 0.0f ? bhCents_ + progLay_ : bhCents_);   // 1.56
+    layers_.blackHole().tick(h, vox_.synth().drone(), vox_.prog().lay() != 0.0f ? bhCents_ + vox_.prog().lay() : bhCents_);   // 1.56
 }
 
 // The effect at horizon h on the values readParams() read (bhBase_): multiplications by 1 and
@@ -899,5 +899,5 @@ inline void Nebula::bhSpark(int64_t k, float vel, float lv)
     const float cents = music_.tuning != 0 ? music_.centerCents + Harmony::justDev(note - music_.centerPc) : 0.0f;
     const float hz = 440.0f * std::exp2(((float)(note - 69) * 100.0f + cents) / 1200.0f);
     layers_.blackHole().spark(hz, clamp(vel, 0.0f, 1.0f), 2.0f * u(3) - 1.0f, 0.25f + 0.65f * u(4),
-              progLay_ != 0.0f ? bhCents_ + progLay_ : bhCents_, lv);   // 1.56: + a Parallel progression; 1.59: level
+              vox_.prog().lay() != 0.0f ? bhCents_ + vox_.prog().lay() : bhCents_, lv);   // 1.56: + a Parallel progression; 1.59: level
 }

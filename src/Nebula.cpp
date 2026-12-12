@@ -293,9 +293,9 @@
 //   (Mac<n> Dest / Amt A-C), summed in modTick() like Express and slewed with the matrix. Macro 0 =
 //   1.37 bit for bit, routes or not.
 //
-// 1.39 CHORD PROGRESSION (Chord Prog / Prog Bars / Prog Glide, late): progTick() steps through scale
+// 1.39 CHORD PROGRESSION (Chord Prog / Prog Bars / Prog Glide, late): ChordProgression::tick() steps through scale
 //   degrees every Prog Bars (song position while playing, its own tempo clock when stopped) and
-//   glides progCents_ (added to every voice's pitch, the Colour resonator follows). Off = 1.38.
+//   glides ChordProgression::cents() (added to every voice's pitch, the Colour resonator follows). Off = 1.38.
 //
 // 1.40 LOOPER (NebulaLoop.h, after Colour, before Grain): LOOP REC / Loop On record 1-16 bars of the
 //   bus (on the bar while playing) into a 32 s buffer (64 s since 1.43) allocated in prepare(), played back with
@@ -310,7 +310,7 @@
 //   interval (the 1.39 sound). Diatonic moves every tone - the played / held notes, the Drone Voices
 //   chord tones and the Harmonic Drift tones - by the same number of SCALE steps, so the chord quality
 //   follows the degree (I-vi in C major: C E G -> A C E). Notes outside the scale move with the scale
-//   note below them. On top of progCents_ (the root's shift) each voice glides v.dia and each chord tone
+//   note below them. On top of ChordProgression::cents() (the root's shift) each voice glides v.dia and each chord tone
 //   s.dia in Prog Glide; a new note or tone starts at its target. With Just / Cosmic tuning the moved
 //   notes are just to the Root again. Stars and water take the moved pitch classes. Parallel = 1.41.
 //
@@ -361,11 +361,11 @@
 //   click-free moments. MUTATE moves Cross FM / subharmonics (Lock Osc), filter modes / filter 2 / Flt FM
 //   (Lock Filter), Shim Blend / Mode (Lock FX) while in use, and the envelope's shape (Lock Mod).
 //
-// 1.56 CHORD PROG MOVES THE KEY LAYERS (no new parameter): with Prog Mode Parallel, progLay_ (glided like
-//   progCents_, equal to it in Parallel) moves the Constellation stars (ringing ones glide with the drone,
-//   new ones start on the glide), the sympathetic Strings (strings_.shiftT = redshift + progLay_: they glide
+// 1.56 CHORD PROG MOVES THE KEY LAYERS (no new parameter): with Prog Mode Parallel, ChordProgression::lay() (glided like
+//   ChordProgression::cents(), equal to it in Parallel) moves the Constellation stars (ringing ones glide with the drone,
+//   new ones start on the glide), the sympathetic Strings (strings_.shiftT = redshift + ChordProgression::lay(): they glide
 //   on their 128 grid, no restart while a 128-sample step stays under 30 ct) and the Hawking sparks; Water's
-//   new tuned events take the chord's target (progLayT_), ringing ones keep their pitch. Diatonic: the layers
+//   new tuned events take the chord's target (ChordProgression::layT()), ringing ones keep their pitch. Diatonic: the layers
 //   keep their 1.42 behaviour (stars / water take the moved pitch classes, the strings stay on the scale,
 //   which holds every diatonic chord). Chord Prog Off, or stars / water / strings off = 1.55 bit for bit.
 //
@@ -476,7 +476,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8809;   // 1.78.9 (1*1000 + 78*100 + 8, monotonic)
+        i.version = 8810;   // 1.78.10 (1*1000 + 78*100 + 8, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -497,20 +497,20 @@ public:
         if (!inner_) lk.lock();   // 1.77: the worker may be making an engine
         sr_ = (float)sampleRate;
         guardSet_ = guardLevel_ = 0; guardLevelSnap_.store(0, std::memory_order_relaxed);   // 1.49: unthinned
-        vox_.filter().invalidate(); noiseToneSet_ = -1.0f;   // rate-dependent caches (the voice filter's: shared low-pass, filter 2)
+        vox_.filter().invalidate();   // rate-dependent caches (the voice filter's: shared low-pass, filter 2)
         for (auto& v : vox_)
         {
             v.fl.setSampleRate(sampleRate); v.fr.setSampleRate(sampleRate);
             v.env.setSampleRate(sampleRate);
             v.envAtk = v.envRel = -1.0f;    // coefficients depend on the rate: set() again
         }
-        noiseFL_.setSampleRate(sampleRate); noiseFR_.setSampleRate(sampleRate);
+        vox_.synth().prepare(sampleRate);   // the noise filters, the tuning glide, the noise tone set again
         effects_.prepare(sampleRate);   // the bus effects (their lines are allocated here, never in process())
         layers_.prepare(sr_, grainRing_, strRing_);   // the layers (their lines are allocated here, never in process())
         looper_.prepare(sr_, getBool(kLoopOn));   // 1.51.1: the take buffer only with Loop On, else on first use (worker; NebulaLoop.h)
         // 1.20: Texture files decoded / resampled here (only when the rate changed), never in process().
         if (!inner_) texBank_.load(sr_);   // 1.74: the second engine plays the outer instance's files
-        tex_.prepare(sr_);
+        vox_.synth().tex().prepare(sr_);
         vox_.filter().prepare(sr_, kMaxVoices);   // the comb lines of the voice filter (allocated here, never in process())
         for (auto& v : vox_) { v.tx.h[0].d = nullptr; v.tx.h[1].d = nullptr; }
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
@@ -519,7 +519,6 @@ public:
         bhCoef_ = 1.0f - std::exp(-(float)kChunk / (0.1f * sr_));       // 1.53: ~0.1 s horizon glide
         bhCentsCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));  // 1.53: ~0.3 s redshift glide
         fadeStep_ = (float)kChunk / (1.5f * sr_);
-        tuneCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));     // ~0.3 s tuning glide
         starKill_ = std::exp(-6.9078f / (0.025f * sr_));                // stolen star: -60 dB in 25 ms
         morph_.prepare(sr_, kFxTick);
         live_.prepare(sr_);   // the Safety's time constants
@@ -554,9 +553,7 @@ public:
             // The movement: no Flyby pass, the slews from the next tick, the sources from their start (unless this
             // reset adopted a project that saved them).
             mod_.hardReset(newState && stagedHasSrc_);
-            progPos_ = 0.0; progStep_ = -1; progCents_ = progT_ = 0.0f;   // 1.39
-            progLay_ = progLayT_ = 0.0f;                                  // 1.56
-            progDeg_ = progSemis_ = progFold_ = 0; diaOn_ = false;        // 1.42
+            vox_.prog().reset();   // the chord progression: no step, at the root
             for (auto& v : vox_) { v.dia = v.diaT = 0.0f; for (auto& s : v.slots) s.dia = s.diaT = 0.0f; }
             for (auto& sv : stars_) sv = Stars::Voice();
             starLast_ = (int64_t)std::floor(star_.pos);
@@ -570,13 +567,12 @@ public:
             layoutUnison();
             harmonyTick();
             snapControls();
-            noiseFL_.reset(); noiseFR_.reset();
-            dustRng_.reseed(0x2545F491u); dustLpL_ = dustLpR_ = crL_ = crR_ = 0.0f;
+            vox_.synth().resetNoise();
             layers_.colour().reset(); colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]); layers_.colour().snap();
             stageModSnapshot();   // 1.19: Grain / Strings modulation as it is now (modTick above)
             layers_.grain().reset(); layers_.grain().snap(clock_);
             layers_.strings().reset(); layers_.strings().snap(clock_);
-            tex_.reset();   // 1.20: mix at its value (no glide on open), scan from 0
+            vox_.synth().tex().reset();   // 1.20: mix at its value (no glide on open), scan from 0
             // 1.31 filter: at its settings, no crossfade; comb lines cleared.
             vox_.filter().reset(vc_);   // the voice filter at its configuration, no crossfade
             subStep_ = f1Step_ = f2Step_ = shStep_ = 0;   // 1.55 (the next control tick sets them from the routes)
@@ -584,7 +580,7 @@ public:
             layers_.resetGenerators();   // Water at its levels (noise reseeded); Cosmos, Sky, City silent until the next note
             mod_.resetTide();   // the Tide from its start
             rhyFiredK_ = INT64_MIN; rhyFire_ = false; seqK_ = INT64_MIN; seqVal_ = seqT_ = 0.0f;   // 1.61
-            strumDue_ = -1; ratN_ = ratDone_ = 1; for (auto& v : vox_) v.strumLast = -1;
+            vox_.strum().reset(vox_);
             // The bus effects at their controls, silent (the shared output stage of DUO's two engines stays).
             fillBus(snap_.bus);
             effects_.hardReset(fxc_, snap_.bus, fxMod_, dbToGain(pv(kMaster)), !engOnly_);
@@ -922,6 +918,20 @@ private:
         void sound(Voice& v, bool wasSounding) { n.startSound(v, wasSounding); }
         void release(Voice& v, bool fade) { n.releaseVoice(v, fade); }
     };
+    // The synthesis (VoiceSynth, NebulaVoiceSynth.h) reaches the rest of Nebula through this port.
+    struct SynthPort
+    {
+        Nebula& n;
+        float bhCents() const { return n.bhCents_; }
+        void bedGlide(Voice& v) { n.bedGlide(v); }
+        float texKeyHz(const Voice& v) const { return n.texKeyHz(v); }
+        void assignTones(Voice& v, bool snapNow) { n.assignTones(v, snapNow); }
+        float swellMs() { return n.swellMs(true); }
+        VoiceClock clock() const { return n.voiceClock(); }
+        float human() const { return n.rhy_.human; }
+        static float wowValue(float wow, float wowPh, float flPh) { return ModulationEngine::wowValue(wow, wowPh, flPh); }
+        const TextureBank& bank() const { return n.texShare_ ? *n.texShare_ : n.texBank_; }
+    };
     VoiceEngine vox_;
     void startVoice(int n, int vel, bool held) { VoicePort p{*this}; vox_.start(p, n, vel, held); }
     void releaseHeld() { VoicePort p{*this}; vox_.releaseHeld(p); }
@@ -946,9 +956,6 @@ private:
     void releaseVoice(Voice& v, bool fade);
 
     void setEnv(Voice& v, float rel);
-    float voiceReso() const;
-
-    void updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp = nullptr);
 
     void controlTick();
 
@@ -959,34 +966,23 @@ private:
     bool hardResetPending_ = true;
 
     // Per-block values and control-rate state.
-    int voiceLimit_ = 8, nUni_ = 3;
-    float pos1_ = 2, pos2_ = 1, cents1_ = 0, cents2_ = 0, sub_ = 0, noise_ = 0, cutLog_ = 11, cutHz_ = 2000;
-    float g1L_[kMaxUni] = {}, g1R_[kMaxUni] = {}, g2L_[kMaxUni] = {}, g2R_[kMaxUni] = {};
+    int voiceLimit_ = 8;
     float lfoInc_ = 0.0f;
     VoiceControls vc_;   // the voices' synthesis controls of this block (readParams(), the routes, the evolution, the layout)
     FxControls fxc_;   // the effects' controls of this block (readParams(), the macros, the Black Hole, the routes)
     float ctrlCoef_ = 0.05f;
-    float wowCents_ = 0.0f, noiseAmt_ = 0.0f;
     // Harmony & tuning.
     int chordIdx_ = 0, voicing_ = 0, chordOct_ = 0;
     MusicContext music_;   // the key of the block (readParams()): Root, Scale, Tuning and its centre
-    float harmDrift_ = 0.0f, chordLvl_ = 0.6f;
-    float chordDet_ = 1.0f, slotNear_ = 0.9f, slotFar_ = 0.4f, tuneCoef_ = 0.01f, fadeStep_ = 0.0005f;
+    float harmDrift_ = 0.0f, fadeStep_ = 0.0005f;
     // 1.12.2 caches: the last input of a coefficient computation and its result (see where used).
     // prepare() invalidates the ones that depend on the sample rate.
     bool uniValid_ = false;
-    float uniDet_ = 0.0f, chordDetX_ = 0.0f, noiseToneSet_ = -1.0f;
+    float uniDet_ = 0.0f;
     int uniN_ = 0;
-    // 1.65 brass voice (NebulaVoices.h). vc_.fenvOn = a voice's cutoff can differ from cutHz_ (Flt Env Amt, Vel Bright or
-    // Key Track set, or an envelope offset still gliding back to 0): every voice then gets its own coefficients at
-    // the control tick (cutOfs + the shared log cutoff); otherwise the shared 1.64 coefficients, bit for bit.
-    float cutLogNow_ = 11.0f;   // log2 of the cutoff before its clamp (controlTick): the base of every voice's cutoff
     float hU_[3] = {1.0f, 0.0f, 0.0f};
-    // Mood macros (smoothed Drone, Space, Dream, Memory) and the Memory dust layer.
+    // Mood macros (smoothed Drone, Space, Dream, Memory).
     float macro_[4] = {0.5f, 0.5f, 0.0f, 0.0f};
-    float dustAmt_ = 0.0f, dustLpL_ = 0.0f, dustLpR_ = 0.0f, crL_ = 0.0f, crR_ = 0.0f;
-    Xorshift32 dustRng_{0x2545F491u};
-    static constexpr uint32_t kCrackleThr = 682000u;   // 2^32 * 7 / 44100: ~7 crackles per second
     // Bases the evolution modulates.
     float wave1_ = 2, morph1_ = 0, wave2_ = 1, morph2_ = 0.4f, cents1Base_ = 0, cents2Base_ = 0;
     float cutLogBase_ = 11, noiseBase_ = 0, ensDepthBase_ = 0.5f, bloomBase_ = 0.5f, shimBase_ = 0.15f;
@@ -1003,9 +999,6 @@ private:
     bool lastCapBtn_ = false, lastRecBtn_ = false, lastReEvoBtn_ = false;
     FxMod fxMod_, fxRing_[kRing];
 
-    // DSP.
-    WhiteNoise noiseL_{0x1234567u}, noiseR_{0x7654321u};
-    SVF noiseFL_, noiseFR_;
     // The layers: bus generators (Water, Cosmos, Sky, City, Black Hole) and inserts (Colour, Grain,
     // Strings). Their targets are set by the control code through layers_.water() etc.
     LayerEngine layers_;
@@ -1021,14 +1014,9 @@ private:
     // Strings defaults (Mix %, Decay s, Bright %, Spread %, Range, Detune %).
     static constexpr float kStrDef[kNumStr] = {0.0f, 8.0f, 50.0f, 70.0f, 1.0f, 15.0f};
     TextureBank texBank_;                                  // 1.20 Texture files (constructor / prepare)
-    TexturePlayer tex_;                                    // 1.20 Texture player (audio thread)
     // Texture defaults (Mix %, slot, Pitch, Scan %, Pos %, Grain ms, Tone %, Width %).
     static constexpr float kTexDef[kNumTex] = {0.0f, 0.0f, 1.0f, 20.0f, 0.0f, 300.0f, 50.0f, 60.0f};
     // 1.27 Strum (chunk rate, audio thread): Amt and its glide, step clock in steps, settings.
-    float strumAmt_ = 0.0f;
-    double strumPh_ = 0.0;
-    int64_t strumStep_ = -1;
-    void strumTick();   // once per chunk, before the chord-tone gains (NebulaVoices.h)
     // 1.61 rhythm (NebulaRhythm.h; audio thread). rhy_ = the grid settings (the step gate / Duck on the bus is the
     // EffectsEngine's, which copies them every block); rhyFree_ = the grid's position (quarter notes) while the MPC is stopped; rhyQ0_ = the
     // position at this block's first sample. rhythmTick() (per chunk, only while an Euclid layer or the
@@ -1064,10 +1052,6 @@ private:
     void skyTick();
     // 1.61 Strum upgrades (Arp Pattern, Ratchet, Arp Chance, Accent, Human); at their defaults the
     // 1.60 strum runs unchanged.
-    int64_t strumDue_ = -1;            // a step waiting for its Human delay
-    float strumDueAt_ = 0.0f;
-    int ratN_ = 1, ratDone_ = 1;       // the current step's ratchet count and hits played
-    float ratLvl_ = 1.0f;
     // Rhythm defaults (Step Gate 0, 1/16, 16 steps, Soft, Swing 50, Chance 100, Human 0, Seq Glide 20,
     // Euclid Off x3, Rotate 0, Duck 0, 1/4, Soft, Arp As Mode, Ratchet 0, Arp Chance 100, Accent 0,
     // Step 1..16 levels: an accented two-bar groove).
@@ -1127,7 +1111,7 @@ private:
     std::string texMissingName_;                           // its name (UI thread: kept in the state)
     float texKeyHz(const Voice& v) const
     {
-        float c = wowCents_ + vox_.bend() + v.tune + mod_.frame().cents + progCents_ + v.dia;
+        float c = vox_.synth().wow() + vox_.bend() + v.tune + mod_.frame().cents + vox_.prog().cents() + v.dia;
         if (bhCents_ != 0.0f) c += bhCents_;   // 1.53 redshift
         if (v.gl != 0.0f) c += v.gl;           // 1.74 BED
         return v.baseHz * std::exp2(c / 1200.0f);
@@ -1191,17 +1175,8 @@ private:
     bool waterLoadPending_ = false;
     double stagedWater_ = 0.0, stagedWaterCap_ = 0.0;
     bool stagedHasWater_ = false;
-    // 1.39 chord progression: the drone moves through scale degrees (progTick(), 32-sample grid).
-    double progPos_ = 0.0;
-    int64_t progStep_ = -1;
-    float progCents_ = 0.0f, progT_ = 0.0f;
-    // 1.56: the Parallel shift of the stars, Water's tuned events, the Strings and the Hawking sparks
-    // (progLayT_ = the chord's interval in Parallel, 0 in Diatonic / Off; progLay_ glides there like progCents_).
-    float progLay_ = 0.0f, progLayT_ = 0.0f;
-    void progTick();
-    // 1.42 Diatonic: the step's degree in the implied 7-note scale (progPcs_, Free = major, Min Pent =
-    // natural minor), the parallel shift in semitones (progSemis_) and the fold (-12 when the degree's
-    // root lies above the tritone). diaShift(pitch) = how far that pitch moves (semitones).
+    // The step clock of Strum / Arp and the chord progression at this control tick.
+    VoiceClock voiceClock() const { return {starSong_, ppqPerSample_, blockPpq_, beatsPerBar_, clock_, blockClock_}; }
     // 1.49 CPU Guard (runtime only, never saved; NebulaControls.h guardUpdate()). Level 0 = no cap.
     static constexpr int kGuardMax = 4;
     static constexpr int kGuardUni[kGuardMax + 1] = {kMaxUni, 5, 3, 2, 1};
@@ -1213,13 +1188,7 @@ private:
     std::atomic<int> guardLevelSnap_{0};    // for the value text (UI thread)
     void guardUpdate(int setting, double seconds, int frames);
     bool guardBites(int level) const;
-    bool diaOn_ = false;        // Diatonic and a step is playing: the voices get their own shifts
-    int progDeg_ = 0, progSemis_ = 0, progFold_ = 0;
-    int progPcs_[7] = {0, 2, 4, 5, 7, 9, 11}, progIdx_[12] = {};
-    void progScale();
-    int diaShift(int pitch) const;
-    int progPc(int pitch) const { return diaOn_ ? pitch + diaShift(pitch) : pitch; }
-    void diaTargets(Voice& v, bool snapNow);
+    int progPc(int pitch) const { return vox_.prog().pc(pitch, music_); }   // a pitch where the progression puts it
     // 1.40 looper (NebulaLoop.h): state for the Loop status text, edge detection of the buttons.
     Looper looper_;   // 1.74: built in the constructor's list (its worker also makes the BED)
     bool lastLoopBtn_ = false, loopNoAuto_ = false, loopPressPending_ = false;   // 1.51.1: press waiting for the buffer
@@ -1239,14 +1208,6 @@ private:
     void applyExtMod();
     bool stagedHasStar_ = false;
 
-    // 1.34 Cross FM (audio thread): depth glide (chunk rate, ramped per sample), mode, modulator
-    // low-pass coefficient, the modulator of each voice this chunk (-1 = itself, Osc 2 -> Osc 1).
-    float xfm_ = 0.0f, xfm0_ = 0.0f, xfmToneSet_ = -1.0f, xfmLpA_ = 1.0f;
-    bool xfmOn_ = false;
-    int xfmSrc_[kMaxVoices] = {};
-    void xfmTick();   // per chunk, in controlTick()
-    // 1.33 subharmonics: levels (chunk glide like the sub) and divisors; polyrhythm ratios.
-    float subh1_ = 0.0f, subh2_ = 0.0f;
     // Poly ratios: PolyRatios (NebulaTypes.h).
     // 1.55 routes to the Cross FM / subharmonic / envelope / filter / shimmer destinations (Move::kXfm ..
     // kShimMd): the values readParams() read (bases) and the step offsets of the stepped ones (hysteresis).
@@ -1327,7 +1288,6 @@ private:
     float bhCents_ = 0.0f;           // redshift in cents (glided ~0.3 s), added to every pitch
     float bhTf_ = 1.0f;              // time factor (1 = normal time) for wow / flutter
     float bhCoef_ = 0.3f, bhCentsCoef_ = 0.1f, driftCoef0_ = 0.001f;
-    float bhEnv_ = 0.0f;             // the drone's envelope sum (0..1) of the last control tick
     int bhState_ = kBhIdle;
     bool bhOn_ = false;              // the effect is applied (else every value is readParams()'s own)
     bool bhSpec_ = false;            // event horizon: Spectral Freeze held (hysteresis 0.85 / 0.9)

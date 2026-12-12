@@ -18,7 +18,7 @@
 // Sustain moved while a note holds: the level glides to it at the Decay rate (no jump).
 // Sustain 0: the voice ends (Idle) when the decay reaches silence, like a one-shot, so a held
 // or plucked note with no sustain frees its voice instead of rendering silence.
-// No allocation; set() costs a few exp / log and is cached by the caller (Nebula::setEnv).
+// No allocation; set() costs a few exp / log and is cached by the caller (VoiceSynth::setEnv).
 #pragma once
 
 #include <cmath>

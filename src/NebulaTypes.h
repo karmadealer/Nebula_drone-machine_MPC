@@ -67,6 +67,15 @@ struct FxControls
     bool mixLegacy = true;
 };
 
+// The clock the voices' step sequencing reads (Strum / Arp, the chord progression) at a control tick: the song
+// position while the MPC plays (song), else the tempo; the absolute sample clock and the block's start.
+struct VoiceClock
+{
+    bool song = false;                 // the transport plays: steps follow the song position
+    double ppqPerSample = 0.0, blockPpq = 0.0, beatsPerBar = 4.0;
+    uint64_t clock = 0, blockClock = 0;
+};
+
 // A configuration of the voice filter: filter 1 mode (0 LP, 1 BP, 2 HP, 3 Notch, 4 Comb, 5 LP24 Warm), filter 2
 // mode (0 Off, 1 LP, 2 BP, 3 HP, 4 Notch), route (0 serial, 1 parallel).
 struct FltCfg

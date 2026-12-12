@@ -323,7 +323,7 @@ public:
         for (int i = 0; i < Move::kLfos; ++i) src[1 + i] = Move::lfo(i, modShape_[i], mod_.lfo[i], modEdge_[i]);
         Move::gravity(mod_.grav, src + 1 + Move::kLfos);
         // Chaos and Walk bipolar, Follow unipolar 0..1, Vox LFO bipolar (the global phase: a route to Pitch takes each
-        // voice's own phase instead, see Nebula::updateVoiceControl()).
+        // voice's own phase instead, see VoiceSynth::voiceControl()).
         src[Move::kSrcChaos] = chaosOn_ ? nebula::Sources::chaosValue(lzX_) : 0.0f;
         src[Move::kSrcWalk] = walkS_;
         src[Move::kSrcFollow] = follow_;

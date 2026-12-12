@@ -11,7 +11,8 @@
 //              targets only, the movement smooths them
 //
 // The voices themselves (Voice: oscillators, chord tones, filters, envelope, texture heads) are
-// data; the synthesis that fills them sits in Nebula (NebulaVoices.h). The engine reaches the
+// data; the synthesis that fills them is the VoiceSynth (NebulaVoiceSynth.h), with the VoiceFilter, VoiceStrum
+// and ChordProgression, all owned here (Nebula orchestrates them in NebulaVoices.h). The engine reaches the
 // rest of Nebula through a port P, called at the moment the old code read or did it:
 //
 //   Hold hold()                   HOLD and Hold Mode as they are now (a pad or the CC map may have
@@ -30,6 +31,9 @@
 #include "NebulaTexture.h"   // TexVoice
 #include "NebulaVoiceLP.h"
 #include "NebulaVoiceFilter.h"
+#include "NebulaVoiceStrum.h"
+#include "NebulaVoiceProg.h"
+#include "NebulaVoiceSynth.h"
 #include "dsp/math.h"
 #include "dsp/noise.h"
 
@@ -122,6 +126,13 @@ public:
     // The voices' filter (NebulaVoiceFilter.h): configuration, crossfade, comb lines, the shared low-pass.
     VoiceFilter& filter() { return filter_; }
     const VoiceFilter& filter() const { return filter_; }
+    // Strum / Arp (NebulaVoiceStrum.h) and the chord progression (NebulaVoiceProg.h).
+    VoiceStrum& strum() { return strum_; }
+    const VoiceStrum& strum() const { return strum_; }
+    ChordProgression& prog() { return prog_; }
+    const ChordProgression& prog() const { return prog_; }
+    VoiceSynth& synth() { return synth_; }
+    const VoiceSynth& synth() const { return synth_; }
 
     // ---- keys -------------------------------------------------------------------------------
     bool keyDown(int n) const { return keyDown_[n]; }
@@ -351,7 +362,13 @@ public:
 
 private:
     VoiceFilter filter_;
+    VoiceStrum strum_;
+    ChordProgression prog_;
+    VoiceSynth synth_;
+    static_assert(VoiceSynth::kMaxVoices == kMaxVoices, "the synthesis renders every voice");
+    static_assert(VoiceSynth::kSlots == kSlots, "the synthesis renders every chord-tone slot");
     static_assert(VoiceFilter::kMaxVoices == kMaxVoices, "the filter's side-by-side lanes cover every voice");
+    static_assert(VoiceStrum::kSlots == kSlots, "Strum steps every chord-tone slot");
 
     template <class P>
     int alloc(P& p, int n, bool held)

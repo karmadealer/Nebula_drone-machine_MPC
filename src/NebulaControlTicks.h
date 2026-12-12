@@ -139,9 +139,9 @@ inline void Nebula::starTick()
         if (!v.on) continue;
         if (!any)
         {
-            float c = wowCents_ + vox_.bend() + mod_.frame().cents;
+            float c = vox_.synth().wow() + vox_.bend() + mod_.frame().cents;
             if (bhCents_ != 0.0f) c += bhCents_;   // 1.53 redshift
-            if (progLay_ != 0.0f) c += progLay_;   // 1.56 Parallel chord progression (glides with the drone)
+            if (vox_.prog().lay() != 0.0f) c += vox_.prog().lay();   // 1.56 Parallel chord progression (glides with the drone)
             mul = std::exp2(c / 1200.0f) / sr_; any = true;
         }
         v.inc = clamp(v.hz * mul, 0.0f, 0.12f);   // modulator runs at 3x: stays below Nyquist
@@ -255,7 +255,7 @@ inline void Nebula::waterTick()
     key.root = music_.root; key.scale = music_.scaleMask; key.tuning = music_.tuning;
     key.centerPc = music_.centerPc; key.centerCents = music_.centerCents;
     key.shift = bhCents_;   // 1.53: new tuned water events take the redshift
-    if (progLayT_ != 0.0f) key.shift += progLayT_;   // 1.56: and the chord they land in (Parallel)
+    if (vox_.prog().layT() != 0.0f) key.shift += vox_.prog().layT();   // 1.56: and the chord they land in (Parallel)
     for (const auto& v : vox_)
         if (v.env.isActive() && (v.gate || v.held) && v.note >= 0)
         {
@@ -395,7 +395,7 @@ inline void Nebula::cosTick()
     keyTable();
     const bool drone = keyDrone_;
     float shift = bhCents_;
-    if (progLayT_ != 0.0f) shift += progLayT_;
+    if (vox_.prog().layT() != 0.0f) shift += vox_.prog().layT();
     const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
     const bool euc = eucPulsar_ != 0;
     const bool hit = euc && rhyFire_ && Rhythm::euclid(rhyK_, eucPulsar_, rhy_.steps, eucRot_);
@@ -411,7 +411,7 @@ inline void Nebula::skyTick()
 {
     keyTable();
     float shift = bhCents_;
-    if (progLayT_ != 0.0f) shift += progLayT_;
+    if (vox_.prog().layT() != 0.0f) shift += vox_.prog().layT();
     const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
     layers_.sky().tick(Stars::seed(mod_.frame().evo.varSeed) ^ 0x534B5900u, (int64_t)(clock_ / (uint64_t)kChunk), keyDrone_, cosHz_, cosGen_,
               music_.root, mul);   // "SKY"
@@ -425,7 +425,7 @@ inline void Nebula::cityTick()
 {
     keyTable();
     float shift = bhCents_;
-    if (progLayT_ != 0.0f) shift += progLayT_;
+    if (vox_.prog().layT() != 0.0f) shift += vox_.prog().layT();
     const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
     layers_.city().tick(Stars::seed(mod_.frame().evo.varSeed) ^ 0x43495459u, (int64_t)(clock_ / (uint64_t)kChunk), keyDrone_, cosHz_, cosGen_,
                music_.root, mul);   // "CITY"
@@ -456,7 +456,7 @@ inline void Nebula::stageModSnapshot()
     g.dens = mod_.frame().cur[Move::kGrainDens]; g.spray = mod_.frame().cur[Move::kGrainSpray];
     SympStrings::Mod& s = strRing_[i];
     s.mix = mod_.frame().cur[Move::kStrMix]; s.decay = mod_.frame().cur[Move::kStrDecay]; s.bright = mod_.frame().cur[Move::kStrBright];
-    s.prog = progLay_;   // 1.56: the Parallel chord progression, per tick (block-size independent)
+    s.prog = vox_.prog().lay();   // 1.56: the Parallel chord progression, per tick (block-size independent)
 }
 
 inline void Nebula::colourSnapshot(Colour::Tick& t)
@@ -481,7 +481,7 @@ inline void Nebula::colourSnapshot(Colour::Tick& t)
         }
         if (m < 24) { pc[m] = p; w[m] = wt; ++m; }
     };
-    float common = vox_.bend() + mod_.frame().cents + progCents_;   // 1.39: + the chord progression
+    float common = vox_.bend() + mod_.frame().cents + vox_.prog().cents();   // 1.39: + the chord progression
     if (bhCents_ != 0.0f) common += bhCents_;            // 1.53: + the Black Hole redshift
     for (const auto& v : vox_)
     {
@@ -542,20 +542,20 @@ inline void Nebula::assignTones(Voice& v, bool snapNow)
         s.off = t[i];
         s.cT = s.c = 100.0f * (float)t[i] + (just ? Harmony::justDev(t[i]) : 0.0f);
         s.gT = gain;
-        s.dia = s.diaT = 0.0f;   // 1.42: set by diaTargets() below (a new tone starts at its target)
+        s.dia = s.diaT = 0.0f;   // 1.42: set by ChordProgression::targets() below (a new tone starts at its target)
         s.g = snapNow ? gain : 0.0f;
-        s.a0 = s.a1 = s.g * chordLvl_ * 0.5f;
+        s.a0 = s.a1 = s.g * vox_.synth().chordLvl() * 0.5f;
         const uint32_t h = EvoLanes::mix32((uint32_t)(v.note * 131 + t[i] + 64) ^ (vox_.order() * 0x9E3779B9u));
         s.oL.setPhase((float)(h >> 8) * (1.0f / 16777216.0f));
         s.oR.setPhase((float)(EvoLanes::mix32(h) >> 8) * (1.0f / 16777216.0f));
     }
     if (snapNow) v.tune = v.tuneT;
     // 1.42 Diatonic: per-note / per-tone targets (only touched while Diatonic runs or is gliding back).
-    bool dia = diaOn_ || v.diaT != 0.0f || v.dia != 0.0f;
+    bool dia = vox_.prog().dia() || v.diaT != 0.0f || v.dia != 0.0f;
     for (int k = 0; k < kSlots && !dia; ++k) dia = v.slots[k].diaT != 0.0f || v.slots[k].dia != 0.0f;
     if (dia)
     {
-        diaTargets(v, snapNow);
+        vox_.prog().targets(v, snapNow, music_);
         for (int k = 0; k < kSlots; ++k)
             if (snapNow || fresh[k]) v.slots[k].dia = v.slots[k].diaT;   // a new tone starts at its target
     }
@@ -563,7 +563,5 @@ inline void Nebula::assignTones(Voice& v, bool snapNow)
 
 inline void Nebula::snapControls()
 {
-    for (int k = 0; k < kMaxUni; ++k) { g1L_[k] = vc_.g1LT[k]; g1R_[k] = vc_.g1RT[k]; g2L_[k] = vc_.g2LT[k]; g2R_[k] = vc_.g2RT[k]; }
-    pos1_ = vc_.pos1T; pos2_ = vc_.pos2T; cents1_ = vc_.cents1T; cents2_ = vc_.cents2T; chordLvl_ = vc_.chordLvlT;
-    sub_ = vc_.subT; noise_ = vc_.noiseT; cutLog_ = vc_.cutLogT;
+    vox_.synth().snap(vc_);
 }
