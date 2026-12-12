@@ -1077,6 +1077,12 @@ Keep harnesses here; never put build outputs in this folder.
     calls end the same bits, another variation seed plays another pattern; the synthesis: snap(), reso(), setEnv(),
     no voice = no output, two notes sound and two engines render the same bits, released notes fall silent, the
     noise layer (silent at Noise 0 or with no note; the same bits from the same start) (26 checks).
+  - **r8test.exe** (engine refactor R8a; `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src
+    plugins/Nebula/tests/r8test.cpp`; < 1 s): the CPU Guard's timing (CpuGuard, NebulaCpuGuard.h, included alone)
+    with a test port and made-up block times; no plugin. Not polymorphic; idle while Off; no step before 0.5 s over
+    the budget, one after; levels that cap nothing are skipped, never past kMax, nothing to cap = no step; steps back
+    one level at a time, 4 s apart; a new setting starts unthinned; the back-off doubles (8 s) when it thins again
+    soon after a step back; setScale(), follow() (DUO), reset() (15 checks).
   - Found by stateregress, 1.78.0 behaviour (not changed by the refactor): a project with DUO on, loaded and saved
     again, differs in 4 bytes near the end of the BED's own state (a float, about 0.73, comes back as `ff ff ff ff`); from
     then on it saves the same.

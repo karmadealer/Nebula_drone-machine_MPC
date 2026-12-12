@@ -817,7 +817,7 @@ inline void Nebula::duoPiece(mpc::ProcessContext& ctx)
         if (e->stateLoadPending_.load(std::memory_order_relaxed) && e->stateLoadPending_.exchange(false, std::memory_order_acq_rel)) e->reset();   // a program or a preset
         e->duoKey_ = want;
         if (want) e->duoKeepKey(); else e->duoKeyOk_ = false;
-        e->guardLevel_ = guardLevel_;
+        e->guard_.follow(guard_.level());
     }
     if (live_.faded() && !duoFd_ && b != nullptr) b->quiet(kHold, 0.0f);   // FADE OUT reached silence: both let go
     duoFd_ = live_.faded();
@@ -1039,7 +1039,7 @@ inline void Nebula::bedTick()
     if (up > 0 && drama_ < 0.55f) up = 0;
     bedUp_ = up;
     const uint32_t sig = (uint32_t)bkMask_ | ((uint32_t)bkRoot_ << 12) | ((uint32_t)bkPedal_ << 16) | ((uint32_t)(bkOct_ + 1) << 17)
-                       | ((uint32_t)bedUp_ << 19) | ((uint32_t)std::min(guardLevel_, 3) << 21) | 0x80000000u;
+                       | ((uint32_t)bedUp_ << 19) | ((uint32_t)std::min(guard_.level(), 3) << 21) | 0x80000000u;
     if (sig != bedSig_) { bedSig_ = sig; if (isBed_ && bedChord_ != 0) bedVoices(false); }
 }
 
@@ -1174,7 +1174,7 @@ inline void Nebula::bedVoices(bool hit)
     for (uint8_t& s : bedSaved_) s = 0xFF;   // used once
     // Drama's notes on top (fewer when the CPU Guard thins).
     const int topN = std::max(to[1], std::max(to[2], to[3]));
-    const int up = std::max(0, bedUp_ - guardLevel_);
+    const int up = std::max(0, bedUp_ - guard_.level());
     to[4] = up >= 1 && pc[3] >= 0 ? nebNearest(pc[3], now(4) >= 0 ? (float)now(4) : 68.0f + (float)sh, std::max(62 + sh, topN + 1), std::max(62 + sh, topN + 1) + 12) : -1;
     const int fifth = Harmony::pc(rel[2] - rel[0]) == 7 ? pc[2] : pc[0];
     if (up >= 2)
@@ -1224,4 +1224,83 @@ inline std::string Nebula::chordName(int c) const
     if (c == 8) return r + "5";
     const int t = Harmony::pc(rel[1] - rel[0]), f = Harmony::pc(rel[2] - rel[0]);
     return r + (t == 3 ? "m" : "") + (f == 10 ? "7" : "");
+}
+
+// ---- value texts of DUO's parameters (UI thread; Nebula::liveText() asks the LiveEngine first) ----------
+inline bool Nebula::duoText(int index, float plain, std::string& out)
+{
+    char b[32];
+    auto secs = [&](float s) {
+        if (s < 9.95f) std::snprintf(b, sizeof b, "%.1f s", s);
+        else if (s < 100.0f) std::snprintf(b, sizeof b, "%.0f s", s);
+        else std::snprintf(b, sizeof b, "%d:%02d", (int)s / 60, (int)s % 60);
+        return std::string(b);
+    };
+    const int iv = (int)std::lround(plain);
+    switch (index)
+    {
+        case kDuo:
+        {
+            const int st = bedSt_.load(std::memory_order_relaxed);
+            out = plain < 0.5f ? "Off" : st == 3 ? "No RAM" : st == 1 ? "Loading" : "On";
+            return true;
+        }
+        case kDuoChords:
+        {
+            static const char* const kT[4] = {"Left: low keys", "Pads: 8 notes", "Auto: in bars", "Pads: 8 notes"};   // Follow rests
+            out = kT[clamp(iv, 0, 3)];
+            return true;
+        }
+        case kBedFrom:
+        {
+            static const char* const kT[4] = {"Played: yours", "Left: low keys", "Pads: 8 notes", "Auto: in bars"};
+            out = kT[clamp(iv, 0, 3)];
+            return true;
+        }
+        case kSetBed:
+        {
+            static const char* const kT[6] = {"Hold + tap", "Hold a chord", "This is the BED", "BED is set", "Wait...", "No RAM"};
+            out = kT[clamp(msg_.load(std::memory_order_relaxed), 0, 5)];
+            return true;
+        }
+        case kEdit: out = plain >= 0.5f ? "BED" : "SOLO"; return true;
+        case kNewChord: out = plain >= 0.5f ? "Play a chord" : "Tap + play"; return true;
+        case kDuoPair:
+            out = (live_.barShown() & 8) && iv > 0 && iv == getInt(kDuoPair) ? "Next bar" : "";
+            return !out.empty();
+        case kDuoSplit:
+        {
+            static const char* const kN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+            out = std::string(kN[iv % 12]) + std::to_string(iv / 12 - 2) + " up: solo";
+            return true;
+        }
+        case kBedChord:
+            if (iv < 1) out = "Off";
+            else if (!getBool(kDuo)) return false;
+            else out = chordName(clamp(iv, 1, 8));
+            return true;
+        case kBedGlide: out = secs(plain * 0.001f); return true;
+        case kDrama:
+            std::snprintf(b, sizeof b, "%s %.0f%%", plain < 20.0f ? "Buried" : plain < 45.0f ? "Dark" : plain <= 55.0f ? "Natural" : plain < 80.0f ? "Open" : "Epic", plain);
+            out = b;
+            return true;
+        case kMakeRoom:
+            if (plain < 0.5f) { out = "Off"; return true; }
+            std::snprintf(b, sizeof b, "%s -%.0f dB", plain < 35.0f ? "Soft" : plain < 70.0f ? "Back" : "Far", plain * 0.1f);
+            out = b;
+            return true;
+        case kBedVol:
+            std::snprintf(b, sizeof b, "%.1f dB", plain);
+            out = b;
+            return true;
+        case kBedOct: out = iv < 0 ? "Low" : iv > 0 ? "High" : "Normal"; return true;
+        case kBedProg:
+        {
+            const int pr = clamp(iv, 0, (int)progs_.names().size() - 1);
+            const char* l = live_.soundLabel(pr);
+            out = l[0] ? std::string(l) : progs_.names()[(size_t)pr];
+            return true;
+        }
+        default: return false;   // choices: their names
+    }
 }

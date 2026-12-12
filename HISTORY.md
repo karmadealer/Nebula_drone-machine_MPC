@@ -4,6 +4,34 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.11 — Engine refactor R8a: CPU Guard, Live texts, Nebula.cpp's header, ARCHITECTURE.md
+
+Version 8811; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R8a of the
+engine refactor (`design/claude/plan-refactor-engines.md`): R8, the closing phase, is split in two like R7 (R8a here,
+R8b = the control code, DUO and the examples, Nebula.cpp as a thin orchestrator). Moves only, no arithmetic touched.
+- **NebulaCpuGuard.h** (new): `class CpuGuard` (member `guard_`), the CPU Guard's timing: the smoothed load, the
+  budget per setting, one step thinner / back, the back-off, the level for the value text (`shown()`). Was
+  guardUpdate() and 7 fields of Nebula. Which level would cap anything is asked through a port (`Nebula::GuardPort`,
+  `bites(level)` = `Nebula::guardBites()`, now in Nebula.cpp): Unison and Voices are read live after the block, the
+  same moment as before (the block's events may have written them), and DUO's second engine is asked too. Nebula
+  keeps kGuardMax / kGuardUni / kGuardVox (what a level caps) and applies the level in readParams(); DUO's second
+  engine follows the first with `guard_.follow()`.
+- **NebulaLiveText.h** (new, included at the end of NebulaLive.h): LiveEngine's value texts, `text()` (scenes,
+  Journey, legs) and `outText()` (mutes, Init Layer, Swell In, FADE OUT, Safety, Seamless, set list, the sound
+  playing), with `secsText()` / `clockText()` for the old lambdas (same strings). NebulaLive.h 859 → 769 lines.
+- **Nebula.cpp**: the 395-line feature notes that opened the file (signal flow, Hold system, evolution, harmony, one
+  paragraph per feature since 1.8) moved verbatim to **docs/engine-notes.md**; the file now opens with the engine
+  figure. `duoText()` (DUO's value texts) moved to NebulaDuo.h. 1779 → 1334 lines.
+- **ARCHITECTURE.md** (new): the engines, what each owns and where, the order of a block, the rules in short.
+  **CLAUDE.md** (new): points agents at ARCHITECTURE.md and the refactoring checks.
+- Tests: **r8test** (new, 15 checks: CpuGuard alone with a test port); guardtest reads the guard through
+  `guard_.level()` / `setting()` / `setScale()`.
+- Results: regress (201 x 2), regressq (1217), scenregress (64), stateregress (1607) bit-identical against 1.78.10,
+  plain and FMA (`-mcpu=x86_64_v3`); the scalar build (`-DNEBULA_SCALAR`) bit-identical against scalar 1.78.10
+  (regress + regressq, plain and FMA); r2test-r7b2test, r8test, snaptest, synctest, duotest (3 runs), livetest PASS;
+  offtest and guardtest (alone) PASS; full build (native, arm32, arm64) and Nebula FX clean.
+- Bench (BENCH_CPU=2, best of 5, reference / new): 1.001-1.014.
+
 ## 1.78.10 — Engine refactor R7b2: Strum / Arp, the progression and the voice synthesis
 
 Version 8810; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R7b2 of the

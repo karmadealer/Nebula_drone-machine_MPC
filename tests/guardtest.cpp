@@ -1,6 +1,6 @@
 // 1.49 CPU Guard. Compiles Nebula.cpp into this program (private members opened) and drives it
 // through the VST2 ABI like the MPC. A desktop core never reaches the budgets, so the test scales the
-// measured time (guardScale_: "this CPU is N times slower"); everything else is the plugin's own code.
+// measured time (CpuGuard::setScale(): "this CPU is N times slower"); everything else is the plugin's own code.
 //   (A) thinning: worst case (8 voices x Unison 7) with Guard 40 % on a CPU 60x slower: one step at a
 //       time, at least 0.5 s apart, up to Unison 1 + 4 voices; the value text says what is capped; the
 //       real CPU of the thinned instance (best of 5 interleaved 1 s renders against a full instance) is
@@ -82,7 +82,7 @@ struct Inst
                 if (peak) *peak = std::max(*peak, std::max(std::fabs(l[i]), std::fabs(r[i])));
                 if (finite && !(std::isfinite(l[i]) && std::isfinite(r[i]))) *finite = false;
             }
-            if (log) log->push_back({clock(), n->guardLevel_});
+            if (log) log->push_back({clock(), n->guard_.level()});
         }
         return t;
     }
@@ -143,7 +143,7 @@ int main()
         worstCase(in);
         in.render(44100);   // settle
         in.guard(2);        // 40 %
-        in.n->guardScale_ = 60.0f;
+        in.n->guard_.setScale(60.0f);
         std::vector<std::pair<double, int>> log;
         float peak = 0.0f; bool fin = true;
         in.render(44100 * 6, nullptr, &log, &peak, &fin);
@@ -163,7 +163,7 @@ int main()
         // Real CPU, thinned vs full: a second instance of the same worst case with the guard Off (rendered
         // as long, so both are in the same state), then 1 s of each, alternately, best of 5, on one core
         // (a run that moves between core types on a hybrid CPU jumps by 30 % or more).
-        in.n->guardScale_ = 60.0f;   // stays thinned
+        in.n->guard_.setScale(60.0f);   // stays thinned
         Inst full;
         worstCase(full);
         full.render(44100 * 7);
@@ -182,12 +182,12 @@ int main()
         // i7-1355U, best of 5 on one core: 0.67 on the efficiency cores (CPU 4-11), 0.70-0.74 on the
         // performance cores (CPU 0-3: the wide core runs the unison loops relatively cheaply, the reverb's
         // fixed cost weighs more). The limit 0.80 holds on both core types; 0.75 (1.49.0) did not on P cores.
-        CHECK(full.n->guardLevel_ == 0 && in.n->guardLevel_ == Nebula::kGuardMax, "timed at L%d (thinned) vs L%d (full)", in.n->guardLevel_, full.n->guardLevel_);
+        CHECK(full.n->guard_.level() == 0 && in.n->guard_.level() == Nebula::kGuardMax, "timed at L%d (thinned) vs L%d (full)", in.n->guard_.level(), full.n->guard_.level());
         CHECK(tThin < 0.80 * tFull, "real CPU thinned / full = %.2f (%.2f %% -> %.2f %% of a core; best of 5 interleaved)", tThin / tFull, 100.0 * tFull, 100.0 * tThin);
         const double lastUp = c.empty() ? 0.0 : c.back().first;   // the last step thinner
 
         printf("-- (C) recovery\n");
-        in.n->guardScale_ = 1.0f;   // the desktop's real speed: ~4 %, under half of 40 %
+        in.n->guard_.setScale(1.0f);   // the desktop's real speed: ~4 %, under half of 40 %
         log.clear();
         in.render(44100 * 24, nullptr, &log);
         const auto d = changes(log);
@@ -196,7 +196,7 @@ int main()
         for (auto& p : d) { if (p.first - prev < 4.0 - 0.01) wait = false; prev = p.first; }
         for (size_t i = 0; i < d.size(); ++i) if (d[i].second != Nebula::kGuardMax - 1 - (int)i) down = false;
         printf("      steps:"); for (auto& p : d) printf(" L%d at %.2f s", p.second, p.first - log.front().first); printf("\n");
-        CHECK(down && in.n->guardLevel_ == 0, "one step back at a time to level 0 (%zu steps)", d.size());
+        CHECK(down && in.n->guard_.level() == 0, "one step back at a time to level 0 (%zu steps)", d.size());
         CHECK(wait, "each after >= 4 s");
         CHECK(in.n->vc_.unison == 7 && in.n->voiceLimit_ == 8 && in.text() == "40 %: thins", "Unison %d, %d voices, \"%s\"", in.n->vc_.unison, in.n->voiceLimit_, in.text().c_str());
     }
@@ -209,7 +209,7 @@ int main()
         std::vector<float> a, b;
         in.render(44100 * 2, &a);   // unthinned
         in.guard(1);
-        in.n->guardScale_ = 200.0f;
+        in.n->guard_.setScale(200.0f);
         std::vector<std::pair<double, int>> log;
         in.render(44100 * 4, &b, &log);
         const auto wa = d2win(a), wb = d2win(b);
@@ -219,10 +219,10 @@ int main()
         printf("-- (E) Off while thinned\n");
         in.guard(0);
         in.render(128);
-        CHECK(in.n->guardLevel_ == 0 && in.n->guardSet_ == 0 && in.text() == "Off: never thins", "unthinned at the next block (L%d, \"%s\")", in.n->guardLevel_, in.text().c_str());
-        in.guard(3); in.n->guardScale_ = 1.0f;
+        CHECK(in.n->guard_.level() == 0 && in.n->guard_.setting() == 0 && in.text() == "Off: never thins", "unthinned at the next block (L%d, \"%s\")", in.n->guard_.level(), in.text().c_str());
+        in.guard(3); in.n->guard_.setScale(1.0f);
         in.render(128);
-        CHECK(in.n->guardLevel_ == 0, "a new setting starts unthinned");
+        CHECK(in.n->guard_.level() == 0, "a new setting starts unthinned");
     }
 
     printf("-- (D) hysteresis\n");
@@ -239,7 +239,7 @@ int main()
         double lastLoad = in.render(128) / (128.0 / SR);
         for (int k = 0; k < 44100 * 60 / 128; ++k)
         {
-            in.n->guardScale_ = (float)(target[in.n->guardLevel_] / std::max(lastLoad, 1.0e-4));
+            in.n->guard_.setScale((float)(target[in.n->guard_.level()] / std::max(lastLoad, 1.0e-4)));
             lastLoad = in.render(128, nullptr, &log) / (128.0 / SR);
         }
         const auto c = changes(log);
@@ -257,11 +257,11 @@ int main()
         printf("      changes:");
         for (int k = 0; k < 44100 * 90 / 128; ++k)
         {
-            f.n->guardScale_ = f.n->guardLevel_ == 0 ? 1000.0f : 0.01f;
+            f.n->guard_.setScale(f.n->guard_.level() == 0 ? 1000.0f : 0.01f);
             f.render(128);
-            if (f.n->guardLevel_ < last) downs.push_back(f.clock());
-            if (f.n->guardLevel_ != last) printf(" L%d %.1f", f.n->guardLevel_, f.clock());
-            last = f.n->guardLevel_;
+            if (f.n->guard_.level() < last) downs.push_back(f.clock());
+            if (f.n->guard_.level() != last) printf(" L%d %.1f", f.n->guard_.level(), f.clock());
+            last = f.n->guard_.level();
         }
         printf("\n      steps back at:"); for (double d : downs) printf(" %.1f", d); printf(" s\n");
         bool grows = downs.size() >= 3;
@@ -279,7 +279,7 @@ int main()
             worstCase(in);
             in.render(44100);
             in.guard(2);
-            in.n->guardScale_ = 60.0f;
+            in.n->guard_.setScale(60.0f);
             std::vector<std::pair<double, int>> log;
             in.render(44100 * 4, nullptr, &log);
             auto c = changes(log);

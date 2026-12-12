@@ -737,7 +737,7 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
             static const char* const idle[4] = {"Off: never thins", "60 %: thins late", "40 %: thins", "25 %: thins early"};
             static const char* const b[4] = {"", "60 %", "40 %", "25 %"};
             static const char* const t[kGuardMax + 1] = {"", ": Uni 5", ": Uni 3", ": Uni 2, 6 vx", ": Uni 1, 4 vx"};
-            const int lv = clamp(guardLevelSnap_.load(std::memory_order_relaxed), 0, kGuardMax);
+            const int lv = clamp(guard_.shown(), 0, kGuardMax);
             out = g > 0 && lv > 0 ? std::string(b[g]) + t[lv] : std::string(idle[g]);
             return true;
         }
