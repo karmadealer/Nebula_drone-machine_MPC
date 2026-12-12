@@ -1,0 +1,181 @@
+# Piano: Nebula diviso in engine (refactoring senza cambi di suono)
+
+Stato: **in corso**, R0 fatta (2026-12-12). Ogni fase va in una sessione nuova, in sequenza.
+I commit restano locali finché la fase non passa tutte le verifiche.
+
+## Come partire
+
+1. Aspetta che la sessione 1.69 abbia finito e committato (vedi sezione 1).
+2. Apri una sessione nuova di Claude Code nella cartella `D:\Claude Projects\Nebula`.
+3. Scrivi `/nebula-refactor R0` (poi `R1`, `R2`, … una sessione nuova per ciascuna).
+   Senza argomento parte la prima fase non ancora fatta.
+
+Il comando è la skill `.claude/skills/nebula-refactor/SKILL.md`: legge questo piano, controlla le
+condizioni, fa la fase, la verifica, committa in locale e aggiorna la tabella qui sotto.
+Senza la skill (altra cartella o altro client) basta scrivere:
+*"Esegui la fase R0 del piano `plugins/Nebula/design/claude/plan-refactor-engines.md`, seguendo
+le regole della sezione 4 e le verifiche della regola 17."*
+
+## Stato delle fasi
+
+| Fase | Stato | Versione | Commit | Bench | Note |
+|---|---|---|---|---|---|
+| R0 Rete di sicurezza | **fatta** 2026-12-12 | 1.78.1 | ddafc29 | 0,991–1,005 | riferimento 1.78.0 (255ee43, `build/native/nebula_ref178.dll` + `nebula_ref178fma.dll`); regress esteso a tutti i 201 programmi (regressq li copriva già); nuovi `tests/scenario.h` + `scenregress` (scenario Live / MUTATE / Hold / XY / layer / looper / DUO: audio, valori dei parametri e chunk a 14 checkpoint) e `stateregress` (round-trip dei progetti in entrambe le direzioni, progetti suonati, progetti 1.70 / 1.75 / 1.77.1); tutto identico, anche FMA. Trovato e non toccato: un progetto con DUO, ricaricato e risalvato, cambia 4 byte nello stato del BED (comportamento 1.78.0, poi stabile) |
+| R1 Parametri | da fare | | | | |
+| R2 Stato e programmi | da fare | | | | |
+| R3 EffectsEngine | da fare | | | | |
+| R4 LayerEngine | da fare | | | | |
+| R5 LiveEngine | da fare | | | | |
+| R6 ModulationEngine | da fare | | | | |
+| R7 VoiceEngine | da fare | | | | |
+| R8 Chiusura | da fare | | | | |
+
+## 1. Quando farlo
+
+**Dopo** la sessione attiva *Nebula 1.69.0: Cosmos as mod / macro / XY destination*, non in parallelo.
+
+- La 1.69 modifica proprio `NebulaModulation.h`, `NebulaControls.h`, `NebulaSetup.h` e
+  `NebulaState.h`, cioè i file che il refactoring smonta. Due sessioni sugli stessi file
+  significano conflitti certi.
+- Il refactoring si verifica confrontando bit per bit il nuovo build con un build di
+  riferimento. Il riferimento deve essere fermo: si usa la 1.69 finita e committata.
+- Meglio ancora se la 1.69 (con 1.65–1.68) è stata provata su Live III prima della fase R0:
+  così il riferimento è un suono già approvato sull'hardware.
+- **Feature freeze** per tutta la durata (fasi R0–R8): niente nuovi parametri, programmi o
+  suoni. Le idee in coda (Resample→Texture, programmi Endless/Satellite/Tide, …) vengono dopo
+  e saranno più semplici da fare.
+
+## 2. Situazione attuale
+
+| Parte | Oggi | Valutazione |
+|---|---|---|
+| Layer (Water, Cosmos, City, Sky, Black Hole, Texture, Stars) | classi proprie con `prepare / reset / render(out, from, n, phase)` | già separati, manca un contenitore |
+| Stadi in linea (Colour, Grain, Spectral, Strings) | classi proprie con `process(L, R, n, clock)` | già separati, manca un contenitore |
+| Effetti (Ensemble, Delay, Reverb, Limiter, Mono, Pulse) | classi in `NebulaFx.h` & co. | già separati, la catena è cablata in `render` |
+| Voci, filtro, hold, MIDI | `NebulaVoices.h`: ~34 funzioni **della classe `Nebula`** | non separato |
+| Modulazione, evoluzione, armonia | `NebulaModulation.h`: ~22 funzioni della classe `Nebula` | non separato |
+| Lettura parametri, macro, FX tick | `NebulaControls.h`: ~12 funzioni, ~90 letture `getInt/getBool` | imbuto unico già presente: base per lo snapshot |
+| Stato (NEBX, schema 50) | `NebulaState.h`: ~21 funzioni della classe `Nebula` | non separato, alto rischio |
+| Live (scene, Journey, quantize, mute) | `NebulaLive.h`: ~25 funzioni della classe `Nebula` | non separato |
+| Costruttore, programmi di fabbrica, MUTATE | `NebulaSetup.h` (2549 righe) | dati e logica mescolati |
+
+La classe `Nebula` ha circa 480 campi e 130 funzioni. I file `.h` sopra sono la stessa classe
+tagliata in pezzi ("moved verbatim in 1.12.4"): una divisione in file, non in responsabilità.
+
+## 3. Architettura obiettivo
+
+```
+Nebula (mpc::Plugin) — orchestratore sottile: host, ciclo di vita, ordine del render
+ ├─ ParamSnapshot      letto una volta per blocco dai parametri host (unico punto che usa getInt/getBool)
+ ├─ ProgramBank        programmi di fabbrica (dati) + Mutator (MUTATE, storia, lock)
+ ├─ StateCodec         salva/carica NEBX; ogni engine scrive il proprio blocco
+ ├─ LiveEngine         scene, Journey, set list, quantize, mute, swell/fade, pad, CC
+ ├─ ModulationEngine   evoluzione, LFO, matrice, sorgenti, Gravity/Flyby, macro → ModFrame
+ │   └─ MusicContext   tonica, scala, accordo corrente, tuning (letto da voci e layer "in key")
+ ├─ VoiceEngine        hold, allocazione, oscillatori, filtro, inviluppi, chord/strum/arp
+ ├─ LayerEngine        generatori (Water, Cosmos, City, Sky, Black Hole, Texture, Stars)
+ │                     + stadi in linea (Colour, Grain, Spectral, Strings)
+ └─ EffectsEngine      Pulse/Rhythm gate → Ensemble → Delay → Reverb → Mono → Limiter → Master
+```
+
+Flusso per blocco (l'ordine resta quello di oggi, bit per bit):
+
+1. `Nebula` legge i parametri → `ParamSnapshot` (const per tutto il blocco).
+2. Eventi (MIDI, pulsanti, pad) → `LiveEngine` / `VoiceEngine` tramite `Nebula`.
+3. Ogni chunk da 32 campioni: `ModulationEngine::tick(snap)` → `ModFrame` (valori per destinazione)
+   + `MusicContext`.
+4. `VoiceEngine::render(snap, mod, music, bus)` → `LayerEngine::render(...)` →
+   `EffectsEngine::process(...)`.
+
+Nessun engine chiama un altro engine. I dati passano solo come argomenti `const&`
+(`ParamSnapshot`, `ModFrame`, `MusicContext`) e come buffer audio.
+
+## 4. Regole di buona programmazione (valgono da R0 in poi, anche per le feature future)
+
+### Confini
+1. **Un proprietario per ogni dato.** Ogni campo di stato vive in un solo engine. Gli altri lo
+   ricevono come `const&` o come valore in `ModFrame` / `MusicContext`. Mai due copie da tenere
+   allineate a mano.
+2. **Dipendenze in una sola direzione:** `Nebula` → engine → blocchi DSP (`NebulaFx.h`,
+   `framework/dsp`). Un engine non include l'header di un altro engine. I tipi condivisi
+   (`ParamSnapshot`, `ModFrame`, `MusicContext`, costanti come `kChunk`) stanno in `NebulaTypes.h`,
+   che non include nessun engine.
+3. **Solo `Nebula` parla con l'host.** `getInt/getBool/getParam`, `mpc::Plugin`, `ProcessContext`
+   e gli indici `k…` dei parametri compaiono solo in `Nebula.cpp` e nel riempimento dello snapshot.
+   Gli engine leggono campi con nome (`snap.water.level`), mai `getInt(kWaterLevel)`.
+4. **Nessun engine conosce l'ordine del render.** L'ordine della catena è scritto in un solo
+   posto (`Nebula::render`) e si legge come la figura qui sopra.
+5. **I blocchi DSP condivisi con Nebula FX** (`NebulaFx.h`, `NebulaEvolve.h`, `NebulaMove.h`,
+   `NebulaMorph.h`, `NebulaGrain.h`, `NebulaSpectral.h`, `NebulaStrings.h`, `NebulaText.h`,
+   `NebulaBinaural.h`, `NebulaSources.h`) restano autonomi: non includono `NebulaTypes.h`
+   né altro di Nebula. Ogni fase ricompila anche Nebula FX.
+
+### Interfacce
+6. **Forma fissa di un engine:** `prepare(float sr)` (unico posto dove si alloca), `reset()`,
+   `tick(const ParamSnapshot&, …)` a control rate, `render/process(…, int n)` nel percorso audio,
+   `save(Writer&) const` / `load(Reader&, int schema)`. Tutto `noexcept` nel percorso audio.
+7. **Niente `virtual` nel percorso audio.** Composizione statica: membri concreti, chiamate dirette.
+   Per i layer un contenitore con tipi noti (una funzione `forEachGenerator` / `forEachInsert`
+   template), non una lista di puntatori a interfaccia.
+8. **Nessuna allocazione, lock, I/O o eccezione sul thread audio.** Il lavoro pesante (looper,
+   caricamento WAV) resta sul worker thread, con passaggio tramite atomic come oggi.
+9. **Interfacce piccole e stabili.** Un engine espone quello che serve a `Nebula` e basta.
+   Campi pubblici solo nelle struct di dati (`ParamSnapshot`, `ModFrame`); negli engine stato
+   `private`. Cambiare la firma pubblica di un engine è una decisione da annotare nel piano della fase.
+
+### Parametri e stato
+10. **ID dei parametri permanenti, solo in coda** (regola già in vigore). L'enum `Params` e
+    `addParam` vanno in `NebulaParams.h`, unico file da toccare per aggiungere un parametro, più
+    la riga nello snapshot.
+11. **Formato NEBX invariato byte per byte.** Ogni engine scrive il suo blocco nello stesso
+    ordine di oggi. Il numero di schema e le migrazioni da schemi vecchi stanno solo in
+    `StateCodec`, in una tabella in ordine di versione.
+12. **Programmi = dati.** I programmi di fabbrica diventano tabelle in `NebulaPrograms.h`, senza
+    logica. MUTATE, storia e lock vanno in `Mutator`.
+
+### File e stile
+13. **Un engine = un header con una classe vera** (non funzioni membro di `Nebula`). Obiettivo
+    sotto ~800 righe per file e ~80 righe per funzione; oltre, si spezza in classi di supporto.
+14. **Commenti sul presente.** Il commento dice cosa fa il codice e perché. Le versioni
+    ("1.62:", "Phase 12") non entrano nel codice nuovo o spostato: la storia sta in `HISTORY.md`
+    e in git. L'unica eccezione sono le note sulla compatibilità del formato (schema N).
+15. **Line ending:** i sorgenti sono CRLF. Niente `sed -i` di msys; prima del commit
+    `git ls-files --eol` sui file toccati.
+
+### Verifica
+16. **Refactoring e feature mai nello stesso commit.** Un commit di refactoring non cambia un
+    solo campione.
+17. **Ogni commit di refactoring passa:** `regress` e `regressq` bit-identici contro il
+    riferimento (anche con `-mcpu=x86_64_v3` per l'FMA dell'ARM64), round-trip dello stato con
+    blob identici, `bench` pinnato su CPU 2 con rapporto ≤ 1,02, e il build di Nebula FX.
+18. **Ogni engine ha il suo test** che include l'header direttamente (come `coltest` con
+    `-Iplugins/Nebula/src`) e lo prova senza il plugin intero.
+19. **Nuova feature, prima domanda:** quale engine la possiede? Se ne tocca due, passa solo da
+    snapshot, `ModFrame` o `MusicContext`. Se non ha un proprietario chiaro, va deciso nel piano
+    prima di scrivere codice.
+
+## 5. Fasi
+
+Ogni fase: sessione nuova, versione patch (es. 1.69.1 … 1.69.9; nessun cambio di suono quindi
+nessuna versione minor), commit locale, verifiche della regola 17.
+
+| Fase | Contenuto | Fatto quando |
+|---|---|---|
+| **R0 Rete di sicurezza** | `regress` / `regressq` estesi a **tutti** i programmi (oggi 25 e 40 su 180); scenario scriptato con Live (scene, Journey, mute, quantize), MUTATE, Hold e XY; test di round-trip stato (salva con il riferimento, carica con il nuovo, risalva: blob identici); DLL di riferimento 1.69 archiviata. Nessun cambio a `src/`. | i nuovi test passano riferimento contro se stesso |
+| **R1 Parametri** | `NebulaTypes.h`, `NebulaParams.h` (enum + addParam), `ParamSnapshot` riempito da `readParams`; gli engine futuri leggono solo lo snapshot | nessun `getInt/getBool` fuori da `Nebula.cpp` e dal riempimento |
+| **R2 Stato e programmi** | `StateCodec` (Writer/Reader, migrazioni), `NebulaPrograms.h` (dati), `Mutator` | `NebulaSetup.h` contiene solo il costruttore; blob identici |
+| **R3 EffectsEngine** | catena Pulse/Rhythm gate → Ensemble → Delay → Reverb → Mono → Limiter → Master | `render` chiama un solo `effects_.process` |
+| **R4 LayerEngine** | generatori + stadi in linea, mute dei layer, costo zero quando spenti (come oggi) | aggiungere un layer = una classe + una riga nel contenitore |
+| **R5 LiveEngine** | da `NebulaLive.h`: scene, Journey, set list, quantize, swell/fade, safety, pad, CC | `LiveEngine` non tocca stato di altri engine: chiede cambi tramite `Nebula` |
+| **R6 ModulationEngine** | evoluzione, LFO, matrice, sorgenti, Gravity/Flyby, macro → `ModFrame`; `MusicContext` per armonia e tuning | voci, layer ed effetti leggono la modulazione solo da `ModFrame` |
+| **R7 VoiceEngine** | hold, MIDI/Express, allocazione, oscillatori, filtro, inviluppi, chord/strum/arp | la fase più delicata: si può spezzare in R7a (hold + allocazione) e R7b (sintesi + filtro) |
+| **R8 Chiusura** | `Nebula.cpp` come orchestratore (< ~600 righe), `ARCHITECTURE.md` breve (figura + regole), `plugins/Nebula/CLAUDE.md` che punta alle regole, prova su Live III, release | tutte le verifiche + test su hardware |
+
+## 6. Rischi
+
+- **Cambi di suono invisibili** (ordine delle operazioni float, FMA su ARM): coperti da regola 17.
+- **Stato dei progetti utente:** coperto da R0 (round-trip) e regola 11.
+- **CPU su Live III:** chiamate dirette e `inline`, niente `virtual`; `bench` a ogni fase e prova
+  su hardware in R8.
+- **Durata:** circa 9–10 sessioni. Si può fermare dopo qualsiasi fase: ogni fase lascia il codice
+  funzionante e migliore di prima.
