@@ -67,6 +67,62 @@ struct FxControls
     bool mixLegacy = true;
 };
 
+// A configuration of the voice filter: filter 1 mode (0 LP, 1 BP, 2 HP, 3 Notch, 4 Comb, 5 LP24 Warm), filter 2
+// mode (0 Off, 1 LP, 2 BP, 3 HP, 4 Notch), route (0 serial, 1 parallel).
+struct FltCfg
+{
+    int m1 = 0, m2 = 0, route = 0;
+    bool operator!=(const FltCfg& o) const { return m1 != o.m1 || m2 != o.m2 || route != o.route; }
+};
+
+// The synthesis controls of the voices: the values the control code made of the parameters (mood macros, the
+// evolution, the Black Hole and the mod routes included). Written by Nebula (readParams(), the routes, the
+// evolution and the unison layout), read by the voice synthesis. A name ending in T is a target that the
+// synthesis glides to at its own rate; times are in ms, levels linear, pitches in cents, the cutoff in log2 Hz.
+struct VoiceControls
+{
+    static constexpr int kMaxUni = 7;
+    static constexpr float kVoiceGain = 0.22f;   // a voice's output gain (envelope x velocity x this)
+    // Amp envelope (Attack, Decay, Sustain, Release, Hold Fade, curves -1..1).
+    float ampAtk = 2500.0f, ampDec = 2000.0f, ampSus = 1.0f, ampRel = 6000.0f, holdFade = 8000.0f;
+    float atkCurve = 0.0f, relCurve = 0.0f;
+    // Oscillators: wave positions, pitches, sub / noise levels, the cutoff, the chord tones' level.
+    float pos1T = 2, pos2T = 1, cents1T = 0, cents2T = 0, subT = 0, noiseT = 0, cutLogT = 11, chordLvlT = 0.6f;
+    int unison = 3;                                         // the unison voices the layout asks for
+    float uniR1[kMaxUni] = {}, uniR2[kMaxUni] = {};         // unison pitch ratios of Osc 1 / Osc 2
+    float g1LT[kMaxUni] = {}, g1RT[kMaxUni] = {}, g2LT[kMaxUni] = {}, g2RT[kMaxUni] = {};   // unison gains
+    float det = 12, spr = 0.7f;                             // Detune (chord-tone detune), Spread
+    float drift = 0.0f, driftCoef = 0.001f, wow = 0.0f;     // Drift (and its glide per tick), Wow
+    float reso = 0.15f, lfoDepth = 0.0f, noiseTone = 2500.0f;
+    float dust = 0.0f;                                      // the Memory dust level
+    int subShape = 0;                                       // Sub Shape (0 sine, 1 parabola)
+    float subh1T = 0.0f, subh2T = 0.0f;                     // subharmonic levels
+    int subh1Div = 3, subh2Div = 4;                         // and divisors
+    float vlfoDelayTicks = 0.0f;                            // VLFO Delay in control ticks (0 = at once)
+    // Filter envelope, velocity / key tracking. fenvOn = a voice's cutoff can differ from the shared one.
+    bool fenvOn = false;
+    float fenvAmt = 0.0f, fenvSus = 0.6f, fenvBite = 0.0f, velBright = 0.0f, keyTrack = 0.0f;
+    float fenvAtkStep = 1.0f, fenvFallCoef = 1.0f, fenvBiteCoef = 1.0f;
+    // Multimode filter: the configuration, Flt FM depth, filter 2 offset (octaves) and resonance.
+    FltCfg fltT;
+    float fltFmT = 0.0f, flt2Oct = 0.0f, flt2Reso = 0.0f;
+    // Cross FM: depth, modulator tone 0..1, mode (0 Pairs, 1 Chain, 2 Self).
+    float xfmT = 0.0f, xfmTone = 0.6f;
+    int xfmMode = 0;
+    // Strum / Arp: Strum Amt, Ring (steps), step length (beats), mode; Arp Pattern, Ratchet, Chance, Accent;
+    // arpExt = one of them (or Human) away from its default.
+    float strumAmtT = 0.0f, strumRing = 2.0f;
+    double strumBeats = 1.0;
+    int strumMode = 0, arpPat = 0;
+    float ratchet = 0.0f, arpChance = 1.0f, accent = 0.0f;
+    bool arpExt = false;
+    // Chord progression: pattern (0 Off), bars per chord, the free clock's step per chunk, glide, Diatonic.
+    int progPat = 0, progBars = 2;
+    double progStepPerChunk = 0.0;
+    float progCoef = 1.0f;
+    bool progDia = false;
+};
+
 // The evolution state: everything needed to replay the trajectory exactly (the project keeps it, CAPTURE / RECALL).
 struct EvoState
 {

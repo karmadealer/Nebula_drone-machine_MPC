@@ -13,16 +13,16 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     fillSnapshot(snap_);
     const ParamSnapshot& ps = snap_;
     voiceLimit_ = clamp(ps.global.voices, 2, kMaxVoices);
-    unison_ = clamp(ps.global.unison, 1, kMaxUni);
+    vc_.unison = clamp(ps.global.unison, 1, kMaxUni);
     // 1.9 Quality: Eco caps the unison (the extra oscillators fade out through the unison
     // gain glide) and runs the Classic reverb (Lush crossfades out); High oversamples the tape.
     quality_ = clamp(ps.global.quality, 0, 2);
-    if (quality_ == kQEco && unison_ > kEcoUni) unison_ = kEcoUni;
+    if (quality_ == kQEco && vc_.unison > kEcoUni) vc_.unison = kEcoUni;
     // 1.49 CPU Guard: while it thins, a lower unison (faded through the unison gain glide, like Eco)
     // and fewer voices for new notes. Level 0 caps nothing (the values above, bit for bit).
     if (guardLevel_ > 0)
     {
-        unison_ = std::min(unison_, kGuardUni[guardLevel_]);
+        vc_.unison = std::min(vc_.unison, kGuardUni[guardLevel_]);
         voiceLimit_ = std::min(voiceLimit_, kGuardVox[guardLevel_]);
     }
     fxc_.hiT = quality_ == kQHigh ? 1.0f : 0.0f;
@@ -55,18 +55,18 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     wave2_ = (float)ps.osc.wave2; morph2_ = ps.osc.morph2 * 0.01f;
     cents1Base_ = ps.osc.oct1 * 1200.0f + ps.osc.semi1 * 100.0f + ps.osc.fine1;
     cents2Base_ = ps.osc.oct2 * 1200.0f + ps.osc.semi2 * 100.0f + ps.osc.fine2;
-    subT_ = ps.osc.sub * 0.01f * 0.8f;
+    vc_.subT = ps.osc.sub * 0.01f * 0.8f;
     noiseBase_ = ps.osc.noise * 0.01f * 0.5f;
-    noiseTone_ = clamp(ps.osc.noiseTone, 200.0f, 8000.0f);
+    vc_.noiseTone = clamp(ps.osc.noiseTone, 200.0f, 8000.0f);
     cutLogBase_ = std::log2(clamp(ps.filter.cutoff, 40.0f, 18000.0f));
-    reso_ = clamp(ps.filter.reso * 0.01f, 0.0f, 0.9f);
-    lfoDepth_ = ps.filter.lfoDepth * 0.01f * 1.5f;   // octaves
+    vc_.reso = clamp(ps.filter.reso * 0.01f, 0.0f, 0.9f);
+    vc_.lfoDepth = ps.filter.lfoDepth * 0.01f * 1.5f;   // octaves
     lfoInc_ = clamp(ps.filter.lfoRate, 0.01f, 2.0f) * (float)kChunk / sr_;
-    drift_ = ps.osc.drift * 0.01f;
-    wow_ = ps.osc.wow * 0.01f;
-    ampAtk_ = ps.amp.attack; ampRel_ = ps.amp.release; holdFade_ = ps.amp.holdFade;
-    ampDec_ = ps.amp.decay; ampSus_ = clamp(ps.amp.sustain / 100.0f, 0.0f, 1.0f);   // 1.35 (100 % = exactly 1)
-    atkCurve_ = clamp(ps.amp.atkCurve * 0.01f, -1.0f, 1.0f); relCurve_ = clamp(ps.amp.relCurve * 0.01f, -1.0f, 1.0f);
+    vc_.drift = ps.osc.drift * 0.01f;
+    vc_.wow = ps.osc.wow * 0.01f;
+    vc_.ampAtk = ps.amp.attack; vc_.ampRel = ps.amp.release; vc_.holdFade = ps.amp.holdFade;
+    vc_.ampDec = ps.amp.decay; vc_.ampSus = clamp(ps.amp.sustain / 100.0f, 0.0f, 1.0f);   // 1.35 (100 % = exactly 1)
+    vc_.atkCurve = clamp(ps.amp.atkCurve * 0.01f, -1.0f, 1.0f); vc_.relCurve = clamp(ps.amp.relCurve * 0.01f, -1.0f, 1.0f);
     fxc_.lowCut = clamp(ps.fx.lowCut, 20.0f, 200.0f);
     fxc_.airDb = ps.fx.air * 0.01f * 8.0f;
     fxc_.drive = ps.fx.drive * 0.01f;
@@ -74,34 +74,34 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     fxc_.dlyMix = ps.fx.dlyMix * 0.01f;
     fxc_.revMix = clamp(ps.fx.revMix * 0.01f, 0.0f, 1.0f);
     fxc_.master = dbToGain(ps.global.master);
-    det_ = ps.osc.detune; spr_ = ps.osc.spread * 0.01f;
+    vc_.det = ps.osc.detune; vc_.spr = ps.osc.spread * 0.01f;
     pan1_ = ps.osc.pan1 * 0.01f; pan2_ = ps.osc.pan2 * 0.01f;
     lvl1_ = ps.osc.level1 * 0.01f; lvl2_ = ps.osc.level2 * 0.01f;
     // 1.27 Strum settings (the step clock runs in strumTick()).
-    strumAmtT_ = clamp(ps.strum.amt * 0.01f, 0.0f, 1.0f);
-    strumMode_ = clamp(ps.strum.mode, 0, 3);
-    strumBeats_ = std::max(0.01f, divisionBeats(ps.strum.div));
+    vc_.strumAmtT = clamp(ps.strum.amt * 0.01f, 0.0f, 1.0f);
+    vc_.strumMode = clamp(ps.strum.mode, 0, 3);
+    vc_.strumBeats = std::max(0.01f, divisionBeats(ps.strum.div));
     {   // 1.33 Strum Poly: N steps in the time of M divisions (1:1 leaves the value as it was)
         const int sp = clamp(ps.strum.poly, 0, PolyRatios::kCount - 1);
-        if (sp != 0) strumBeats_ = std::max(0.01, strumBeats_ * (double)PolyRatios::kM[sp] / (double)PolyRatios::kN[sp]);
+        if (sp != 0) vc_.strumBeats = std::max(0.01, vc_.strumBeats * (double)PolyRatios::kM[sp] / (double)PolyRatios::kN[sp]);
     }
     // 1.33 subharmonics (chunk glide in controlTick, increments in updateVoiceControl).
-    subh1Div_ = clamp(ps.subh.div1, 0, 14) + 2;
-    subh2Div_ = clamp(ps.subh.div2, 0, 14) + 2;
-    subh1T_ = clamp(ps.subh.lvl1 * 0.01f, 0.0f, 1.0f) * 0.5f;
-    subh2T_ = clamp(ps.subh.lvl2 * 0.01f, 0.0f, 1.0f) * 0.5f;
+    vc_.subh1Div = clamp(ps.subh.div1, 0, 14) + 2;
+    vc_.subh2Div = clamp(ps.subh.div2, 0, 14) + 2;
+    vc_.subh1T = clamp(ps.subh.lvl1 * 0.01f, 0.0f, 1.0f) * 0.5f;
+    vc_.subh2T = clamp(ps.subh.lvl2 * 0.01f, 0.0f, 1.0f) * 0.5f;
     // 1.34 Cross FM (xfmTick() glides the depth and maps the voices).
-    xfmT_ = clamp(ps.xfm.amt * 0.01f, 0.0f, 1.0f);
-    xfmMode_ = clamp(ps.xfm.mode, 0, 2);
-    xfmTone_ = clamp(ps.xfm.tone * 0.01f, 0.0f, 1.0f);
-    strumRing_ = clamp(ps.strum.ring * 0.01f, 0.1f, 8.0f);
-    // 1.31 multimode filter (fltTick() crossfades config changes, glides Flt FM).
-    fltT_.m1 = clamp(ps.filter.mode1, 0, 5);   // 1.65: + 5 LP24 Warm
-    fltT_.m2 = clamp(ps.filter.mode2, 0, 4);
-    fltT_.route = fltT_.m2 != 0 ? clamp(ps.filter.route, 0, 1) : 0;   // no filter 2: route moot
-    flt2Oct_ = clamp(ps.filter.f2Oct, -4.0f, 4.0f);
-    flt2Reso_ = clamp(ps.filter.f2Reso * 0.009f, 0.0f, 0.9f);
-    fltFmT_ = clamp(ps.filter.fm * 0.01f, 0.0f, 1.0f);
+    vc_.xfmT = clamp(ps.xfm.amt * 0.01f, 0.0f, 1.0f);
+    vc_.xfmMode = clamp(ps.xfm.mode, 0, 2);
+    vc_.xfmTone = clamp(ps.xfm.tone * 0.01f, 0.0f, 1.0f);
+    vc_.strumRing = clamp(ps.strum.ring * 0.01f, 0.1f, 8.0f);
+    // 1.31 multimode filter (VoiceFilter::tick() crossfades config changes, glides Flt FM).
+    vc_.fltT.m1 = clamp(ps.filter.mode1, 0, 5);   // 1.65: + 5 LP24 Warm
+    vc_.fltT.m2 = clamp(ps.filter.mode2, 0, 4);
+    vc_.fltT.route = vc_.fltT.m2 != 0 ? clamp(ps.filter.route, 0, 1) : 0;   // no filter 2: route moot
+    vc_.flt2Oct = clamp(ps.filter.f2Oct, -4.0f, 4.0f);
+    vc_.flt2Reso = clamp(ps.filter.f2Reso * 0.009f, 0.0f, 0.9f);
+    vc_.fltFmT = clamp(ps.filter.fm * 0.01f, 0.0f, 1.0f);
     // 1.32 shimmer (applied in EffectsEngine::fxTick()).
     fxc_.shimBlend = clamp(ps.fx.shimBlend * 0.01f, 0.0f, 1.0f);
     fxc_.shimMode = clamp(ps.fx.shimMode, 0, 3);
@@ -138,7 +138,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     chordIdx_ = clamp(ps.harm.droneVox, 0, Harmony::kNumChords - 1);
     voicing_ = clamp(ps.harm.voicing, 0, 2);
     chordOct_ = clamp(ps.harm.chordOct, -1, 1);
-    chordLvlT_ = clamp(ps.harm.chordLvl * 0.01f, 0.0f, 1.0f);
+    vc_.chordLvlT = clamp(ps.harm.chordLvl * 0.01f, 0.0f, 1.0f);
     music_.root = clamp(ps.harm.root, 0, 11);
     music_.scaleMask = Harmony::scaleMask(ps.harm.scale);
     harmDrift_ = clamp(ps.harm.harmDrift * 0.01f, 0.0f, 1.0f);
@@ -242,18 +242,18 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // (updateVoiceControl()). Envelope steps per control tick: attack linear (Flt Env Atk), fall exponential to
     // Sus (time constant Fall / 3: there by Fall), the Bite overshoot falls with a 40 ms time constant.
     {
-        subShape_ = clamp(ps.osc.subShape, 0, 1);
-        fenvAmt_ = clamp(ps.fenv.amt, -5.0f, 5.0f);
-        fenvSus_ = clamp(ps.fenv.sus * 0.01f, 0.0f, 1.0f);
-        fenvBite_ = clamp(ps.fenv.bite * 0.01f, 0.0f, 1.0f);
-        velBright_ = clamp(ps.fenv.velBright * 0.01f, 0.0f, 1.0f);
-        keyTrack_ = clamp(ps.fenv.keyTrack * 0.01f, 0.0f, 1.0f);
-        fenvOn_ = fenvAmt_ != 0.0f || velBright_ != 0.0f || keyTrack_ != 0.0f;
+        vc_.subShape = clamp(ps.osc.subShape, 0, 1);
+        vc_.fenvAmt = clamp(ps.fenv.amt, -5.0f, 5.0f);
+        vc_.fenvSus = clamp(ps.fenv.sus * 0.01f, 0.0f, 1.0f);
+        vc_.fenvBite = clamp(ps.fenv.bite * 0.01f, 0.0f, 1.0f);
+        vc_.velBright = clamp(ps.fenv.velBright * 0.01f, 0.0f, 1.0f);
+        vc_.keyTrack = clamp(ps.fenv.keyTrack * 0.01f, 0.0f, 1.0f);
+        vc_.fenvOn = vc_.fenvAmt != 0.0f || vc_.velBright != 0.0f || vc_.keyTrack != 0.0f;
         const float tick = (float)kChunk / sr_;   // seconds per control tick
-        fenvAtkStep_ = std::min(1.0f, tick / (clamp(ps.fenv.atk, 1.0f, 20000.0f) * 0.001f));
-        fenvFallCoef_ = std::exp(-3.0f * tick / (clamp(ps.fenv.fall, 10.0f, 20000.0f) * 0.001f));
-        fenvBiteCoef_ = std::exp(-tick / 0.040f);
-        vlfoDelayTicks_ = clamp(ps.fenv.vlfoDelay, 0.0f, 2.0f) / tick;
+        vc_.fenvAtkStep = std::min(1.0f, tick / (clamp(ps.fenv.atk, 1.0f, 20000.0f) * 0.001f));
+        vc_.fenvFallCoef = std::exp(-3.0f * tick / (clamp(ps.fenv.fall, 10.0f, 20000.0f) * 0.001f));
+        vc_.fenvBiteCoef = std::exp(-tick / 0.040f);
+        vc_.vlfoDelayTicks = clamp(ps.fenv.vlfoDelay, 0.0f, 2.0f) / tick;
     }
 
     applyMacros(ctx ? ctx->numFrames : 0);
@@ -277,15 +277,15 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // 1.39 chord progression settings (the clock runs in progTick()).
     {
         const int pat = chords || isBed_ ? 0 : clamp(ps.prog.pat, 0, 8);   // 1.74: with DUO the chords are played
-        if (pat != progPat_) { progStep_ = -1; if (pat != 0 && progPat_ == 0 && !starSong_) progPos_ = 0.0; }
-        progPat_ = pat;
-        progDia_ = ps.prog.mode == 1;   // 1.42
+        if (pat != vc_.progPat) { progStep_ = -1; if (pat != 0 && vc_.progPat == 0 && !starSong_) progPos_ = 0.0; }
+        vc_.progPat = pat;
+        vc_.progDia = ps.prog.mode == 1;   // 1.42
         static const int kBars[4] = {1, 2, 4, 8};
-        progBars_ = kBars[clamp(ps.prog.bars, 0, 3)];
+        vc_.progBars = kBars[clamp(ps.prog.bars, 0, 3)];
         const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
-        progStepPerChunk_ = (double)kChunk * bpm / (60.0 * (double)sr_ * bpb * (double)progBars_);
+        vc_.progStepPerChunk = (double)kChunk * bpm / (60.0 * (double)sr_ * bpb * (double)vc_.progBars);
         const float g = clamp(ps.prog.glide, 10.0f, 8000.0f) * 0.001f;
-        progCoef_ = 1.0f - std::exp(-(float)kChunk / (sr_ * g / 3.0f));   // ~95 % of the way in Prog Glide
+        vc_.progCoef = 1.0f - std::exp(-(float)kChunk / (sr_ * g / 3.0f));   // ~95 % of the way in Prog Glide
     }
     // 1.61 rhythm settings (NebulaRhythm.h): the grid (Step Div, Steps, Swing, Step Chance, Human, the 16
     // levels), the Euclid layers and the Steps source (rhythmTick()), the Strum upgrades (strumTick()).
@@ -309,11 +309,11 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         eucPulsar_ = ps.cosmos.on && ps.cosmos.pulsar > 0.0f ? clamp(ps.rhythm.eucPulsar, 0, 16) : 0;   // 1.62
         rhyTickOn_ = eucStars_ != 0 || eucDrops_ != 0 || eucSparks_ != 0 || eucPulsar_ != 0 || sq;
         if (!rhyTickOn_) rhyFire_ = false;
-        arpPat_ = clamp(ps.rhythm.arpPat, 0, 5);
-        ratchet_ = clamp(ps.rhythm.ratchet * 0.01f, 0.0f, 1.0f);
-        arpChance_ = clamp(ps.rhythm.arpChance * 0.01f, 0.0f, 1.0f);
-        accent_ = clamp(ps.rhythm.accent * 0.01f, 0.0f, 1.0f);
-        arpExt_ = arpPat_ != 0 || ratchet_ > 0.0f || arpChance_ < 1.0f || accent_ > 0.0f || rhy_.human > 0.0f;
+        vc_.arpPat = clamp(ps.rhythm.arpPat, 0, 5);
+        vc_.ratchet = clamp(ps.rhythm.ratchet * 0.01f, 0.0f, 1.0f);
+        vc_.arpChance = clamp(ps.rhythm.arpChance * 0.01f, 0.0f, 1.0f);
+        vc_.accent = clamp(ps.rhythm.accent * 0.01f, 0.0f, 1.0f);
+        vc_.arpExt = vc_.arpPat != 0 || vc_.ratchet > 0.0f || vc_.arpChance < 1.0f || vc_.accent > 0.0f || rhy_.human > 0.0f;
     }
     // The sources a route uses and their rates, the Tide, Gravity, the Flyby settings, Express and the macros
     // (ModulationEngine).
@@ -352,20 +352,20 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         }
         if (ext)
         {
-            extBase_[3] = tex_.mixT; extBase_[4] = tex_.scanT; extBase_[5] = layers_.water().levelT; extBase_[6] = strumAmtT_;
+            extBase_[3] = tex_.mixT; extBase_[4] = tex_.scanT; extBase_[5] = layers_.water().levelT; extBase_[6] = vc_.strumAmtT;
             if (e155)   // 1.55: the values just read, as the bases of apply155()
             {
                 Base155& b = b155_;
-                b.xfm = xfmT_; b.xfmTone = xfmTone_; b.sub1 = subh1T_; b.sub2 = subh2T_;
-                b.div1 = subh1Div_; b.div2 = subh2Div_;
-                b.sus = ampSus_; b.ac = atkCurve_; b.rc = relCurve_;
-                b.m1 = fltT_.m1; b.m2 = fltT_.m2; b.route = clamp(ps.filter.route, 0, 1);
-                b.f2oct = flt2Oct_; b.fm = fltFmT_; b.bl = fxc_.shimBlend; b.shMode = fxc_.shimMode;
+                b.xfm = vc_.xfmT; b.xfmTone = vc_.xfmTone; b.sub1 = vc_.subh1T; b.sub2 = vc_.subh2T;
+                b.div1 = vc_.subh1Div; b.div2 = vc_.subh2Div;
+                b.sus = vc_.ampSus; b.ac = vc_.atkCurve; b.rc = vc_.relCurve;
+                b.m1 = vc_.fltT.m1; b.m2 = vc_.fltT.m2; b.route = clamp(ps.filter.route, 0, 1);
+                b.f2oct = vc_.flt2Oct; b.fm = vc_.fltFmT; b.bl = fxc_.shimBlend; b.shMode = fxc_.shimMode;
             }
             if (e168)   // 1.68: the values just read (after the moods and POWER), as the bases of apply168()
             {
                 Base168& b = b168_;
-                b.atk = ampAtk_; b.rel = ampRel_; b.fatk = clamp(ps.fenv.atk, 1.0f, 20000.0f);
+                b.atk = vc_.ampAtk; b.rel = vc_.ampRel; b.fatk = clamp(ps.fenv.atk, 1.0f, 20000.0f);
                 b.drive = fxc_.drive; b.city = layers_.city().levelT; b.rate = layers_.city().rate; b.dist = layers_.city().distT;
             }
             if (e169)   // 1.69: the Cosmos values just read (Cosmos Level already muted), as the bases of apply169()
@@ -417,7 +417,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     bhSparks_ = clamp(ps.bh.sparks * 0.01f, 0.0f, 1.0f);   // 1.59
     {
         BhBase& b = bhBase_;
-        b.det = det_; b.spr = spr_; b.lfoInc = lfoInc_; b.cutLog = cutLogBase_; b.air = fxc_.airDb;
+        b.det = vc_.det; b.spr = vc_.spr; b.lfoInc = lfoInc_; b.cutLog = cutLogBase_; b.air = fxc_.airDb;
         b.revDamp = fxc_.revDamp; b.revMix = fxc_.revMix; b.dly = fxc_.dlyTarget;
         b.grainSpread = layers_.grain().spreadT; b.grainSpray = layers_.grain().sprayT;
         b.mod = mod_.rates(); b.starSec = starSec_;
@@ -425,7 +425,7 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     }
     if (bhOn_) bhApply();
 
-    for (auto& v : vox_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
+    for (auto& v : vox_) setEnv(v, v.fadeRel ? vc_.holdFade : vc_.ampRel);
 }
 
 // Mood macros on top of the values readParams() just read. The macros glide (~60 ms, per
@@ -455,11 +455,11 @@ inline void Nebula::applyMacros(int frames)
     const float dr = macro_[2], me = macro_[3];
     if (dn != 0.0f)   // DRONE: body and length
     {
-        subT_ = clamp(subT_ * (1.0f + 0.8f * dn), 0.0f, 0.8f);
-        chordLvlT_ = clamp(chordLvlT_ * (1.0f + 0.5f * dn), 0.0f, 1.0f);
+        vc_.subT = clamp(vc_.subT * (1.0f + 0.8f * dn), 0.0f, 0.8f);
+        vc_.chordLvlT = clamp(vc_.chordLvlT * (1.0f + 0.5f * dn), 0.0f, 1.0f);
         noiseBase_ *= 1.0f + 0.5f * dn;
-        holdFade_ = clamp(holdFade_ * std::exp2(dn), 100.0f, 30000.0f);
-        ampRel_ = clamp(ampRel_ * std::exp2(0.5f * dn), 10.0f, 30000.0f);
+        vc_.holdFade = clamp(vc_.holdFade * std::exp2(dn), 100.0f, 30000.0f);
+        vc_.ampRel = clamp(vc_.ampRel * std::exp2(0.5f * dn), 10.0f, 30000.0f);
         fxc_.lowCut = clamp(fxc_.lowCut * std::exp2(-0.6f * dn), 20.0f, 200.0f);
     }
     if (sp != 0.0f)   // SPACE: reverb / delay amount and size, width
@@ -468,13 +468,13 @@ inline void Nebula::applyMacros(int frames)
         fxc_.revSize = clamp(fxc_.revSize + 0.3f * sp, 0.0f, 1.0f);
         fxc_.revPre = clamp(fxc_.revPre * (1.0f + 0.6f * sp), 0.0f, 250.0f);
         fxc_.dlyMix = clamp(fxc_.dlyMix * (1.0f + sp), 0.0f, 1.0f);
-        spr_ = clamp(spr_ + 0.15f * sp, 0.0f, 1.0f);
+        vc_.spr = clamp(vc_.spr + 0.15f * sp, 0.0f, 1.0f);
     }
     if (dr != 0.0f)   // DREAM: wide, floating, open
     {
-        spr_ = clamp(spr_ + 0.35f * dr, 0.0f, 1.0f);
-        det_ = clamp(det_ * (1.0f + 0.6f * dr), 0.0f, 50.0f);
-        wow_ += 0.12f * dr;
+        vc_.spr = clamp(vc_.spr + 0.35f * dr, 0.0f, 1.0f);
+        vc_.det = clamp(vc_.det * (1.0f + 0.6f * dr), 0.0f, 50.0f);
+        vc_.wow += 0.12f * dr;
         fxc_.ensMix = clamp(fxc_.ensMix + 0.35f * dr, 0.0f, 1.0f);
         ensDepthBase_ = clamp(ensDepthBase_ + 0.25f * dr, 0.0f, 1.0f);
         fxc_.revSize = clamp(fxc_.revSize + 0.25f * dr, 0.0f, 1.0f);
@@ -487,47 +487,47 @@ inline void Nebula::applyMacros(int frames)
     {
         cutLogBase_ -= 1.4f * me;
         fxc_.drive = clamp(fxc_.drive + 0.45f * me, 0.0f, 1.0f);
-        wow_ += 0.3f * me;
-        drift_ += 0.25f * me;
+        vc_.wow += 0.3f * me;
+        vc_.drift += 0.25f * me;
         fxc_.revDamp = clamp(fxc_.revDamp + 0.45f * me, 0.0f, 1.0f);
         shimBase_ *= 1.0f - 0.6f * me;
         fxc_.airDb -= 4.0f * me;
         fxc_.dlyTone = clamp(fxc_.dlyTone * (1.0f - 0.5f * me), 500.0f, 12000.0f);
     }
-    wow_ = clamp(wow_, 0.0f, 1.3f);
-    drift_ = clamp(drift_, 0.0f, 1.3f);
+    vc_.wow = clamp(vc_.wow, 0.0f, 1.3f);
+    vc_.drift = clamp(vc_.drift, 0.0f, 1.3f);
     cutLogBase_ = clamp(cutLogBase_, 5.3f, 14.2f);
-    dust_ = me;
+    vc_.dust = me;
 }
 
 // Unison layout: detune ratios and pan/level gains per slot (on the 128-sample grid).
 inline void Nebula::layoutUnison()
 {
     const float dep = depth_, harm = depth_ * (1.0f - stab_), mov = depth_ * movement_;
-    const float det = det_ * std::exp2(mod_.frame().lane[4] * harm) * mod_.frame().detMul;
-    const float spr = clamp(spr_ + mod_.frame().lane[6] * 0.5f * mov, 0.0f, 1.0f);
+    const float det = vc_.det * std::exp2(mod_.frame().lane[4] * harm) * mod_.frame().detMul;
+    const float spr = clamp(vc_.spr + mod_.frame().lane[6] * 0.5f * mov, 0.0f, 1.0f);
     const float bal = mod_.frame().lane[3] * 0.35f * dep;
     // Layer (mod matrix): equal-power crossfade osc1 <-> osc2 on top of the evolved balance.
     const float lay = clamp(mod_.frame().cur[Move::kLayer], -1.0f, 1.0f);
     const float l1 = lvl1_ * (1.0f + bal) * std::sqrt(1.0f - lay), l2 = lvl2_ * (1.0f - bal) * std::sqrt(1.0f + lay);
-    const float norm = 1.0f / std::sqrt((float)unison_);
+    const float norm = 1.0f / std::sqrt((float)vc_.unison);
     // 1.12.2: the 14 detune ratios only when the detune or the unison count changed.
-    const bool newRatios = !uniValid_ || !sameBits(det, uniDet_) || unison_ != uniN_;
-    uniValid_ = true; uniDet_ = det; uniN_ = unison_;
+    const bool newRatios = !uniValid_ || !sameBits(det, uniDet_) || vc_.unison != uniN_;
+    uniValid_ = true; uniDet_ = det; uniN_ = vc_.unison;
     for (int k = 0; k < kMaxUni; ++k)
     {
-        const float d = unison_ == 1 ? 0.0f : -1.0f + 2.0f * (float)k / (float)(unison_ - 1);
+        const float d = vc_.unison == 1 ? 0.0f : -1.0f + 2.0f * (float)k / (float)(vc_.unison - 1);
         if (newRatios)
         {
-            uniR1_[k] = std::exp2(d * det / 1200.0f);
-            uniR2_[k] = std::exp2(-d * det * 0.83f / 1200.0f);
+            vc_.uniR1[k] = std::exp2(d * det / 1200.0f);
+            vc_.uniR2[k] = std::exp2(-d * det * 0.83f / 1200.0f);
         }
-        const bool on = k < unison_;
+        const bool on = k < vc_.unison;
         float gl, gr;
         equalPowerPan(clamp(pan1_ + d * spr, -1.0f, 1.0f), gl, gr);
-        g1LT_[k] = on ? gl * l1 * norm : 0.0f; g1RT_[k] = on ? gr * l1 * norm : 0.0f;
+        vc_.g1LT[k] = on ? gl * l1 * norm : 0.0f; vc_.g1RT[k] = on ? gr * l1 * norm : 0.0f;
         equalPowerPan(clamp(pan2_ - d * spr, -1.0f, 1.0f), gl, gr);
-        g2LT_[k] = on ? gl * l2 * norm : 0.0f; g2RT_[k] = on ? gr * l2 * norm : 0.0f;
+        vc_.g2LT[k] = on ? gl * l2 * norm : 0.0f; vc_.g2RT[k] = on ? gr * l2 * norm : 0.0f;
     }
     fxMod_.ens = clamp(ensDepthBase_ + mod_.frame().lane[7] * 0.35f * mov, 0.0f, 1.0f);
     fxMod_.bloom = clamp(bloomBase_ * (1.0f + 0.5f * mod_.frame().lane[7] * mov), 0.0f, 1.0f);
@@ -600,7 +600,7 @@ inline void Nebula::applyExtMod()
     tex_.mixT = clamp(extBase_[3] + 0.6f * m[Move::kTexMix] * live_.mute(4), 0.0f, 1.0f);   // 1.60: the base is muted already
     tex_.scanT = clamp(extBase_[4] + 0.5f * m[Move::kTexScan], 0.0f, 1.0f);
     layers_.water().levelT = clamp(extBase_[5] + 0.6f * m[Move::kWaterLvl] * live_.mute(0), 0.0f, 1.0f);
-    strumAmtT_ = clamp(extBase_[6] + 0.6f * m[Move::kStrum], 0.0f, 1.0f);
+    vc_.strumAmtT = clamp(extBase_[6] + 0.6f * m[Move::kStrum], 0.0f, 1.0f);
     pulseRing_[(clock_ / (uint64_t)kChunk) & (uint64_t)(kRing - 1)] = 0.6f * m[Move::kPulse];
     if (ext155_) apply155();
     if (ext168_) apply168();
@@ -646,13 +646,13 @@ inline void Nebula::apply168()
     };
     const float atk = scale(b.atk, m[Move::kAmpAtk], 1.0f, 20000.0f);
     const float rel = scale(b.rel, m[Move::kAmpRel], 10.0f, 30000.0f);
-    if (!sameBits(atk, ampAtk_) || !sameBits(rel, ampRel_))
+    if (!sameBits(atk, vc_.ampAtk) || !sameBits(rel, vc_.ampRel))
     {
-        ampAtk_ = atk; ampRel_ = rel;
-        for (auto& v : vox_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
+        vc_.ampAtk = atk; vc_.ampRel = rel;
+        for (auto& v : vox_) setEnv(v, v.fadeRel ? vc_.holdFade : vc_.ampRel);
     }
     const float fatk = scale(b.fatk, m[Move::kFenvAtkD], 1.0f, 20000.0f);
-    fenvAtkStep_ = std::min(1.0f, ((float)kChunk / sr_) / (fatk * 0.001f));
+    vc_.fenvAtkStep = std::min(1.0f, ((float)kChunk / sr_) / (fatk * 0.001f));
     fxc_.drive = clamp(b.drive + 0.6f * m[Move::kDriveD], 0.0f, 1.0f);
     layers_.city().levelT = clamp(b.city + 0.6f * m[Move::kCityLvlD] * live_.mute(6), 0.0f, 1.0f);   // the base is muted already
     layers_.city().rate = clamp(b.rate + 0.6f * m[Move::kEvtRateD], 0.0f, 1.0f);
@@ -673,19 +673,19 @@ inline void Nebula::apply168()
 //   Sub Div moves both subharmonics along /2 /3 /4 /6 /8 /12 /16 (+-3 steps; phase-continuous, the
 //   subharmonic keeps its phase, its pitch steps); Flt Mode / F2 Mode step through LP BP HP Notch Comb /
 //   Off LP BP HP Notch (+-4 steps, clamped), only once the filter's last crossfade has finished (15 ms
-//   crossfade per step, fltTick); Shim Mode through Normal Reverse Swell Both (+-3; Reverse crossfades in
+//   crossfade per step, VoiceFilter::tick()); Shim Mode through Normal Reverse Swell Both (+-3; Reverse crossfades in
 //   50 ms, Blend glides 20 ms).
 inline void Nebula::apply155()
 {
     const float* m = mod_.frame().cur;
     const Base155& b = b155_;
     auto hyst = [](int cur, float x) { return std::fabs(x - (float)cur) > 0.75f ? (int)std::lround(x) : cur; };
-    xfmT_ = clamp(b.xfm + 0.6f * m[Move::kXfm], 0.0f, 1.0f);
-    xfmTone_ = clamp(b.xfmTone + 0.5f * m[Move::kXfmTone], 0.0f, 1.0f);
-    subh1T_ = clamp(b.sub1 + 0.3f * m[Move::kSub1Lvl], 0.0f, 0.5f);
-    subh2T_ = clamp(b.sub2 + 0.3f * m[Move::kSub2Lvl], 0.0f, 0.5f);
+    vc_.xfmT = clamp(b.xfm + 0.6f * m[Move::kXfm], 0.0f, 1.0f);
+    vc_.xfmTone = clamp(b.xfmTone + 0.5f * m[Move::kXfmTone], 0.0f, 1.0f);
+    vc_.subh1T = clamp(b.sub1 + 0.3f * m[Move::kSub1Lvl], 0.0f, 0.5f);
+    vc_.subh2T = clamp(b.sub2 + 0.3f * m[Move::kSub2Lvl], 0.0f, 0.5f);
     subStep_ = hyst(subStep_, 3.0f * m[Move::kSubDiv]);
-    if (subStep_ == 0) { subh1Div_ = b.div1; subh2Div_ = b.div2; }
+    if (subStep_ == 0) { vc_.subh1Div = b.div1; vc_.subh2Div = b.div2; }
     else
     {
         static const int kLad[7] = {2, 3, 4, 6, 8, 12, 16};
@@ -695,7 +695,7 @@ inline void Nebula::apply155()
             while (p < 6 && kLad[p + 1] <= div) ++p;   // the ladder step at or under the knob's divisor
             return kLad[clamp(p + subStep_, 0, 6)];
         };
-        subh1Div_ = shift(b.div1); subh2Div_ = shift(b.div2);
+        vc_.subh1Div = shift(b.div1); vc_.subh2Div = shift(b.div2);
     }
     // Envelope: quantised, and the voices' envelopes recomputed only when a value really changed.
     {
@@ -704,24 +704,24 @@ inline void Nebula::apply155()
             : clamp(std::round(clamp(b.sus + 0.6f * ms, std::min(b.sus, 0.02f), 1.0f) * 200.0f) * 0.005f, std::min(b.sus, 0.02f), 1.0f);
         const float ac = ma == 0.0f ? b.ac : std::round(clamp(b.ac + ma, -1.0f, 1.0f) * 100.0f) * 0.01f;
         const float rc = mr == 0.0f ? b.rc : std::round(clamp(b.rc + mr, -1.0f, 1.0f) * 100.0f) * 0.01f;
-        if (!sameBits(sus, ampSus_) || !sameBits(ac, atkCurve_) || !sameBits(rc, relCurve_))
+        if (!sameBits(sus, vc_.ampSus) || !sameBits(ac, vc_.atkCurve) || !sameBits(rc, vc_.relCurve))
         {
-            ampSus_ = sus; atkCurve_ = ac; relCurve_ = rc;
-            for (auto& v : vox_) setEnv(v, v.fadeRel ? holdFade_ : ampRel_);
+            vc_.ampSus = sus; vc_.atkCurve = ac; vc_.relCurve = rc;
+            for (auto& v : vox_) setEnv(v, v.fadeRel ? vc_.holdFade : vc_.ampRel);
         }
     }
     // Filter: a new step only once the last config crossfade has finished.
-    if (fltFade1_ >= 1.0f)
+    if (vox_.filter().settled())
     {
         f1Step_ = hyst(f1Step_, 4.0f * m[Move::kFlt1Mode]);
         f2Step_ = hyst(f2Step_, 4.0f * m[Move::kFlt2Md]);
     }
     // 1.65: LP24 Warm (5) steps like LP (0): a route up moves it to BP / HP / Notch / Comb, down stays Warm.
-    fltT_.m1 = b.m1 == 5 ? (f1Step_ <= 0 ? 5 : clamp(f1Step_, 0, 4)) : clamp(b.m1 + f1Step_, 0, 4);
-    fltT_.m2 = clamp(b.m2 + f2Step_, 0, 4);
-    fltT_.route = fltT_.m2 != 0 ? b.route : 0;
-    flt2Oct_ = clamp(b.f2oct + 3.0f * m[Move::kFlt2Ofs], -4.0f, 4.0f);
-    fltFmT_ = clamp(b.fm + 0.6f * m[Move::kFltFmD], 0.0f, 1.0f);
+    vc_.fltT.m1 = b.m1 == 5 ? (f1Step_ <= 0 ? 5 : clamp(f1Step_, 0, 4)) : clamp(b.m1 + f1Step_, 0, 4);
+    vc_.fltT.m2 = clamp(b.m2 + f2Step_, 0, 4);
+    vc_.fltT.route = vc_.fltT.m2 != 0 ? b.route : 0;
+    vc_.flt2Oct = clamp(b.f2oct + 3.0f * m[Move::kFlt2Ofs], -4.0f, 4.0f);
+    vc_.fltFmT = clamp(b.fm + 0.6f * m[Move::kFltFmD], 0.0f, 1.0f);
     fxc_.shimBlend = clamp(b.bl + 0.6f * m[Move::kShimBl], 0.0f, 1.0f);
     shStep_ = hyst(shStep_, 3.0f * m[Move::kShimMd]);
     fxc_.shimMode = clamp(b.shMode + shStep_, 0, 3);
@@ -853,7 +853,7 @@ inline void Nebula::bhApply()
     lfoInc_ = b.lfoInc * tf;
     mod_.dilate(b.mod, tf);   // the evolution clock, the mod LFOs, Gravity, the Vox LFO
     starSec_ = b.starSec / (double)tf;
-    driftCoef_ = driftCoef0_ * tf;
+    vc_.driftCoef = driftCoef0_ * tf;
     fxc_.dlyTarget = std::min(b.dly * (1.0f + h2), 1.98f * sr_);
     if (h == 0.0f) fxc_.dlyTarget = b.dly;
     cutLogBase_ = clamp(b.cutLog - 2.0f * h2, 5.3f, 14.2f);
@@ -861,9 +861,9 @@ inline void Nebula::bhApply()
     fxc_.airDb = b.air - 6.0f * h2;
     fxc_.revDamp = clamp(b.revDamp + 0.4f * h2, 0.0f, 1.0f);
     if (h == 0.0f) fxc_.revDamp = b.revDamp;
-    det_ = std::min(b.det * (1.0f + 3.0f * h2), std::max(b.det, 90.0f));
-    spr_ = clamp(b.spr + 0.6f * h2, 0.0f, 1.0f);
-    if (h == 0.0f) spr_ = b.spr;
+    vc_.det = std::min(b.det * (1.0f + 3.0f * h2), std::max(b.det, 90.0f));
+    vc_.spr = clamp(b.spr + 0.6f * h2, 0.0f, 1.0f);
+    if (h == 0.0f) vc_.spr = b.spr;
     layers_.grain().spreadT = h > 0.0f ? clamp(b.grainSpread + 0.5f * h, 0.0f, 1.0f) : b.grainSpread;   // latched only while it runs
     layers_.grain().sprayT = h > 0.0f ? clamp(b.grainSpray + 0.3f * h, 0.0f, 1.0f) : b.grainSpray;
     if (h >= 0.9f) bhSpec_ = true;

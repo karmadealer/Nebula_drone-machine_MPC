@@ -1075,8 +1075,8 @@ inline void Nebula::bedSet(int r, int note, bool hit)
         }
         if (hit)
         {
-            if (fenvAmt_ != 0.0f) v.fenvStage = 0;           // the filter envelope speaks again with the chord
-            if (ampSus_ < 0.5f) v.env.noteOn();              // a plucked program plays the new chord
+            if (vc_.fenvAmt != 0.0f) v.fenvStage = 0;           // the filter envelope speaks again with the chord
+            if (vc_.ampSus < 0.5f) v.env.noteOn();              // a plucked program plays the new chord
         }
         return;
     }

@@ -157,7 +157,7 @@ int main()
         printf("      steps:"); for (auto& p : c) printf(" L%d at %.2f s", p.second, p.first - log.front().first); printf("\n");
         CHECK(!c.empty() && c.back().second == Nebula::kGuardMax && up, "thins step by step to the last level (%zu steps, last L%d)", c.size(), c.empty() ? 0 : c.back().second);
         CHECK(spaced, "steps at least 0.5 s apart");
-        CHECK(in.n->unison_ == 1 && in.n->voiceLimit_ == 4, "capped: Unison %d, %d voices for new notes", in.n->unison_, in.n->voiceLimit_);
+        CHECK(in.n->vc_.unison == 1 && in.n->voiceLimit_ == 4, "capped: Unison %d, %d voices for new notes", in.n->vc_.unison, in.n->voiceLimit_);
         CHECK(in.text() == "40 %: Uni 1, 4 vx", "value text \"%s\"", in.text().c_str());
         CHECK(fin && peak <= 1.0f, "finite, peak %.3f", peak);
         // Real CPU, thinned vs full: a second instance of the same worst case with the guard Off (rendered
@@ -198,7 +198,7 @@ int main()
         printf("      steps:"); for (auto& p : d) printf(" L%d at %.2f s", p.second, p.first - log.front().first); printf("\n");
         CHECK(down && in.n->guardLevel_ == 0, "one step back at a time to level 0 (%zu steps)", d.size());
         CHECK(wait, "each after >= 4 s");
-        CHECK(in.n->unison_ == 7 && in.n->voiceLimit_ == 8 && in.text() == "40 %: thins", "Unison %d, %d voices, \"%s\"", in.n->unison_, in.n->voiceLimit_, in.text().c_str());
+        CHECK(in.n->vc_.unison == 7 && in.n->voiceLimit_ == 8 && in.text() == "40 %: thins", "Unison %d, %d voices, \"%s\"", in.n->vc_.unison, in.n->voiceLimit_, in.text().c_str());
     }
 
     printf("-- (B) no click\n");

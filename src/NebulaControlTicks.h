@@ -36,7 +36,7 @@ inline void Nebula::evolveTick(bool advance)
     t.ppqPerSample = ppqPerSample_;
     t.beatsPerBar = beatsPerBar_;
     t.lfoInc = lfoInc_;
-    t.wow = wow_;
+    t.wow = vc_.wow;
     t.dilate = bhOn_;   // Black Hole time dilation
     t.tf = bhTf_;
     t.hash = curHash_;
@@ -45,12 +45,12 @@ inline void Nebula::evolveTick(bool advance)
     const float* lane = mod_.frame().lane;
     // Targets that follow the lanes (smoothed again at chunk rate in controlTick).
     const float dep = depth_, harm = depth_ * (1.0f - stab_), mov = depth_ * movement_;
-    cutLogT_ = clamp(cutLogBase_ + lane[0] * 1.25f * dep, 4.9f, 14.2f);
-    pos1T_ = wave1_ + clamp(morph1_ + lane[1] * 0.6f * dep, 0.0f, 1.0f);
-    pos2T_ = wave2_ + clamp(morph2_ + lane[2] * 0.6f * dep, 0.0f, 1.0f);
-    cents1T_ = cents1Base_;
-    cents2T_ = cents2Base_ + lane[5] * 9.0f * harm;
-    noiseT_ = noiseBase_ * clamp(1.0f + 0.6f * lane[7] * mov, 0.0f, 2.0f);
+    vc_.cutLogT = clamp(cutLogBase_ + lane[0] * 1.25f * dep, 4.9f, 14.2f);
+    vc_.pos1T = wave1_ + clamp(morph1_ + lane[1] * 0.6f * dep, 0.0f, 1.0f);
+    vc_.pos2T = wave2_ + clamp(morph2_ + lane[2] * 0.6f * dep, 0.0f, 1.0f);
+    vc_.cents1T = cents1Base_;
+    vc_.cents2T = cents2Base_ + lane[5] * 9.0f * harm;
+    vc_.noiseT = noiseBase_ * clamp(1.0f + 0.6f * lane[7] * mov, 0.0f, 2.0f);
 }
 
 // ---- movement (ModulationEngine, NebulaModulation.h) -------------------------------------------------------------
@@ -492,7 +492,7 @@ inline void Nebula::colourSnapshot(Colour::Tick& t)
         add(b + cents1Base_, vw * (0.25f + lvl1_));
         add(b + cents2Base_, vw * lvl2_);
         for (const auto& s : v.slots)
-            if (s.gT > 0.0f) add(b + cents1Base_ + s.cT + s.diaT, vw * s.gT * chordLvlT_);
+            if (s.gT > 0.0f) add(b + cents1Base_ + s.cT + s.diaT, vw * s.gT * vc_.chordLvlT);
     }
     // Strongest first (stable: equal weights keep their order).
     int idx[24];
@@ -563,7 +563,7 @@ inline void Nebula::assignTones(Voice& v, bool snapNow)
 
 inline void Nebula::snapControls()
 {
-    for (int k = 0; k < kMaxUni; ++k) { g1L_[k] = g1LT_[k]; g1R_[k] = g1RT_[k]; g2L_[k] = g2LT_[k]; g2R_[k] = g2RT_[k]; }
-    pos1_ = pos1T_; pos2_ = pos2T_; cents1_ = cents1T_; cents2_ = cents2T_; chordLvl_ = chordLvlT_;
-    sub_ = subT_; noise_ = noiseT_; cutLog_ = cutLogT_;
+    for (int k = 0; k < kMaxUni; ++k) { g1L_[k] = vc_.g1LT[k]; g1R_[k] = vc_.g1RT[k]; g2L_[k] = vc_.g2LT[k]; g2R_[k] = vc_.g2RT[k]; }
+    pos1_ = vc_.pos1T; pos2_ = vc_.pos2T; cents1_ = vc_.cents1T; cents2_ = vc_.cents2T; chordLvl_ = vc_.chordLvlT;
+    sub_ = vc_.subT; noise_ = vc_.noiseT; cutLog_ = vc_.cutLogT;
 }

@@ -332,7 +332,7 @@
 //
 // 1.49 PERFORMANCE (CPU; every Quality mode bit for bit as 1.48): the multimode filter (1.31: BP / HP /
 //   Notch, filter 2, route, Flt FM, the mode crossfade) runs all voices side by side like the low-pass
-//   (renderFilterExtSb; the comb stays per voice); High runs the oversampled tape 128 samples at a time
+//   (VoiceFilter::renderExtSb; the comb stays per voice); High runs the oversampled tape 128 samples at a time
 //   (TapeHi::processBlock, vectorised across time) while Tape Drive is not ramping; the shimmer's
 //   two-head shifters (Classic, Blend, Reverse) and the Lush heads read their lines without the clamps
 //   their delays never reach. CPU GUARD (appended, default Off): the instance times its own process()
@@ -476,7 +476,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8808;   // 1.78.8 (1*1000 + 78*100 + 8, monotonic)
+        i.version = 8809;   // 1.78.9 (1*1000 + 78*100 + 8, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -497,8 +497,7 @@ public:
         if (!inner_) lk.lock();   // 1.77: the worker may be making an engine
         sr_ = (float)sampleRate;
         guardSet_ = guardLevel_ = 0; guardLevelSnap_.store(0, std::memory_order_relaxed);   // 1.49: unthinned
-        lpValid_ = false; noiseToneSet_ = -1.0f;   // 1.12.2: rate-dependent caches
-        flt2CutSet_ = -1.0f;                                      // 1.31: filter 2 coefficients
+        vox_.filter().invalidate(); noiseToneSet_ = -1.0f;   // rate-dependent caches (the voice filter's: shared low-pass, filter 2)
         for (auto& v : vox_)
         {
             v.fl.setSampleRate(sampleRate); v.fr.setSampleRate(sampleRate);
@@ -512,18 +511,11 @@ public:
         // 1.20: Texture files decoded / resampled here (only when the rate changed), never in process().
         if (!inner_) texBank_.load(sr_);   // 1.74: the second engine plays the outer instance's files
         tex_.prepare(sr_);
-        // 1.31 comb filter lines: longest delay = 1 / 30 Hz (+ FM swing), power of two per line.
-        {
-            int len = 1;
-            while (len < (int)(sr_ / 30.0f * 1.6f) + 8) len <<= 1;
-            combLen_ = len;
-            combBuf_.assign((size_t)kMaxVoices * 2 * (size_t)len, 0.0f);
-            combOn_ = false;
-        }
+        vox_.filter().prepare(sr_, kMaxVoices);   // the comb lines of the voice filter (allocated here, never in process())
         for (auto& v : vox_) { v.tx.h[0].d = nullptr; v.tx.h[1].d = nullptr; }
         ctrlCoef_ = 1.0f - std::exp(-(float)kChunk / (0.03f * sr_));    // ~30 ms glide at chunk rate
-        driftCoef_ = 1.0f - std::exp(-(float)kChunk / (1.5f * sr_));    // ~1.5 s drift glide
-        driftCoef0_ = driftCoef_;                                         // 1.53: Black Hole time dilation scales it
+        vc_.driftCoef = 1.0f - std::exp(-(float)kChunk / (1.5f * sr_));    // ~1.5 s drift glide
+        driftCoef0_ = vc_.driftCoef;                                         // 1.53: Black Hole time dilation scales it
         bhCoef_ = 1.0f - std::exp(-(float)kChunk / (0.1f * sr_));       // 1.53: ~0.1 s horizon glide
         bhCentsCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));  // 1.53: ~0.3 s redshift glide
         fadeStep_ = (float)kChunk / (1.5f * sr_);
@@ -586,9 +578,9 @@ public:
             layers_.strings().reset(); layers_.strings().snap(clock_);
             tex_.reset();   // 1.20: mix at its value (no glide on open), scan from 0
             // 1.31 filter: at its settings, no crossfade; comb lines cleared.
-            fltCur_ = fltPrev_ = fltT_; fltFade0_ = fltFade1_ = 1.0f; fltFm_ = fltFm0_ = fltFmT_;
+            vox_.filter().reset(vc_);   // the voice filter at its configuration, no crossfade
             subStep_ = f1Step_ = f2Step_ = shStep_ = 0;   // 1.55 (the next control tick sets them from the routes)
-            std::fill(combBuf_.begin(), combBuf_.end(), 0.0f); combOn_ = false;
+            vox_.filter().clearComb();
             layers_.resetGenerators();   // Water at its levels (noise reseeded); Cosmos, Sky, City silent until the next note
             mod_.resetTide();   // the Tide from its start
             rhyFiredK_ = INT64_MIN; rhyFire_ = false; seqK_ = INT64_MIN; seqVal_ = seqT_ = 0.0f;   // 1.61
@@ -837,7 +829,7 @@ private:
     static constexpr int kModGain = ModFrame::kGain;   // extra destination: the bus level (Flyby swell)
     static constexpr int kModN = ModFrame::kN;
     static constexpr uint32_t kBaseSeed = EvoLanes::kBaseSeed;
-    static constexpr float kVoiceGain = 0.22f;
+    static constexpr float kVoiceGain = VoiceControls::kVoiceGain;
     static constexpr float kStarGain = 0.3f;   // star level at Star Level 100 %
     static constexpr int kSlots = VoiceEngine::kSlots;   // chord-tone slots per voice (4 sounding + 2 fading)
     static constexpr double kHarmSeg = 2.0;    // harmony step length in evolution segments
@@ -957,8 +949,6 @@ private:
     float voiceReso() const;
 
     void updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp = nullptr);
-    void fenvTick(Voice& v);   // 1.65 filter envelope, per control tick
-    void voiceCut(Voice& v);   // 1.65 the voice's own cutoff and filter coefficients
 
     void controlTick();
 
@@ -969,50 +959,38 @@ private:
     bool hardResetPending_ = true;
 
     // Per-block values and control-rate state.
-    int voiceLimit_ = 8, unison_ = 3, nUni_ = 3;
-    float pos1T_ = 2, pos2T_ = 1, cents1T_ = 0, cents2T_ = 0, subT_ = 0, noiseT_ = 0, cutLogT_ = 11;
+    int voiceLimit_ = 8, nUni_ = 3;
     float pos1_ = 2, pos2_ = 1, cents1_ = 0, cents2_ = 0, sub_ = 0, noise_ = 0, cutLog_ = 11, cutHz_ = 2000;
-    float uniR1_[kMaxUni] = {}, uniR2_[kMaxUni] = {};
-    float g1LT_[kMaxUni] = {}, g1RT_[kMaxUni] = {}, g2LT_[kMaxUni] = {}, g2RT_[kMaxUni] = {};
     float g1L_[kMaxUni] = {}, g1R_[kMaxUni] = {}, g2L_[kMaxUni] = {}, g2R_[kMaxUni] = {};
-    float reso_ = 0.15f, lfoDepth_ = 0.0f, lfoInc_ = 0.0f, drift_ = 0.0f, wow_ = 0.0f, noiseTone_ = 2500.0f;
-    float ampAtk_ = 2500.0f, ampRel_ = 6000.0f, holdFade_ = 8000.0f;
-    float ampDec_ = 2000.0f, ampSus_ = 1.0f, atkCurve_ = 0.0f, relCurve_ = 0.0f;   // 1.35
+    float lfoInc_ = 0.0f;
+    VoiceControls vc_;   // the voices' synthesis controls of this block (readParams(), the routes, the evolution, the layout)
     FxControls fxc_;   // the effects' controls of this block (readParams(), the macros, the Black Hole, the routes)
-    float ctrlCoef_ = 0.05f, driftCoef_ = 0.001f;
+    float ctrlCoef_ = 0.05f;
     float wowCents_ = 0.0f, noiseAmt_ = 0.0f;
     // Harmony & tuning.
     int chordIdx_ = 0, voicing_ = 0, chordOct_ = 0;
     MusicContext music_;   // the key of the block (readParams()): Root, Scale, Tuning and its centre
-    float harmDrift_ = 0.0f, chordLvl_ = 0.6f, chordLvlT_ = 0.6f;
+    float harmDrift_ = 0.0f, chordLvl_ = 0.6f;
     float chordDet_ = 1.0f, slotNear_ = 0.9f, slotFar_ = 0.4f, tuneCoef_ = 0.01f, fadeStep_ = 0.0005f;
     // 1.12.2 caches: the last input of a coefficient computation and its result (see where used).
     // prepare() invalidates the ones that depend on the sample rate.
-    bool uniValid_ = false, lpValid_ = false;
-    float uniDet_ = 0.0f, chordDetX_ = 0.0f, noiseToneSet_ = -1.0f, lpCut_ = 0.0f, lpRes_ = 0.0f;
+    bool uniValid_ = false;
+    float uniDet_ = 0.0f, chordDetX_ = 0.0f, noiseToneSet_ = -1.0f;
     int uniN_ = 0;
-    VoiceLPCoeffs lpC_;
-    // 1.65 brass voice (NebulaVoices.h). fenvOn_ = a voice's cutoff can differ from cutHz_ (Flt Env Amt, Vel Bright or
+    // 1.65 brass voice (NebulaVoices.h). vc_.fenvOn = a voice's cutoff can differ from cutHz_ (Flt Env Amt, Vel Bright or
     // Key Track set, or an envelope offset still gliding back to 0): every voice then gets its own coefficients at
     // the control tick (cutOfs + the shared log cutoff); otherwise the shared 1.64 coefficients, bit for bit.
-    int subShape_ = 0;
-    bool fenvOn_ = false;
-    float fenvAmt_ = 0.0f, fenvSus_ = 0.6f, fenvBite_ = 0.0f, velBright_ = 0.0f, keyTrack_ = 0.0f;
-    float fenvAtkStep_ = 1.0f, fenvFallCoef_ = 1.0f, fenvBiteCoef_ = 1.0f;
     float cutLogNow_ = 11.0f;   // log2 of the cutoff before its clamp (controlTick): the base of every voice's cutoff
-    // 1.65 LP24 Warm (Flt Mode 5): a second, fixed-Q (Q 0.707, k = sqrt 2) stage after filter 1 per voice (states
-    // fw / fwr; coefficients from the voice's own g). Linear stages commute: the same response as fixed-Q first.
-    static constexpr float kWarmK = 1.41421356f;
     float hU_[3] = {1.0f, 0.0f, 0.0f};
     // Mood macros (smoothed Drone, Space, Dream, Memory) and the Memory dust layer.
     float macro_[4] = {0.5f, 0.5f, 0.0f, 0.0f};
-    float dust_ = 0.0f, dustAmt_ = 0.0f, dustLpL_ = 0.0f, dustLpR_ = 0.0f, crL_ = 0.0f, crR_ = 0.0f;
+    float dustAmt_ = 0.0f, dustLpL_ = 0.0f, dustLpR_ = 0.0f, crL_ = 0.0f, crR_ = 0.0f;
     Xorshift32 dustRng_{0x2545F491u};
     static constexpr uint32_t kCrackleThr = 682000u;   // 2^32 * 7 / 44100: ~7 crackles per second
     // Bases the evolution modulates.
     float wave1_ = 2, morph1_ = 0, wave2_ = 1, morph2_ = 0.4f, cents1Base_ = 0, cents2Base_ = 0;
     float cutLogBase_ = 11, noiseBase_ = 0, ensDepthBase_ = 0.5f, bloomBase_ = 0.5f, shimBase_ = 0.15f;
-    float det_ = 12, spr_ = 0.7f, pan1_ = 0, pan2_ = 0, lvl1_ = 0.75f, lvl2_ = 0.5f;
+    float pan1_ = 0, pan2_ = 0, lvl1_ = 0.75f, lvl2_ = 0.5f;
 
     // Evolution engine.
     uint64_t clock_ = 0, blockClock_ = 0;      // absolute sample clock (grid for all control work)
@@ -1047,10 +1025,9 @@ private:
     // Texture defaults (Mix %, slot, Pitch, Scan %, Pos %, Grain ms, Tone %, Width %).
     static constexpr float kTexDef[kNumTex] = {0.0f, 0.0f, 1.0f, 20.0f, 0.0f, 300.0f, 50.0f, 60.0f};
     // 1.27 Strum (chunk rate, audio thread): Amt and its glide, step clock in steps, settings.
-    float strumAmt_ = 0.0f, strumAmtT_ = 0.0f, strumRing_ = 2.0f;
-    double strumPh_ = 0.0, strumBeats_ = 1.0;
+    float strumAmt_ = 0.0f;
+    double strumPh_ = 0.0;
     int64_t strumStep_ = -1;
-    int strumMode_ = 0;
     void strumTick();   // once per chunk, before the chord-tone gains (NebulaVoices.h)
     // 1.61 rhythm (NebulaRhythm.h; audio thread). rhy_ = the grid settings (the step gate / Duck on the bus is the
     // EffectsEngine's, which copies them every block); rhyFree_ = the grid's position (quarter notes) while the MPC is stopped; rhyQ0_ = the
@@ -1087,9 +1064,6 @@ private:
     void skyTick();
     // 1.61 Strum upgrades (Arp Pattern, Ratchet, Arp Chance, Accent, Human); at their defaults the
     // 1.60 strum runs unchanged.
-    int arpPat_ = 0;
-    float ratchet_ = 0.0f, arpChance_ = 1.0f, accent_ = 0.0f;
-    bool arpExt_ = false;              // any of them (or Human) away from its default
     int64_t strumDue_ = -1;            // a step waiting for its Human delay
     float strumDueAt_ = 0.0f;
     int ratN_ = 1, ratDone_ = 1;       // the current step's ratchet count and hits played
@@ -1122,30 +1096,6 @@ private:
     static_assert(sizeof(kX3Def) / sizeof(kX3Def[0]) == (size_t)kNumX3, "one default per 1.64 extra / 1.65 / 1.66 / 1.67 parameter");
     static constexpr float x4Def(int i) { return kX3Def[i - kX3First]; }   // 1.65: default of a brass-voice parameter (1.66: + effects)
     static float tailDef(int k) { return k < kNumRhy ? kRhyDef[k] : k < kNumRhy + kNumCos ? kCosDef[k - kNumRhy] : kX3Def[k - kNumRhy - kNumCos]; }
-    // 1.31 multimode filter (audio thread). A config = filter 1 mode, filter 2 mode, route; a
-    // change crossfades from the previous config (15 ms). fltExt_ = this chunk needs the extended
-    // voice filter (anything but the plain low-pass): else the 1.30 render runs untouched.
-    struct FltCfg { int m1 = 0, m2 = 0, route = 0; bool operator!=(const FltCfg& o) const { return m1 != o.m1 || m2 != o.m2 || route != o.route; } };
-    FltCfg fltT_, fltCur_, fltPrev_;
-    float fltFade0_ = 1.0f, fltFade1_ = 1.0f;          // crossfade prev -> cur over this chunk
-    float fltFm_ = 0.0f, fltFmT_ = 0.0f, fltFm0_ = 0.0f;  // Flt FM depth (chunk glide; 0 = off)
-    float flt2Oct_ = 0.0f, flt2Reso_ = 0.0f, flt2CutSet_ = -1.0f, flt2ResSet_ = -1.0f, flt2OctSet_ = 99.0f, flt2Mul_ = 2.0f;
-    VoiceLPCoeffs lp2C_;
-    bool fltExt_ = false, combOn_ = false;
-    float combD0_ = 100.0f, combD1_ = 100.0f, combFb_ = 0.5f, combNorm_ = 1.0f;
-    std::vector<float> combBuf_;                           // kMaxVoices x 2 x combLen_ (prepare())
-    int combLen_ = 0;
-    void fltTick();                                        // per chunk, in controlTick()
-    void renderFilterExt(Voice& v, int vi, const float* bl, const float* br, const float* sp,
-                         float* oL, float* oR, int n, int phase);
-#if NEBULA_SIMD
-    // 1.49 (CPU; same output bit for bit): renderFilterExt()'s filters for every voice side by side
-    // (NEON on arm64), in place in the voices' buffers; stereo, comb off.
-    void renderFilterExtSb(const int* fv, int nfv, float (*vb)[2][kChunk], const float (*subP)[kChunk], int n, int phase);
-    template <int G>
-    void filterExtRunG(VoiceLP* const* f1, VoiceLP* const* f2, VoiceLP* const* f3, const VoiceLPCoeffs* const* k1,
-                       float* const* xs, const float* const* sps, int m, int n, int phase);
-#endif
     // Late defaults (the programs are built before these parameters exist): Mono Bass Off, 120 Hz;
     // Pulse 0 %, 1/8, Sine, 50 %; Strum 0 %, Up, 1/4, 200 %; 1.31 filter LP, Flt2 Off, +1 oct, 0 %,
     // Series, Flt FM 0 %.
@@ -1242,10 +1192,9 @@ private:
     double stagedWater_ = 0.0, stagedWaterCap_ = 0.0;
     bool stagedHasWater_ = false;
     // 1.39 chord progression: the drone moves through scale degrees (progTick(), 32-sample grid).
-    int progPat_ = 0, progBars_ = 2;
-    double progPos_ = 0.0, progStepPerChunk_ = 0.0;
+    double progPos_ = 0.0;
     int64_t progStep_ = -1;
-    float progCents_ = 0.0f, progT_ = 0.0f, progCoef_ = 1.0f;
+    float progCents_ = 0.0f, progT_ = 0.0f;
     // 1.56: the Parallel shift of the stars, Water's tuned events, the Strings and the Hawking sparks
     // (progLayT_ = the chord's interval in Parallel, 0 in Diatonic / Off; progLay_ glides there like progCents_).
     float progLay_ = 0.0f, progLayT_ = 0.0f;
@@ -1253,7 +1202,6 @@ private:
     // 1.42 Diatonic: the step's degree in the implied 7-note scale (progPcs_, Free = major, Min Pent =
     // natural minor), the parallel shift in semitones (progSemis_) and the fold (-12 when the degree's
     // root lies above the tritone). diaShift(pitch) = how far that pitch moves (semitones).
-    bool progDia_ = false;      // Prog Mode Diatonic (the setting)
     // 1.49 CPU Guard (runtime only, never saved; NebulaControls.h guardUpdate()). Level 0 = no cap.
     static constexpr int kGuardMax = 4;
     static constexpr int kGuardUni[kGuardMax + 1] = {kMaxUni, 5, 3, 2, 1};
@@ -1282,7 +1230,6 @@ private:
     float binDepth_ = 0.7f;
     nebula::Binaural bin_;             // ear delays / head shadow (NebulaBinaural.h, shared with Nebula FX)
     void binTick();
-    float vlfoDelayTicks_ = 0.0f;                  // 1.65 VLFO Delay in control ticks (0 = the vibrato is there at once)
     int waterSync_ = 0;
     double waterDivBeats_ = 1.0, waterBpm_ = 120.0;
     // 1.36 mod-matrix / Express routes to the Colour, Texture, Water, Pulse and Strum destinations.
@@ -1294,14 +1241,12 @@ private:
 
     // 1.34 Cross FM (audio thread): depth glide (chunk rate, ramped per sample), mode, modulator
     // low-pass coefficient, the modulator of each voice this chunk (-1 = itself, Osc 2 -> Osc 1).
-    float xfm_ = 0.0f, xfm0_ = 0.0f, xfmT_ = 0.0f, xfmTone_ = 0.6f, xfmToneSet_ = -1.0f, xfmLpA_ = 1.0f;
-    int xfmMode_ = 0;
+    float xfm_ = 0.0f, xfm0_ = 0.0f, xfmToneSet_ = -1.0f, xfmLpA_ = 1.0f;
     bool xfmOn_ = false;
     int xfmSrc_[kMaxVoices] = {};
     void xfmTick();   // per chunk, in controlTick()
     // 1.33 subharmonics: levels (chunk glide like the sub) and divisors; polyrhythm ratios.
-    float subh1_ = 0.0f, subh1T_ = 0.0f, subh2_ = 0.0f, subh2T_ = 0.0f;
-    int subh1Div_ = 3, subh2Div_ = 4;
+    float subh1_ = 0.0f, subh2_ = 0.0f;
     // Poly ratios: PolyRatios (NebulaTypes.h).
     // 1.55 routes to the Cross FM / subharmonic / envelope / filter / shimmer destinations (Move::kXfm ..
     // kShimMd): the values readParams() read (bases) and the step offsets of the stepped ones (hysteresis).

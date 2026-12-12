@@ -29,6 +29,7 @@
 #include "NebulaEnv.h"       // AmpEnv
 #include "NebulaTexture.h"   // TexVoice
 #include "NebulaVoiceLP.h"
+#include "NebulaVoiceFilter.h"
 #include "dsp/math.h"
 #include "dsp/noise.h"
 
@@ -97,7 +98,7 @@ public:
         float xfmCur[kChunk] = {}, xfmPrev[kChunk] = {};
         float xfmLp = 0.0f, xfmLpU[kMaxUni] = {};
         float xfmEg = 0.0f;              // envelope x velocity at the chunk start (latched in xfmTick)
-        float combLp[2] = {0, 0};        // comb: loop damping state (the buffer is Nebula's combBuf_)
+        float combLp[2] = {0, 0};        // comb: loop damping state (the lines are the VoiceFilter's)
         int combW = 0;                   // comb write position
         float drift[2] = {0, 0}, driftT[2] = {0, 0};
         int driftCnt[2] = {0, 0};
@@ -118,6 +119,9 @@ public:
     const Voice& operator[](int i) const { return voices_[i]; }
     int index(const Voice& v) const { return (int)(&v - voices_); }
     uint32_t order() const { return order_; }   // the note-on counter (the last note's Voice::order)
+    // The voices' filter (NebulaVoiceFilter.h): configuration, crossfade, comb lines, the shared low-pass.
+    VoiceFilter& filter() { return filter_; }
+    const VoiceFilter& filter() const { return filter_; }
 
     // ---- keys -------------------------------------------------------------------------------
     bool keyDown(int n) const { return keyDown_[n]; }
@@ -346,6 +350,9 @@ public:
     float bend() const { return bendCents_; }   // cents
 
 private:
+    VoiceFilter filter_;
+    static_assert(VoiceFilter::kMaxVoices == kMaxVoices, "the filter's side-by-side lanes cover every voice");
+
     template <class P>
     int alloc(P& p, int n, bool held)
     {

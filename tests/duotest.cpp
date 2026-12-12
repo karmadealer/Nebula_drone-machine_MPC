@@ -222,9 +222,9 @@ int main(int argc, char** argv)
         a.set(P("Seamless"), 0.5f); a.prog(byName(a, "PRG Pop Drone")); sec(a, 1); bad += std::lround(a.get(iRoot) * 11) != 2;
         a.set(P("Sound Type"), chN(0, 8)); a.set(P("Sound"), chN(5, 37)); sec(a, 12); bad += std::lround(a.get(iRoot) * 11) != 2 || std::lround(a.get(iScale) * 5) != 1;
         CHECK(bad == 0, "solo program changes keep the key while DUO is on");
-        CHECK(N(a).progPat_ == 0 && N(a).bedE().bkRoot_ == 2, "Chord Prog rests; the BED is in the solo's key");
+        CHECK(N(a).vc_.progPat == 0 && N(a).bedE().bkRoot_ == 2, "Chord Prog rests; the BED is in the solo's key");
         a.set(iDuo, 0.0f); sec(a, 2); a.set(P("Seamless"), 0.0f); a.run(B); a.prog(0); a.run(B); a.prog(byName(a, "PRG Pop Drone")); sec(a, 0.1);
-        CHECK(N(a).progPat_ != 0, "DUO off: programs bring their own again");
+        CHECK(N(a).vc_.progPat != 0, "DUO off: programs bring their own again");
     }
     {   // SOUNDS page: it works on the sound that is being edited
         Inst a; duoOn(a); const int p0 = N(a).currentProgram();

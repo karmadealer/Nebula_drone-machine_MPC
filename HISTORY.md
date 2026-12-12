@@ -4,6 +4,45 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.9 — Engine refactor R7b1: the voices' controls and the voice filter
+
+Version 8809; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R7b1 of the
+engine refactor (`design/claude/plan-refactor-engines.md`; R7b is split in turn: R7b1 the controls and the filter,
+R7b2 Strum / Arp, the progression, the oscillators, noise, dust and Texture): moves and renames only, no arithmetic
+touched.
+- **NebulaTypes.h**: `struct VoiceControls` (member `vc_` of `Nebula`), the synthesis controls the control code makes of
+  the parameters (amp envelope, the oscillators' targets, unison ratios and gains, Detune / Spread, Drift / Wow,
+  Resonance, filter LFO depth, noise tone, Memory dust, Sub Shape, subharmonics, VLFO Delay, the filter envelope and
+  Vel Bright / Key Track, the filter configuration, Flt FM and filter 2, Cross FM, Strum / Arp / Ratchet / Accent and
+  the progression's settings) and the voice gain `kVoiceGain`; `struct FltCfg` (was nested in Nebula). 67 members
+  `x_` became `vc_.x` (a mechanical rename); the control code (NebulaControls.h, NebulaControlTicks.h, NebulaDuo.h)
+  writes them, the synthesis reads them. The values the synthesis glides itself (pos1_, cents1_, the unison gains,
+  sub_, noise_, cutLog_, chordLvl_, subh1_ / subh2_, strumAmt_, xfm_ ...) stay synthesis state.
+- **NebulaVoiceFilter.h** (new): `class VoiceFilter`, a support class of the VoiceEngine (owned by it, reached as
+  `vox_.filter()`; templates on the voice and the voice container, so the header needs no engine): the shared
+  low-pass coefficients of a control tick (`shared()`, the old lpC_ cache), the filter envelope (`envTick()`) and a
+  voice's own cutoff (`voiceCut()`), the multimode filter's chunk tick (`tick()`: configuration crossfade, Flt FM
+  glide, filter 2's coefficients, the comb's delay and feedback), `renderExt()` (one voice through the extended filter)
+  and `renderExtSb()` (NEBULA_SIMD: every voice side by side), the comb lines (`prepare()`, the only allocation,
+  `clearComb()`). Removed from Nebula: fenvTick, voiceCut, fltTick, renderFilterExt, renderFilterExtSb,
+  filterExtRunG, kWarmK and their 23 fields.
+- **Decision** (rule 9, in the plan): the configuration crossfade (`fltFade1_`) belongs to the filter; the mod
+  routes' mode step reads it through `VoiceFilter::settled()` at the same moment as before. The other fields both
+  sides wrote (progPos_, progStep_, progLay_, progCents_) are R7b2's.
+- **tests/r7b1test.cpp** (new, rule 18): the VoiceFilter without the plugin (20 checks, see tests/README.md);
+  duotest, duobed.h and guardtest read the renamed controls through `vc_`.
+- **Results**, 1.78.9 against 1.78.8 (01a7c2b): regress 201 x 2 and regressq 1217 runs bit-identical, scenregress 64
+  runs and stateregress 1607 checks identical; the same with both DLLs built with `-mcpu=x86_64_v3`; step a (the
+  rename alone) checked the same way before step b. `-DNEBULA_SCALAR` builds of both (the arm32 path): regress and
+  regressq bit-identical, plain and FMA. r7b1test, r7test, r6test, r5test, r4test, r3test, r2test, snaptest, synctest,
+  duotest, livetest, offtest, guardtest PASS. bench pinned to CPU 2, best of 5: reference / new 0.995-1.011. Builds native /
+  arm32 / arm64 and Nebula FX: 0 errors, 0 warnings, validate PASS.
+- **Found, not changed** (1.78.8 does the same): the vector build (SSE on x86-64, NEON on arm64) and the scalar
+  build (arm32) of the same version differ in regressq on programs 183, 184, 185 and 190 (24 runs plain, 30 with
+  FMA); the README claims the two paths are bit-identical. Worth a look outside the refactor. duotest crashed once
+  (segfault in the SET AS BED section) while other tests loaded the machine, then passed 7 runs in a row (the 1.78.8
+  build 3 of 3): an intermittent fault, cause unknown.
+
 ## 1.78.8 — Engine refactor R7a: the voice engine (who plays the voices)
 
 Version 8808; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R7a of the

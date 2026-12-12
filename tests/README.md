@@ -1057,6 +1057,16 @@ Keep harnesses here; never put build outputs in this folder.
     DUO's BED runs, resetHold / adoptHeld / handOver; Express (Press Curve, the loudest pad, pad up, All Notes Off
     clears the pressure, wheel, bend); a voice forced by the BED keeps its role, a solo note on it clears it; two
     engines given the same calls end the same (43 checks).
+  - **r7b1test.exe** (engine refactor R7b1; `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src
+    plugins/Nebula/tests/r7b1test.cpp`; < 1 s): the VoiceFilter (NebulaVoiceFilter.h included first and alone, then
+    the VoiceEngine for its voices; no Nebula.cpp; the controls a VoiceControls filled by the test). Not polymorphic;
+    a new filter and the settled plain low-pass are not extended; the shared low-pass = VoiceLP::coeffs, cached; a
+    new mode crossfades over 15 ms, back to LP ends plain once settled, Flt FM is extended; the comb starts its lines
+    from rest, its first echo one delay (sr / cutoff) later, another mode stops it; renderExt() in plain LP = the plain
+    low-pass loop and the side-by-side run (NEBULA_SIMD: skipped in a scalar build) = renderExt() voice by voice
+    (BP + filter 2 parallel + Flt FM, a crossfade to LP24 Warm), same bits; the filter envelope (attack with Bite,
+    fall to Sustain, release); Key Track in voiceCut(), a still input makes no new coefficients; two filters given
+    the same calls end the same; reset() (20 checks).
   - Found by stateregress, 1.78.0 behaviour (not changed by the refactor): a project with DUO on, loaded and saved
     again, differs in 4 bytes near the end of the BED's own state (a float, about 0.73, comes back as `ff ff ff ff`); from
     then on it saves the same.

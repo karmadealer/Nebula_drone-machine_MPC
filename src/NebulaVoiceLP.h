@@ -34,7 +34,7 @@ public:
     void set(const VoiceLPCoeffs& c) { c_ = c; }
     const VoiceLPCoeffs& get() const { return c_; }
     void reset() { ic1eq_ = ic2eq_ = 0.0f; }
-    // The two integrator states (the side-by-side multimode run, Nebula::renderFilterExtSb).
+    // The two integrator states (the side-by-side multimode run, VoiceFilter::renderExtSb).
     float s1() const { return ic1eq_; }
     float s2() const { return ic2eq_; }
     void setState(float a, float b) { ic1eq_ = a; ic2eq_ = b; }

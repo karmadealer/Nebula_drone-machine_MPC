@@ -153,7 +153,7 @@ static void bedTests()
         CHECK(setBed(a) && held(N(a).bedE()) == "48 55 ", "a drone HOLD keeps can be set with no key down");
         a.prog(byName(a, "DST Skyline")); a.run(B); a.set(iRoot, chN((root + 5) % 12, 12));
         std::set<int> deg; for (int k = 0; k < 200; ++k) { sec(a, 0.1); deg.insert(N(a).bedE().progDeg_); }
-        CHECK(N(a).bedE().progPat_ != 0 && deg.size() >= 3 && N(a).bedE().getInt(Nebula::kRoot) == root, "As Played: the BED goes on with its own Chord Prog and key");
+        CHECK(N(a).bedE().vc_.progPat != 0 && deg.size() >= 3 && N(a).bedE().getInt(Nebula::kRoot) == root, "As Played: the BED goes on with its own Chord Prog and key");
         CHECK(a.get(iPat) == 0.0f || N(a).soloE().getInt(Nebula::kRoot) != root, "the SOLO has its own");
         a.playing = false; sec(a, 0.5); CHECK(held(N(a).bedE()) == "48 55 ", "stop: the BED plays on");
     }

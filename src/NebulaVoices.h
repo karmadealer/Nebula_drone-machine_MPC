@@ -88,11 +88,7 @@ inline void Nebula::startSound(Voice& v, bool wasSounding)
         // No Cross FM signal from the voice's previous note.
         for (int i = 0; i < kChunk; ++i) v.xfmCur[i] = v.xfmPrev[i] = 0.0f;
         v.xfmLp = 0.0f; for (auto& u : v.xfmLpU) u = 0.0f;
-        if (combOn_)
-        {
-            const int vi = vox_.index(v);
-            std::fill(combBuf_.begin() + (size_t)vi * 2 * (size_t)combLen_, combBuf_.begin() + (size_t)(vi + 1) * 2 * (size_t)combLen_, 0.0f);
-        }
+        vox_.filter().clearComb(vox_.index(v));   // only while the comb runs
         assignTones(v, true);    // chord tones start with the note (the amp envelope fades them in)
     }
     else assignTones(v, false);
@@ -100,7 +96,7 @@ inline void Nebula::startSound(Voice& v, bool wasSounding)
     // Every note-on starts the filter envelope's attack (from where it is: a retriggered voice rises from its
     // current value) and the VLFO Delay fade.
     v.fenvStage = 0; v.age = 0;
-    setEnv(v, ampRel_);
+    setEnv(v, vc_.ampRel);
     v.env.noteOn();
     updateVoiceControl(v);
     // Texture: new grains for a new note (own random generator: v.rng is untouched), pitch now.
@@ -111,10 +107,10 @@ inline void Nebula::startSound(Voice& v, bool wasSounding)
 inline void Nebula::releaseVoice(Voice& v, bool fade)
 {
     v.gate = false; v.held = false; v.fadeRel = fade;
-    setEnv(v, fade ? holdFade_ : ampRel_);
+    setEnv(v, fade ? vc_.holdFade : vc_.ampRel);
     // The filter envelope falls to 0 with the amp release (time constant release / 3).
     v.fenvStage = 2;
-    v.fenvRelCoef = std::exp(-3.0f * (float)kChunk / (std::max(10.0f, fade ? holdFade_ : ampRel_) * 0.001f * sr_));
+    v.fenvRelCoef = std::exp(-3.0f * (float)kChunk / (std::max(10.0f, fade ? vc_.holdFade : vc_.ampRel) * 0.001f * sr_));
     v.env.noteOff();
 }
 
@@ -124,14 +120,14 @@ inline void Nebula::releaseVoice(Voice& v, bool fade)
 // (Sustain 100 % makes the decay a single sample at 1.0 whatever its time: the 1.34 output).
 inline void Nebula::setEnv(Voice& v, float rel)
 {
-    const float atk = v.swellMs > ampAtk_ ? v.swellMs : ampAtk_;   // 1.60 Swell In stretches the attack
-    if (sameBits(atk, v.envAtk) && sameBits(rel, v.envRel) && sameBits(ampDec_, v.envDec)
-        && sameBits(ampSus_, v.envSus) && sameBits(atkCurve_, v.envAc) && sameBits(relCurve_, v.envRc)) return;
-    v.envAtk = atk; v.envRel = rel; v.envDec = ampDec_; v.envSus = ampSus_; v.envAc = atkCurve_; v.envRc = relCurve_;
-    v.env.set(atk, ampDec_, ampSus_, rel, atkCurve_, relCurve_);
+    const float atk = v.swellMs > vc_.ampAtk ? v.swellMs : vc_.ampAtk;   // 1.60 Swell In stretches the attack
+    if (sameBits(atk, v.envAtk) && sameBits(rel, v.envRel) && sameBits(vc_.ampDec, v.envDec)
+        && sameBits(vc_.ampSus, v.envSus) && sameBits(vc_.atkCurve, v.envAc) && sameBits(vc_.relCurve, v.envRc)) return;
+    v.envAtk = atk; v.envRel = rel; v.envDec = vc_.ampDec; v.envSus = vc_.ampSus; v.envAc = vc_.atkCurve; v.envRc = vc_.relCurve;
+    v.env.set(atk, vc_.ampDec, vc_.ampSus, rel, vc_.atkCurve, vc_.relCurve);
 }
 
-inline float Nebula::voiceReso() const { return clamp(reso_ + mod_.frame().reso, 0.0f, 0.9f); }
+inline float Nebula::voiceReso() const { return clamp(vc_.reso + mod_.frame().reso, 0.0f, 0.9f); }
 
 // Per-voice control: pitch (drift, wow, bend), oscillator increments, filter.
 inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
@@ -143,7 +139,7 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
             v.driftT[j] = v.rng.nextBipolar();
             v.driftCnt[j] = (int)((1.0f + 3.0f * v.rng.nextFloat()) * sr_ / kChunk);   // new target every 1-4 s
         }
-        v.drift[j] += driftCoef_ * (v.driftT[j] - v.drift[j]);
+        v.drift[j] += vc_.driftCoef * (v.driftT[j] - v.drift[j]);
     }
     const ModFrame& mf = mod_.frame();
     float common = wowCents_ + vox_.bend() + v.tune + mf.cents;
@@ -156,20 +152,20 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
     {
         float vib = clamp(200.0f * mf.vlfoPitch * mf.vlfo(mf.vlfoPh + 0.618034 * (double)(v.role >= 0 ? v.vibNote : v.note < 0 ? 0 : v.note)), -1200.0f, 1200.0f);
         // 1.65 VLFO Delay: the vibrato fades in (smoothstep) over the delay after this voice's note-on.
-        if ((float)v.age < vlfoDelayTicks_) { const float r = (float)v.age / vlfoDelayTicks_; vib *= r * r * (3.0f - 2.0f * r); }
+        if ((float)v.age < vc_.vlfoDelayTicks) { const float r = (float)v.age / vc_.vlfoDelayTicks; vib *= r * r * (3.0f - 2.0f * r); }
         common += vib;
     }
-    const float f1 = v.baseHz * std::exp2(((v.role >= 0 ? cents1_ + v.oc1 : cents1_) + common + v.drift[0] * drift_ * 18.0f) / 1200.0f);
-    const float f2 = v.baseHz * std::exp2(((v.role >= 0 ? cents2_ + v.oc2 : cents2_) + common + v.drift[1] * drift_ * 18.0f) / 1200.0f);
+    const float f1 = v.baseHz * std::exp2(((v.role >= 0 ? cents1_ + v.oc1 : cents1_) + common + v.drift[0] * vc_.drift * 18.0f) / 1200.0f);
+    const float f2 = v.baseHz * std::exp2(((v.role >= 0 ? cents2_ + v.oc2 : cents2_) + common + v.drift[1] * vc_.drift * 18.0f) / 1200.0f);
     const float inv = 1.0f / sr_;
     for (int k = 0; k < nUni_; ++k)
     {
-        v.o1[k].setInc(f1 * uniR1_[k] * inv);
-        v.o2[k].setInc(f2 * uniR2_[k] * inv);
+        v.o1[k].setInc(f1 * vc_.uniR1[k] * inv);
+        v.o2[k].setInc(f2 * vc_.uniR2[k] * inv);
     }
     v.subInc = clamp(f1 * 0.5f * inv, 0.0f, 0.45f);
-    if (subh1_ > 0.0f || subh1T_ > 0.0f) v.sh1.setInc(f1 * inv / (float)subh1Div_);   // 1.33
-    if (subh2_ > 0.0f || subh2T_ > 0.0f) v.sh2.setInc(f2 * inv / (float)subh2Div_);
+    if (subh1_ > 0.0f || vc_.subh1T > 0.0f) v.sh1.setInc(f1 * inv / (float)vc_.subh1Div);   // 1.33
+    if (subh2_ > 0.0f || vc_.subh2T > 0.0f) v.sh2.setInc(f2 * inv / (float)vc_.subh2Div);
     for (auto& s : v.slots)
     {
         if (s.g <= 0.0f && s.gT <= 0.0f) continue;
@@ -180,59 +176,12 @@ inline void Nebula::updateVoiceControl(Voice& v, const VoiceLPCoeffs* lp)
         s.oL.setInc(fs * chordDet_);
         s.oR.setInc(fs / chordDet_);
     }
-    if (fenvOn_) voiceCut(v);                     // 1.65: this voice's own cutoff (envelope, velocity, key)
+    if (vc_.fenvOn) VoiceFilter::voiceCut(v, vc_, cutLogNow_, voiceReso());                     // 1.65: this voice's own cutoff (envelope, velocity, key)
     else if (lp) { v.fl.set(*lp); v.fr.set(*lp); v.cutSet = -1.0f; }   // control tick: computed once for all voices
     else
     {
         const VoiceLPCoeffs c = v.fl.coeffs(cutHz_, voiceReso());
         v.fl.set(c); v.fr.set(c); v.cutSet = -1.0f;
-    }
-}
-
-// ---- 1.65 brass voice ------------------------------------------------------------------------
-// The filter envelope of one voice, once per control tick (only while Flt Env Amt is not 0). Attack: a linear
-// rise to 1 in Flt Env Atk, the Bite overshoot riding on it (Env Bite x the envelope); at the peak the overshoot
-// falls back with a 40 ms time constant while the envelope falls to Flt Env Sus (time constant Fall / 3); the
-// release falls to 0 with the amp release. Values in 0..2 (1 + Bite at most).
-inline void Nebula::fenvTick(Voice& v)
-{
-    switch (v.fenvStage)
-    {
-        case 0:
-            v.fenv += fenvAtkStep_;
-            if (v.fenv >= 1.0f) { v.fenv = 1.0f; v.fenvStage = 1; v.fenvBite = std::max(v.fenvBite, fenvBite_); }
-            else v.fenvBite = std::max(v.fenvBite * fenvBiteCoef_, v.fenv * fenvBite_);
-            break;
-        case 1:
-            v.fenv = fenvSus_ + (v.fenv - fenvSus_) * fenvFallCoef_;
-            v.fenvBite *= fenvBiteCoef_;
-            break;
-        default:
-            v.fenv *= v.fenvRelCoef;
-            v.fenvBite *= fenvBiteCoef_;
-            if (v.fenv < 1.0e-6f) v.fenv = 0.0f;
-            break;
-    }
-    if (v.fenvBite < 1.0e-6f) v.fenvBite = 0.0f;
-}
-
-// This voice's cutoff: the shared log cutoff (knob, filter LFO, routes) + the voice's offset in octaves (Flt Env Amt
-// x the envelope, Vel Bright x velocity: +-2 octaves around velocity 64, Key Track x the note's distance from note 60
-// in octaves), clamped like cutHz_. tan() only when the cutoff or the resonance moved (a held note in sustain
-// with a still filter costs nothing).
-inline void Nebula::voiceCut(Voice& v)
-{
-    float ofs = 0.0f;
-    if (fenvAmt_ != 0.0f) ofs += fenvAmt_ * (v.fenv + v.fenvBite);
-    if (velBright_ != 0.0f) ofs += velBright_ * 2.0f * clamp(2.0f * (v.vel - 0.55f) / 0.45f - 1.0f, -1.0f, 1.0f);
-    if (keyTrack_ != 0.0f && v.note >= 0) ofs += keyTrack_ * ((float)(v.note - 60) + 0.01f * v.gl) * (1.0f / 12.0f);
-    v.cutOfs = ofs;
-    const float cut = clamp(std::exp2(cutLogNow_ + ofs), 30.0f, 19000.0f), reso = voiceReso();
-    if (!sameBits(cut, v.cutSet) || !sameBits(reso, v.resSet))
-    {
-        v.cutSet = cut; v.resSet = reso;
-        const VoiceLPCoeffs c = v.fl.coeffs(cut, reso);
-        v.fl.set(c); v.fr.set(c);
     }
 }
 
@@ -244,23 +193,23 @@ inline void Nebula::voiceCut(Voice& v)
 // faded out): returns at once and the chord-tone gains are left as they were (bit for bit).
 inline void Nebula::strumTick()
 {
-    if (strumAmt_ == 0.0f && strumAmtT_ == 0.0f) { strumStep_ = -1; return; }
+    if (strumAmt_ == 0.0f && vc_.strumAmtT == 0.0f) { strumStep_ = -1; return; }
     const float glide = (float)kChunk / (0.020f * sr_);
-    if (strumAmt_ < strumAmtT_) strumAmt_ = std::min(strumAmtT_, strumAmt_ + glide);
-    else if (strumAmt_ > strumAmtT_) strumAmt_ = std::max(strumAmtT_, strumAmt_ - glide);
+    if (strumAmt_ < vc_.strumAmtT) strumAmt_ = std::min(vc_.strumAmtT, strumAmt_ + glide);
+    else if (strumAmt_ > vc_.strumAmtT) strumAmt_ = std::max(vc_.strumAmtT, strumAmt_ - glide);
     const double pps = ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_;
     if (starSong_)
-        strumPh_ = (blockPpq_ + (double)(clock_ - blockClock_) * pps) / strumBeats_;
+        strumPh_ = (blockPpq_ + (double)(clock_ - blockClock_) * pps) / vc_.strumBeats;
     else
-        strumPh_ += (double)kChunk * pps / strumBeats_;
+        strumPh_ += (double)kChunk * pps / vc_.strumBeats;
     const int64_t step = (int64_t)std::floor(strumPh_);
     const bool fire = step != strumStep_;
     strumStep_ = step;
-    const float stepSmp = (float)(strumBeats_ / pps);
+    const float stepSmp = (float)(vc_.strumBeats / pps);
     // Ring: the envelope falls 60 dB in Strum Ring x one step.
-    const float dec = std::exp(-6.9078f * (float)kChunk / std::max(1.0f, strumRing_ * stepSmp));
+    const float dec = std::exp(-6.9078f * (float)kChunk / std::max(1.0f, vc_.strumRing * stepSmp));
     const float att = 1.0f - std::exp(-(float)kChunk / (0.005f * sr_));
-    if (arpExt_)
+    if (vc_.arpExt)
     {
         // 1.61 Arp upgrades: Arp Chance skips a step, Human delays it (up to 30 ms, a quarter of a step at
         // most) and varies its level, Accent makes the first step of a beat (of a bar for steps of a beat
@@ -271,18 +220,18 @@ inline void Nebula::strumTick()
             const float sSec = stepSmp / sr_;
             strumDue_ = step; ratN_ = 1; ratDone_ = 0;
             strumDueAt_ = rhy_.human > 0.0f ? rhy_.human * std::min(0.25f, 0.03f / std::max(sSec, 1.0e-3f)) * Rhythm::rnd(sd, 2, step) : 0.0f;
-            if (arpChance_ < 1.0f && Rhythm::rnd(sd, 0, step) >= arpChance_) strumDue_ = -1;
+            if (vc_.arpChance < 1.0f && Rhythm::rnd(sd, 0, step) >= vc_.arpChance) strumDue_ = -1;
             else
             {
-                if (ratchet_ > 0.0f && Rhythm::rnd(sd, 3, step) < ratchet_)
-                    ratN_ = (ratchet_ > 0.5f && Rhythm::rnd(sd, 4, step) < 2.0f * (ratchet_ - 0.5f)) ? 3 : 2;
+                if (vc_.ratchet > 0.0f && Rhythm::rnd(sd, 3, step) < vc_.ratchet)
+                    ratN_ = (vc_.ratchet > 0.5f && Rhythm::rnd(sd, 4, step) < 2.0f * (vc_.ratchet - 0.5f)) ? 3 : 2;
                 float lvl = 1.0f;
-                if (accent_ > 0.0f)
+                if (vc_.accent > 0.0f)
                 {
-                    const double unit = strumBeats_ < 0.999 ? 1.0 : (beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0);
-                    const double at = (double)step * strumBeats_;
+                    const double unit = vc_.strumBeats < 0.999 ? 1.0 : (beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0);
+                    const double at = (double)step * vc_.strumBeats;
                     const double r = at - std::floor(at / unit) * unit;
-                    if (r > 0.5 * strumBeats_ && unit - r > 0.5 * strumBeats_) lvl = 1.0f - 0.6f * accent_;
+                    if (r > 0.5 * vc_.strumBeats && unit - r > 0.5 * vc_.strumBeats) lvl = 1.0f - 0.6f * vc_.accent;
                 }
                 if (rhy_.human > 0.0f) lvl *= 1.0f - 0.35f * rhy_.human * Rhythm::rnd(sd, 1, step);
                 ratLvl_ = lvl;
@@ -315,7 +264,7 @@ inline void Nebula::strumTick()
                     const int64_t s = step < 0 ? 0 : step;
                     int pos;
                     const int j = (int)(s % n);
-                    switch (arpPat_)
+                    switch (vc_.arpPat)
                     {
                         case 1: pos = (j & 1) == 0 ? j / 2 : n - 1 - j / 2; break;                       // Converge
                         case 2: { const int c = n - 1 - j; pos = (c & 1) == 0 ? c / 2 : n - 1 - c / 2; break; }   // Diverge
@@ -323,9 +272,9 @@ inline void Nebula::strumTick()
                         case 4: { if (n < 2) { pos = 0; break; } const int t = (int)(s % (2 * n - 2)); pos = (t & 1) == 0 ? n - 1 : t / 2; break; }      // Pinky
                         case 5: { const int h = (n + 1) / 2; pos = j < h ? 2 * j : 2 * (j - h) + 1; break; }   // Skip
                         default:
-                            if (strumMode_ == 1) pos = n - 1 - j;
-                            else if (strumMode_ == 2 && n > 1) { const int p = (int)(s % (2 * n - 2)); pos = p < n ? p : 2 * n - 2 - p; }
-                            else if (strumMode_ == 3) pos = (int)(Mutator::hash((uint32_t)s * 0x9E3779B9u + (uint32_t)v.note) % (uint32_t)n);
+                            if (vc_.strumMode == 1) pos = n - 1 - j;
+                            else if (vc_.strumMode == 2 && n > 1) { const int p = (int)(s % (2 * n - 2)); pos = p < n ? p : 2 * n - 2 - p; }
+                            else if (vc_.strumMode == 3) pos = (int)(Mutator::hash((uint32_t)s * 0x9E3779B9u + (uint32_t)v.note) % (uint32_t)n);
                             else pos = j;
                             break;
                     }
@@ -360,9 +309,9 @@ inline void Nebula::strumTick()
             {
                 int pos;
                 const int64_t s = step < 0 ? 0 : step;
-                if (strumMode_ == 1) pos = n - 1 - (int)(s % n);
-                else if (strumMode_ == 2 && n > 1) { const int p = (int)(s % (2 * n - 2)); pos = p < n ? p : 2 * n - 2 - p; }
-                else if (strumMode_ == 3) pos = (int)(Mutator::hash((uint32_t)s * 0x9E3779B9u + (uint32_t)v.note) % (uint32_t)n);
+                if (vc_.strumMode == 1) pos = n - 1 - (int)(s % n);
+                else if (vc_.strumMode == 2 && n > 1) { const int p = (int)(s % (2 * n - 2)); pos = p < n ? p : 2 * n - 2 - p; }
+                else if (vc_.strumMode == 3) pos = (int)(Mutator::hash((uint32_t)s * 0x9E3779B9u + (uint32_t)v.note) % (uint32_t)n);
                 else pos = (int)(s % n);
                 v.strumEnv[idx[pos]] = 1.0f;
             }
@@ -375,326 +324,14 @@ inline void Nebula::strumTick()
     }
 }
 
-// 1.31 multimode filter, once per chunk (after cutHz_): config crossfade (15 ms), Flt FM glide,
-// filter 2 coefficients (once for all voices, cached) and the comb delay / feedback. With LP,
-// Flt2 Off and Flt FM 0 (settled) fltExt_ is false and render() runs the 1.30 code.
-inline void Nebula::fltTick()
-{
-    if (fltFade1_ >= 1.0f) fltPrev_ = fltCur_;
-    if (fltT_ != fltCur_)
-    {
-        // 1.65: LP24 Warm comes in: its second stage starts from rest (the 15 ms crossfade covers it).
-        if (fltT_.m1 == 5 && fltCur_.m1 != 5 && fltPrev_.m1 != 5) for (auto& v : vox_) { v.fw.reset(); v.fwr.reset(); }
-        fltPrev_ = fltCur_; fltCur_ = fltT_; fltFade1_ = 0.0f;
-    }
-    fltFade0_ = fltFade1_;
-    if (fltFade1_ < 1.0f) fltFade1_ = std::min(1.0f, fltFade1_ + (float)kChunk / (0.015f * sr_));
-    fltFm0_ = fltFm_;
-    fltFm_ += ctrlCoef_ * (fltFmT_ - fltFm_);
-    if (std::fabs(fltFmT_ - fltFm_) < 1.0e-4f) fltFm_ = fltFmT_;
-    const FltCfg& c = fltCur_; const FltCfg& p = fltPrev_;
-    fltExt_ = c.m1 != 0 || c.m2 != 0 || p.m1 != 0 || p.m2 != 0 || fltFm_ != 0.0f || fltFm0_ != 0.0f || fltFade0_ < 1.0f;
-    if (!fltExt_) { combOn_ = false; return; }
-    if (c.m2 != 0 || p.m2 != 0)
-    {
-        if (!sameBits(flt2Oct_, flt2OctSet_)) { flt2OctSet_ = flt2Oct_; flt2Mul_ = std::exp2(flt2Oct_); }
-        const float cut2 = clamp(cutHz_ * flt2Mul_, 20.0f, 20000.0f);
-        if (!sameBits(cut2, flt2CutSet_) || !sameBits(flt2Reso_, flt2ResSet_))
-        { flt2CutSet_ = cut2; flt2ResSet_ = flt2Reso_; lp2C_ = vox_[0].fl.coeffs(cut2, flt2Reso_); }
-    }
-    if (c.m1 == 4 || p.m1 == 4)
-    {
-        const float d = clamp(sr_ / clamp(cutHz_, 30.0f, 0.25f * sr_), 2.0f, (float)combLen_ / 1.6f);
-        if (!combOn_)
-        {
-            std::fill(combBuf_.begin(), combBuf_.end(), 0.0f);
-            for (auto& v : vox_) { v.combLp[0] = v.combLp[1] = 0.0f; v.combW = 0; }
-            combOn_ = true; combD0_ = combD1_ = d;
-        }
-        else { combD0_ = combD1_; combD1_ = d; }
-        combFb_ = 0.35f + 0.6f * voiceReso() / 0.9f;     // 0.35 .. 0.95 from Resonance
-        combNorm_ = std::sqrt(1.0f - combFb_ * combFb_); // average gain 1
-    }
-    else combOn_ = false;
-}
-
-// 1.31: one voice through the extended filter (filter 1 mode, filter 2, route, Flt FM, comb),
-// with the envelope, into the output: the place of the plain low-pass loop of render(). The
-// previous and the current config are both computed while a change crossfades (same filter
-// states: the SVF gives all its outputs at once). Flt FM: g -> g (1 + m) / (1 - m), m = depth x
-// a sine at osc 1's pitch (twice the sub phase), one division per sample for both channels.
-inline void Nebula::renderFilterExt(Voice& v, int vi, const float* bl, const float* br, const float* sp,
-                                    float* oL, float* oR, int n, int phase)
-{
-    const bool stereo = oR != oL;
-    const FltCfg c = fltCur_, p = fltPrev_;
-    const bool fade = fltFade0_ < 1.0f;
-    const float fa = fltFade0_, fd = (fltFade1_ - fltFade0_) / (float)kChunk;
-    const float fm0 = fltFm0_, fmd = (fltFm_ - fltFm0_) / (float)kChunk;
-    const bool fm = fltFm_ != 0.0f || fltFm0_ != 0.0f;
-    const VoiceLPCoeffs k1 = v.fl.get(), k2 = lp2C_;
-    const bool svf1 = c.m1 != 4 || p.m1 != 4, comb = combOn_, f2 = c.m2 != 0 || p.m2 != 0;
-    // 1.65 LP24 Warm: the fixed-Q stage on filter 1's low-pass (coefficients from the same g, k = sqrt 2).
-    const bool warm = c.m1 == 5 || p.m1 == 5;
-    float w1c = 1.0f, w2c = 0.0f, w3c = 0.0f;
-    if (warm) { w1c = 1.0f / (1.0f + k1.g * (k1.g + kWarmK)); w2c = k1.g * w1c; w3c = k1.g * w2c; }
-    const int mask = combLen_ - 1;
-    float* cb[2] = {nullptr, nullptr};
-    if (comb) { cb[0] = &combBuf_[(size_t)vi * 2 * (size_t)combLen_]; cb[1] = cb[0] + combLen_; }
-    const float cd0 = combD0_, cdd = (combD1_ - combD0_) / (float)kChunk, cfb = combFb_, cn = combNorm_;
-    AmpEnv env = v.env;
-    const float vel = v.vel;
-    int cw = v.combW;
-    for (int i = 0; i < n; ++i)
-    {
-        const float g = env.process() * vel * kVoiceGain;
-        const float t = (float)(phase + 1 + i);
-        float a1 = k1.a1, a2 = k1.a2, a3 = k1.a3, b1 = k2.a1, b2 = k2.a2, b3 = k2.a3, dm = 0.0f;
-        float e1 = w1c, e2 = w2c, e3 = w3c;
-        if (fm)
-        {
-            dm = 0.75f * (fm0 + fmd * t) * sin01(2.0f * sp[i]);
-            const float u = 1.0f + dm, w = 1.0f - dm, ww = w * w;
-            { const float gu = k1.g * u, inv = 1.0f / (ww + gu * (gu + k1.k * w)); a1 = ww * inv; a2 = gu * w * inv; a3 = gu * gu * inv; }
-            if (f2) { const float gu = k2.g * u, inv = 1.0f / (ww + gu * (gu + k2.k * w)); b1 = ww * inv; b2 = gu * w * inv; b3 = gu * gu * inv; }
-            if (warm) { const float gu = k1.g * u, inv = 1.0f / (ww + gu * (gu + kWarmK * w)); e1 = ww * inv; e2 = gu * w * inv; e3 = gu * gu * inv; }
-        }
-        const float f = fade ? fa + fd * t : 1.0f;
-        for (int ch = 0; ch < (stereo ? 2 : 1); ++ch)
-        {
-            const float x = ch ? br[i] : bl[i];
-            float lo = 0.0f, bd = 0.0f, cy = 0.0f, lw = 0.0f;
-            if (svf1) (ch ? v.fr : v.fl).step(x, a1, a2, a3, bd, lo);
-            if (warm) { float bw; (ch ? v.fwr : v.fw).step(lo, e1, e2, e3, bw, lw); }
-            if (comb)
-            {
-                float* buf = cb[ch];
-                float d = cd0 + cdd * t;
-                if (fm) d *= 1.0f - 0.5f * dm;
-                const float rp = (float)cw - d + (float)combLen_;
-                const int r0 = (int)rp;
-                const float fr = rp - (float)r0;
-                const float a = buf[r0 & mask], b = buf[(r0 + 1) & mask];
-                float& lp = v.combLp[ch];
-                lp = flushDenormal(lp + 0.6f * (a + fr * (b - a) - lp));
-                const float y = x + cfb * lp;
-                buf[cw] = y;
-                cy = y * cn;
-            }
-            auto sel1 = [&](int m) {
-                switch (m) { case 0: return lo; case 1: return k1.k * bd; case 2: return x - k1.k * bd - lo;
-                             case 3: return x - k1.k * bd; case 5: return lw; default: return cy; } };
-            const float y1c = sel1(c.m1);
-            float out;
-            if (f2)
-            {
-                const float in2 = c.route == 0 ? y1c : x;
-                float lo2 = 0.0f, bd2 = 0.0f;
-                (ch ? v.f2r : v.f2l).step(in2, b1, b2, b3, bd2, lo2);
-                auto comb2 = [&](const FltCfg& q, float y1) {
-                    if (q.m2 == 0) return y1;
-                    const float y2 = q.m2 == 1 ? lo2 : (q.m2 == 2 ? k2.k * bd2 : (q.m2 == 3 ? in2 - k2.k * bd2 - lo2 : in2 - k2.k * bd2));
-                    return q.route == 0 ? y2 : 0.70710678f * (y1 + y2); };
-                out = comb2(c, y1c);
-                if (fade) { const float o0 = comb2(p, sel1(p.m1)); out = o0 + f * (out - o0); }
-            }
-            else
-            {
-                out = y1c;
-                if (fade) { const float o0 = sel1(p.m1); out = o0 + f * (out - o0); }
-            }
-            (ch ? oR : oL)[i] += out * g;
-        }
-        if (comb) cw = (cw + 1) & mask;
-    }
-    v.env = env;
-    v.combW = cw;
-}
-
-#if NEBULA_SIMD
-// 1.49 (CPU; same output bit for bit): renderFilterExt() for every voice at once when the output is
-// stereo and the comb is off (filter 1 LP / BP / HP / Notch, filter 2, route, Flt FM, the config
-// crossfade). Lanes = voice channels (2q left, 2q + 1 right), four per vector register (NEON on
-// arm64), two registers interleaved. Each lane runs the scalar code's operations in its order (the
-// Flt FM coefficients are computed per lane: the two channels of a voice get the same values), and
-// the filtered signal goes back into the voice's buffer; render() then adds it with the envelope
-// gain, voice by voice, with the scalar code's expression.
-inline void Nebula::renderFilterExtSb(const int* fv, int nfv, float (*vb)[2][kChunk], const float (*subP)[kChunk], int n, int phase)
-{
-    VoiceLP* f1[2 * kMaxVoices]; VoiceLP* f2[2 * kMaxVoices]; VoiceLP* f3[2 * kMaxVoices]; const VoiceLPCoeffs* k1[2 * kMaxVoices];
-    float* xs[2 * kMaxVoices]; const float* sps[2 * kMaxVoices];
-    for (int q = 0; q < nfv; ++q)
-    {
-        Voice& v = vox_[fv[q]];
-        f1[2 * q] = &v.fl; f1[2 * q + 1] = &v.fr;
-        f2[2 * q] = &v.f2l; f2[2 * q + 1] = &v.f2r;
-        f3[2 * q] = &v.fw; f3[2 * q + 1] = &v.fwr;   // 1.65 LP24 Warm
-        k1[2 * q] = k1[2 * q + 1] = &v.fl.get();   // as renderFilterExt(): filter 1 of both channels uses fl's
-        xs[2 * q] = vb[fv[q]][0]; xs[2 * q + 1] = vb[fv[q]][1];
-        sps[2 * q] = sps[2 * q + 1] = subP[fv[q]];
-    }
-    const int m = 2 * nfv;
-    int j = 0;
-    for (; m - j > 4; j += 8) filterExtRunG<2>(f1 + j, f2 + j, f3 + j, k1 + j, xs + j, sps + j, m - j < 8 ? m - j : 8, n, phase);
-    if (m - j > 0) filterExtRunG<1>(f1 + j, f2 + j, f3 + j, k1 + j, xs + j, sps + j, m - j, n, phase);
-}
-
-template <int G>
-inline void Nebula::filterExtRunG(VoiceLP* const* f1, VoiceLP* const* f2, VoiceLP* const* f3, const VoiceLPCoeffs* const* k1,
-                                  float* const* xs, const float* const* sps, int m, int n, int phase)
-{
-    using nebula::F4; using nebula::f4load; using nebula::f4store; using nebula::f4splat; using nebula::f4transpose;
-    constexpr int L = 4 * G;
-    const FltCfg c = fltCur_, p = fltPrev_;
-    const bool fade = fltFade0_ < 1.0f;
-    const float fa = fltFade0_, fd = (fltFade1_ - fltFade0_) / (float)kChunk;
-    const float fm0 = fltFm0_, fmd = (fltFm_ - fltFm0_) / (float)kChunk;
-    const bool fm = fltFm_ != 0.0f || fltFm0_ != 0.0f;
-    const bool f2on = c.m2 != 0 || p.m2 != 0;
-    const bool warm = c.m1 == 5 || p.m1 == 5;   // 1.65 LP24 Warm: the fixed-Q stage after filter 1 (states f3)
-    const VoiceLPCoeffs k2 = lp2C_;
-    // Unused lanes: a silent filter (a2 = a3 = 0, g = 0) on silent pads; it stays at 0.
-    alignas(16) float ka1[L], ka2[L], ka3[L], kg[L], kk[L], s1[L], s2[L], t1[L], t2[L], u1[L], u2[L], wa1[L], wa2[L], wa3[L];
-    float padX[kChunk] = {}, padS[kChunk] = {};
-    float* x[L]; const float* sp[L];
-    for (int j = 0; j < L; ++j)
-    {
-        const bool on = j < m;
-        ka1[j] = on ? k1[j]->a1 : 1.0f; ka2[j] = on ? k1[j]->a2 : 0.0f; ka3[j] = on ? k1[j]->a3 : 0.0f;
-        kg[j] = on ? k1[j]->g : 0.0f; kk[j] = on ? k1[j]->k : 2.0f;
-        s1[j] = on ? f1[j]->s1() : 0.0f; s2[j] = on ? f1[j]->s2() : 0.0f;
-        t1[j] = on ? f2[j]->s1() : 0.0f; t2[j] = on ? f2[j]->s2() : 0.0f;
-        x[j] = on ? xs[j] : padX; sp[j] = on ? sps[j] : padS;
-        u1[j] = on && warm ? f3[j]->s1() : 0.0f; u2[j] = on && warm ? f3[j]->s2() : 0.0f;
-        const float gw = kg[j];
-        wa1[j] = 1.0f / (1.0f + gw * (gw + kWarmK)); wa2[j] = gw * wa1[j]; wa3[j] = gw * wa2[j];
-    }
-    // Lane-major copies of the chunk: X[i][lane] (the input, then the output), S[i][lane] (sub phase).
-    alignas(16) float X[kChunk][L], S[kChunk][L];
-    {
-        int i = 0;
-        for (; i + 4 <= n; i += 4)
-            for (int g = 0; g < G; ++g)
-            {
-                F4 v0 = f4load(x[4 * g] + i), v1 = f4load(x[4 * g + 1] + i), v2 = f4load(x[4 * g + 2] + i), v3 = f4load(x[4 * g + 3] + i);
-                f4transpose(v0, v1, v2, v3);
-                f4store(&X[i][4 * g], v0); f4store(&X[i + 1][4 * g], v1); f4store(&X[i + 2][4 * g], v2); f4store(&X[i + 3][4 * g], v3);
-                if (fm)
-                {
-                    F4 w0 = f4load(sp[4 * g] + i), w1 = f4load(sp[4 * g + 1] + i), w2 = f4load(sp[4 * g + 2] + i), w3 = f4load(sp[4 * g + 3] + i);
-                    f4transpose(w0, w1, w2, w3);
-                    f4store(&S[i][4 * g], w0); f4store(&S[i + 1][4 * g], w1); f4store(&S[i + 2][4 * g], w2); f4store(&S[i + 3][4 * g], w3);
-                }
-            }
-        for (; i < n; ++i)
-            for (int j = 0; j < L; ++j) { X[i][j] = x[j][i]; if (fm) S[i][j] = sp[j][i]; }
-    }
-    F4 A1[G], A2[G], A3[G], KG[G], KK[G], I1[G], I2[G], J1[G], J2[G], U1[G], U2[G], W1[G], W2[G], W3[G];
-    for (int g = 0; g < G; ++g)
-    {
-        A1[g] = f4load(ka1 + 4 * g); A2[g] = f4load(ka2 + 4 * g); A3[g] = f4load(ka3 + 4 * g);
-        KG[g] = f4load(kg + 4 * g); KK[g] = f4load(kk + 4 * g);
-        I1[g] = f4load(s1 + 4 * g); I2[g] = f4load(s2 + 4 * g); J1[g] = f4load(t1 + 4 * g); J2[g] = f4load(t2 + 4 * g);
-        U1[g] = f4load(u1 + 4 * g); U2[g] = f4load(u2 + 4 * g);
-        W1[g] = f4load(wa1 + 4 * g); W2[g] = f4load(wa2 + 4 * g); W3[g] = f4load(wa3 + 4 * g);
-    }
-    const F4 B1 = f4splat(k2.a1), B2 = f4splat(k2.a2), B3 = f4splat(k2.a3), BG = f4splat(k2.g), BK = f4splat(k2.k);
-    for (int i = 0; i < n; ++i)
-    {
-        const float t = (float)(phase + 1 + i);
-        const float dmc = 0.75f * (fm0 + fmd * t);   // renderFilterExt(): dm = (this) * sin01(2 sp)
-        const float f = fade ? fa + fd * t : 1.0f;
-        for (int g = 0; g < G; ++g)
-        {
-            const F4 xv = f4load(&X[i][4 * g]);
-            F4 a1 = A1[g], a2 = A2[g], a3 = A3[g], b1 = B1, b2 = B2, b3 = B3, e1 = W1[g], e2 = W2[g], e3 = W3[g];
-            if (fm)
-            {
-                const F4 dm = dmc * nebula::f4sin01(2.0f * f4load(&S[i][4 * g]));
-                const F4 u = 1.0f + dm, w = 1.0f - dm, ww = w * w;
-                { const F4 gu = KG[g] * u, inv = 1.0f / (ww + gu * (gu + KK[g] * w)); a1 = ww * inv; a2 = gu * w * inv; a3 = gu * gu * inv; }
-                if (f2on) { const F4 gu = BG * u, inv = 1.0f / (ww + gu * (gu + BK * w)); b1 = ww * inv; b2 = gu * w * inv; b3 = gu * gu * inv; }
-                if (warm) { const F4 gu = KG[g] * u, inv = 1.0f / (ww + gu * (gu + kWarmK * w)); e1 = ww * inv; e2 = gu * w * inv; e3 = gu * gu * inv; }
-            }
-            // Filter 1 (VoiceLP::step): band bd, low lo.
-            const F4 v3 = xv - I2[g];
-            const F4 bd = a1 * I1[g] + a2 * v3;
-            const F4 lo = I2[g] + a2 * I1[g] + a3 * v3;
-            I1[g] = 2.0f * bd - I1[g];
-            I2[g] = 2.0f * lo - I2[g];
-            F4 lw = lo;
-            if (warm)   // 1.65 LP24 Warm (VoiceLP::step on filter 1's low-pass)
-            {
-                const F4 w3 = lo - U2[g];
-                const F4 bw = e1 * U1[g] + e2 * w3;
-                lw = U2[g] + e2 * U1[g] + e3 * w3;
-                U1[g] = 2.0f * bw - U1[g];
-                U2[g] = 2.0f * lw - U2[g];
-            }
-            const F4 kv = KK[g];
-            auto sel1 = [&](int mm) -> F4 {
-                switch (mm) { case 0: return lo; case 1: return kv * bd; case 2: return xv - kv * bd - lo;
-                              case 5: return lw; default: return xv - kv * bd; } };
-            const F4 y1c = sel1(c.m1);
-            F4 out;
-            if (f2on)
-            {
-                const F4 in2 = c.route == 0 ? y1c : xv;
-                const F4 u3 = in2 - J2[g];
-                const F4 bd2 = b1 * J1[g] + b2 * u3;
-                const F4 lo2 = J2[g] + b2 * J1[g] + b3 * u3;
-                J1[g] = 2.0f * bd2 - J1[g];
-                J2[g] = 2.0f * lo2 - J2[g];
-                auto comb2 = [&](const FltCfg& q, F4 y1) -> F4 {
-                    if (q.m2 == 0) return y1;
-                    F4 y2;
-                    if (q.m2 == 1) y2 = lo2;
-                    else if (q.m2 == 2) y2 = BK * bd2;
-                    else if (q.m2 == 3) y2 = in2 - BK * bd2 - lo2;
-                    else y2 = in2 - BK * bd2;
-                    if (q.route == 0) return y2;
-                    return 0.70710678f * (y1 + y2); };
-                out = comb2(c, y1c);
-                if (fade) { const F4 o0 = comb2(p, sel1(p.m1)); out = o0 + f * (out - o0); }
-            }
-            else
-            {
-                out = y1c;
-                if (fade) { const F4 o0 = sel1(p.m1); out = o0 + f * (out - o0); }
-            }
-            f4store(&X[i][4 * g], out);
-        }
-    }
-    for (int g = 0; g < G; ++g)
-    {
-        f4store(s1 + 4 * g, I1[g]); f4store(s2 + 4 * g, I2[g]); f4store(t1 + 4 * g, J1[g]); f4store(t2 + 4 * g, J2[g]);
-        f4store(u1 + 4 * g, U1[g]); f4store(u2 + 4 * g, U2[g]);
-    }
-    for (int j = 0; j < m; ++j) { f1[j]->setState(s1[j], s2[j]); f2[j]->setState(t1[j], t2[j]); }
-    if (warm) for (int j = 0; j < m; ++j) f3[j]->setState(u1[j], u2[j]);
-    {
-        int i = 0;
-        for (; i + 4 <= n; i += 4)
-            for (int g = 0; g < G; ++g)
-            {
-                F4 v0 = f4load(&X[i][4 * g]), v1 = f4load(&X[i + 1][4 * g]), v2 = f4load(&X[i + 2][4 * g]), v3 = f4load(&X[i + 3][4 * g]);
-                f4transpose(v0, v1, v2, v3);
-                f4store(x[4 * g] + i, v0); f4store(x[4 * g + 1] + i, v1); f4store(x[4 * g + 2] + i, v2); f4store(x[4 * g + 3] + i, v3);
-            }
-        for (; i < n; ++i)
-            for (int j = 0; j < m; ++j) x[j][i] = X[i][j];
-    }
-}
-#endif
-
 // 1.34 Cross FM, once per chunk: depth glide, modulator low-pass, the chunk just rendered becomes
 // the one the other voices read, and the voice map (Pairs / Chain by pitch; -1 = Self). Cross FM 0
 // and faded out: returns at once (render() then runs the 1.33 code).
 inline void Nebula::xfmTick()
 {
     xfm0_ = xfm_;
-    xfm_ += ctrlCoef_ * (xfmT_ - xfm_);
-    if (std::fabs(xfmT_ - xfm_) < 1.0e-4f) xfm_ = xfmT_;
+    xfm_ += ctrlCoef_ * (vc_.xfmT - xfm_);
+    if (std::fabs(vc_.xfmT - xfm_) < 1.0e-4f) xfm_ = vc_.xfmT;
     if (xfm_ == 0.0f && xfm0_ == 0.0f) { xfmOn_ = false; return; }
     if (!xfmOn_)
     {
@@ -705,10 +342,10 @@ inline void Nebula::xfmTick()
         }
         xfmOn_ = true;
     }
-    if (!sameBits(xfmTone_, xfmToneSet_))
+    if (!sameBits(vc_.xfmTone, xfmToneSet_))
     {
-        xfmToneSet_ = xfmTone_;
-        const float fc = std::min(150.0f * std::exp2(7.0f * xfmTone_), 0.45f * sr_);   // 150 Hz .. 19 kHz
+        xfmToneSet_ = vc_.xfmTone;
+        const float fc = std::min(150.0f * std::exp2(7.0f * vc_.xfmTone), 0.45f * sr_);   // 150 Hz .. 19 kHz
         xfmLpA_ = 1.0f - std::exp(-kTwoPi * fc / sr_);
     }
     int ord[kMaxVoices], n = 0;
@@ -723,9 +360,9 @@ inline void Nebula::xfmTick()
         while (j > 0 && (vox_[ord[j - 1]].note > v.note || (vox_[ord[j - 1]].note == v.note && ord[j - 1] > vi))) { ord[j] = ord[j - 1]; --j; }
         ord[j] = vi;
     }
-    if (xfmMode_ == 0)
+    if (vc_.xfmMode == 0)
         for (int j = 0; j + 1 < n; j += 2) { xfmSrc_[ord[j]] = ord[j + 1]; xfmSrc_[ord[j + 1]] = ord[j]; }
-    else if (xfmMode_ == 1 && n > 1)
+    else if (vc_.xfmMode == 1 && n > 1)
         for (int j = 0; j < n; ++j) xfmSrc_[ord[j]] = ord[(j + 1) % n];
 }
 
@@ -736,19 +373,19 @@ inline void Nebula::xfmTick()
 // Off: the target is 0 and nothing is added once it got there (the 1.38 sound).
 inline void Nebula::progTick()
 {
-    if (progPat_ != 0)
+    if (vc_.progPat != 0)
     {
         double pos;
         if (starSong_ && ppqPerSample_ > 0.0)
         {
             const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
-            pos = ppq / ((beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0) * (double)progBars_) + 1.0e-7;
+            pos = ppq / ((beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0) * (double)vc_.progBars) + 1.0e-7;
             progPos_ = pos;
         }
         else
         {
             pos = progPos_;
-            progPos_ += progStepPerChunk_;
+            progPos_ += vc_.progStepPerChunk;
         }
         const int64_t step = (int64_t)std::floor(pos < 0.0 ? 0.0 : pos);
         if (step != progStep_)
@@ -757,7 +394,7 @@ inline void Nebula::progTick()
             static const int kPat[8][8] = {{0, 3}, {0, 4}, {0, 5, 3, 4}, {0, 3, 5, 4}, {0, 5, 2, 6}, {1, 4, 0, 0},
                                            {0, 3, 6, 2, 5, 1, 4, 0}, {0}};
             static const int kLen[8] = {2, 2, 4, 4, 4, 4, 8, 1};
-            const int p = progPat_ - 1;
+            const int p = vc_.progPat - 1;
             int deg;
             if (p == 7)   // Drift: I, IV, V or vi, from a hash of the step (step 0 = I)
             {
@@ -772,7 +409,7 @@ inline void Nebula::progTick()
         }
     }
     else { progT_ = 0.0f; progStep_ = -1; progDeg_ = 0; progSemis_ = 0; progFold_ = 0; }
-    diaOn_ = progDia_ && progPat_ != 0 && progStep_ >= 0;   // 1.42 (assignTones sets the targets)
+    diaOn_ = vc_.progDia && vc_.progPat != 0 && progStep_ >= 0;   // 1.42 (assignTones sets the targets)
     if (diaOn_)   // Diatonic follows a Root / Scale change at once (Parallel waits for the next chord, as in 1.39)
     {
         progScale();
@@ -781,7 +418,7 @@ inline void Nebula::progTick()
     }
     if (progCents_ != progT_)
     {
-        progCents_ += progCoef_ * (progT_ - progCents_);
+        progCents_ += vc_.progCoef * (progT_ - progCents_);
         if (std::fabs(progT_ - progCents_) < 0.01f) progCents_ = progT_;
     }
     // 1.56: the layers in the key move with a Parallel progression (Diatonic: their pitch classes move
@@ -789,7 +426,7 @@ inline void Nebula::progTick()
     progLayT_ = diaOn_ ? 0.0f : progT_;
     if (progLay_ != progLayT_)
     {
-        progLay_ += progCoef_ * (progLayT_ - progLay_);
+        progLay_ += vc_.progCoef * (progLayT_ - progLay_);
         if (std::fabs(progLayT_ - progLay_) < 0.01f) progLay_ = progLayT_;
     }
     // The Strings read progLay_ from their tick ring (stageModSnapshot(); they glide on their 128 grid).
@@ -880,41 +517,41 @@ inline void Nebula::controlTick()
     int nu = 0;
     for (int k = 0; k < kMaxUni; ++k)
     {
-        g1L_[k] += c * (g1LT_[k] - g1L_[k]); g1R_[k] += c * (g1RT_[k] - g1R_[k]);
-        g2L_[k] += c * (g2LT_[k] - g2L_[k]); g2R_[k] += c * (g2RT_[k] - g2R_[k]);
+        g1L_[k] += c * (vc_.g1LT[k] - g1L_[k]); g1R_[k] += c * (vc_.g1RT[k] - g1R_[k]);
+        g2L_[k] += c * (vc_.g2LT[k] - g2L_[k]); g2R_[k] += c * (vc_.g2RT[k] - g2R_[k]);
         if (g1L_[k] + g1R_[k] + g2L_[k] + g2R_[k] > 1.0e-4f) nu = k + 1;
     }
-    nUni_ = nu > unison_ ? nu : unison_;
-    pos1_ += c * (pos1T_ - pos1_); pos2_ += c * (pos2T_ - pos2_);
-    cents1_ += c * (cents1T_ - cents1_); cents2_ += c * (cents2T_ - cents2_);
-    sub_ += c * (subT_ - sub_); noise_ += c * (noiseT_ - noise_);
+    nUni_ = nu > vc_.unison ? nu : vc_.unison;
+    pos1_ += c * (vc_.pos1T - pos1_); pos2_ += c * (vc_.pos2T - pos2_);
+    cents1_ += c * (vc_.cents1T - cents1_); cents2_ += c * (vc_.cents2T - cents2_);
+    sub_ += c * (vc_.subT - sub_); noise_ += c * (vc_.noiseT - noise_);
     // 1.33 subharmonic levels: glide, exactly 0 once faded out (then nothing renders).
-    if (subh1_ != subh1T_) { subh1_ += c * (subh1T_ - subh1_); if (std::fabs(subh1T_ - subh1_) < 1.0e-5f) subh1_ = subh1T_; }
-    if (subh2_ != subh2T_) { subh2_ += c * (subh2T_ - subh2_); if (std::fabs(subh2T_ - subh2_) < 1.0e-5f) subh2_ = subh2T_; }
-    cutLog_ += c * (cutLogT_ - cutLog_);
-    chordLvl_ += c * (chordLvlT_ - chordLvl_);
+    if (subh1_ != vc_.subh1T) { subh1_ += c * (vc_.subh1T - subh1_); if (std::fabs(vc_.subh1T - subh1_) < 1.0e-5f) subh1_ = vc_.subh1T; }
+    if (subh2_ != vc_.subh2T) { subh2_ += c * (vc_.subh2T - subh2_); if (std::fabs(vc_.subh2T - subh2_) < 1.0e-5f) subh2_ = vc_.subh2T; }
+    cutLog_ += c * (vc_.cutLogT - cutLog_);
+    chordLvl_ += c * (vc_.chordLvlT - chordLvl_);
     strumTick();   // 1.27
     xfmTick();     // 1.34
     const bool strumOn = strumAmt_ > 0.0f;
     {
-        const float x = det_ * mod_.frame().detMul * 0.3f / 1200.0f;
+        const float x = vc_.det * mod_.frame().detMul * 0.3f / 1200.0f;
         if (!sameBits(x, chordDetX_)) { chordDetX_ = x; chordDet_ = std::exp2(x); }   // exp2(0) = 1 = initial
     }
-    const float w = clamp(spr_, 0.0f, 1.0f);
+    const float w = clamp(vc_.spr, 0.0f, 1.0f);
     slotNear_ = std::sqrt(0.5f + 0.5f * w); slotFar_ = std::sqrt(0.5f - 0.5f * w);
 
     // Filter LFO (sine) and wow (slow) + flutter (fast); the phases are the evolution's (captured).
     const ModFrame& mf = mod_.frame();
     const float lfo = fastSin01(mf.evo.filtPh) + mf.lfoOff;
-    cutLogNow_ = cutLog_ + lfo * lfoDepth_ + mod_.frame().cut;   // 1.65: kept (the base of each voice's own cutoff)
+    cutLogNow_ = cutLog_ + lfo * vc_.lfoDepth + mod_.frame().cut;   // 1.65: kept (the base of each voice's own cutoff)
     cutHz_ = clamp(std::exp2(cutLogNow_), 30.0f, 19000.0f);
-    fltTick();   // 1.31: touches nothing while the filter is the plain low-pass
-    wowCents_ = ModulationEngine::wowValue(wow_, mf.evo.wowPh, mf.evo.flPh) + mf.wowOff;
+    vox_.filter().tick(vox_, vc_, cutHz_, voiceReso(), ctrlCoef_, sr_);   // touches nothing while the filter is the plain low-pass
+    wowCents_ = ModulationEngine::wowValue(vc_.wow, mf.evo.wowPh, mf.evo.flPh) + mf.wowOff;
 
-    if (!sameBits(noiseTone_, noiseToneSet_))
+    if (!sameBits(vc_.noiseTone, noiseToneSet_))
     {
-        noiseToneSet_ = noiseTone_;
-        noiseFL_.set(noiseTone_, 0.35f); noiseFR_.set(noiseTone_ * 1.07f, 0.35f);
+        noiseToneSet_ = vc_.noiseTone;
+        noiseFL_.set(vc_.noiseTone, 0.35f); noiseFR_.set(vc_.noiseTone * 1.07f, 0.35f);
     }
     // Noise layer follows the voices that are sounding (level fixed per tick).
     float envSum = 0.0f;
@@ -925,19 +562,16 @@ inline void Nebula::controlTick()
         {
             if (v.role >= 0) bedGlide(v);            // 1.74
             if (v.age < 0x40000000u) ++v.age;   // 1.65: control ticks since the note-on (VLFO Delay)
-            if (fenvAmt_ != 0.0f) fenvTick(v);  // 1.65 filter envelope
-            if (!lpSet && !fenvOn_)             // 1.65: with own cutoffs per voice (voiceCut) no shared one
+            if (vc_.fenvAmt != 0.0f) VoiceFilter::envTick(v, vc_);  // 1.65 filter envelope
+            if (!lpSet && !vc_.fenvOn)             // 1.65: with own cutoffs per voice (voiceCut) no shared one
             {
-                const float reso = voiceReso();
-                if (!lpValid_ || !sameBits(cutHz_, lpCut_) || !sameBits(reso, lpRes_))
-                { lpValid_ = true; lpCut_ = cutHz_; lpRes_ = reso; lpC_ = v.fl.coeffs(cutHz_, reso); }
-                lp = lpC_; lpSet = true;
+                lp = vox_.filter().shared(v.fl, cutHz_, voiceReso()); lpSet = true;
             }
             // Tuning glide and chord-tone crossfades (~1.5 s).
             v.tune += tuneCoef_ * (v.tuneT - v.tune);
             if (v.dia != v.diaT)   // 1.42 Diatonic glide (Prog Glide, like progCents_)
             {
-                v.dia += progCoef_ * (v.diaT - v.dia);
+                v.dia += vc_.progCoef * (v.diaT - v.dia);
                 if (std::fabs(v.diaT - v.dia) < 0.01f) v.dia = v.diaT;
             }
             for (auto& s : v.slots)
@@ -945,7 +579,7 @@ inline void Nebula::controlTick()
                 s.c += tuneCoef_ * (s.cT - s.c);
                 if (s.dia != s.diaT)
                 {
-                    s.dia += progCoef_ * (s.diaT - s.dia);
+                    s.dia += vc_.progCoef * (s.diaT - s.dia);
                     if (std::fabs(s.diaT - s.dia) < 0.01f) s.dia = s.diaT;
                 }
                 // Linear crossfade: a full-level tone takes ~1.5 s, then the slot is free.
@@ -963,7 +597,7 @@ inline void Nebula::controlTick()
         }
     noiseAmt_ = noise_ * clamp(envSum, 0.0f, 1.5f) * kVoiceGain;
     bhEnv_ = clamp(envSum, 0.0f, 1.0f);   // 1.53: the accretion disk follows the drone
-    dustAmt_ = dust_ * clamp(envSum, 0.0f, 1.0f) * kVoiceGain;   // Memory: hiss + crackle
+    dustAmt_ = vc_.dust * clamp(envSum, 0.0f, 1.0f) * kVoiceGain;   // Memory: hiss + crackle
 
     // 1.20 Texture: mix ramp and voice pitches, only while Tex Mix (or its ramp) is not 0.
     if (tex_.wants())
@@ -1047,14 +681,15 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
 #endif
         }
 
+        VoiceFilter& vf = vox_.filter();
         // 1.22.2 (CPU; same output bit for bit): with NEON (arm64) the voices' low-pass filters
         // run after the voice loop, all voices side by side (VoiceLP::run); each voice keeps its
         // oscillator sum (vb) and envelope gains (vg) until then, and the voices are added to the
         // output in the same order with the same expression. Mono output and arm32: as before.
 #if NEBULA_SIMD
-        // 1.49: the extended filter (1.31) side by side too (renderFilterExtSb), except with the comb
-        // (a delay line per voice: renderFilterExt() voice by voice).
-        const bool sideBySide = outR != outL && (!fltExt_ || !combOn_);
+        // 1.49: the extended filter (1.31) side by side too (VoiceFilter::renderExtSb), except with the
+        // comb (a delay line per voice: VoiceFilter::renderExt() voice by voice).
+        const bool sideBySide = outR != outL && (!vf.ext() || !vf.combOn());
         constexpr int kSb = kMaxVoices;
 #else
         const bool sideBySide = false;
@@ -1186,7 +821,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                 const float sb = sub_;
                 // 1.20.1: Sub 0 adds only +-0 to bl / br, which never changes them (bl / br start at
                 // +0 and a sum that starts at +0 is never -0): skip the shape and the adds.
-                if (sb != 0.0f && subShape_ == 0)
+                if (sb != 0.0f && vc_.subShape == 0)
                     for (int i = 0; i < n; ++i)
                     {
                         const float s = sin01(sp[i]) * sb;
@@ -1242,8 +877,8 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                 v.env = env;
                 fv[nfv++] = vi;
             }
-            else if (fltExt_)
-                renderFilterExt(v, vi, bl, br, subP[vi], outL + from, outR + from, n, phase);   // 1.31
+            else if (vf.ext())
+                vf.renderExt(v, vi, bl, br, subP[vi], outL + from, outR + from, n, phase);   // 1.31
             else
             {
                 // 1.20.1 (Phase 29, CPU; same output bit for bit): envelope and filter state in
@@ -1277,7 +912,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
 #if NEBULA_SIMD
         if (nfv > 0)
         {
-            if (fltExt_) renderFilterExtSb(fv, nfv, vb, subP, n, phase);   // 1.49
+            if (vf.ext()) vf.renderExtSb(vox_, fv, nfv, vb, subP, n, phase);   // 1.49
             else
             {
                 VoiceLP* fl[2 * kMaxVoices]; float* fx[2 * kMaxVoices];
