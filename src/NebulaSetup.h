@@ -13,9 +13,9 @@ inline Nebula::Nebula(Nebula* top) : mpc::Plugin(makeInfo()), looper_(true, top 
     // TEX programs below pick their texture by file name, the Texture choices are the file names.
     texBank_.scan(mpc::contentPath("Textures"));
     // The Water bed recording (Content/Water/water_bed.wav; missing -> the Hiss bed plays).
-    water_.loadBed(mpc::contentPath("Water/water_bed.wav"));
+    layers_.water().loadBed(mpc::contentPath("Water/water_bed.wav"));
     // The Rain scene's recorded rain (Content/Water/rain_bed.wav, CC0; missing -> a synthetic patter).
-    water_.loadRain(mpc::contentPath("Water/rain_bed.wav"));
+    layers_.water().loadRain(mpc::contentPath("Water/rain_bed.wav"));
     defineParams();
 
     WavetableSine::lookup(0.0f);   // build the shared sine table here, not on the audio thread

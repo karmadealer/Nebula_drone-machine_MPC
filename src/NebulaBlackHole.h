@@ -194,7 +194,7 @@ struct BlackHole
                     ei += x[i] * x[i]; eo += y * y;
                     x[i] = y * (mk0_ + dk * t);
                 }
-                lp1_[c] = flushDenormal(s1); lp2_[c] = flushDenormal(s2);
+                lp1_[c] = mpc::dsp::flushDenormal(s1); lp2_[c] = mpc::dsp::flushDenormal(s2);
             }
             eIn_ += ei; eOut_ += eo;
         }
@@ -222,8 +222,8 @@ struct BlackHole
                 L[from + i] += rl;
                 if (stereo) R[from + i] += rr;
             }
-            alp_ = flushDenormal(al);
-            bp1_ = flushDenormal(b1); bp2_ = flushDenormal(b2); rearL_ = flushDenormal(rl); rearR_ = flushDenormal(rr);
+            alp_ = mpc::dsp::flushDenormal(al);
+            bp1_ = mpc::dsp::flushDenormal(b1); bp2_ = mpc::dsp::flushDenormal(b2); rearL_ = mpc::dsp::flushDenormal(rl); rearR_ = mpc::dsp::flushDenormal(rr);
         }
         // Hawking sparks.
         if (sparksOn_)
@@ -248,7 +248,7 @@ struct BlackHole
                     if (!sv.on) break;
                 }
                 v = sv;
-                sparkLp_[vi] = flushDenormal(lp); trPh_[vi] = tp;
+                sparkLp_[vi] = mpc::dsp::flushDenormal(lp); trPh_[vi] = tp;
                 any = any || v.on;
             }
             sparksOn_ = any;

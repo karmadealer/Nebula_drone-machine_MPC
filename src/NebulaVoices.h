@@ -1034,9 +1034,9 @@ inline void Nebula::controlTick()
     if (extMod_) applyExtMod();   // 1.36: routes to Texture / Water / Strum / Pulse
     starTick();
     waterTick();   // 1.22: touches no audio (the stage renders only while it runs)
-    if (cos_.onT || cos_.needsRun()) cosTick();   // 1.62 Cosmos: not called at all while off and silent
-    if (sky_.endT > 0.0f || sky_.satT > 0.0f || sky_.needsRun()) skyTick();   // 1.64: likewise
-    if (city_.onT || city_.needsRun()) cityTick();   // 1.67 City: likewise
+    if (layers_.cosmos().onT || layers_.cosmos().needsRun()) cosTick();   // 1.62 Cosmos: not called at all while off and silent
+    if (layers_.sky().endT > 0.0f || layers_.sky().satT > 0.0f || layers_.sky().needsRun()) skyTick();   // 1.64: likewise
+    if (layers_.city().onT || layers_.city().needsRun()) cityTick();   // 1.67 City: likewise
     evolveTick(true);
     if ((clock_ % kFxTick) == 0)
     {
@@ -1506,18 +1506,9 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
                 crL_ *= 0.55f; crR_ *= 0.55f;
             }
 
-        // 1.22 Water: surface layers into the bus, Submerge on the bus, deep layers. Skipped
-        // entirely while WATER is off and nothing rings (default): the legacy path is untouched.
-        if (water_.needsRun()) water_.render(outL, outR, from, n, phase);
-        // 1.62 Cosmos (NebulaCosmos.h): skipped entirely while COSMOS is off and silent (the 1.61 path).
-        if (cos_.needsRun()) cos_.render(outL, outR, from, n, phase);
-        // 1.64 Endless + Satellite (NebulaSky.h): skipped entirely while both are 0 and silent (the 1.63 path).
-        if (sky_.needsRun()) sky_.render(outL, outR, from, n, phase);
-        // 1.67 City (NebulaCity.h): skipped entirely while CITY is off and silent (the 1.66 path).
-        if (city_.needsRun()) city_.render(outL, outR, from, n, phase);
-        // 1.53 Black Hole layers: darkening low-pass, accretion disk, Hawking sparks (NebulaBlackHole.h).
-        // Skipped entirely while Horizon is 0 and they have faded out: the 1.52 path is untouched.
-        if (bh_.needsRun()) bh_.render(outL, outR, from, n, phase);
+        // The bus generators (LayerEngine): Water, Cosmos, Sky, City, Black Hole, each skipped
+        // entirely while it is off and silent.
+        layers_.renderGenerators(outL, outR, from, n, phase);
         // 1.37 Follow source: the bus level, summed sample by sample (the same whatever the block).
         if (followOn_)
         {

@@ -4,6 +4,41 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.5 — Engine refactor R4: the layer engine
+
+Version 8805; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R4 of the
+engine refactor (`design/claude/plan-refactor-engines.md`): moves only, no arithmetic touched.
+- **NebulaLayers.h** (new): `class LayerEngine` (member `layers_`) owns the bus generators Water, Cosmos, Sky (Endless,
+  Satellite), City and Black Hole and the inserts Colour, Grain and Strings (the stage objects that were Nebula's
+  `water_`, `cos_`, `sky_`, `city_`, `bh_`, `colour_`, `grain_`, `strings_`). `prepare()` (every allocation of the
+  layers, the Grain / Strings modulation rings attached), `resetGenerators()` (Water, Cosmos, Sky, City, at the place
+  of the hard reset where they were reset), `forEachGenerator()` (a template over the fixed list, in render order, no
+  virtual), `renderGenerators()` (called from `render()` where the five `if (x.needsRun()) x.render(...)` lines were,
+  after the voices, Stars, noise and dust), `inserts()` (Colour per chunk piece -> loop hook -> Grain -> Strings, called
+  from `processBlock()` between `effects_.eq()` and `effects_.process()`). Each layer is still skipped entirely while
+  idle (`needsRun()`). Adding a layer = its class + a member + one line in `forEachGenerator()` or `inserts()`.
+- The **looper** stays Nebula's (its worker also makes DUO's BED; its take / arm logic reads the transport and the live
+  state): its block moved verbatim into `Nebula::loopStage()`, which `inserts()` calls through the hook between Colour
+  and Grain, as before. processBlock() now reads: voices / generators -> `fillBus()` -> `effects_.eq()` ->
+  `layers_.inserts()` -> `effects_.process()`.
+- The control code (readParams, the mood macros, the 1.55 / 1.68 routes, the Black Hole / Water / Cosmos / Sky / City
+  ticks) still writes the layers' targets, now through `layers_.water()` etc. (mechanical rename, ~200 sites); it moves
+  with the ModulationEngine (R6). The layer mutes (`muteG_`) stay in that control code (R5 / R6). Texture (rendered
+  per voice inside the voice loop) and Stars (a voice pool triggered by the step clock and the harmony) stay with the
+  voices and the modulation until R7 / R6; Spectral Freeze is already in the EffectsEngine (R3). Decision recorded in
+  the plan.
+- NebulaCosmos.h, NebulaCity.h, NebulaBlackHole.h call `mpc::dsp::flushDenormal` by its full name (they needed
+  Nebula.cpp's `using namespace mpc::dsp` before them): the same function, now the headers compile on their own.
+- **tests/r4test.cpp** (new, rule 18): the LayerEngine without the plugin (see tests/README.md). modnewtest and
+  offtest read the stages through `layers_`.
+- **Results**, 1.78.5 against 1.78.4 (0c9f240): regress 201 x 2 and regressq 1217 runs bit-identical, scenregress 64
+  runs (audio, parameters, chunks; looper and DUO included) and stateregress 1607 checks identical; the same with both
+  DLLs built with `-mcpu=x86_64_v3`; r4test, r3test, r2test, snaptest, freezetest PASS; offtest A (Colour / Grain /
+  Strings switched off cost nothing) and B PASS; modnewtest builds. The final DLL differs from the tested one only in
+  its timestamp and the version number (the flushDenormal qualification compiles to the same code). bench pinned to CPU
+  2, best of 5: reference / new 0.987-1.009. Builds native / arm32 / arm64 and Nebula FX: 0 errors, 0 warnings,
+  validate PASS.
+
 ## 1.78.4 — Engine refactor R3: the effects engine
 
 Version 8804; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R3 of the

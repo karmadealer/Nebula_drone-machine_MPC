@@ -436,6 +436,7 @@
 #include "NebulaText.h"         // 1.21: talking value texts (formatValue only)
 #include "NebulaTypes.h"        // ParamSnapshot, FxControls, the grids
 #include "NebulaEffects.h"      // EffectsEngine: the bus effects
+#include "NebulaLayers.h"       // LayerEngine: the bus generators and the inserts
 #include "NebulaParams.h"       // the parameter ids (NebulaParamIds)
 #include "NebulaProgramBank.h"   // the factory programs (data: NebulaPrograms.h)
 #include "NebulaStateCodec.h"    // the extra-state format, schema, migrations
@@ -612,7 +613,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8804;   // 1.78.4 (1*1000 + 78*100 + 4, monotonic)
+        i.version = 8805;   // 1.78.5 (1*1000 + 78*100 + 5, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -643,19 +644,11 @@ public:
         }
         noiseFL_.setSampleRate(sampleRate); noiseFR_.setSampleRate(sampleRate);
         effects_.prepare(sampleRate);   // the bus effects (their lines are allocated here, never in process())
-        colour_.prepare(sr_);
-        grain_.prepare(sr_);
+        layers_.prepare(sr_, grainRing_, strRing_);   // the layers (their lines are allocated here, never in process())
         looper_.prepare(sr_, getBool(kLoopOn));   // 1.51.1: the take buffer only with Loop On, else on first use (worker; NebulaLoop.h)
-        grain_.modRing = grainRing_; grain_.modMask = kRing - 1;      // 1.19 modulation
-        strings_.modRing = strRing_; strings_.modMask = kRing - 1;
-        strings_.prepare(sr_);   // 1.18: string delay lines allocated here
         // 1.20: Texture files decoded / resampled here (only when the rate changed), never in process().
         if (!inner_) texBank_.load(sr_);   // 1.74: the second engine plays the outer instance's files
         tex_.prepare(sr_);
-        water_.prepare(sr_);   // 1.22: echo lines allocated here (never in process())
-        cos_.prepare(sr_);     // 1.62
-        sky_.prepare(sr_);     // 1.64
-        city_.prepare(sr_);    // 1.67: the echo lines are allocated here (never in process())
         // 1.31 comb filter lines: longest delay = 1 / 30 Hz (+ FM swing), power of two per line.
         {
             int len = 1;
@@ -671,7 +664,6 @@ public:
         bhCoef_ = 1.0f - std::exp(-(float)kChunk / (0.1f * sr_));       // 1.53: ~0.1 s horizon glide
         bhCentsCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));  // 1.53: ~0.3 s redshift glide
         xyCoef_ = 1.0f - std::exp(-(float)kChunk / (0.08f * sr_));      // 1.57: ~80 ms XY pad glide
-        bh_.prepare(sr_);
         glideDecay_ = std::exp(-(float)kChunk / (1.5f * sr_));          // ~1.5 s evolution glide
         fadeStep_ = (float)kChunk / (1.5f * sr_);
         tuneCoef_ = 1.0f - std::exp(-(float)kChunk / (0.3f * sr_));     // ~0.3 s tuning glide
@@ -731,7 +723,7 @@ public:
             starSrc_ = 0;
             starLvl_ = starLvlT_; starA0_ = starA1_ = starLvl_;
             modTick(false);
-            bhState_ = kBhIdle; bhC_ = bhC0_ = bhP_ = 0.0f; bhPress_ = false; bh_.reset();   // 1.53
+            bhState_ = kBhIdle; bhC_ = bhC0_ = bhP_ = 0.0f; bhPress_ = false; layers_.blackHole().reset();   // 1.53
             bhStateSnap_.store(-1, std::memory_order_relaxed);
             bhTick(false);   // 1.53: the horizon at its value (no glide on open)
             evolveTick(false);
@@ -740,19 +732,16 @@ public:
             snapControls();
             noiseFL_.reset(); noiseFR_.reset();
             dustRng_.reseed(0x2545F491u); dustLpL_ = dustLpR_ = crL_ = crR_ = 0.0f;
-            colour_.reset(); colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]); colour_.snap();
+            layers_.colour().reset(); colourSnapshot(colRing_[(clock_ / kFxTick) & (kRing - 1)]); layers_.colour().snap();
             stageModSnapshot();   // 1.19: Grain / Strings modulation as it is now (modTick above)
-            grain_.reset(); grain_.snap(clock_);
-            strings_.reset(); strings_.snap(clock_);
+            layers_.grain().reset(); layers_.grain().snap(clock_);
+            layers_.strings().reset(); layers_.strings().snap(clock_);
             tex_.reset();   // 1.20: mix at its value (no glide on open), scan from 0
-            water_.reset();   // 1.22: levels at their values, noise generators reseeded
             // 1.31 filter: at its settings, no crossfade; comb lines cleared.
             fltCur_ = fltPrev_ = fltT_; fltFade0_ = fltFade1_ = 1.0f; fltFm_ = fltFm0_ = fltFmT_;
             subStep_ = f1Step_ = f2Step_ = shStep_ = 0;   // 1.55 (the next control tick sets them from the routes)
             std::fill(combBuf_.begin(), combBuf_.end(), 0.0f); combOn_ = false;
-            cos_.reset();   // 1.62: silent, the presence rises again with the next note
-            sky_.reset();   // 1.64: likewise
-            city_.reset();  // 1.67: likewise
+            layers_.resetGenerators();   // Water at its levels (noise reseeded); Cosmos, Sky, City silent until the next note
             tidePh_ = 0.0; tideVal_ = 0.0f;   // 1.64
             rhyFiredK_ = INT64_MIN; rhyFire_ = false; seqK_ = INT64_MIN; seqVal_ = seqT_ = 0.0f;   // 1.61
             strumDue_ = -1; ratN_ = ratDone_ = 1; for (auto& v : voices_) v.strumLast = -1;
@@ -915,66 +904,8 @@ public:
         // Bus EQ: Low Cut, Air (EffectsEngine).
         effects_.eq(L, R, n, fxc_);
 
-        // 1.10 Colour: formant filter + tuned resonator, before the tape. Skipped entirely while
-        // both mixes are 0 (default): the legacy path is untouched.
-        // 1.20.1: per chunk piece (Colour::processRun = the same samples as process() one by one).
-        if (colour_.needsRun() && R != L)
-            for (int i = 0; i < n; )
-            {
-                const uint64_t c = blockClock_ + (uint64_t)i;
-                const int ph = (int)(c % kChunk);
-                if (ph == 0) colour_.tick(colRing_[(c / kFxTick) & (kRing - 1)], (c % kFxTick) == 0);
-                const int len = std::min(n - i, kChunk - ph);
-                colour_.processRun(L + i, R + i, len, ph);
-                i += len;
-            }
-
-        // 1.40 Looper: records the bus here and plays the take back into it (before Grain, so the
-        // loop goes through the cloud, the strings and the FX). Skipped entirely while idle.
-        {
-            const bool on = bus.loopOn, btn = bus.loopRec;
-            looper_.set(on, clamp(bus.loopLvl * 0.01f, 0.0f, 1.0f), clamp(bus.loopSpeed * 0.01f, 0.25f, 2.0f), bus.loopRev);
-            const bool press = btn != lastLoopBtn_;
-            if (!on) loopNoAuto_ = false;
-            // Loop On with nothing recorded records a take first (not after a project load: the
-            // take is not in the project; turn Loop off and on, or press LOOP REC).
-            const bool first = on && !loopNoAuto_ && looper_.state() == Looper::kEmpty;
-            lastLoopBtn_ = btn;
-            // 1.51.1: the take buffer is made by the looper's worker on first use; here only a request
-            // flag (atomic). A press waits for it ("Loading"), then records as before.
-            if (press) { loopPressPending_ = true; looper_.retry(); }
-            if (on || loopPressPending_) looper_.request();
-            if (looper_.failed()) loopPressPending_ = false;
-            if ((loopPressPending_ || first) && looper_.ready())
-            {
-                loopPressPending_ = false;
-                static const int kBars[5] = {1, 2, 4, 8, 16};
-                const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
-                const double bpm = ppqPerSample_ > 0.0 ? ppqPerSample_ * 60.0 * (double)sr_ : 120.0;
-                const double lenS = (double)kBars[clamp(bus.loopBars, 0, 4)] * bpb * 60.0 / bpm * (double)sr_;
-                int barIn = -1;
-                if (starSong_ && ppqPerSample_ > 0.0)
-                {
-                    const double next = std::ceil(blockPpq_ / bpb - 1.0e-9) * bpb;
-                    barIn = (int)std::lround((next - blockPpq_) / ppqPerSample_);
-                }
-                looper_.arm((int)std::lround(lenS), barIn);
-            }
-            if (looper_.needsRun() && R != L) looper_.process(L, R, n);
-            loopStateSnap_.store(looper_.loading() && (loopPressPending_ || first) ? 5 : looper_.failed() && on ? 6 : (int)looper_.state(), std::memory_order_relaxed);
-            // 1.52.1: the screen read "Loading" and the buffer is there (or failed): one display update
-            // so the MPC re-reads the text (it does not by itself). One atomic load per block otherwise.
-            if (loadShown_.load(std::memory_order_relaxed) && !looper_.loading()
-                && loadShown_.exchange(false, std::memory_order_relaxed)) requestDisplayUpdate();
-        }
-
-        // 1.15 Grain cloud, after Colour and before the tape. Skipped entirely while Grain Mix is
-        // 0 and its ramp has ended (default): the legacy path is untouched.
-        if (grain_.needsRun() && R != L) grain_.process(L, R, n, blockClock_);
-
-        // 1.18 Sympathetic strings, after Grain and before the tape. Skipped entirely while Str Mix
-        // is 0 and its ramp has ended (default): the legacy path is untouched.
-        if (strings_.needsRun() && R != L) strings_.process(L, R, n, blockClock_);
+        // The inserts (LayerEngine): Colour -> looper -> Grain -> Strings, each skipped while idle.
+        layers_.inserts(L, R, n, blockClock_, colRing_, [this](float* l, float* r, int m) { loopStage(l, r, m); });
 
         // The bus effects: Step Gate / Duck, Pulse, tape, Ensemble, Delay, Reverb, Mono Bass, master, limiter
         // (EffectsEngine). FADE OUT and Safety act between the master and the limiter.
@@ -1002,6 +933,47 @@ public:
     }
 
 private:
+    // The looper on the bus (LayerEngine::inserts() calls it between Colour and Grain): records the bus here and
+    // plays the take back into it, so the loop goes through the cloud, the strings and the FX. Skipped while idle.
+    void loopStage(float* L, float* R, int n)
+    {
+        const ParamSnapshot::Bus& bus = snap_.bus;
+        const bool on = bus.loopOn, btn = bus.loopRec;
+        looper_.set(on, clamp(bus.loopLvl * 0.01f, 0.0f, 1.0f), clamp(bus.loopSpeed * 0.01f, 0.25f, 2.0f), bus.loopRev);
+        const bool press = btn != lastLoopBtn_;
+        if (!on) loopNoAuto_ = false;
+        // Loop On with nothing recorded records a take first (not after a project load: the
+        // take is not in the project; turn Loop off and on, or press LOOP REC).
+        const bool first = on && !loopNoAuto_ && looper_.state() == Looper::kEmpty;
+        lastLoopBtn_ = btn;
+        // The take buffer is made by the looper's worker on first use; here only a request
+        // flag (atomic). A press waits for it ("Loading"), then records as before.
+        if (press) { loopPressPending_ = true; looper_.retry(); }
+        if (on || loopPressPending_) looper_.request();
+        if (looper_.failed()) loopPressPending_ = false;
+        if ((loopPressPending_ || first) && looper_.ready())
+        {
+            loopPressPending_ = false;
+            static const int kBars[5] = {1, 2, 4, 8, 16};
+            const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
+            const double bpm = ppqPerSample_ > 0.0 ? ppqPerSample_ * 60.0 * (double)sr_ : 120.0;
+            const double lenS = (double)kBars[clamp(bus.loopBars, 0, 4)] * bpb * 60.0 / bpm * (double)sr_;
+            int barIn = -1;
+            if (starSong_ && ppqPerSample_ > 0.0)
+            {
+                const double next = std::ceil(blockPpq_ / bpb - 1.0e-9) * bpb;
+                barIn = (int)std::lround((next - blockPpq_) / ppqPerSample_);
+            }
+            looper_.arm((int)std::lround(lenS), barIn);
+        }
+        if (looper_.needsRun() && R != L) looper_.process(L, R, n);
+        loopStateSnap_.store(looper_.loading() && (loopPressPending_ || first) ? 5 : looper_.failed() && on ? 6 : (int)looper_.state(), std::memory_order_relaxed);
+        // The screen read "Loading" and the buffer is there (or failed): one display update
+        // so the MPC re-reads the text (it does not by itself). One atomic load per block otherwise.
+        if (loadShown_.load(std::memory_order_relaxed) && !looper_.loading()
+            && loadShown_.exchange(false, std::memory_order_relaxed)) requestDisplayUpdate();
+    }
+
     static constexpr int kMaxVoices = 8;
     static constexpr int kMaxUni = 7;
     static constexpr int kEcoUni = 3;          // 1.9 Quality Eco: unison cap
@@ -1303,13 +1275,13 @@ private:
     // DSP.
     WhiteNoise noiseL_{0x1234567u}, noiseR_{0x7654321u};
     SVF noiseFL_, noiseFR_;
-    Colour colour_;                                     // 1.10 Colour stage (formant + resonator)
+    // The layers: bus generators (Water, Cosmos, Sky, City, Black Hole) and inserts (Colour, Grain,
+    // Strings). Their targets are set by the control code through layers_.water() etc.
+    LayerEngine layers_;
     Colour::Tick colRing_[kRing];                       // pitch classes / vowel motion per FX tick
     float vowelMove_ = 0.0f;
-    GrainCloud grain_;                                     // 1.15 Grain stage
     // Grain defaults (Mix, Size ms, Dens /s, Pitch, Spray, Spread, Reverse, Freeze).
     static constexpr float kGrainDef[kNumGrain] = {0.0f, 120.0f, 12.0f, 0.0f, 20.0f, 60.0f, 0.0f, 0.0f};
-    SympStrings strings_;                                  // 1.18 Sympathetic strings
     // 1.19 (Phase 26): mod-matrix / Express values of the Grain and Strings destinations, one
     // entry per FX tick (like colRing_); the stages read them when they latch on the 128 grid.
     GrainCloud::Mod grainRing_[kRing];
@@ -1321,7 +1293,6 @@ private:
     TexturePlayer tex_;                                    // 1.20 Texture player (audio thread)
     // Texture defaults (Mix %, slot, Pitch, Scan %, Pos %, Grain ms, Tone %, Width %).
     static constexpr float kTexDef[kNumTex] = {0.0f, 0.0f, 1.0f, 20.0f, 0.0f, 300.0f, 50.0f, 60.0f};
-    Water water_;                                          // 1.22 Water stage
     // 1.27 Strum (chunk rate, audio thread): Amt and its glide, step clock in steps, settings.
     float strumAmt_ = 0.0f, strumAmtT_ = 0.0f, strumRing_ = 2.0f;
     double strumPh_ = 0.0, strumBeats_ = 1.0;
@@ -1348,7 +1319,6 @@ private:
     // 1.62 Cosmos (NebulaCosmos.h; audio thread). cosTick() once per chunk after waterTick(), only while
     // COSMOS is on or the stage still sounds; cosHz_ = Hz of the key's notes (0 = not in the key), rebuilt
     // when the key changes (cosSig_), cosGen_ counts the rebuilds.
-    Cosmos cos_;
     float cosHz_[128] = {};
     uint64_t cosSig_ = ~0ull;
     int cosGen_ = 0;
@@ -1358,11 +1328,9 @@ private:
     bool keyDrone_ = false;        // 1.64: keyTable(): a note sounds (gate or Hold)
     // 1.67 City (NebulaCity.h; audio thread). cityTick() once per chunk after skyTick(), only while CITY is on or
     // the stage still sounds; it shares the key table (keyTable()) and the root.
-    City city_;
     void cityTick();
     // 1.64 Endless + Satellite (NebulaSky.h; audio thread). skyTick() once per chunk after cosTick(), only
     // while one of them is on or still sounds.
-    Sky sky_;
     void skyTick();
     // 1.64 Tide mod source: one slow sine per Tide Time (or Tide Bars of the song position while the MPC plays).
     bool tideOn_ = false, tideSync_ = false;
@@ -1688,7 +1656,6 @@ private:
         double evoStep = 0.0, modInc[Move::kLfos] = {0, 0, 0, 0}, grav = 0.0, vlfo = 0.0, starSec = 1.0;
         bool spec = false;
     } bhBase_;
-    BlackHole bh_;
     float bhKnob_ = 0.0f, bhRed_ = -12.0f, bhFall_ = 20.0f;   // Horizon 0..1, Redshift st, Fall Time s (per block)
     float bhSparks_ = 0.5f;          // 1.59 Sparks 0..1 (per block)
     float bhH_ = 0.0f;               // effective horizon 0..1 (knob + mod + collapse, glided ~0.1 s)

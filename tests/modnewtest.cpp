@@ -140,8 +140,8 @@ static Clicks clicks(const Buf& x, const std::vector<size_t>& starts)
 // The 7 values the stages latch (Grain mix / size / dens / spray, Strings mix / decay / bright).
 static void latched(Nebula* n, float v[7])
 {
-    v[0] = n->grain_.mix_; v[1] = n->grain_.sizeMs_; v[2] = n->grain_.dens_; v[3] = n->grain_.spray_;
-    v[4] = n->strings_.mix_; v[5] = n->strings_.decay_; v[6] = n->strings_.bright_;
+    v[0] = n->layers_.grain().mix_; v[1] = n->layers_.grain().sizeMs_; v[2] = n->layers_.grain().dens_; v[3] = n->layers_.grain().spray_;
+    v[4] = n->layers_.strings().mix_; v[5] = n->layers_.strings().decay_; v[6] = n->layers_.strings().bright_;
 }
 static const char* kNames[7] = {"Grn Mix", "Grn Size", "Grn Dens", "Grn Spry", "Str Mix", "Str Dcy", "Str Brt"};
 
@@ -258,9 +258,9 @@ int main(int argc, char** argv)
                 for (int b = 0; b < 44100 * 4 / 128; ++b)
                 {
                     in.render(128, L, R);
-                    *mixMax = std::max(*mixMax, std::max(in.n->grain_.mix_, in.n->strings_.mix_));
+                    *mixMax = std::max(*mixMax, std::max(in.n->layers_.grain().mix_, in.n->layers_.strings().mix_));
                 }
-                return in.n->grain_.active() || in.n->strings_.active();
+                return in.n->layers_.grain().active() || in.n->layers_.strings().active();
             };
             Buf a0, a1, b0, b1, c0, c1, d0, d1, e0, e1; float m0, m1, m2, m3, m4;
             run(0, a0, a1, &m0); run(1, b0, b1, &m1); run(2, c0, c1, &m2);
@@ -279,13 +279,13 @@ int main(int argc, char** argv)
             in.n->set(Nebula::kPrsGlide, 50.0f);
             in.chord();
             Buf L, R; in.render(44100, L, R);
-            const float g0 = in.n->grain_.mix_, s0 = in.n->strings_.mix_;
+            const float g0 = in.n->layers_.grain().mix_, s0 = in.n->layers_.strings().mix_;
             in.midi(0xD0, 127, 0); in.midi(0xB0, 1, 127);
             in.render(44100, L, R);
-            const float g1 = in.n->grain_.mix_, s1 = in.n->strings_.mix_;
+            const float g1 = in.n->layers_.grain().mix_, s1 = in.n->layers_.strings().mix_;
             in.midi(0xD0, 0, 0); in.midi(0xB0, 1, 0);
             in.render(44100 * 2, L, R);
-            const float g2 = in.n->grain_.mix_, s2 = in.n->strings_.mix_;
+            const float g2 = in.n->layers_.grain().mix_, s2 = in.n->layers_.strings().mix_;
             CHECK(g0 == 0.0f && s0 == 0.0f && std::fabs(g1 - 0.6f) < 0.01f && std::fabs(s1 - 0.6f) < 0.01f && g2 == 0.0f && s2 == 0.0f,
                   "Express: pressure 127 -> Grn Mix %.3f, wheel 127 -> Str Mix %.3f (0.6 at 100 %%), released -> %.3f / %.3f", g1, s1, g2, s2);
         }
@@ -422,9 +422,9 @@ int main(int argc, char** argv)
         {
             Inst in(nullptr); in.prog(p47 + 2); in.chord();
             Buf L, R; in.render(44100 * 2, L, R);
-            const float g0 = in.n->grain_.mix_, s0 = in.n->strings_.mix_;
+            const float g0 = in.n->layers_.grain().mix_, s0 = in.n->layers_.strings().mix_;
             in.midi(0xD0, 127, 0); in.midi(0xB0, 1, 127); in.render(44100 * 3, L, R);
-            const float g1 = in.n->grain_.mix_, s1 = in.n->strings_.mix_;
+            const float g1 = in.n->layers_.grain().mix_, s1 = in.n->layers_.strings().mix_;
             bool fin = true; const float pk = std::max(peakOf(L, fin), peakOf(R, fin));
             CHECK(g1 > g0 + 0.3f && s1 > s0 + 0.3f && fin && pk < 1.0f, "EXP Cloud Breath: pressure Grn Mix %.2f -> %.2f, wheel Str Mix %.2f -> %.2f, peak %.2f", g0, g1, s0, s1, pk);
         }

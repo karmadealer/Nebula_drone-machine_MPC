@@ -1014,6 +1014,15 @@ Keep harnesses here; never put build outputs in this folder.
     Low Cut, Air and the DC blocker only (< 1e-5); a ring entry acts from its own 128-sample tick (blocks of 37); every
     setting at its maximum for 20 s, then frozen: finite, sounding, within the soft clip's bound. snaptest also checks
     the bus group (`fillBus()` = the bus part of `fillSnapshot()`).
+  - **r4test.exe** (engine refactor R4; `$Z c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src
+    plugins/Nebula/tests/r4test.cpp`; ~1 s): the LayerEngine (NebulaLayers.h, included first, no Nebula.cpp) on a
+    deterministic noise bus. Not polymorphic; `forEachGenerator()` visits Water, Cosmos, Sky, City, Black Hole once each
+    in that order; a prepared engine has every layer idle and idle layers leave the bus bit for bit (generators and
+    inserts, stereo and mono); the loop hook runs once per `inserts()` call with the block's pointers, also in mono where
+    the inserts are skipped; the hook sees the bus after Colour (= a Colour-only engine), and a hook that mutes with every
+    insert on = Grain and Strings on silence (they come after it); each insert switched on changes the bus; two engines
+    give the same bits, blocks of 37 = blocks of 128; the Black Hole ticked darkens the bus; every insert at its maximum
+    on a loud bus for 20 s: finite.
   - Found by stateregress, 1.78.0 behaviour (not changed by the refactor): a project with DUO on, loaded and saved
     again, differs in 4 bytes near the end of the BED's own state (a float, about 0.73, comes back as `ff ff ff ff`); from
     then on it saves the same.

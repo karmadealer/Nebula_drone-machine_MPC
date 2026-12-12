@@ -122,7 +122,7 @@ struct Stage { const char* name; const char* p1; const char* p2; int which; };
 
 static bool runs(Nebula* n, int which)
 {
-    return which == 0 ? n->colour_.needsRun() : which == 1 ? n->grain_.needsRun() : n->strings_.needsRun();
+    return which == 0 ? n->layers_.colour().needsRun() : which == 1 ? n->layers_.grain().needsRun() : n->layers_.strings().needsRun();
 }
 
 static void sectionA()

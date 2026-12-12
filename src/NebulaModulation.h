@@ -653,37 +653,37 @@ inline void Nebula::waterTick()
     int64_t k = base + waterOff_;
     if (captureReq_) waterCap_ = k;
     if (recallReq_ && (capValid_ || captureReq_)) { waterOff_ = waterCap_ - base; k = waterCap_; }
-    water_.syncDiv = waterSync_;
+    layers_.water().syncDiv = waterSync_;
     if (waterSync_ != 0)
     {
         if (starSong_ && ppqPerSample_ > 0.0)
         {
             const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
             k = (int64_t)std::floor(ppq * 4096.0);   // > 1 tick apart up to 5000 BPM: unique per tick
-            water_.gridPos = ppq / waterDivBeats_ + 1.0e-7;
-            water_.gridStep = (double)kChunk * ppqPerSample_ / waterDivBeats_;
+            layers_.water().gridPos = ppq / waterDivBeats_ + 1.0e-7;
+            layers_.water().gridStep = (double)kChunk * ppqPerSample_ / waterDivBeats_;
         }
         else
         {
-            water_.gridStep = (double)kChunk * waterBpm_ / (60.0 * (double)sr_ * waterDivBeats_);
-            water_.gridPos = (double)k * water_.gridStep + 1.0e-7;
+            layers_.water().gridStep = (double)kChunk * waterBpm_ / (60.0 * (double)sr_ * waterDivBeats_);
+            layers_.water().gridPos = (double)k * layers_.water().gridStep + 1.0e-7;
         }
-        water_.stepSec = (float)(waterDivBeats_ * 60.0 / waterBpm_);
-        water_.barSec = (float)(beatsPerBar_ * 60.0 / waterBpm_);
+        layers_.water().stepSec = (float)(waterDivBeats_ * 60.0 / waterBpm_);
+        layers_.water().barSec = (float)(beatsPerBar_ * 60.0 / waterBpm_);
     }
     // 1.61 Euc Drops: the tuned events only on the hits of the Euclidean pattern (rhythmTick()).
-    water_.euc = eucDrops_ != 0;
-    if (water_.euc)
+    layers_.water().euc = eucDrops_ != 0;
+    if (layers_.water().euc)
     {
-        water_.eucHit = rhyFire_ && Rhythm::euclid(rhyK_, eucDrops_, rhy_.steps, eucRot_);
-        water_.eucK = rhyK_;
+        layers_.water().eucHit = rhyFire_ && Rhythm::euclid(rhyK_, eucDrops_, rhy_.steps, eucRot_);
+        layers_.water().eucK = rhyK_;
         const double qps = ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_;
-        water_.eucSec = (float)((double)rhyBeats_ / (qps * (double)sr_));
-        water_.eucBoost = (float)rhy_.steps / (float)std::min(eucDrops_, rhy_.steps);
-        if (water_.notes == 0) water_.notes = 1;   // always in key (Free reads Scale; readParams() restores it)
+        layers_.water().eucSec = (float)((double)rhyBeats_ / (qps * (double)sr_));
+        layers_.water().eucBoost = (float)rhy_.steps / (float)std::min(eucDrops_, rhy_.steps);
+        if (layers_.water().notes == 0) layers_.water().notes = 1;   // always in key (Free reads Scale; readParams() restores it)
     }
     waterK_ = k;
-    water_.tick(Stars::seed(evo_.varSeed) ^ 0x57415452u, k, key);
+    layers_.water().tick(Stars::seed(evo_.varSeed) ^ 0x57415452u, k, key);
 }
 
 // ---- 1.61 rhythm grid (NebulaRhythm.h) -------------------------------------------------
@@ -779,7 +779,7 @@ inline void Nebula::cosTick()
     const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
     const bool euc = eucPulsar_ != 0;
     const bool hit = euc && rhyFire_ && Rhythm::euclid(rhyK_, eucPulsar_, rhy_.steps, eucRot_);
-    cos_.tick(Stars::seed(evo_.varSeed) ^ 0x434F534Du, (int64_t)(clock_ / (uint64_t)kChunk), drone, cosHz_, cosGen_,
+    layers_.cosmos().tick(Stars::seed(evo_.varSeed) ^ 0x434F534Du, (int64_t)(clock_ / (uint64_t)kChunk), drone, cosHz_, cosGen_,
               mul, euc, hit, rhyFireLvl_);   // "COSM"
 }
 
@@ -793,7 +793,7 @@ inline void Nebula::skyTick()
     float shift = bhCents_;
     if (progLayT_ != 0.0f) shift += progLayT_;
     const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
-    sky_.tick(Stars::seed(evo_.varSeed) ^ 0x534B5900u, (int64_t)(clock_ / (uint64_t)kChunk), keyDrone_, cosHz_, cosGen_,
+    layers_.sky().tick(Stars::seed(evo_.varSeed) ^ 0x534B5900u, (int64_t)(clock_ / (uint64_t)kChunk), keyDrone_, cosHz_, cosGen_,
               root_, mul);   // "SKY"
 }
 
@@ -807,7 +807,7 @@ inline void Nebula::cityTick()
     float shift = bhCents_;
     if (progLayT_ != 0.0f) shift += progLayT_;
     const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
-    city_.tick(Stars::seed(evo_.varSeed) ^ 0x43495459u, (int64_t)(clock_ / (uint64_t)kChunk), keyDrone_, cosHz_, cosGen_,
+    layers_.city().tick(Stars::seed(evo_.varSeed) ^ 0x43495459u, (int64_t)(clock_ / (uint64_t)kChunk), keyDrone_, cosHz_, cosGen_,
                root_, mul);   // "CITY"
 }
 

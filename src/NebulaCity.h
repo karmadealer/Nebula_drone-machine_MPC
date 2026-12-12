@@ -305,9 +305,9 @@ struct City
             if (stereo) { outL[from + i] += (m + sd) * g; outR[from + i] += (m - sd) * g; }
             else outL[from + i] += m * g;
         }
-        dL1_ = flushDenormal(l1); dL2_ = flushDenormal(l2); dR1_ = flushDenormal(r1); dR2_ = flushDenormal(r2);
-        tlL_ = flushDenormal(zl); tlR_ = flushDenormal(zr);
-        echoLpL_ = flushDenormal(echoLpL_); echoLpR_ = flushDenormal(echoLpR_);
+        dL1_ = mpc::dsp::flushDenormal(l1); dL2_ = mpc::dsp::flushDenormal(l2); dR1_ = mpc::dsp::flushDenormal(r1); dR2_ = mpc::dsp::flushDenormal(r2);
+        tlL_ = mpc::dsp::flushDenormal(zl); tlR_ = mpc::dsp::flushDenormal(zr);
+        echoLpL_ = mpc::dsp::flushDenormal(echoLpL_); echoLpR_ = mpc::dsp::flushDenormal(echoLpR_);
     }
 
 private:
@@ -322,7 +322,7 @@ private:
             s1 = 2.0f * v1 - s1; s2 = 2.0f * v2 - s2;
             return v1 * k;
         }
-        void flush() { s1 = flushDenormal(s1); s2 = flushDenormal(s2); }
+        void flush() { s1 = mpc::dsp::flushDenormal(s1); s2 = mpc::dsp::flushDenormal(s2); }
     };
     void svfSet(Svf& f, float hz, float q) const
     {
@@ -349,7 +349,7 @@ private:
         f.s1 = 2.0f * v1 - f.s1; f.s2 = 2.0f * v2 - f.s2;
         return v1 * f.k;
     }
-    static void flush4(C4& v) { for (int j = 0; j < 4; ++j) v[j] = flushDenormal(v[j]); }
+    static void flush4(C4& v) { for (int j = 0; j < 4; ++j) v[j] = mpc::dsp::flushDenormal(v[j]); }
 
     float op(float hz) const { return 1.0f - std::exp(-6.2831853f * std::fmin(hz, 0.45f * sr_) / sr_); }
     float u(int lane) const { return std::fmin(0.99999f, 0.5f * (EvoLanes::hashRnd(seed_, lane, k_) + 1.0f)); }
@@ -444,8 +444,8 @@ private:
         }
         flush4(z);
         carZ_ = z; carPh_ = ph;
-        rumL1_ = flushDenormal(rumL1_); rumL2_ = flushDenormal(rumL2_); rumR1_ = flushDenormal(rumR1_); rumR2_ = flushDenormal(rumR2_);
-        washL_ = flushDenormal(washL_); washR_ = flushDenormal(washR_);
+        rumL1_ = mpc::dsp::flushDenormal(rumL1_); rumL2_ = mpc::dsp::flushDenormal(rumL2_); rumR1_ = mpc::dsp::flushDenormal(rumR1_); rumR2_ = mpc::dsp::flushDenormal(rumR2_);
+        washL_ = mpc::dsp::flushDenormal(washL_); washR_ = mpc::dsp::flushDenormal(washR_);
     }
 
     // ---- Crowd ----------------------------------------------------------------------------------------------
@@ -531,8 +531,8 @@ private:
         }
         tkPh_ = ph;
         flush4(fm1_.s1); flush4(fm1_.s2); flush4(fm2_.s1); flush4(fm2_.s2);
-        murHpL_ = flushDenormal(murHpL_); murHpR_ = flushDenormal(murHpR_); murLpL_ = flushDenormal(murLpL_); murLpR_ = flushDenormal(murLpR_);
-        crowdL_ = flushDenormal(crowdL_); crowdR_ = flushDenormal(crowdR_);
+        murHpL_ = mpc::dsp::flushDenormal(murHpL_); murHpR_ = mpc::dsp::flushDenormal(murHpR_); murLpL_ = mpc::dsp::flushDenormal(murLpL_); murLpR_ = mpc::dsp::flushDenormal(murLpR_);
+        crowdL_ = mpc::dsp::flushDenormal(crowdL_); crowdR_ = mpc::dsp::flushDenormal(crowdR_);
     }
 
     // ---- Wind -----------------------------------------------------------------------------------------------
@@ -567,7 +567,7 @@ private:
             bL[i] += l * g; bR[i] += r * g;
         }
         wBpL_.flush(); wBpR_.flush(); wWh_.flush();
-        wLoL_ = flushDenormal(wLoL_); wLoR_ = flushDenormal(wLoR_);
+        wLoL_ = mpc::dsp::flushDenormal(wLoL_); wLoR_ = mpc::dsp::flushDenormal(wLoR_);
     }
 
     // ---- Holo Hum -------------------------------------------------------------------------------------------
@@ -672,8 +672,8 @@ private:
             bL[i] += l * g; bR[i] += r * g;
         }
         clackBp_.flush();
-        pRL1_ = flushDenormal(pRL1_); pRL2_ = flushDenormal(pRL2_); pRR1_ = flushDenormal(pRR1_); pRR2_ = flushDenormal(pRR2_);
-        stHpL_ = flushDenormal(stHpL_); stHpR_ = flushDenormal(stHpR_);
+        pRL1_ = mpc::dsp::flushDenormal(pRL1_); pRL2_ = mpc::dsp::flushDenormal(pRL2_); pRR1_ = mpc::dsp::flushDenormal(pRR1_); pRR2_ = mpc::dsp::flushDenormal(pRR2_);
+        stHpL_ = mpc::dsp::flushDenormal(stHpL_); stHpR_ = mpc::dsp::flushDenormal(stHpR_);
     }
 
     // ---- Neon Buzz ------------------------------------------------------------------------------------------
@@ -711,7 +711,7 @@ private:
             const float g = ramp(g0, g1, phase, i);
             bL[i] += l * g; bR[i] += r * g;
         }
-        szL_ = flushDenormal(szL_); szR_ = flushDenormal(szR_);
+        szL_ = mpc::dsp::flushDenormal(szL_); szR_ = mpc::dsp::flushDenormal(szR_);
     }
 
     // ---- Rooftop --------------------------------------------------------------------------------------------
@@ -742,7 +742,7 @@ private:
             bL[i] += l * g; bR[i] += r * g;
         }
         fanBpL_.flush(); fanBpR_.flush();
-        fL1_ = flushDenormal(fL1_); fL2_ = flushDenormal(fL2_); fR1_ = flushDenormal(fR1_); fR2_ = flushDenormal(fR2_);
+        fL1_ = mpc::dsp::flushDenormal(fL1_); fL2_ = mpc::dsp::flushDenormal(fL2_); fR1_ = mpc::dsp::flushDenormal(fR1_); fR2_ = mpc::dsp::flushDenormal(fR2_);
     }
 
     // ---- Events ---------------------------------------------------------------------------------------------
@@ -908,7 +908,7 @@ private:
             f.crl *= 0.6f; f.crr *= 0.6f;
             bL[i] += l; bR[i] += r;
         }
-        f.zl = flushDenormal(f.zl); f.zr = flushDenormal(f.zr); f.crl = flushDenormal(f.crl); f.crr = flushDenormal(f.crr);
+        f.zl = mpc::dsp::flushDenormal(f.zl); f.zr = mpc::dsp::flushDenormal(f.zr); f.crl = mpc::dsp::flushDenormal(f.crl); f.crr = mpc::dsp::flushDenormal(f.crr);
     }
 
     void tickSiren()
@@ -944,7 +944,7 @@ private:
             s.zl += a * (y * s.gL - s.zl); s.zr += a * (y * s.gR - s.zr);
             bL[i] += s.zl * kSirenGain * 4.0f; bR[i] += s.zr * kSirenGain * 4.0f;
         }
-        s.zl = flushDenormal(s.zl); s.zr = flushDenormal(s.zr);
+        s.zl = mpc::dsp::flushDenormal(s.zl); s.zr = mpc::dsp::flushDenormal(s.zr);
     }
 
     void tickClink(Clink& c)

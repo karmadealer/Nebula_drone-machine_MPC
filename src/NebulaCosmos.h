@@ -295,7 +295,7 @@ struct Cosmos
                 bL[i] += y * (1.0f - pPan_); bR[i] += y * (1.0f + pPan_);
             }
             burst_ = e;
-            pBp_.s1 = flushDenormal(s1); pBp_.s2 = flushDenormal(s2);
+            pBp_.s1 = mpc::dsp::flushDenormal(s1); pBp_.s2 = mpc::dsp::flushDenormal(s2);
         }
         // Cosmic hiss: broad band + three tuned resonances.
         if (hl_ > 0.0f)
@@ -312,8 +312,8 @@ struct Cosmos
                 bL[i] += ((hLpL_ - hHpL_) * broad + (r0 * 0.8f + r2 * 0.6f + r1 * 0.25f) * tuned) * lv;
                 bR[i] += ((hLpR_ - hHpR_) * broad + (r1 * 0.8f + r2 * 0.6f + r0 * 0.25f) * tuned) * lv;
             }
-            hLpL_ = flushDenormal(hLpL_); hLpR_ = flushDenormal(hLpR_); hHpL_ = flushDenormal(hHpL_); hHpR_ = flushDenormal(hHpR_);
-            for (auto& r : hRes_) { r.s1 = flushDenormal(r.s1); r.s2 = flushDenormal(r.s2); }
+            hLpL_ = mpc::dsp::flushDenormal(hLpL_); hLpR_ = mpc::dsp::flushDenormal(hLpR_); hHpL_ = mpc::dsp::flushDenormal(hHpL_); hHpR_ = mpc::dsp::flushDenormal(hHpR_);
+            for (auto& r : hRes_) { r.s1 = mpc::dsp::flushDenormal(r.s1); r.s2 = mpc::dsp::flushDenormal(r.s2); }
         }
         // Radio static: crackle, a fading station, the heterodyne whistle.
         if (sl_ > 0.0f)
@@ -338,7 +338,7 @@ struct Cosmos
                 bR[i] += (crR_ * 0.5f + st * 1.4f + het) * lv;
                 crL_ *= crkDec_; crR_ *= crkDec_;
             }
-            stBp_.s1 = flushDenormal(stBp_.s1); stBp_.s2 = flushDenormal(stBp_.s2);
+            stBp_.s1 = mpc::dsp::flushDenormal(stBp_.s1); stBp_.s2 = mpc::dsp::flushDenormal(stBp_.s2);
         }
         // Tone tilt (900 Hz pivot, 50 % = flat), width, level; into the bus.
         const float tl = 2.0f * tone_, w = wid_;
@@ -353,7 +353,7 @@ struct Cosmos
             if (stereo) { outL[from + i] += (m + sd) * g; outR[from + i] += (m - sd) * g; }
             else outL[from + i] += m * g;
         }
-        tlL_ = flushDenormal(zl); tlR_ = flushDenormal(zr);
+        tlL_ = mpc::dsp::flushDenormal(zl); tlR_ = mpc::dsp::flushDenormal(zr);
     }
 
 private:
