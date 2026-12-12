@@ -4,6 +4,32 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.1 — Engine refactor R0: the safety net
+
+Version 8801; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R0 of the
+engine refactor (`design/claude/plan-refactor-engines.md`): tests only, `src/` untouched but for the version number.
+- **regress** renders every program of the reference: 201 x blocks 128 / 37 (it stopped at the 148 of 1.47; the first
+  148 are still found by their 1.47 names, the later ones were appended since 1.48 and go by number). regressq already
+  covered every program (checked: its 1.47-name mapping plus 148-200 reaches all 201 once).
+- **tests/scenario.h + scenregress**: a scripted performance of about 40 s per program (expression, HOLD, XY, scenes,
+  JOURNEY, bar Quantize with MUTATE / MUT BACK / FWD, every layer and its mute, Morph, rhythm, Horizon + COLLAPSE,
+  FADE OUT, Safety, Swell In, Seamless, Set List, 24 seeded random jumps, RELEASE), the looper (a take, played reversed,
+  slower, grained) and DUO (the BED made while playing, EDIT to the BED and back, off). Two builds must agree on the
+  audio, every parameter's value and the project chunk at 14 checkpoints. Deterministic: seeded block sizes (128 / 37 /
+  random 1..512), CPU Guard never on, the worker-thread jobs waited for without rendering.
+- **stateregress**: projects byte for byte between the reference and the new build: every program both ways, played
+  projects (script, looper, DUO), and older versions' projects (1.70.0, 1.75.0, 1.77.1 here), each followed by the same
+  render and the same chunk after it.
+- **Found, not changed** (1.78.0 behaviour, kept bit for bit by the refactor): a project with DUO on, loaded and saved
+  again, differs in 4 bytes near the end of the BED's own state (a float, about 0.73, saved as `ff ff ff ff`); stable
+  from the second save on. stateregress checks that stability for DUO and exact equality everywhere else.
+- **Reference**: 1.78.0 (255ee43) built in a temporary worktree, kept as `build/native/nebula_ref178.dll` and
+  `nebula_ref178fma.dll` (`-mcpu=x86_64_v3`); each new harness passes the reference against a copy of itself.
+- **Results**, 1.78.1 against 1.78.0: regress 201 x 2 and regressq 1217 runs bit-identical, scenregress 64 runs and
+  stateregress 1607 checks (older projects from 1.70.0 / 1.75.0 / 1.77.1) identical; the same with both DLLs built with
+  `-mcpu=x86_64_v3` (stateregress 1286 checks with 1.77.1). bench pinned to CPU 2, best of 5: new / reference 0.991-1.005.
+  Builds native / arm32 / arm64 and Nebula FX: 0 errors, 0 warnings, validate PASS.
+
 ## 1.78.0 — NOR: night scenes
 
 Version 8800; no new parameter, schema unchanged. Ten factory programs appended (191-200, 201 in all), after SKY in

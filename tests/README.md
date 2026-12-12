@@ -957,3 +957,42 @@ Keep harnesses here; never put build outputs in this folder.
 - **1.78 other tests**: bhtest NOR Sparks 0 %; graintest / stringtest skip the struck NOR sounds in the held-chord level
   match; ordertest measures their all-macros rise against the strike (0–1 s); xytest knows NOR (X Swell, Y Horizon or Rev
   Send); soundstest: Brass has two pages (no type has one any more), the 1.72 project's Fav 1–8 compared by name.
+- **Refactor safety net (1.78.1, engine refactor phase R0; plan in `design/claude/plan-refactor-engines.md`).** Every
+  phase of the refactor must leave these bit for bit / byte for byte against the commit before it (reference built in a
+  temporary worktree as above, under another file name, kept in `build/native/` beside `Content/`), plain and with both
+  DLLs built with `-mcpu=x86_64_v3` (FMA). Run each new harness reference against itself (a copy under another name) once
+  when it changes: they pass that way at 1.78.0.
+  - **regress** renders every program of the reference (was the 148 of 1.47; the first 148 still by their 1.47 names,
+    the ones appended since 1.48 by number): 201 x blocks 128 / 37. regressq already took every program.
+  - **scenregress.exe `<reference.dll>` `<new.dll>` [`all`] [`plan=<0|1|2>`] [`prog=<a>-<b>`] [`verbose`]** (build like
+    lushtest, `-Iplugins/Nebula/src`; ~1.5 min, `all` ~20 min): the scripted performance of **`scenario.h`**, about 40 s per
+    program: chord with bend / wheel / pressure, HOLD with notes added, the XY pad moved, two scenes stored and glided
+    between, JOURNEY, transport at 118 BPM with bar Quantize (a scene tap, MUTATE with and without Harm, MUT BACK / FWD),
+    every layer on and each mute in turn, Program Morph, the rhythm section, Horizon + COLLAPSE, Safety, FADE OUT and back,
+    Swell In, a Seamless program change with notes held, a Set List favourite, 24 seeded random parameter jumps, RELEASE
+    and the tail. Plus the looper (a take over the bar line, played reversed / slower / grained) and DUO (the BED made
+    while playing, both hands, EDIT to the BED and back, off) on three programs. Both builds must agree on the audio, on
+    every parameter's value and on the project chunk at 14 checkpoints. Default: every 9th program (23) x blocks 128 /
+    seeded random 1..512, looper and DUO x blocks 128 / 37 / random (64 runs); `all`: every program x the three plans.
+    Deterministic by design: seeded block sizes, CPU Guard Off and never jumped (it reads the clock), the two worker
+    thread jobs (take buffer, DUO's BED) waited for without rendering, a sleep after EDIT (its 80 ms guard); the random
+    jumps skip Master, CPU Guard, the looper, DUO and the BED parameters. `verbose` prints per checkpoint the level, how
+    many parameters changed and the status texts (Scene, JOURNEY, HOLD, Loop, DUO, EDIT, Morph): the evidence that each
+    part of the script really runs.
+  - **stateregress.exe `<reference.dll>` `<new.dll>` [`<older nebula dll>` ...]** (build like scenregress; ~2.5 min with three
+    older DLLs): (1) every factory program before any audio: the reference's project loaded by the new build and saved
+    again = the same bytes, the new build saves the program as the reference does, and the other way round; both loaded
+    instances then play a chord bit-identically and save the same after it; (2) played projects saved by the reference
+    (the scenario script on every 9th program, the looper with a take, DUO with the BED playing): loaded into a fresh
+    reference and a fresh new build, saved again = new and reference alike and = the project loaded (DUO: stable after
+    one load, see below), then the same audio and the same chunk after it; (3) each older DLL's projects (every 4th
+    program, six with 40 seeded random parameter values after 0.5 s of audio) load into both builds alike: same chunk,
+    same audio, same chunk after it. R0 run: `nebula_ref170.dll` (1.70.0), `nebula_ref175.dll` (1.75.0) and
+    `nebula_ref1771.dll` (1.77.1) as the older versions.
+  - Found by stateregress, 1.78.0 behaviour (not changed by the refactor): a project with DUO on, loaded and saved
+    again, differs in 4 bytes near the end of the BED's own state (a float, about 0.73, comes back as `ff ff ff ff`); from
+    then on it saves the same.
+  - Reference DLLs of the refactor: `build/native/nebula_ref178.dll` (1.78.0, 255ee43, plain) and
+    `nebula_ref178fma.dll` (the same with `-mcpu=x86_64_v3`, built with tools/build.py's native flags).
+  - 2026-12-12, 1.78.1 (R0) vs 1.78.0: regress 201 x 2, regressq 1217, scenregress 64, stateregress 1607 checks (with 1.70.0 /
+    1.75.0 / 1.77.1 projects), plain and FMA: all PASS; bench (BENCH_CPU=2, best of 5) new / reference <= 1.005.

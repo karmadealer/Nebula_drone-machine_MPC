@@ -4,6 +4,9 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.78.1 — Internal restructuring
+- Internal restructuring: no change to the sound or your projects.
+
 ## 1.78.0 — NOR: night scenes
 - **10 new factory programs**, the **NOR** family, at the end of the list (191–200): the night scenes of an early-80s noir
   science-fiction score, the sounds the DST brass leaves out.

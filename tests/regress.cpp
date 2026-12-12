@@ -1,4 +1,5 @@
-// regress <ref.dll> <new.dll> [level]. Renders every program of two Nebula builds (1.48: by their 1.47 numbers, found by name) (no aftertouch / wheel) and compares bit-exactly.
+// regress <ref.dll> <new.dll> [level]. Renders every program of two Nebula builds (the first 148 by their 1.47 numbers, found by name;
+// the later ones, appended since 1.48, by number; the count is the reference's) (no aftertouch / wheel) and compares bit-exactly.
 #include <windows.h>
 #include <cstdio>
 #include <cstring>
@@ -49,9 +50,12 @@ int main(int argc, char** argv)
     const bool level = argc > 3 && !std::strcmp(argv[3], "level");
     MainFn a = (MainFn)GetProcAddress(LoadLibraryA(argv[1]), "VSTPluginMain");
     MainFn b = (MainFn)GetProcAddress(LoadLibraryA(argv[2]), "VSTPluginMain");
+    if (!a || !b) { printf("cannot load the DLLs\n"); return 2; }
+    int np = 0;
+    { AEffect* e = a(host); e->dispatcher(e, effOpen, 0, 0, nullptr, 0); np = e->numPrograms; e->dispatcher(e, effClose, 0, 0, nullptr, 0); }
     int bad = 0;
     for (int blk : {128, 37})
-        for (int p = 0; p < 148; ++p)   // 1.48: every 1.47 program, by name (was the first 25)
+        for (int p = 0; p < np; ++p)   // every program of the reference (1.48-1.78: the first 148)
         {
             // 1.51 `level`: both builds play the program at the reference's Master (program levels may differ;
             // everything else must be bit-identical). The level changes are listed.
@@ -62,6 +66,7 @@ int main(int argc, char** argv)
             const bool same = x.size() == y.size() && std::memcmp(x.data(), y.data(), x.size() * 4) == 0;
             if (!same) { printf("DIFF program %d block %d\n", p, blk); ++bad; }
         }
-    printf(bad ? "RESULT FAIL (%d)\n" : "RESULT PASS: 148 programs (1.47 numbers, by name) x 2 block sizes bit-identical\n", bad);
+    if (bad) printf("RESULT FAIL (%d)\n", bad);
+    else printf("RESULT PASS: %d programs (the first 148 by their 1.47 names) x 2 block sizes bit-identical\n", np);
     return bad;
 }
