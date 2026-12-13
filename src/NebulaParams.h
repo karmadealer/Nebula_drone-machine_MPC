@@ -415,7 +415,7 @@ struct NebulaParamIds
         kSndFor,      // Sound For: the SOUNDS page chooses for the SOLO / the BED
         // ---- DUO leads itself (NebulaDuoLead.h); live like the rest of DUO. ----
         kDuoProg,     // Progression: the chords Auto walks through
-        kDuoBars,     // Chord Bars: bars per chord (Auto); the shortest time a chord stays (Follow)
+        kDuoBars,     // Chord Bars: bars per chord (Auto), or Taps (1.81: NEW CHORD / Chord Pad step Auto's progression)
         kDuoPair,     // DUO Pair: None / a ready-made SOLO + BED with key, chords and feel
         // ---- modulation examples (NebulaExample.h); live: never in a program, a scene or MUTATE. ----
         kExample,     // Example: None / a ready-made movement on trial in a free mod slot
@@ -1039,7 +1039,8 @@ inline void Nebula::defineLateParams()
         for (const auto& p : nebduo::kProgressions) progs.push_back(p.name);
         for (const auto& p : nebduo::kPairs) pairs.push_back(p.name);
         addParam(choiceParam("duoprog",   "Progression",  progs, 0));
-        addParam(choiceParam("duobars",   "Chord Bars",   {"1 Bar", "2 Bars", "4 Bars", "8 Bars"}, 1));
+        // 1.81: + Taps (appended): Auto's chords move only on a tap of NEW CHORD or of Chord Pad.
+        addParam(choiceParam("duobars",   "Chord Bars",   {"1 Bar", "2 Bars", "4 Bars", "8 Bars", "Taps"}, 1));
         addParam(choiceParam("duopair",   "DUO Pair",     pairs, 0));
     }
     // modulation examples (appended; live).

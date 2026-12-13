@@ -229,7 +229,10 @@ inline bool Nebula::hostLoad(const uint8_t* data, size_t size)
     if (&s == this) { keepG_.store(false, std::memory_order_release); internalLoadState(data, end); }
     else chunkLoad(s, data, end, {});
     if (v < 55) quiet(kBedFrom, duo || getInt(kDuoChords) != 0 ? (float)fromChords(getInt(kDuoChords)) : 0.0f);
-    for (int i : {(int)kSetBed, (int)kEdit, (int)kNewChord}) quiet(i, 0.0f);
+    for (int i : {(int)kSetBed, (int)kEdit}) quiet(i, 0.0f);
+    // 1.81 (schema 57): NEW CHORD waiting for a chord comes back with the project while its DUO is on (it waits until
+    // the BED runs). Older projects open with it off, as before.
+    if (v < 57 || !duo) quiet(kNewChord, 0.0f);
 
     stash_.clear(); stashN_ = 0;
     if (size >= end + 13 && std::memcmp(data + end, "NDUO", 4) == 0 && StateCodec::get32(data + end + 4) == 1)

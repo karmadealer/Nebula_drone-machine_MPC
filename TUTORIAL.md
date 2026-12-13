@@ -762,6 +762,21 @@ Prova: *Deep Space Drone*, tieni Re–La–Fa, SET AS BED. Poi *Colony Brass* e 
 4. I progetti salvati prima suonano come prima: nessuna nuova destinazione è usata finché non la scegli, e PP Ratio
    parte da 2:3.
 
+## 6z2. Accordi a colpi, NEW CHORD nel progetto, la famiglia ORB (1.81)
+
+1. **Chord Bars Taps** (pagina DUO, con Chords By *Auto*): la quinta scelta di Chord Bars, dopo 1, 2, 4 e 8 Bars. Gli
+   accordi non seguono più il tempo: ogni tocco di **NEW CHORD** (il testo dice *Next chord*) o della nota di
+   **Chord Pad** suona subito l'accordo seguente della progressione, a MPC fermo o in play. Dopo l'ultimo riparte dal
+   primo. Prova: Progression *Slow Eclipse*, Chord Bars *Taps*, Chord Pad sulla nota di un pad: ogni colpo di pad è il
+   prossimo accordo (1, 6, 4, 5).
+2. **NEW CHORD resta in attesa nel progetto**: se salvi mentre NEW CHORD aspetta un accordo (*Play a chord*, DUO acceso),
+   il progetto si riapre ancora in attesa. I progetti della 1.80 e precedenti si aprono con NEW CHORD spento, come prima.
+3. **ORB** (programmi 201–208, in fondo alla lista dopo NOR): Endless, il Satellite e la Tide sopra i suoni delle altre
+   famiglie: ottoni (*Brass Horizon*), il mare (*Lighthouse Tide*), un coro di vocali (*Falling Choir*), il cielo radio
+   (*Static Moon*), le corde simpatiche (*Endless Strings*), un sub (*Deep Orbit*), il buco nero (*Tidal Fall*), una
+   nuvola di granelli (*Dust Comet*). La Tide muove quello di cui parla il programma: cambia Tide Bars o Tide Time
+   (EVOLVE) per un'onda più lenta o più veloce.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.

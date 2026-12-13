@@ -25,7 +25,29 @@ typedef std::vector<unsigned char> Blob;
 static int bad = 0, checks = 0;
 static void expect(bool ok, const std::string& what) { ++checks; if (!ok) { ++bad; printf("DIFF  %s\n", what.c_str()); fflush(stdout); } }
 
-static bool sameChunk(const Blob& a, const Blob& b) { return stripChunk(a) == stripChunk(b); }
+static bool sameChunk(const Blob& a, const Blob& b)
+{
+    const auto x = stripChunk(a), y = stripChunk(b);
+    if (x == y) return true;
+    if (std::getenv("REGRESS_VERBOSE"))   // 1.81: where two chunks differ
+    {
+        size_t k = 0; while (k < x.size() && k < y.size() && x[k] == y[k]) ++k;
+        printf("      chunks differ: sizes %zu / %zu, first byte %zu:", x.size(), y.size(), k);
+        for (size_t i = k > 16 ? k - 16 : 0; i < k + 16 && i < x.size(); ++i) printf(" %02x", x[i]);
+        printf(" |");
+        for (size_t i = k > 16 ? k - 16 : 0; i < k + 16 && i < y.size(); ++i) printf(" %02x", y[i]);
+        printf("\n");
+        uint32_t n = 0; std::memcpy(&n, x.data() + 8, 4); size_t pos = 12;
+        for (uint32_t e = 0; e < n && pos < x.size(); ++e)
+        {
+            const size_t end = pos + 1 + x[pos] + 8;
+            if (k >= pos && k < end) printf("      in the entry of %s\n", std::string((const char*)x.data() + pos + 1, x[pos]).c_str());
+            pos = end;
+        }
+        if (k >= pos) printf("      %zu bytes into the extra state (entries end at %zu)\n", k - pos, pos);
+    }
+    return false;
+}
 
 static MainFn loadDll(const char* path)
 {
@@ -77,7 +99,7 @@ int main(int argc, char** argv)
     scnSkipFromEnv();
     int np = 0;
     { Inst x(ref), y(neu); np = x.numPrograms(); scnDestFromEnv(x.e);   // 1.80: REGRESS_DEST
-      if (np != y.numPrograms() || (g_skip.empty() ? x.e->numParams != y.e->numParams : x.e->numParams > y.e->numParams)) { printf("RESULT FAIL: the builds differ in programs / parameters\n"); return 1; } }
+      if ((np != y.numPrograms() && !(g_progRef == np && g_progNew == y.numPrograms())) || (g_skip.empty() ? x.e->numParams != y.e->numParams : x.e->numParams > y.e->numParams)) { printf("RESULT FAIL: the builds differ in programs / parameters\n"); return 1; } }
 
     // (1) factory programs
     for (int p = 0; p < np; ++p)

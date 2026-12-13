@@ -108,7 +108,7 @@ int main(int argc, char** argv)
     // (1) list.
     {
         Inst a;
-        CHECK(a.numPrograms() == 201, "201 programs (1.70: + 8 SKY; 1.71: + 3 DST; 1.78: + 10 NOR)");
+        CHECK(a.numPrograms() == 209, "209 programs (1.70: + 8 SKY; 1.71: + 3 DST; 1.78: + 10 NOR; 1.81: + 8 ORB)");
         bool ok = g_sky0 == 183 && a.progName(182) == "DST Cathedral Voices";
         for (int k = 0; k < 8; ++k) ok = ok && a.progName(g_sky0 + k) == kSky[k].name;
         CHECK(ok, "the SKY programs are 183-190, right after DST, in order");

@@ -11,7 +11,7 @@ The full reference for every control of Nebula. New to Nebula? Start with the [R
 - **[Layers](#layers)**: [Constellation](#constellation) · [Satellite](#satellite) · [Water](#water) · [Cosmos](#cosmos) · [City](#city) · [Grain](#grain) · [Colour](#colour) · [Sympathetic strings](#sympathetic-strings)
 - **[Effects and space](#effects-and-space)**: [Delay, ensemble and the Vast reverb](#delay-ensemble-and-the-vast-reverb) · [Reverb modes](#reverb-modes) · [Shimmer voices](#shimmer-voices) · [Spectral Freeze](#spectral-freeze) · [Mono Bass](#mono-bass) · [Binaural space](#binaural-space)
 - **[Motion](#motion)**: [Evolution](#evolution) · [Endless and the Tide](#endless-and-the-tide) · [Modulation in plain words](#modulation-in-plain-words) · [Movement](#movement) · [Mod sources](#mod-sources) · [More targets for MUTATE and the mod matrix](#more-targets-for-mutate-and-the-mod-matrix) · [Brass and city destinations](#brass-and-city-destinations) · [Cosmos destinations](#cosmos-destinations) · [Space and mode destinations](#space-and-mode-destinations) · [Rhythm](#rhythm) · [Pulse](#pulse) · [Strum](#strum) · [Program Morph](#program-morph)
-- **[Reference](#reference)**: [Parameters](#parameters) · [Programs](#programs) · [DST programs](#dst-programs) · [SKY programs](#sky-programs) · [NOR programs](#nor-programs) · [Safety](#safety) · [CPU](#cpu) · [Small gaps closed](#small-gaps-closed) · [Not implemented yet](#not-implemented-yet) · [Build](#build) · [Printing the drone](#printing-the-drone) · [Credits and licences](#credits-and-licences)
+- **[Reference](#reference)**: [Parameters](#parameters) · [Programs](#programs) · [DST programs](#dst-programs) · [SKY programs](#sky-programs) · [NOR programs](#nor-programs) · [ORB programs](#orb-programs) · [Safety](#safety) · [CPU](#cpu) · [Small gaps closed](#small-gaps-closed) · [Not implemented yet](#not-implemented-yet) · [Build](#build) · [Printing the drone](#printing-the-drone) · [Credits and licences](#credits-and-licences)
 
 ## Getting around
 
@@ -712,6 +712,10 @@ of NEW CHORD, a second tap before you play a key takes it back. Chord Pad wins o
 note. While DUO is off the note does nothing (and still does not play). A project keeps Chord Pad; it is one value for
 both sounds of DUO, never part of a program or a scene.
 
+**NEW CHORD waiting in a project** (1.81): a project saved while NEW CHORD was waiting for a chord (*Play a chord*, DUO on)
+opens with it still waiting: the next chord you play is the BED's. Projects saved by 1.80 or older open with it off, as
+they always did. With DUO off, NEW CHORD is always off.
+
 **A new BED**: hold a chord with the SOLO and tap SET AS BED again. The old BED fades out in about half a second. The SOLO
 starts as a copy of the new BED, ready for you to choose another sound.
 
@@ -747,11 +751,16 @@ when you need them:
 - **Chord Glide** (1.5 s): how long the notes take to slide to the next chord. Each voice goes to the nearest note.
 - **BED Octave** (on HARMONY): the register of these chords.
 
-**Auto** plays the **Progression**, one chord every **Chord Bars** (1, 2, 4 or 8).
+**Auto** plays the **Progression**, one chord every **Chord Bars** (1, 2, 4 or 8), or one chord per tap (**Taps**, 1.81).
 - While the MPC plays, the chords follow the song position: the same bar always has the same chord, also after a jump or
   in a loop. With the MPC stopped, Nebula counts the time itself at the project tempo.
 - **Tap a chord and it takes over**, then Auto goes on. While the MPC plays, your chord lasts until the next change (a tap
   just before a change lasts through the next chord too). Stopped, it lasts one full chord time.
+- **Chord Bars Taps** (1.81): the chords no longer follow time, you step through the progression yourself. **NEW CHORD**
+  (its text says *Next chord*) or a tap of **Chord Pad** plays the next chord of the progression at once, with the MPC
+  playing or stopped; after the last chord it starts again from the first. A tapped chord pad stays until the next step,
+  then the progression goes on from it. From silence (RELEASE) a step wakes the BED with the next chord. Taps only
+  changes Auto: with Played, Left or Pads, NEW CHORD waits for a chord as always.
 
 | Progression | Chords | |
 |---|---|---|
@@ -2460,7 +2469,7 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 421–424 | DUO / DUO Chords / DUO Split / BED Chord (1.74; 421–435 are live: never in a program or scene) | Off/On · Left Hand/Pads/Auto/Follow (off the screen since 1.77: it sets Chords By) · C1–C5 · Off, 1–7, Open | Off, Left Hand, C3, 1 |
 | 425–428 | Pedal / Chord Glide / Drama / Make Room | Off/On · 50 ms–10 s · 0–100 % · 0 (Off)–100 % (−10 dB) | On, 1.5 s, 50 %, 40 % |
 | 429–432 | BED Volume / BED Octave / BED Sound / Sound For | −40..6 dB · Low/Normal/High · the BED's program (off the screen since 1.77) · no effect since 1.77 | −4 dB, Normal, Deep Space Drone, SOLO |
-| 433–435 | Progression / Chord Bars / DUO Pair (1.75) | 13 progressions · 1, 2, 4, 8 Bars · None, 12 pairs | Long Night, 2 Bars, None |
+| 433–435 | Progression / Chord Bars / DUO Pair (1.75) | 13 progressions · 1, 2, 4, 8 Bars, Taps (1.81) · None, 12 pairs | Long Night, 2 Bars, None |
 | 436–438 | Example / Example In / KEEP (1.76; live: never in a program or scene) | None, 8 examples · Off, MOD 1–6, No room (shown, not set) · button | None, Off, Off |
 | 439–443 | SET AS BED / EDIT / NEW CHORD / Chords By / DUO View (1.77; live) | button · SOLO/BED · Off/On · Played/Left/Pads/Auto · Off/SOLO/BED (shown, not set) | Off, SOLO, Off, Played, Off |
 | 444 | Chord Pad (1.79; live, one value for both DUO sounds) | Off, MIDI note 0–127 (a tap = NEW CHORD) | Off |
@@ -2475,7 +2484,7 @@ Every factory program sets the 1.13 Sync parameters Off (a program change turns 
 Factory programs are built in (the MPC preset list); your own presets are saved with the MPC's
 preset Save (they live in the MPC's `Plugin Presets` folder, separate from the factory list).
 Every saved preset / project remembers which version of Nebula wrote it; older ones load with the newer features
-neutral, so they sound as they did. There are **201 factory programs** (1.78), in the families below.
+neutral, so they sound as they did. There are **209 factory programs** (1.81), in the families below.
 
 **1.48: the list goes by sound family.** **Start Here** first, then the core families (NEB, the moods DRM / COS /
 MEL / FRZ / ABY, MOV movement, EXP expression: Start Here is their Init), then one family per module, each opened
@@ -2695,6 +2704,31 @@ Vintage, Rev Vast), as loud as the other families. Like DST, the family has no I
 | NOR Night Keys | F (free) | Electric-grand style keys: a bright strike that dies away, the vintage chorus |
 | NOR Undercity | E minor | A slow dark bass drone pulsing in half notes, the low end in mono |
 | NOR Night Engine | C# Phrygian | A darker drone throbbing like a far machine (a pumping bar-long pulse, a subharmonic, the plant humming far away) |
+
+[↑ Contents](#contents)
+
+### ORB programs
+
+> 📍 the end of the program list, after NOR (programs 201–208) · since 1.81
+Eight programs where [Endless](#endless-and-the-tide), the [Satellite](#satellite) and the
+[Tide](#endless-and-the-tide) meet the other families' sounds: where SKY plays them over a calm pad, ORB puts them over
+the brass, the sea, a formant choir, the radio sky, sympathetic strings, a sub drone, the Black Hole and a grain cloud.
+Endless or the Satellite is in front within seconds; the Tide (a mod slot with Src *Tide*) moves what the program is
+about. Levels as every family (about −20 LUFS). Like SKY, DST and NOR, the family has no Init.
+- **Macros**: the usual set. **XY pad**: the program's own module, as on the TOUR programs.
+- **The Tide**: change Tide Bars or Tide Time (EVOLVE) for a faster or slower wave, or the slot's Depth (MOD) for more
+  or less of it. With the MPC stopped the bars count at the project tempo.
+
+| Program | Key | Lead · Tide | Sound |
+|---|---|---|---|
+| ORB Brass Horizon | D minor | Endless (Scale) · Cutoff, 16 bars | The DST brass chord over an endless rise in the steps of the key; the tide opens the brass |
+| ORB Lighthouse Tide | G Dorian | Satellite · Water Level, 8 bars | Waves on a shore at night, one light-voice wandering above them; the sea comes in and goes out |
+| ORB Falling Choir | E minor | Endless (Fall) · Vowel, 1.5 min | An "ah" choir that sinks forever; a slow tide turns its vowel |
+| ORB Static Moon | A minor | Satellite · Cos Tone, 16 bars | The radio sky (hiss, far whistlers) and one slow voice crossing it; the sky turns brighter and darker |
+| ORB Endless Strings | C Lydian | Endless (Scale) · Str Bright, 8 bars | Sympathetic strings ringing over a bright staircase that never ends |
+| ORB Deep Orbit | F Phrygian | Satellite · Rev Send, 16 bars | A dark sub drone (Mono Bass) with one low voice circling in it; the space breathes |
+| ORB Tidal Fall | D minor | Endless (Fall) · Horizon, 32 bars | The Black Hole on a tide: the horizon comes near and every pitch sinks, then it lets go |
+| ORB Dust Comet | B Lydian | Satellite · Grain Dens, 8 bars | A cloud of grains, one bright voice gliding through it; the tide thickens the cloud |
 
 [↑ Contents](#contents)
 

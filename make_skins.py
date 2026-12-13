@@ -87,6 +87,8 @@ import skin_build  # noqa: E402
 # pad (XY X / XY Y are now the Q-Links of rows 3-4, under the pad). MIXER (Safety, Pad Notes, CC Map: the set-up
 # page) moves from LAYERS to the end of MOD, the last page. Every page shows where it is (skin_build page counter).
 # DUO gains Chord Pad (column 4 row 4: a note that taps NEW CHORD); its As Played help card is three rows high.
+# 1.81: still 32 pages, every cell of DUO in use: Chord Bars gains a fifth choice, Taps (NEW CHORD / Chord Pad step Auto's
+# progression), in its own cell. The ORB programs join the SOUNDS page's lists (NebulaSounds.h).
 GROUPS = [["PERFORM", "QUICK", "SOUNDS", "DUO", "HOR LOOP"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
           ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP CITY"],
@@ -310,7 +312,7 @@ TRY = {
     "QUICK": "Try: hold a chord, press HOLD, then turn Space and Dream slowly.",
     "HOR LOOP": "Try: COLLAPSE: the drone falls in; press it again to come back. Loop on: play a take in reverse.",
     "SOUNDS": "Try: pick a type, tap a sound. With DUO: EDIT BED changes the base below. Seamless: sounds glide.",
-    "DUO": "Try: hold a chord, tap SET AS BED, choose a sound on SOUNDS and play over it. Chord Pad: NEW CHORD on a pad.",
+    "DUO": "Try: hold a chord, tap SET AS BED, pick a sound, play over it. Auto, Chord Bars Taps: NEW CHORD steps on.",
     "ENGINE": "Try: turn Osc1 Morph slowly; Osc2 Semi to +7 for an open fifth; Sub Shape Parabola for a rounder sub.",
     "TEXTURE": "Try: Drift up and Wow a little for a worn tape feel; Spread for width.",
     "FILTER": "Try: a long Amp Attack and Cutoff low: the drone opens as it swells. Flt Mode LP24 Warm: deeper.",

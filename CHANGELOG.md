@@ -4,6 +4,20 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.81.0 — Chords at a tap, eight ORB programs
+- **Chord Bars Taps** (DUO page, Chords By Auto): a fifth choice after 1, 2, 4 and 8 Bars. The chords stop following
+  time; every tap of **NEW CHORD** (it reads *Next chord*) or of **Chord Pad** plays the next chord of the progression at
+  once, MPC playing or stopped, and after the last one it starts again. Tap a chord pad and it stays until the next step.
+- **NEW CHORD keeps waiting in a project**: save while NEW CHORD waits for a chord (DUO on) and the project opens still
+  waiting. Projects from 1.80 or older open with it off, as before.
+- **ORB, eight new programs (201–208)**: Endless, the Satellite and the Tide over the sounds of the other families:
+  Brass Horizon, Lighthouse Tide, Falling Choir, Static Moon, Endless Strings, Deep Orbit, Tidal Fall, Dust Comet. They
+  are on the SOUNDS page too, as loud as every family.
+- Sound and projects unchanged: every factory program and project plays as in 1.80.
+- One thing to know: MPC automation recorded on **Chord Bars**, **Morph Target**, **Fav 1–8** or **BED Sound** before
+  1.81 may now pick another value, because their lists are longer (Taps; 209 programs). Re-record it. Projects, presets
+  and scenes keep their values.
+
 ## 1.80.0 — More to move, a Cosmos that mutates, Ping-Pong your way
 - **Seven new destinations** at the end of every Dest list (mod slots, macros, pressure, wheel, the XY pad's routes):
   **Cos Key**, **Cos Wid**, **City Scn**, **CityTone**, **Dly Mode**, **Ens Mode** and **Rev Mode**. An LFO on Rev Mode

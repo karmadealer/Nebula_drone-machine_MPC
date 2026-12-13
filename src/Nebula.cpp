@@ -89,7 +89,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 9000;   // 1.80.0 (1*1000 + 80*100 + 0, monotonic)
+        i.version = 9100;   // 1.81.0 (1*1000 + 81*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -565,7 +565,7 @@ private:
     void duoPiece(mpc::ProcessContext& ctx); void duoMidi(mpc::ProcessContext& ctx, Nebula& s, Nebula* b, bool want);
     bool duoTakes(const mpc::MidiEvent& ev, Nebula& s, bool ready); void duoOut(float* L, float* R, int n, bool mix);
     void duoSend(int chord, int vel, int at); void newChordEnd(); void chordPadTap(Nebula* b);
-    int duoLead(const mpc::ProcessContext& ctx, int chord, bool tap, bool fresh);
+    int duoLead(const mpc::ProcessContext& ctx, int chord, bool tap, bool fresh, bool next);
     void pairInit(); void pairGo(int p, uint64_t start); void pairCheck();
     bool bedSounds() const; void bedEvent(const mpc::MidiEvent& ev); void bedTick(); void bedVoices(bool hit);
     void bedSet(int r, int note, bool hit); void bedGlide(Voice& v); void bedMod(float* raw) const;

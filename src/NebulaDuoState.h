@@ -61,6 +61,7 @@ struct DuoState
     nebduo::AutoWalk duoAuto_;
     int leadMode_ = 0, leadVel_ = 90;
     bool leadTap_ = false;
+    bool leadNext_ = false;                          // 1.81 Chord Bars Taps: a tap asks for the progression's next chord
     std::atomic<int> pairReq_{0};
     int pairSolo_[nebduo::kNumPairs] = {}, pairBed_[nebduo::kNumPairs] = {};   // program numbers
     std::atomic<bool> setReq_{false}, pairNow_{false};   // pairNow_: the BED changes with the pair, no second wait

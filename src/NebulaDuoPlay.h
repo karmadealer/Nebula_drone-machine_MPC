@@ -57,10 +57,11 @@ inline void Nebula::newChordEnd()
 }
 
 // 1.79 Chord Pad: a tap arms NEW CHORD (the next chord played is the BED's); a second tap before a key disarms it.
-// Nothing while the BED is not running (NEW CHORD would end at once).
+// Nothing while the BED is not running. 1.81: with Auto and Chord Bars Taps, a tap is a step of the progression.
 inline void Nebula::chordPadTap(Nebula* b)
 {
     if (b == nullptr || !getBool(kDuo)) return;
+    if (b->isBed_ && getInt(kBedFrom) == 3 && getInt(kDuoBars) == nebduo::kTaps) { leadNext_ = true; return; }
     if (!getBool(kNewChord)) { quiet(kNewChord, 1.0f); dispReq_ = true; }
     else if (ncKeys_ == 0) newChordEnd();
 }
@@ -94,7 +95,8 @@ inline void Nebula::duoMidi(mpc::ProcessContext& ctx, Nebula& s, Nebula* b, bool
         ctx.numMidiEvents += q;
         queueN_ = 0;
     }
-    if (getBool(kNewChord) && b == nullptr) newChordEnd();
+    // 1.81: NEW CHORD waits while the BED is being made (a project just opened); it ends when DUO is off or has no RAM.
+    if (getBool(kNewChord) && b == nullptr && (!want || bedSt_.load(std::memory_order_relaxed) == 3)) newChordEnd();
     const bool editBed = b != nullptr && (view_.load(std::memory_order_relaxed) & kEditBed) != 0;
     const int pb = padBaseNow(), pad = getInt(kChordPad);
     int k = 0;
@@ -108,7 +110,7 @@ inline void Nebula::duoMidi(mpc::ProcessContext& ctx, Nebula& s, Nebula* b, bool
             continue;
         }
         if (editBed && b->liveCc(ev)) continue;   // the mapped knobs turn what the screen shows
-        if (ev.isNoteOn() && getBool(kNewChord) && !(pb >= 0 && n >= pb && n < pb + 28) && !(s.mod_.flySrc() != 0 && n == s.mod_.flyNote()))
+        if (ev.isNoteOn() && b != nullptr && getBool(kNewChord) && !(pb >= 0 && n >= pb && n < pb + 28) && !(s.mod_.flySrc() != 0 && n == s.mod_.flyNote()))
         {
             if (ncKeys_ == 0)
             {   // the first key: the old chord lets go
@@ -202,9 +204,17 @@ inline void Nebula::duoPiece(mpc::ProcessContext& ctx)
             if (mode == 3)
             {   // 1.75 Auto, on the grid
                 if (c != duoChord_ && !fresh) leadTap_ = true;
-                if (ph == 0 && want) { c = duoLead(ctx, c, leadTap_, fresh || mode != leadMode_); leadTap_ = false; leadMode_ = mode; }
+                if (getBool(kNewChord) && getInt(kDuoBars) == nebduo::kTaps)
+                {   // 1.81 Taps: NEW CHORD (the screen, PERFORM, a Q-Link) is a step of the progression, never armed
+                    quiet(kNewChord, 0.0f); dispReq_ = true; leadNext_ = true;
+                }
+                if (ph == 0 && want)
+                {
+                    c = duoLead(ctx, c, leadTap_, fresh || mode != leadMode_, leadNext_);
+                    leadTap_ = leadNext_ = false; leadMode_ = mode;
+                }
             }
-            else { leadMode_ = mode; leadTap_ = false; }
+            else { leadMode_ = mode; leadTap_ = leadNext_ = false; }
             if (c != duoChord_) duoSend(c, leadVel_, 0);
             if (b->getBool(kHold) == b->vox_.holdLatched() && b->vox_.holdLatched() != (c != 0)) { b->vox_.latch(c != 0); b->quiet(kHold, c != 0 ? 1.0f : 0.0f); }
         }
@@ -319,7 +329,7 @@ inline void Nebula::duoOut(float* L, float* R, int n, bool mix)
 
 // ---- 1.75 Auto, pairs (NebulaDuoLead.h) ---------------------------------------------------------------------------
 // Once per grid step while the BED runs: the chord it should play. chord = the one set now, tap = by the player.
-inline int Nebula::duoLead(const mpc::ProcessContext& ctx, int chord, bool tap, bool fresh)
+inline int Nebula::duoLead(const mpc::ProcessContext& ctx, int chord, bool tap, bool fresh, bool next)
 {
     const mpc::Transport& t = ctx.transport;
     const bool playing = t.valid && t.playing && t.ppqValid;
@@ -328,7 +338,7 @@ inline int Nebula::duoLead(const mpc::ProcessContext& ctx, int chord, bool tap, 
     const double bar = (double)num * 4.0 / (double)den, barSec = bar * 60.0 / bpm, dt = (double)kFxTick / (double)sr_;
     // 5 ms early: a host that loops to just before the line still lands on its chord.
     const nebduo::AutoWalk::In in{clamp(getInt(kDuoProg), 0, nebduo::kNumProgressions - 1), nebduo::kBarsOf[clamp(getInt(kDuoBars), 0, 3)], playing,
-                                  (t.ppqPos + 0.005 * bpm / 60.0) / bar, dt / barSec};
+                                  (t.ppqPos + 0.005 * bpm / 60.0) / bar, dt / barSec, getInt(kDuoBars) == nebduo::kTaps, next};
     const int c = duoAuto_.tick(in, chord, tap, fresh);
     if (c != chord) leadVel_ = duoAuto_.strong() ? 112 : 88;
     return c;
@@ -632,7 +642,9 @@ inline bool Nebula::duoText(int index, float plain, std::string& out)
             return true;
         }
         case kEdit: out = plain >= 0.5f ? "BED" : "SOLO"; return true;
-        case kNewChord: out = plain >= 0.5f ? "Play a chord" : "Tap + play"; return true;
+        case kNewChord:   // 1.81: with Auto and Chord Bars Taps a tap moves the progression on
+            out = getInt(kBedFrom) == 3 && getInt(kDuoBars) == nebduo::kTaps ? "Next chord" : plain >= 0.5f ? "Play a chord" : "Tap + play";
+            return true;
         case kChordPad:   // 1.79: the note that taps NEW CHORD (MPC names: 60 = C3, like DUO Split)
         {
             if (iv < 0) { out = "Off"; return true; }

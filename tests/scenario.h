@@ -40,8 +40,38 @@ static void scnSkipFromEnv()
 // the scene blocks, the checkpoint values; the random jumps write choice round(v*(r-1)) to both builds.
 static int g_destRef = 0, g_destNew = 0;
 static std::vector<int> g_destIdx;                 // the destination parameters' indices (the same in both builds)
+// 1.81: REGRESS_PROGS=r,n (the reference's and the new build's program counts, e.g. 201,209; needs REGRESS_SCENE_PARAMS):
+// the program-list parameters (Morph Target, Fav 1-8, BED Sound: a choice over the program list) are compared as choice
+// numbers exactly like REGRESS_DEST's destinations; the new build may have more programs (appended).
+static int g_progRef = 0, g_progNew = 0;
+static std::vector<int> g_progIdx;
+static bool scnProgListId(const std::string& id) { return id == "morphtgt" || id == "bedprog" || (id.size() == 4 && id.compare(0, 3, "fav") == 0); }
+// 1.81: REGRESS_BARS=r,n: Chord Bars (id duobars) compared as a choice too (1.81 appended Taps: 4 -> 5 choices).
+static int g_barsRef = 0, g_barsNew = 0, g_barsIdx = -1;
+static void scnProgsFromEnv(AEffect* e)
+{
+    const char* d = std::getenv("REGRESS_PROGS");
+    if (d == nullptr || std::getenv("REGRESS_SCENE_PARAMS") == nullptr) return;
+    g_progRef = std::atoi(d); const char* c = std::strchr(d, ','); g_progNew = c ? std::atoi(c + 1) : 0;
+    if (g_progRef < 2 || g_progNew < 2) { g_progRef = g_progNew = 0; return; }
+    for (int i = 0; i < e->numParams; ++i)
+    {
+        char b[256] = {}; e->dispatcher(e, effGetParamName, i, 0, b, 0);
+        const std::string n = b;
+        if (n == "Morph Target" || n == "BED Sound" || (n.size() == 5 && n.compare(0, 4, "Fav ") == 0)) g_progIdx.push_back(i);
+    }
+    printf("program lists compared as choices (%d / %d programs, %d parameters)\n", g_progRef, g_progNew, (int)g_progIdx.size());
+}
 static void scnDestFromEnv(AEffect* e)
 {
+    scnProgsFromEnv(e);
+    if (const char* d = std::getenv("REGRESS_BARS"))
+    {
+        g_barsRef = std::atoi(d); const char* c = std::strchr(d, ','); g_barsNew = c ? std::atoi(c + 1) : 0;
+        for (int i = 0; i < e->numParams; ++i) { char b[256] = {}; e->dispatcher(e, effGetParamName, i, 0, b, 0); if (!std::strcmp(b, "Chord Bars")) g_barsIdx = i; }
+        if (g_barsRef < 2 || g_barsNew < 2 || g_barsIdx < 0) g_barsRef = g_barsNew = 0, g_barsIdx = -1;
+        else printf("Chord Bars compared as a choice (%d / %d)\n", g_barsRef, g_barsNew);
+    }
     const char* d = std::getenv("REGRESS_DEST");
     if (d == nullptr || std::getenv("REGRESS_SCENE_PARAMS") == nullptr) return;
     g_destRef = std::atoi(d); const char* c = std::strchr(d, ','); g_destNew = c ? std::atoi(c + 1) : 0;
@@ -61,9 +91,30 @@ static uint32_t scnSchemaFix(uint32_t w)
     const char* c = std::strchr(s, ',');
     return c && w == (uint32_t)std::atoi(c + 1) ? (uint32_t)std::atoi(s) : w;
 }
-static bool scnIsDest(int i) { return g_destRef && std::find(g_destIdx.begin(), g_destIdx.end(), i) != g_destIdx.end(); }
-// The destination count of a build with np parameters (the reference has REGRESS_SCENE_PARAMS).
-static int scnDestN(int np) { const char* sp = std::getenv("REGRESS_SCENE_PARAMS"); return sp && np <= std::atoi(sp) ? g_destRef : g_destNew; }
+static bool scnAnyList() { return g_destRef || g_progRef || g_barsRef; }
+static bool scnIsProgList(int i) { return g_progRef && std::find(g_progIdx.begin(), g_progIdx.end(), i) != g_progIdx.end(); }
+static bool scnIsDest(int i) { return (g_destRef && std::find(g_destIdx.begin(), g_destIdx.end(), i) != g_destIdx.end()) || scnIsProgList(i) || (g_barsRef && i == g_barsIdx); }
+// The new build: more parameters than REGRESS_SCENE_PARAMS, or (1.81, the same count) REGRESS_PROGS' new program count.
+static bool scnNewBuild(AEffect* e)
+{
+    const char* sp = std::getenv("REGRESS_SCENE_PARAMS");
+    if (sp && e->numParams == std::atoi(sp) && g_progRef && g_progRef != g_progNew) return e->numPrograms == g_progNew;
+    return !(sp && e->numParams <= std::atoi(sp));
+}
+// 1.81: the NEBX state's schema word is the new build's (REGRESS_SCHEMA r,n).
+static bool scnNewSchema(const std::vector<unsigned char>& ex)
+{
+    const char* sv = std::getenv("REGRESS_SCHEMA"); const char* sc = sv ? std::strchr(sv, ',') : nullptr;
+    if (sc == nullptr || ex.size() < 8 || std::memcmp(ex.data(), "NEBX", 4) != 0) return false;
+    uint32_t w; std::memcpy(&w, ex.data() + 4, 4);
+    return w == (uint32_t)std::atoi(sc + 1);
+}
+// The choice count of list parameter i (a destination or, 1.81, a program list) in the reference / the new build.
+static int scnListN(int i, bool neu)
+{
+    if (g_barsRef && i == g_barsIdx) return neu ? g_barsNew : g_barsRef;
+    return scnIsProgList(i) ? (neu ? g_progNew : g_progRef) : (neu ? g_destNew : g_destRef);
+}
 static float scnDestCanon(float v, int n) { return (float)std::lround(v * (float)(n - 1)); }
 // The chunk ("MPCP", u32 version, u32 count, count x {u8 len, id, f32 plain, f32 normalised}, u32 n, n bytes of extra
 // state (NEBX), then DUO's "NDUO" block with the BED's own chunk) without the entries of the REGRESS_SKIP ids.
@@ -75,12 +126,13 @@ static std::vector<unsigned char> trimScenes(const std::vector<unsigned char>& e
     const char* sp = std::getenv("REGRESS_SCENE_PARAMS");
     const uint32_t m = sp ? (uint32_t)std::atoi(sp) : 0;
     if (m == 0) return ex;
+    const bool neuSchema = scnNewSchema(ex);
     std::vector<unsigned char> fixed;
     size_t z = 0;
     while (z < ex.size())
     {
         const uint32_t cnt = z + 4 <= ex.size() ? (uint32_t)(ex[z + 2] | (ex[z + 3] << 8)) : 0;
-        if (cnt >= (g_destRef ? m : m + 1) && cnt <= m + 8 && ex[z] == 1 && ex[z + 1] == 8)
+        if (cnt >= (scnAnyList() ? m : m + 1) && cnt <= m + 8 && ex[z] == 1 && ex[z + 1] == 8)
         {
             size_t q = z + 4;
             std::vector<unsigned char> blk = {1, 8, (unsigned char)(m & 0xFF), (unsigned char)(m >> 8)};
@@ -94,11 +146,11 @@ static std::vector<unsigned char> trimScenes(const std::vector<unsigned char>& e
                 {
                     if (q + (size_t)cnt * 4 > ex.size()) { ok = false; break; }
                     blk.insert(blk.end(), ex.begin() + q, ex.begin() + q + (size_t)m * 4);
-                    for (int i : g_destIdx)
-                        if (g_destRef && i < (int)m)
+                    for (int i = 0; i < (int)m; ++i)
+                        if (scnIsDest(i))
                         {
                             float f; std::memcpy(&f, &blk[blk.size() - (size_t)m * 4 + (size_t)i * 4], 4);
-                            f = scnDestCanon(f, cnt > m ? g_destNew : g_destRef);
+                            f = scnDestCanon(f, scnListN(i, cnt > m || neuSchema));
                             std::memcpy(&blk[blk.size() - (size_t)m * 4 + (size_t)i * 4], &f, 4);
                         }
                     q += (size_t)cnt * 4;
@@ -116,11 +168,11 @@ static std::vector<unsigned char> trimScenes(const std::vector<unsigned char>& e
 // loaded until a build adopts them: the same bytes in both, left as they are). Anything that does not parse is left.
 static void canonHistory(std::vector<unsigned char>& ex)
 {
-    if (!g_destRef || ex.size() < 9 || std::memcmp(ex.data(), "NEBX", 4) != 0) return;
+    if (!scnAnyList() || ex.size() < 9 || std::memcmp(ex.data(), "NEBX", 4) != 0) return;
     const char* sv = std::getenv("REGRESS_SCHEMA"); const char* sc = sv ? std::strchr(sv, ',') : nullptr;
     if (sc == nullptr) return;
     uint32_t w; std::memcpy(&w, ex.data() + 4, 4);
-    const int n = w == (uint32_t)std::atoi(sc + 1) ? g_destNew : w == (uint32_t)std::atoi(sv) ? g_destRef : 0;
+    const int n = w == (uint32_t)std::atoi(sc + 1) ? 2 : w == (uint32_t)std::atoi(sv) ? 1 : 0;   // 2 new, 1 reference
     if (n == 0) return;
     size_t z = 8;
     auto need = [&](size_t k) { return z + k <= ex.size(); };
@@ -144,7 +196,7 @@ static void canonHistory(std::vector<unsigned char>& ex)
             const int i = ex[z] | (ex[z + 1] << 8);
             if (scnIsDest(i))
                 for (int h = 0; h < 2; ++h)
-                { float f; std::memcpy(&f, &ex[z + 2 + 4 * h], 4); f = scnDestCanon(f, n); std::memcpy(&ex[z + 2 + 4 * h], &f, 4); }
+                { float f; std::memcpy(&f, &ex[z + 2 + 4 * h], 4); f = scnDestCanon(f, scnListN(i, n == 2)); std::memcpy(&ex[z + 2 + 4 * h], &f, 4); }
             z += 10;
         }
     }
@@ -152,7 +204,7 @@ static void canonHistory(std::vector<unsigned char>& ex)
 static void putLen(std::vector<unsigned char>& out, size_t n) { const uint32_t v = (uint32_t)n; out.insert(out.end(), (const unsigned char*)&v, (const unsigned char*)&v + 4); }
 static std::vector<unsigned char> stripChunk(const std::vector<unsigned char>& c)
 {
-    if ((g_skip.empty() && !g_destRef && !std::getenv("REGRESS_SCHEMA")) || c.size() < 12 || std::memcmp(c.data(), "MPCP", 4) != 0) return c;
+    if ((g_skip.empty() && !scnAnyList() && !std::getenv("REGRESS_SCHEMA")) || c.size() < 12 || std::memcmp(c.data(), "MPCP", 4) != 0) return c;
     uint32_t n = 0; std::memcpy(&n, c.data() + 8, 4);
     std::vector<unsigned char> out(c.begin(), c.begin() + 12), body;
     size_t pos = 12; uint32_t kept = 0;
@@ -164,7 +216,7 @@ static std::vector<unsigned char> stripChunk(const std::vector<unsigned char>& c
         if (std::find(g_skip.begin(), g_skip.end(), id) == g_skip.end())
         {
             body.insert(body.end(), c.begin() + pos, c.begin() + end); ++kept;
-            if (g_destRef && id.find("dst") != std::string::npos) std::memcpy(&body[body.size() - 4], &body[body.size() - 8], 4);   // normalised := plain
+            if ((g_destRef && id.find("dst") != std::string::npos) || (g_progRef && scnProgListId(id)) || (g_barsRef && id == "duobars")) std::memcpy(&body[body.size() - 4], &body[body.size() - 8], 4);   // normalised := plain
         }
         pos = end;
     }
@@ -242,7 +294,12 @@ struct ScnRun
         if (i < 0) { printf("parameter %s not found\n", name); std::exit(2); }
         return i;
     }
-    void S(const char* name, float v) { a.set(idx(name), v); }
+    void S(const char* name, float v)
+    {
+        const int i = idx(name);
+        if (scnIsDest(i)) v = scnDestCanon(v, scnListN(i, false)) / (float)(scnListN(i, scnNewBuild(a.e)) - 1);   // the same choice
+        a.set(i, v);
+    }
     void press(const char* name) { const int i = idx(name); a.set(i, a.get(i) > 0.5f ? 0.0f : 1.0f); }   // a press = a change
     void tap(const char* name, int k, int n) { S(name, chN(k, n)); }
     void note(int k, int vel) { a.midi(0x90, (unsigned char)k, (unsigned char)vel); }
@@ -251,7 +308,7 @@ struct ScnRun
     {
         marks.push_back(name); markAt.push_back(out.size());
         const int nv = g_scnParams >= 0 ? std::min(g_scnParams, a.e->numParams) : a.e->numParams;
-        for (int i = 0; i < nv; ++i) vals.push_back(scnIsDest(i) ? scnDestCanon(a.get(i), scnDestN(a.e->numParams)) : a.get(i));
+        for (int i = 0; i < nv; ++i) vals.push_back(scnIsDest(i) ? scnDestCanon(a.get(i), scnListN(i, scnNewBuild(a.e))) : a.get(i));
         const auto c = stripChunk(a.chunk());
         const uint32_t n = (uint32_t)c.size();
         chunks.insert(chunks.end(), (const unsigned char*)&n, (const unsigned char*)&n + 4);
@@ -382,7 +439,7 @@ static void scnPlay(ScnRun& r, int prog, int np)
         {
             g = g * 1664525u + 1013904223u; const int i = pool[(g >> 8) % pool.size()];
             g = g * 1664525u + 1013904223u; float v = (float)((g >> 8) & 0xFFFF) / 65535.0f;
-            if (scnIsDest(i)) v = scnDestCanon(v, g_destRef) / (float)(scnDestN(a.e->numParams) - 1);   // 1.80: the same choice
+            if (scnIsDest(i)) v = scnDestCanon(v, scnListN(i, false)) / (float)(scnListN(i, scnNewBuild(a.e)) - 1);   // 1.80: the same choice
             a.set(i, v);
             r.sec(0.12);
         }

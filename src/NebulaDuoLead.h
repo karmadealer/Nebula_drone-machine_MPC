@@ -33,6 +33,7 @@ static const Progression kProgressions[] = {
 };
 static constexpr int kNumProgressions = (int)(sizeof kProgressions / sizeof kProgressions[0]);
 static const int kBarsOf[4] = {1, 2, 4, 8};   // Chord Bars
+static constexpr int kTaps = 4;                // 1.81: Chord Bars "Taps": the chords move only on a step (NEW CHORD, Chord Pad)
 
 inline int chordAt(int prog, int64_t step)
 {
@@ -50,29 +51,41 @@ inline int chordAt(int prog, int64_t step)
 // it is stopped the walk goes on with its own clock at the tempo. A chord the player taps sounds at once: playing, up
 // to the next chord line (tapped in the last quarter before a line, up to the one after it); stopped, for a whole chord
 // time. Silent (RELEASE) stays silent until a tap or until the song starts.
+// 1.81 taps (Chord Bars Taps): the chords stand still, also while the song plays; each step (next: a tap of NEW CHORD or
+// of Chord Pad) moves to the progression's next chord at once, and wakes a silent BED. A tapped chord pad sounds until
+// the next step. With taps false and no step the walk is the 1.75 one, chord for chord.
 class AutoWalk
 {
 public:
-    struct In { int prog, bars; bool playing; double bar, dBar; };   // dBar = bars per tick; bar = the song position
+    struct In { int prog, bars; bool playing; double bar, dBar; bool taps = false, next = false; };   // dBar = bars per tick; bar = the song position
 
     // sounding: the chord now (0 = silent). tap: the player chose it since the last tick. fresh: Auto was just switched on.
     int tick(const In& in, int sounding, bool tap, bool fresh)
     {
-        const bool start = in.playing && !was_;
-        was_ = in.playing;
-        if (fresh) { prog_ = in.prog; bars_ = in.bars; pos_ = find(in.prog, sounding); step_ = until_ = -1; }
-        else if (in.prog != prog_) { prog_ = in.prog; pos_ = 0.0; step_ = until_ = -1; }
+        const bool follow = in.playing && !in.taps;   // Taps: the song position does not move the chords
+        const bool start = follow && !was_;
+        was_ = follow;
+        if (fresh) { prog_ = in.prog; bars_ = in.bars; pos_ = find(in.prog, sounding); step_ = until_ = -1; off_ = 0; }
+        else if (in.prog != prog_) { prog_ = in.prog; pos_ = 0.0; step_ = until_ = -1; off_ = 0; }
         if (in.bars != bars_) { bars_ = in.bars; step_ = until_ = -1; }
-        if (start) step_ = until_ = -1;
-        if (in.playing) pos_ = std::max(0.0, in.bar / (double)bars_);
-        else if (sounding != 0 && !fresh) pos_ += in.dBar / (double)bars_;
+        if (start) { step_ = until_ = -1; off_ = 0; }
+        if (follow) pos_ = std::max(0.0, in.bar / (double)bars_);
+        else if (!in.taps && sounding != 0 && !fresh) pos_ += in.dBar / (double)bars_;
+        if (in.next)
+        {   // 1.81: a step, at once
+            pos_ = std::floor(pos_);
+            ++off_;
+            until_ = -1;
+            step_ = (int64_t)std::floor(pos_) + off_;
+            return chordAt(prog_, step_);
+        }
         if (sounding == 0 && !start) return 0;
-        int64_t step = (int64_t)std::floor(pos_);
+        int64_t step = (int64_t)std::floor(pos_) + off_;
         if (tap && !start)
         {
-            if (!in.playing) pos_ = (double)step;
+            if (!follow) pos_ = std::floor(pos_);
             from_ = step_ = step;
-            until_ = step + (in.playing && pos_ - (double)step > 0.75 ? 2 : 1);
+            until_ = step + (follow && pos_ - std::floor(pos_) > 0.75 ? 2 : 1);
             return sounding;
         }
         if (step == step_) return sounding;
@@ -91,6 +104,7 @@ private:
     }
     double pos_ = 0.0;                          // in chords
     int64_t step_ = -1, from_ = 0, until_ = -1;
+    int64_t off_ = 0;                           // 1.81: the steps taken (Taps) on top of the position
     int prog_ = 0, bars_ = 1;
     bool was_ = false;
 };

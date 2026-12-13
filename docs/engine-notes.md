@@ -416,6 +416,18 @@ PHASE 6: Constellation (voice and step math in NebulaStars.h). The MPC discards 
   coefficient (snapped when Ping-Pong is silent); Nebula snaps it onto 2:1 3:2 4:3 1:1 3:4 2:3 1:2 within 0.02
   (PpRatio, NebulaTypes.h); the right line is prepared for 4.05 s (the same power-of-two buffer as 3.05 s).
 
+1.81 CHORD BARS TAPS, NEW CHORD IN A PROJECT, ORB (no new parameter; schema 57): Chord Bars (kDuoBars) gains a fifth
+  choice, Taps (nebduo::kTaps = 4). AutoWalk::In gets taps / next: with taps the song position and the stopped clock no
+  longer move pos_ (follow = playing && !taps), and a next request (leadNext_, DuoState) moves one step at once (off_,
+  the steps taken on top of the position; reset with the progression, fresh, and a song start). NEW CHORD in Auto + Taps
+  is a step, switched off at once (duoPiece); a Chord Pad tap is one too (chordPadTap). With taps / next false the walk
+  is the 1.80 walk (f181test compares it with a copy, 100000 random ticks). The bars of Taps read kBarsOf[3] (8), unused.
+  NEW CHORD waiting for a chord (DUO on) is restored by a load of schema 57+ and waits while the BED is made
+  (duoMidi: it ends only when DUO is off or bedSt_ == 3); older projects open with it off (NebulaDuo.h load path).
+  Scenes and MUTATE history steps of schema < 57 hold Morph Target / Fav 1-8 / BED Sound normalised over 201 programs
+  and Chord Bars over 4: StateCodec::oldDest() maps them (readScenes for v < 57).
+  ORB (programs 201-208, kSkyPad / kDstBase bases, ProgramBank own stage) after NOR.
+
 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
   side, and the voices' low-pass filters run after the voice loop two voices per register

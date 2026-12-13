@@ -59,15 +59,16 @@ int main(int argc, char** argv)
         }
         CHECK(la == lb && ra == rb && progOf(a) == 0, "browsing types and pages: the sound goes on bit for bit");
         // 1.78: Brass has 14 sounds (two pages; no type has one page any more): Page 3 stays on its last page.
+        // 1.81: 15 (+ ORB Brass Horizon, the last).
         type(a, 2); a.set(iPage, 1.0f); a.run(B);
         CHECK(page(a, 2, 1, 0) && a.textNow(iSound) == "Start Here", "a type with two pages stays on page 2, no button lit, the text still says what plays");
-        sound(a, 14); a.run(B); const int last = progOf(a);
-        sound(a, 15); a.run(B);
-        CHECK(a.progName(last) == "NOR Alley Sax" && progOf(a) == last && page(a, 2, 1, 14), "a turn past the last sound stays on it");
+        sound(a, 15); a.run(B); const int last = progOf(a);
+        sound(a, 16); a.run(B);
+        CHECK(a.progName(last) == "ORB Brass Horizon" && progOf(a) == last && page(a, 2, 1, 15), "a turn past the last sound stays on it");
         sound(a, 0); a.run(B);
-        CHECK(progOf(a) == last && page(a, 2, 1, 14), "a turn below the first changes nothing");
+        CHECK(progOf(a) == last && page(a, 2, 1, 15), "a turn below the first changes nothing");
         type(a, 0); type(a, 2);
-        CHECK(page(a, 2, 1, 14), "back to the type of the sound playing: its button is lit");
+        CHECK(page(a, 2, 1, 15), "back to the type of the sound playing: its button is lit");
     }
     {
         Inst a; a.run(B);

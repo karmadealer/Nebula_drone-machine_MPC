@@ -235,7 +235,7 @@ int main(int argc, char** argv)
     if (!ear)
     {
         Inst a;
-        CHECK(a.numPrograms() == 201, "201 programs (1.78: + 10 NOR)");
+        CHECK(a.numPrograms() >= 201, "201 programs or more (1.78: + 10 NOR; 1.81: + 8 ORB after them)");
         bool ok = g_nor0 == 191 && a.progName(190) == "SKY Ascension";
         for (int k = 0; k < kN; ++k) ok = ok && a.progName(g_nor0 + k) == kNor[k].name;
         CHECK(ok, "the NOR programs are 191-200, right after SKY, in order");

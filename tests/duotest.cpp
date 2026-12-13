@@ -82,7 +82,7 @@ static void edit(Inst& a, bool bed) { a.set(iEdit, bed ? 1.0f : 0.0f); }
 static void walk(Inst& a, const char* nm, int bars)
 {
     for (int p = 0; p < nebduo::kNumProgressions; ++p) if (!std::strcmp(nebduo::kProgressions[p].name, nm)) a.set(iWalk, chN(p, nebduo::kNumProgressions));
-    a.set(iBars, chN(bars, 4));
+    a.set(iBars, chN(bars, 5));   // 1.81: 1, 2, 4, 8 Bars, Taps
 }
 static void pair(Inst& a, int p) { a.set(iPair, chN(p, nebduo::kNumPairs + 1)); }
 // The chords of a stretch of time, looked at every 20 ms.

@@ -755,7 +755,8 @@ inline bool LiveEngine::readScenes(P& p, const uint8_t* data, size_t size, size_
             const float o = scn_[s][kRevMode].load(std::memory_order_relaxed);
             scn_[s][kRevMode].store(p.normOf(kRevMode, o >= 0.5f ? 1.0f : 0.0f), std::memory_order_relaxed);
         }
-        if (v < 56)   // schema < 56: the destinations, through their 41- / 42- / 49- / 56- / 57-choice lists
+        if (v < 57)   // schema < 56: the destinations, through their 41- / 42- / 49- / 56- / 57-choice lists; < 57 (1.81)
+                      // also the program lists (201 programs) and Chord Bars (4 choices)
             for (int i = 0; i < kNumParams && i < np; ++i)
             {
                 const float o = scn_[s][i].load(std::memory_order_relaxed);

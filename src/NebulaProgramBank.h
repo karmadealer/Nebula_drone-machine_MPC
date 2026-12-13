@@ -193,7 +193,7 @@ inline void ProgramBank::add(const nebprog::Program& prog, const float* defaults
             else if (fam == "COL" && rso > 0.0f) { xd = Move::kResoMix; xa = 40.0f; }
             else if (fam == "FLT") { yd = Move::kReso; ya = 30.0f; }
             else if (fam == "MOV") { yd = Move::kWidth; ya = 60.0f; }
-            else if (fam == "TOUR") own();
+            else if (fam == "TOUR" || fam == "ORB") own();   // 1.81 ORB: its own stage too
             // CSM: X plays the sky. More events: the chirps where they lead (the strongest Cosmos layer at 50 % or
             // more: Mag Chor +50 %), else the whistlers (Whistler +50 %: they come about twice as often or more).
             // Where a noise layer leads (hiss, static) X brightens the sky instead (Cos Tone +60 %): on noise the

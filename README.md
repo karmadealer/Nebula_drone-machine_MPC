@@ -7,7 +7,7 @@ shape it with a few knobs. It runs on the MPC itself (standalone), no computer n
 
 ![Nebula on the MPC](docs/screenshot.png)
 
-**Version 1.80.0** · [What's new](CHANGELOG.md) · [Full manual](docs/MANUAL.md) ·
+**Version 1.81.0** · [What's new](CHANGELOG.md) · [Full manual](docs/MANUAL.md) ·
 [Italian tutorial](TUTORIAL.md) · [Printable cheat sheet](manual/Nebula-scheda.pdf) ·
 [Download](https://github.com/karmadealer/Nebula_drone-machine_MPC/releases)
 
@@ -23,7 +23,7 @@ shape it with a few knobs. It runs on the MPC itself (standalone), no computer n
   30 seconds.
 - **Made for playing live.** Four macros on every preset, an XY pad, pad pressure, eight scenes that glide
   into each other, a looper and a Black Hole you can fall into.
-- **201 factory presets**, all at the same loudness. The **SOUNDS** page sorts them by type: pads, drones,
+- **209 factory presets**, all at the same loudness. The **SOUNDS** page sorts them by type: pads, drones,
   brass, choirs, space and more.
 
 ## Install
@@ -87,7 +87,7 @@ Each part in one line; the link takes you to all the details.
 - [Pressure and mod wheel](docs/MANUAL.md#express): press the pads harder and the drone opens up.
 - [Live tools](docs/MANUAL.md#live-performance): scenes that glide, a slow journey through them, presets by
   type with seamless changes, mutes and fades.
-- [DUO](docs/MANUAL.md#duo): two sounds at once. Make a drone, send it below with one tap, and play a solo over it with another sound. Go back and change either one whenever you like.
+- [DUO](docs/MANUAL.md#duo): two sounds at once. Make a drone, send it below with one tap, and play a solo over it with another sound. Go back and change either one whenever you like. With Auto and Chord Bars *Taps*, every tap of NEW CHORD or of a pad is the next chord of the progression.
 - [Looper](docs/MANUAL.md#looper): record Nebula and play the take back under you, or turn it into a cloud.
 - [Black Hole](docs/MANUAL.md#black-hole): time slows, the pitch falls, the reverb freezes. COLLAPSE falls in
   and bounces back out.
@@ -101,6 +101,8 @@ Each part in one line; the link takes you to all the details.
   tides that breathe over minutes.
 - [NOR presets](docs/MANUAL.md#nor-programs): night scenes of an early-80s noir film score: brass in the rain of a
   city at night, pads that sink as they fade, glass chimes, a breathy sax, electric-grand keys, pulsing bass drones.
+- [ORB presets](docs/MANUAL.md#orb-programs): the endless rise, the wandering satellite voice and the slow tide over
+  brass, the sea, a choir, the radio sky, strings, a sub drone, the Black Hole and a grain cloud.
 - [Cross FM](docs/MANUAL.md#cross-fm) and [subharmonics](docs/MANUAL.md#subharmonics-and-polyrhythms): grit,
   growl and undertones.
 - [Texture](docs/MANUAL.md#texture-source): play WAV files (yours too) on every voice.

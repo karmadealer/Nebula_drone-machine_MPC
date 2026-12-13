@@ -1,6 +1,9 @@
 // regress <ref.dll> <new.dll> [level]. Renders every program of two Nebula builds (the first 148 by their 1.47 numbers, found by name;
 // the later ones, appended since 1.48, by number; the count is the reference's) (no aftertouch / wheel) and compares bit-exactly.
+// 1.81: the programs the new build has after the reference's (the ORB family, 201-208 against 1.80) are rendered by the new
+// build alone, twice at each block size: the two renders bit-identical, finite, audible, peak below 0 dBFS.
 #include <windows.h>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <vector>
@@ -66,6 +69,18 @@ int main(int argc, char** argv)
             const bool same = x.size() == y.size() && std::memcmp(x.data(), y.data(), x.size() * 4) == 0;
             if (!same) { printf("DIFF program %d block %d\n", p, blk); ++bad; }
         }
+    int nn = 0;
+    { AEffect* e = b(host); e->dispatcher(e, effOpen, 0, 0, nullptr, 0); nn = e->numPrograms; e->dispatcher(e, effClose, 0, 0, nullptr, 0); }
+    for (int p = np; p < nn; ++p)
+        for (int blk : {128, 37})
+        {
+            const auto y = render(b, p, blk), y2 = render(b, p, blk);
+            float pk = 0.0f; bool fin = true;
+            for (float s : y) { fin = fin && std::isfinite(s); if (std::fabs(s) > pk) pk = std::fabs(s); }
+            const bool same = y.size() == y2.size() && std::memcmp(y.data(), y2.data(), y.size() * 4) == 0;
+            if (!same || !fin || pk < 1.0e-3f || pk >= 1.0f) { printf("NEW program %d block %d: %s peak %.4f\n", p, blk, same ? (fin ? "" : "not finite,") : "not repeatable,", pk); ++bad; }
+        }
+    if (nn > np) printf("NEW programs %d-%d (the new build's own) x 2 block sizes: repeatable, finite, audible, peak < 0 dBFS%s\n", np, nn - 1, bad ? "?" : "");
     if (bad) printf("RESULT FAIL (%d)\n", bad);
     else printf("RESULT PASS: %d programs (the first 148 by their 1.47 names) x 2 block sizes bit-identical\n", np);
     return bad;

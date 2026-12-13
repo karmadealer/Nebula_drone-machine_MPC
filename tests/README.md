@@ -1018,6 +1018,21 @@ Keep harnesses here; never put build outputs in this folder.
   The tests that set destinations by index were moved to the 64-choice list (bhtest, bintest, brasstest, cosdtest,
   dsttest, extest, gaptest, macrotest, ordertest, reartest, srccaptest, srctest, tgttest, xytest); r2test's oldDest
   reference reads schemas 54 / 55 over 57 choices.
+- **f181test.exe `[cpu]` `[wav <folder>]`** (1.81; compiled in: `$Z c++ -O2 -std=c++17 -Iframework
+  -Iplugins/Nebula/src plugins/Nebula/tests/f181test.cpp`; ~2 min): 446 parameters as in 1.80, Chord Bars' five
+  choices (Taps appended), 209 programs with ORB at 201-208; AutoWalk with 1-8 Bars = a copy of the 1.80 walk over
+  100000 random ticks; Taps (chords stand still, NEW CHORD / Chord Pad step at once, wrap, a tapped pad stays until the
+  next step, a step wakes a silent BED); Bars and Taps outside Auto keep NEW CHORD waiting for a chord; projects (NEW
+  CHORD waiting comes back with DUO on, a schema-56 copy opens with it off, DUO off: off); ORB (lead on, Tide route and
+  its destination, 20 s finite, peak, the lead and the Tide each change the sound, blocks 37 / 128 within -60 dB,
+  -30 dB on Tidal Fall whose Black Hole follows a moving horizon once per block, levels within 3 dB). `cpu`: each ORB
+  program against DST Colony Brass, at most x1.3. `wav`: one render per ORB program.
+  1.81.0 vs 1.80.0 for scenregress / stateregress: `REGRESS_SCENE_PARAMS=446 REGRESS_SCHEMA=56,57
+  REGRESS_PROGS=201,209 REGRESS_BARS=4,5`. **`REGRESS_PROGS=r,n`**: the program-list parameters (Morph Target, Fav 1-8,
+  BED Sound) are compared as choice numbers like REGRESS_DEST's; with the same parameter count the new build is the one
+  with n programs, and a scene block is the new build's when its NEBX schema word is. **`REGRESS_BARS=r,n`**: Chord Bars
+  the same way. regress also renders the new build's programs past the reference's count (twice per block size:
+  repeatable, finite, peak 1e-3 .. 1).
   - **snaptest.exe** `[verbose]` (engine refactor R1; build like scenregress, `-Iplugins/Nebula/src`; < 1 s): the parameter
     snapshot without the audio path (NebulaTypes.h included first, on its own; Nebula.cpp compiled in). The fill is pure
     and deterministic; each parameter's footprint (snapshot bytes that change between normalised 0 and 1) is disjoint

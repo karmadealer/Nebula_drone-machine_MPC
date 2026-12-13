@@ -93,13 +93,18 @@ public:
     //      follows the framework's chunk (hostSave(), NebulaDuo.h), where older versions do not look.
     // v56: same layout; marks the 1.80 destination lists (64 choices; older scenes / MUTATE history / the example's backup:
     //      over 57) and PP Ratio (older: 1.5, the 1.66 2 : 3).
-    static constexpr uint32_t kSchemaVersion = 56;
+    // v57: same layout; NEW CHORD waiting for a chord is restored by a load (older projects: NEW CHORD off, as they
+    //      opened before). Chord Bars' list grew by Taps and the program lists by ORB (209): the plain values stored
+    //      need nothing; a scene or MUTATE history step saved before holds them normalised over 4 / 201: oldDest()
+    //      maps them.
+    static constexpr uint32_t kSchemaVersion = 57;
 
     // Schemas a migration below or in Nebula::adoptEvoState() looks at.
     static constexpr uint32_t kSchemaEvo = 3;      // older: no evolution (Evo Depth 0, as they sounded)
     static constexpr uint32_t kSchemaShim = 26;    // older: Classic ignored Shim Intvl (set to +12 there)
     static constexpr uint32_t kSchemaOrder = 38;   // older: program and Morph Target numbers in the 1.47 order
     static constexpr uint32_t kSchemaVast = 48;    // older: Rev Mode had two choices (a scene stores it normalised)
+    static constexpr int kProgs180 = 201;          // 1.81: the factory programs before ORB (schema < 57 program lists)
 
     // ---- bytes --------------------------------------------------------------------------
     static void put32(std::vector<uint8_t>& out, uint32_t v) { StateWriter{out}.u32(v); }
@@ -222,21 +227,26 @@ public:
     // destination lists grew 41 -> 49 choices at schema 50 (Express 42 -> 49, POWER kept at 41), 49 -> 56 at 51
     // 56 -> 57 (Volume) at 54 and 57 -> 64 at 56 (1.80): a scene, a MUTATE history step or the example's backup saved
     // before is read through its old list.
+    // 1.81 (schema 57): the program lists (Morph Target, Fav 1-8, BED Sound) grew from 201 to 209 programs and Chord
+    // Bars from 4 to 5 choices: a scene saved before is read over the old count (older projects too: as 1.80 read them).
     // toNormalised(i, plain) = parameter i's normalised value of a plain one.
     template <class ToNormalised>
     static float oldDest(uint32_t v, int i, float o, ToNormalised&& toNormalised)
     {
         using nebula::Move;
         using mpc::dsp::clamp;
-        if (v >= 56) return o;
+        if (v >= 57) return o;
         int n = 0;
+        if (i == kMorphTgt || i == kBedProg || (i >= kFav1 && i <= kFav8)) n = kProgs180;
+        else if (i == kDuoBars) n = 4;
+        if (v >= 56 && n == 0) return o;
         const int mod = v >= 54 ? Move::kDest179 : v >= 51 ? Move::kDest175 : v >= 50 ? Move::kDest168 : Move::kDest167;
         const int ex = v >= 50 ? mod : Move::kDest167 + (v >= 47 ? 1 : 0);
         if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1) n = mod;
         else if (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 0) n = mod;
         else if (i >= kPrsDst1 && i < kPrsDst1 + 8 && ((i - kPrsDst1) & 1) == 0) n = ex;
         if (n == 0) return o;
-        const int idx = clamp((int)std::lround(clamp(o, 0.0f, 1.0f) * (float)(n - 1)), 0, n - 1);
+        const int idx = clamp((int)std::lround(clamp(o, 0.0f, 1.0f) * (float)(n - 1)), 0, n - 1);   // the same choice
         return toNormalised(i, (float)idx);
     }
 };

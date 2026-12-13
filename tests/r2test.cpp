@@ -86,8 +86,12 @@ static void oldResets(uint32_t v, std::vector<int>& out)
 static float oldDestRef(uint32_t v, int i, float o, int choices)
 {
     using nebula::Move;
-    if (v >= 56) return o;   // 1.80: + the 57-choice lists of schemas 54 / 55
+    if (v >= 57) return o;   // 1.80: + the 57-choice lists of schemas 54 / 55
     int n = 0;
+    // 1.81: before schema 57 the program lists held 201 programs and Chord Bars 4 choices
+    if (i == P::kMorphTgt || i == P::kBedProg || (i >= P::kFav1 && i <= P::kFav8)) n = 201;
+    else if (i == P::kDuoBars) n = 4;
+    if (v >= 56 && n == 0) return o;
     const int mod = v >= 54 ? Move::kDest179 : v >= 51 ? Move::kDest175 : v >= 50 ? Move::kDest168 : Move::kDest167;
     const int ex = v >= 50 ? mod : Move::kDest167 + (v >= 47 ? 1 : 0);
     if (i >= P::kM1Src && i < P::kM1Src + 3 * Move::kSlots && (i - P::kM1Src) % 3 == 1) n = mod;
@@ -215,14 +219,14 @@ int main()
 
         bool dest = true;
         const int choices = nebula::Move::kNumDest;
-        for (uint32_t v : {40u, 47u, 49u, 50u, 51u, 53u, 54u, 55u, 56u})
+        for (uint32_t v : {40u, 47u, 49u, 50u, 51u, 53u, 54u, 55u, 56u, 57u})
             for (int i = 0; i < P::kNumParams; ++i)
                 for (float o : {0.0f, 0.13f, 0.5f, 0.77f, 1.0f})
                 {
                     const float a = StateCodec::oldDest(v, i, o, [&](int, float x) { return x / (float)(choices - 1); });
                     if (a != oldDestRef(v, i, o, choices)) dest = false;
                 }
-        CHECK(dest, "oldDest = the 1.78.2 mapping (mod slots, macros, Express; schemas 40..55; 1.80: 54 / 55 over 57 choices)");
+        CHECK(dest, "oldDest = the 1.78.2 mapping (mod slots, macros, Express; schemas 40..55; 1.80: 54 / 55 over 57 choices; 1.81: program lists and Chord Bars before 57)");
     }
 
     // ---- Mutator ----
@@ -299,7 +303,7 @@ int main()
         auto bank = std::make_unique<ProgramBank>();
         bank->build(def.data(), [](const char*) { return 0; });
         std::set<std::string> names(bank->names().begin(), bank->names().end());
-        CHECK(bank->size() == 201 && (int)names.size() == bank->size(), "201 factory programs, every name unique");
+        CHECK(bank->size() == 209 && (int)names.size() == bank->size(), "209 factory programs (1.81: + 8 ORB), every name unique");
         std::vector<int> leg = bank->legacy();
         std::sort(leg.begin(), leg.end());
         bool perm = (int)leg.size() <= bank->size();

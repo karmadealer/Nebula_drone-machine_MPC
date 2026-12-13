@@ -1547,6 +1547,62 @@ struct Factory : NebulaParamIds
             {kMonoFreq, 150.0f}, {kCityOn, 1}, {kCityScene, 4}, {kCityLvl, 30}, {kCityTone, 35},
             {kEvtRate, 4}, {kEvtMix, 30}, {kCityDist, 85}, {kCityWidth, 90}, {kRevSize, 90},
             {kRevMix, 38}, {kDlyMix, 6}, {kDrive, 35}}, &kNorBase},
+
+        // ---- ORB (1.81): Endless, Satellite and the Tide played over the sounds of the other families, where SKY plays
+        // them over a calm pad: the brass, the sea, a formant choir, the radio sky, the strings, a sub drone, the Black
+        // Hole and a grain cloud. Each one has one of the three in front within seconds; the Tide moves what the family
+        // is about (on the MPC tempo: Tide Bars, else Tide Time). The standard macros; the XY pad plays the program's
+        // own stage (ProgramBank, ORB). Levels as the other families (loudtest: -19.8 LUFS); CPU at most x1.3 DST
+        // Colony Brass (tests/f181test.cpp).
+        // Brass Horizon: the brass chord of DST, and under it an endless rise in the steps of the minor key; every
+        // 16 bars a tide opens the brass.
+        {"ORB Brass Horizon", {{kMaster, -7.7f}, {kRoot, 2}, {kScale, 1}, {kDroneVox, 1}, {kChordLvl, 35},
+            {kEndless, 70}, {kEndDir, 0}, {kEndTime, 20}, {kEndMode, 1}, {kTideBars, 2},
+            {kM1Src + 3, Move::kSrcTide}, {kM1Src + 4, Move::kCutoff}, {kM1Src + 5, 35}}, &kDstBase},
+        // Lighthouse Tide: waves on a shore at night, a single light-voice wandering above them; the tide brings the
+        // sea in and out every 8 bars.
+        {"ORB Lighthouse Tide", {{kMaster, -6.1f}, {kCutoff, 1800}, {kRoot, 7}, {kScale, 2}, {kDroneVox, 1},
+            {kOsc1Level, 45}, {kSatellite, 85}, {kSatPace, 5.0f}, {kSatGlide, 45}, {kSatRange, 1},
+            {kWaterOn, 1}, {kWaterLvl, 70}, {kWaterScene, 0}, {kDropSrc, 0}, {kDropDens, 10}, {kDropNotes, 1},
+            {kSceneAmt, 55}, {kWaterBed, 2}, {kBedLvl, 40}, {kWaves, 75}, {kWavePer, 9.0f}, {kWaterWidth, 85},
+            {kTideBars, 1},
+            {kM1Src, Move::kSrcTide}, {kM1Src + 1, Move::kWaterLvl}, {kM1Src + 2, 45}}, &kSkyPad},
+        // Falling Choir: an "ah" choir that sinks for ever; a slow tide turns its vowel.
+        {"ORB Falling Choir", {{kMaster, -5.3f}, {kCutoff, 3000}, {kRoot, 4}, {kScale, 1}, {kDroneVox, 3},
+            {kOsc1Level, 35}, {kOsc2Level, 15}, {kChordLvl, 25}, {kEndless, 90}, {kEndDir, 1}, {kEndTime, 28}, {kEndMode, 0},
+            {kVowel, 0}, {kVowelMove, 40}, {kFmtShift, 0}, {kFmtMix, 75}, {kTideTime, 1.5f},
+            {kM1Src, Move::kSrcTide}, {kM1Src + 1, Move::kVowel}, {kM1Src + 2, 50}}, &kSkyPad},
+        // Static Moon: the radio sky (hiss, far whistlers) and one slow voice crossing it; the tide tunes the sky
+        // brighter and darker.
+        {"ORB Static Moon", {{kMaster, -6.3f}, {kCutoff, 1400}, {kRoot, 9}, {kScale, 1}, {kDroneVox, 4},
+            {kOsc1Level, 50}, {kSatellite, 90}, {kSatPace, 7.0f}, {kSatGlide, 60}, {kSatRange, 1},
+            {kCosmosOn, 1}, {kCosLvl, 55}, {kWhistlers, 25}, {kCosHiss, 60}, {kCosKey, 100}, {kCosWidth, 100},
+            {kCosTone, 40}, {kTideBars, 2},
+            {kM1Src, Move::kSrcTide}, {kM1Src + 1, Move::kCosToneD}, {kM1Src + 2, 50}}, &kSkyPad},
+        // Endless Strings: sympathetic strings ringing over a Shepard staircase in a bright Lydian key; a tide on
+        // their brightness.
+        {"ORB Endless Strings", {{kMaster, -4.5f}, {kCutoff, 2400}, {kRoot, 0}, {kScale, 4}, {kDroneVox, 2},
+            {kOsc1Level, 35}, {kOsc2Level, 15}, {kChordLvl, 25}, {kEndless, 80}, {kEndDir, 0}, {kEndTime, 16}, {kEndMode, 1},
+            {kStrMix, 50}, {kStrDecay, 14.0f}, {kStrBright, 80}, {kStrSpread, 100}, {kStrRange, 2}, {kStrDetune, 5},
+            {kTideBars, 1},
+            {kM1Src, Move::kSrcTide}, {kM1Src + 1, Move::kStrBright}, {kM1Src + 2, 40}}, &kSkyPad},
+        // Deep Orbit: a dark sub drone with one low voice circling in it; the tide breathes the space every 16 bars.
+        {"ORB Deep Orbit", {{kMaster, -6.3f}, {kOsc1Oct, -1}, {kOsc2Oct, -1}, {kSubLevel, 40}, {kCutoff, 900},
+            {kRoot, 5}, {kScale, 3}, {kDroneVox, 6}, {kMonoBass, 1}, {kMonoFreq, 110.0f},
+            {kSatellite, 75}, {kSatPace, 9.0f}, {kSatGlide, 70}, {kSatRange, 0}, {kTideBars, 2},
+            {kM1Src, Move::kSrcTide}, {kM1Src + 1, Move::kRevSend}, {kM1Src + 2, 40}}, &kSkyPad},
+        // Tidal Fall: the Black Hole on a tide: every 32 bars the horizon comes near and every pitch sinks, then it
+        // lets go; an endless fall far behind.
+        {"ORB Tidal Fall", {{kMaster, -5.4f}, {kCutoff, 1300}, {kRoot, 2}, {kScale, 1}, {kDroneVox, 3},
+            {kOsc1Level, 50}, {kChordLvl, 30}, {kEndless, 40}, {kEndDir, 1}, {kEndTime, 40}, {kEndMode, 0},
+            {kHorizon, 35}, {kRedshift, -7}, {kFallTime, 60}, {kTideBars, 3},
+            {kM1Src, Move::kSrcTide}, {kM1Src + 1, Move::kHorizon}, {kM1Src + 2, 35}}, &kSkyPad},
+        // Dust Comet: a cloud of grains, one bright voice gliding through it, the tide thickening the cloud.
+        {"ORB Dust Comet", {{kMaster, -5.8f}, {kCutoff, 2600}, {kRoot, 11}, {kScale, 4}, {kDroneVox, 1},
+            {kOsc1Level, 45}, {kSatellite, 85}, {kSatPace, 3.5f}, {kSatGlide, 30}, {kSatRange, 2},
+            {kGrainMix, 40}, {kGrainSize, 160}, {kGrainDens, 12}, {kGrainPitch, 0}, {kGrainSpray, 45},
+            {kGrainSprd, 85}, {kGrainRev, 20}, {kTideBars, 1},
+            {kM1Src, Move::kSrcTide}, {kM1Src + 1, Move::kGrainDens}, {kM1Src + 2, 45}}, &kSkyPad},
     };
 
     // The MPC's list: "Start Here" (Init Nebula, program 0), then the families: the core engine first (NEB, the
@@ -1628,6 +1684,10 @@ struct Factory : NebulaParamIds
         {"NOR Last Ember", nullptr}, {"NOR Glass Chimes", nullptr}, {"NOR Far Bells", nullptr},
         {"NOR Alley Sax", nullptr}, {"NOR Night Keys", nullptr}, {"NOR Undercity", nullptr},
         {"NOR Night Engine", nullptr},
+        // The ORB family (1.81).
+        {"ORB Brass Horizon", nullptr}, {"ORB Lighthouse Tide", nullptr}, {"ORB Falling Choir", nullptr},
+        {"ORB Static Moon", nullptr}, {"ORB Endless Strings", nullptr}, {"ORB Deep Orbit", nullptr},
+        {"ORB Tidal Fall", nullptr}, {"ORB Dust Comet", nullptr},
     };
 };
 } // namespace nebprog

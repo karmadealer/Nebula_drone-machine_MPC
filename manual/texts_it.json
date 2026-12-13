@@ -1464,8 +1464,8 @@
           "valori": "SOLO, BED"
         },
         "NEW CHORD": {
-          "cosa": "Dà un altro accordo al BED: toccalo, suona, lascia i tasti.",
-          "valori": "Tap + play, Play a chord"
+          "cosa": "Dà un altro accordo al BED: toccalo, suona, lascia i tasti. Con Auto e Chord Bars Taps (1.81) è il passo: l'accordo seguente della progressione, subito. Un progetto salvato mentre aspetta un accordo si riapre in attesa (1.81).",
+          "valori": "Tap + play, Play a chord, Next chord"
         },
         "Chord Pad": {
           "cosa": "(1.79) La nota di un pad o di un tasto che tocca NEW CHORD. Quella nota non suona; vince su Pad Notes.",
@@ -1481,8 +1481,8 @@
           "consiglio": "Slow Eclipse con Chord Bars 4: lento e scuro."
         },
         "Chord Bars": {
-          "cosa": "Auto: quante battute dura un accordo.",
-          "valori": "1, 2, 4, 8 battute"
+          "cosa": "Auto: quante battute dura un accordo. Taps (1.81): gli accordi non seguono il tempo, ogni tocco di NEW CHORD o di Chord Pad è l'accordo seguente.",
+          "valori": "1, 2, 4, 8 battute, Taps"
         },
         "DUO Pair": {
           "cosa": "Coppie pronte: mette i due suoni, la tonalità e il modo in cui vanno gli accordi.",
@@ -1537,7 +1537,8 @@
         "**CSM** (1.62): dalla 1.69 il **pad XY** suona il cielo: X porta più whistlers (CSM Init, Whistler Night, Pulsar Clock) o più cinguettii (Dawn Chorus); in Deep Field, Shortwave Ghosts e TOUR Cosmos Radio X schiarisce il cielo (Cos Tone). Y resta lo spazio.",
         "**DST** (1.68; dalla 1.71 quindici preset, solo lo strumento): grandi ottoni caldi, archi, cori e campane nello stile delle colonne sonore anni '80. Tutti usano la voce ottoni (Sub Parabola, LP24 Warm, inviluppo del filtro con Bite), Ping-Pong, Ens Vintage e Rev Vast; niente pioggia né città (accendile tu se le vuoi). La **pressione** suona POWER. Macro: **1 Swell** (attacco e coda più lunghi), **2 Reverb** (più sala), **3 Power** (più brillante, forte e saturo), **4 Echo** (eco più lunghe). **XY**: X gonfia gli ottoni, Y più riverbero.",
         "**SKY** (1.70, otto preset dopo DST): mettono in primo piano **Endless** (un coro di ottave che sale o scende per sempre), la linea **Satellite** e la sorgente lenta **Tide**, sopra un pad tranquillo. Macro e XY sono quelli standard; Endless e Satellite si regolano sulle loro pagine (EVOLVE, STARS), la velocità della marea con Tide Bars / Tide Time.",
-        "**NOR** (1.78, dieci preset dopo SKY): le scene notturne di una colonna sonora noir di fantascienza anni '80, quello che DST non ha: ottoni nella pioggia di una città di notte (WATER Rain e CITY), pad che scendono di intonazione mentre si spengono, campane di vetro nella sala immensa, un sax sintetico, un piano elettrico, bassi scuri che pulsano a tempo. Stessa voce ed effetti di DST; la **pressione** suona POWER (su Alley Sax piega anche l'intonazione: fai oscillare il dito per un vibrato). Macro: **1 Swell** (attacco e coda più lunghi; campane e piano diventano ad arco e restano), **2 Space** (più sala, più largo), **3 Power**, **4 Fall** (il redshift del buco nero: tutto il suono sprofonda e si scurisce). **XY**: X gonfia, Y sprofonda (su Slow Descent e Last Ember, che scendono da soli, Y dà più riverbero)."
+        "**NOR** (1.78, dieci preset dopo SKY): le scene notturne di una colonna sonora noir di fantascienza anni '80, quello che DST non ha: ottoni nella pioggia di una città di notte (WATER Rain e CITY), pad che scendono di intonazione mentre si spengono, campane di vetro nella sala immensa, un sax sintetico, un piano elettrico, bassi scuri che pulsano a tempo. Stessa voce ed effetti di DST; la **pressione** suona POWER (su Alley Sax piega anche l'intonazione: fai oscillare il dito per un vibrato). Macro: **1 Swell** (attacco e coda più lunghi; campane e piano diventano ad arco e restano), **2 Space** (più sala, più largo), **3 Power**, **4 Fall** (il redshift del buco nero: tutto il suono sprofonda e si scurisce). **XY**: X gonfia, Y sprofonda (su Slow Descent e Last Ember, che scendono da soli, Y dà più riverbero).",
+        "**ORB** (1.81, otto preset dopo NOR): **Endless**, il **Satellite** e la **Tide** sopra i suoni delle altre famiglie (ottoni, mare, coro di vocali, cielo radio, corde simpatiche, sub, buco nero, nuvola di granelli). La Tide muove quello di cui parla il preset: Tide Bars o Tide Time (EVOLVE) per un'onda più lenta o più veloce."
       ],
       "programs": {
         "Start Here": "**Comincia da qui.** Il pad classico di Nebula (fino alla 1.47 *Init Nebula*): saw e triangolo una quinta sopra, filtro morbido, riverbero ampio. È anche l'Init delle famiglie base.",
@@ -1740,7 +1741,15 @@
         "NOR Alley Sax": "Un sax sintetico col fiato, una voce per nota, vibrato tardivo; la pressione lo piega: per melodie lente.",
         "NOR Night Keys": "Un piano elettrico: attacco brillante che si spegne, si ferma quando lasci il tasto, il chorus d'epoca.",
         "NOR Undercity": "Un drone di basso scuro e lento che pulsa a metà battuta col tempo dell'MPC, bassi in mono.",
-        "NOR Night Engine": "Ancora più scuro: pulsa come una macchina lontana (una battuta, una subarmonica, l'impianto che ronza in lontananza)."
+        "NOR Night Engine": "Ancora più scuro: pulsa come una macchina lontana (una battuta, una subarmonica, l'impianto che ronza in lontananza).",
+        "ORB Brass Horizon": "Gli ottoni di DST sopra una salita infinita nei gradi della tonalità; ogni 16 battute la marea apre gli ottoni.",
+        "ORB Lighthouse Tide": "Onde su una riva di notte, una voce di luce che vaga sopra; la marea porta il mare avanti e indietro ogni 8 battute.",
+        "ORB Falling Choir": "Un coro in \"a\" che scende per sempre; una marea lenta gli gira la vocale.",
+        "ORB Static Moon": "Il cielo radio (fruscio, whistler lontani) e una voce lenta che lo attraversa; la marea lo fa più chiaro e più scuro.",
+        "ORB Endless Strings": "Corde simpatiche sopra una scala infinita in Lidio; la marea sulla loro brillantezza.",
+        "ORB Deep Orbit": "Un drone sub scuro con una voce bassa che gli gira intorno; lo spazio respira ogni 16 battute.",
+        "ORB Tidal Fall": "Il buco nero su una marea: ogni 32 battute l'orizzonte si avvicina e ogni nota scende, poi lascia andare.",
+        "ORB Dust Comet": "Una nuvola di granelli, una voce chiara che ci scivola dentro; la marea infittisce la nuvola."
       },
       "families": {
         "skin_build": "plugins/Nebula/skin_build.py",

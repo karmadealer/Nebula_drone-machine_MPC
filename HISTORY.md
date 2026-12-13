@@ -4,6 +4,43 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.81.0 — Chord Bars Taps, NEW CHORD in a project, the ORB family
+
+Version 9100; no parameter added (446, as 1.80), schema 57, eight programs appended (209). A feature commit; every
+factory program and project sounds as in 1.80.0 (results below).
+- **Chord Bars Taps** (DUO, Auto): the Chord Bars choice list gains "Taps" (`nebduo::kTaps = 4`), instead of a new
+  parameter: every page is full (32-page limit) and the DUO page has no free cell in Auto. AutoWalk::In gains
+  `taps` / `next` (NebulaDuoLead.h): with taps the song position and the stopped clock leave pos_ alone; next moves one
+  step at once (off_ = steps on top of the position, reset with the progression, fresh and a song start). duoPiece
+  turns NEW CHORD into a step in Auto + Taps (switched off at once, leadNext_ in DuoState); chordPadTap does the same;
+  duoText says "Next chord". With taps / next false the walk is the 1.80 walk (f181test: a copy, 100000 random ticks).
+- **NEW CHORD in a project** (host_sim seed 7: saved 1, loaded 0): schema 57 restores NEW CHORD waiting for a chord
+  while DUO is on (NebulaDuo.h load path); duoMidi lets it wait while the BED is being made (it ends only when DUO is
+  off or bedSt_ == 3; the note-on branch needs the BED). Older schemas open with it off, as before.
+- **Program lists and Chord Bars in old scenes**: a scene (and a MUTATE history step) holds normalised values, so a
+  1.80 scene's Morph Target / Fav 1-8 / BED Sound (over 201 programs) and Chord Bars (over 4) would read as other
+  choices over 209 / 5. StateCodec::oldDest() maps them for schema < 57 (kProgs180 = 201; projects older than 1.78
+  read over 201 as 1.80 did), LiveEngine::readScenes() applies it for v < 57. Found by stateregress.
+- **ORB** (programs 201-208, after NOR; NebulaPrograms.h on kSkyPad / kDstBase; ProgramBank: the own stage, as TOUR;
+  NebulaSounds.h rows): Brass Horizon, Lighthouse Tide, Falling Choir, Static Moon, Endless Strings, Deep Orbit, Tidal
+  Fall, Dust Comet. Endless or Satellite leads; a mod slot with Src Tide moves the program's own module. loudtest
+  -19.78 .. -19.85 LUFS (true peaks -6.3 .. -8.9 dBFS); CPU vs DST Colony Brass 0.77-1.06 (limit 1.3).
+- **Known change**: MPC automation recorded on Chord Bars (k/3 -> k/4) or on Morph Target / Fav 1-8 / BED Sound
+  (k/200 -> k/208) before 1.81 maps to other values. Projects, presets and scenes keep theirs (plain values; scenes
+  through oldDest).
+- **Tests**: f181test (new); regress also renders the new build's programs past the reference's count;
+  scenario.h REGRESS_PROGS / REGRESS_BARS (with the same parameter count the new build is the one with more programs;
+  a scene block is the new build's when its NEBX schema word is); stateregress REGRESS_VERBOSE prints where two
+  chunks differ; duotest Chord Bars over 5; soundstest Brass 15; program counts 209 (ordertest, skyprogtest).
+- **Results** (nebula_g5 vs 1.80.0 = nebula_f2, plain and -mcpu=x86_64_v3): regress (201 programs x 2 block
+  sizes bit-identical; programs 201-208 repeatable, finite, audible, peak < 0 dBFS) and regressq (1217 runs) PASS;
+  scenregress (64 runs) and stateregress (1607 checks, with the 1.70 / 1.75 / 1.77.1 references) PASS with
+  `REGRESS_SCENE_PARAMS=446 REGRESS_SCHEMA=56,57 REGRESS_PROGS=201,209 REGRESS_BARS=4,5`; r2-r8, snaptest, synctest,
+  duotest x 3, livetest, soundstest, f180test, f181test, ordertest, skyprogtest, nortest PASS; offtest and guardtest
+  PASS, each alone; bench (BENCH_CPU=2, best of 5) 0.999-1.004; host_sim seeds 1234 and 7 PASS (one WARN, the
+  re-saved chunk size, as before); full build native / arm32 / arm64: 0 errors, 0 warnings; skin_check PASS,
+  ui_audit 0 FAIL. WAVs of the ORB programs: build/orb-wav (24 s chord + 8 s release, peaks -6.5 .. -9.7 dBFS).
+
 ## 1.80.0 — More destinations, MUTATE over the Cosmos, PP Ratio
 
 Version 9000; one parameter appended (445 PP Ratio, 446 in all), schema 56, programs unchanged. A feature commit; every
