@@ -37,8 +37,8 @@ inline void Nebula::evolveTick(bool advance)
     t.beatsPerBar = beatsPerBar_;
     t.lfoInc = lfoInc_;
     t.wow = vc_.wow;
-    t.dilate = bhOn_;   // Black Hole time dilation
-    t.tf = bhTf_;
+    t.dilate = bh_.on;   // Black Hole time dilation
+    t.tf = bh_.tf;
     t.hash = curHash_;
     if (mod_.evolve(t)) statusSnap_.store(1, std::memory_order_relaxed);
 
@@ -65,7 +65,7 @@ inline void Nebula::modTick(bool advance)
     t.song = starSong_ && ppqPerSample_ > 0.0;
     t.ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
     t.wheel = vox_.wheel();
-    t.steps = seqVal_;   // the 16-step sequence (rhythmTick(); 0 while unused)
+    t.steps = rhythm_.seqVal;   // the 16-step sequence (rhythmTick(); 0 while unused)
     t.binOn = binOn_;
     ModPort p{*this};
     mod_.tick(p, t);
@@ -77,14 +77,14 @@ inline void Nebula::modTick(bool advance)
 // CONSTELL off and no star ringing the output is exactly that of Phase 5.
 inline void Nebula::starTick()
 {
-    if (mod_.capturing()) starCap_ = star_;
+    if (mod_.capturing()) stars_.clockCap = stars_.clock;
     if (mod_.recalling())
     {
-        star_ = starCap_;
-        starLast_ = (int64_t)std::floor(star_.pos);   // the recalled step has already played
+        stars_.clock = stars_.clockCap;
+        stars_.last = (int64_t)std::floor(stars_.clock.pos);   // the recalled step has already played
     }
-    const double stepSmp = std::max(starSec_ * (double)sr_, (double)kChunk);
-    const int src = (mod_.orbiting() || (starSync_ && starSong_)) && ppqPerSample_ > 0.0 ? (mod_.orbiting() ? 2 : 1) : 0;
+    const double stepSmp = std::max(stars_.sec * (double)sr_, (double)kChunk);
+    const int src = (mod_.orbiting() || (stars_.sync && starSong_)) && ppqPerSample_ > 0.0 ? (mod_.orbiting() ? 2 : 1) : 0;
     if (src != 0)
     {
         // From the song position: the same bar (or orbit position) plays the same stars.
@@ -95,58 +95,58 @@ inline void Nebula::starTick()
         {
             const double len = beatsPerBar_ * (double)mod_.orbitBars();
             const double in = ppq - std::floor(ppq / len) * len;
-            star_.pos = (starSync_ ? in / starBeats_ : in / (ppqPerSample_ * stepSmp)) + 1.0e-7;
+            stars_.clock.pos = (stars_.sync ? in / stars_.beats : in / (ppqPerSample_ * stepSmp)) + 1.0e-7;
         }
-        else star_.pos = ppq / starBeats_ + 1.0e-7;
+        else stars_.clock.pos = ppq / stars_.beats + 1.0e-7;
     }
     else
     {
-        star_.pos += (double)kChunk / stepSmp;
-        if (star_.pos >= 1.0e11) star_.pos -= 1.0e11;
+        stars_.clock.pos += (double)kChunk / stepSmp;
+        if (stars_.clock.pos >= 1.0e11) stars_.clock.pos -= 1.0e11;
     }
-    const int64_t k = (int64_t)std::floor(star_.pos);
-    if (src != starSrc_)
+    const int64_t k = (int64_t)std::floor(stars_.clock.pos);
+    if (src != stars_.src)
     {
         // The clock now follows the song (play pressed, Orbit on): a step that has just
         // begun (play from a bar start) still plays; one already under way waits.
         if (src != 0)
         {
-            const double chunkSteps = src == 2 && !starSync_ ? (double)kChunk / stepSmp
-                                                             : (double)kChunk * ppqPerSample_ / starBeats_;
-            starLast_ = (star_.pos - (double)k) < 1.5 * chunkSteps ? k - 1 : k;
+            const double chunkSteps = src == 2 && !stars_.sync ? (double)kChunk / stepSmp
+                                                             : (double)kChunk * ppqPerSample_ / stars_.beats;
+            stars_.last = (stars_.clock.pos - (double)k) < 1.5 * chunkSteps ? k - 1 : k;
         }
-        starSrc_ = src;
+        stars_.src = src;
     }
-    if (k != starLast_)
+    if (k != stars_.last)
     {
-        starLast_ = k;
-        if (starOn_ && eucStars_ == 0) starTrigger(k);
+        stars_.last = k;
+        if (stars_.on && rhythm_.eucStars == 0) starTrigger(k);
     }
     // 1.61 Euc Stars: a star on every hit of the Euclidean pattern (Step Chance / Human thin and loosen
     // them; Star Density is not used); the star clock above still runs (CAPTURE / RECALL, back to Off).
-    if (eucStars_ != 0 && rhyFire_ && starOn_ && Rhythm::euclid(rhyK_, eucStars_, rhy_.steps, eucRot_))
-        starTrigger(rhyK_ + (int64_t(1) << 40), rhyFireLvl_, true);
+    if (rhythm_.eucStars != 0 && rhythm_.fire && stars_.on && Rhythm::euclid(rhythm_.k, rhythm_.eucStars, rhythm_.grid.steps, rhythm_.eucRot))
+        starTrigger(rhythm_.k + (int64_t(1) << 40), rhythm_.fireLvl, true);
 
     // Level: ~30 ms glide, then a linear ramp across the chunk in the render.
-    starLvl_ += ctrlCoef_ * (starLvlT_ - starLvl_);
-    if (std::fabs(starLvlT_ - starLvl_) < 1.0e-7f) starLvl_ = starLvlT_;
-    starA0_ = starA1_; starA1_ = starLvl_;
+    stars_.lvl += ctrlCoef_ * (stars_.lvlT - stars_.lvl);
+    if (std::fabs(stars_.lvlT - stars_.lvl) < 1.0e-7f) stars_.lvl = stars_.lvlT;
+    stars_.a0 = stars_.a1; stars_.a1 = stars_.lvl;
     // Ringing stars follow the drone's common pitch movement (wow, bend, pitch mod, Doppler).
     bool any = false;
     float mul = 0.0f;
-    for (auto& v : stars_)
+    for (auto& v : stars_.voices)
     {
         if (!v.on) continue;
         if (!any)
         {
             float c = vox_.synth().wow() + vox_.bend() + mod_.frame().cents;
-            if (bhCents_ != 0.0f) c += bhCents_;   // 1.53 redshift
+            if (bh_.cents != 0.0f) c += bh_.cents;   // 1.53 redshift
             if (vox_.prog().lay() != 0.0f) c += vox_.prog().lay();   // 1.56 Parallel chord progression (glides with the drone)
             mul = std::exp2(c / 1200.0f) / sr_; any = true;
         }
         v.inc = clamp(v.hz * mul, 0.0f, 0.12f);   // modulator runs at 3x: stays below Nyquist
     }
-    starsActive_ = any;
+    stars_.active = any;
 }
 
 // Step k: fire with probability Star Density; note, velocity and pan from (seed, k).
@@ -154,7 +154,7 @@ inline void Nebula::starTrigger(int64_t k, float lvl, bool euc)
 {
     float u[5];
     Stars::step(Stars::seed(mod_.frame().evo.varSeed), k, u);
-    if (!euc && u[0] >= starDens_) return;
+    if (!euc && u[0] >= stars_.dens) return;
     // Stars shine only while the drone has a note on; they take its pitch classes.
     uint16_t mask = 0;
     bool drone = false;
@@ -167,15 +167,15 @@ inline void Nebula::starTrigger(int64_t k, float lvl, bool euc)
                 if (sl.gT > 0.0f) mask |= (uint16_t)(1u << Harmony::pc(progPc(v.note + sl.off)));
         }
     if (!drone) return;
-    if (!starChord_ && music_.scaleMask != 0)
+    if (!stars_.chord && music_.scaleMask != 0)
     {
         mask = 0;
         for (int p = 0; p < 12; ++p)
             if (Harmony::inScale(music_.scaleMask, music_.root, p)) mask |= (uint16_t)(1u << p);
     }
-    const int base = 60 + music_.root + 12 * starOct_;
+    const int base = 60 + music_.root + 12 * stars_.oct;
     int cand[Stars::kMaxCand], nc = 0;
-    for (int n = base; n <= base + 12 * starRange_ && nc < Stars::kMaxCand; ++n)
+    for (int n = base; n <= base + 12 * stars_.range && nc < Stars::kMaxCand; ++n)
         if (n >= 12 && n <= 120 && ((mask >> Harmony::pc(n)) & 1u)) cand[nc++] = n;
     if (nc == 0) return;
     const int note = cand[std::min(nc - 1, (int)(0.5f * (u[1] + u[2]) * (float)nc))];   // favours the middle
@@ -186,7 +186,7 @@ inline void Nebula::starTrigger(int64_t k, float lvl, bool euc)
     float qa = 1.0e9f;
     for (int i = 0; i < Stars::kPool; ++i)
     {
-        const Stars::Voice& v = stars_[i];
+        const Stars::Voice& v = stars_.voices[i];
         if (!v.on || v.dying) continue;
         ++live;
         const float a = v.amp + (v.atkLeft > 0 ? 1.0f : 0.0f);
@@ -194,45 +194,45 @@ inline void Nebula::starTrigger(int64_t k, float lvl, bool euc)
     }
     if (live >= Stars::kLive && quiet >= 0)
     {
-        Stars::Voice& q = stars_[quiet];
+        Stars::Voice& q = stars_.voices[quiet];
         q.dying = true;
-        q.dec = starKill_;
+        q.dec = stars_.kill;
         if (q.atkLeft > 0) q.atkLeft = 0;
     }
     int slot = -1;
-    for (int i = 0; i < Stars::kPool; ++i) if (!stars_[i].on) { slot = i; break; }
+    for (int i = 0; i < Stars::kPool; ++i) if (!stars_.voices[i].on) { slot = i; break; }
     if (slot < 0) return;
 
-    Stars::Voice& v = stars_[slot];
+    Stars::Voice& v = stars_.voices[slot];
     v = Stars::Voice();
     v.on = true;
     v.hz = 440.0f * std::exp2(((float)(note - 69) * 100.0f + cents) / 1200.0f);
     float vel = 0.55f + 0.45f * u[3];
     if (lvl != 1.0f) vel *= lvl;   // 1.61 Human
-    const float pan = (2.0f * u[4] - 1.0f) * starWidth_;
+    const float pan = (2.0f * u[4] - 1.0f) * stars_.width;
     v.gL = vel * std::sqrt(0.5f * (1.0f - pan));
     v.gR = vel * std::sqrt(0.5f * (1.0f + pan));
-    const float atkMs = 30.0f - 25.0f * starTone_;             // soft (30 ms) .. struck (5 ms)
+    const float atkMs = 30.0f - 25.0f * stars_.tone;             // soft (30 ms) .. struck (5 ms)
     v.atkLeft = std::max(1, (int)(atkMs * 0.001f * sr_));
     v.atkStep = 1.0f / (float)v.atkLeft;
-    v.dec = std::exp(-6.9078f / (starLen_ * sr_));             // -60 dB after Star Length
-    v.idx = (0.03f + 0.45f * starTone_) * (0.6f + 0.4f * vel); // brightness (cycles of PM)
-    v.idxDec = std::exp(-2.3026f / (std::max(0.05f, 0.3f * starLen_) * sr_));   // -20 dB at 30 %
+    v.dec = std::exp(-6.9078f / (stars_.len * sr_));             // -60 dB after Star Length
+    v.idx = (0.03f + 0.45f * stars_.tone) * (0.6f + 0.4f * vel); // brightness (cycles of PM)
+    v.idxDec = std::exp(-2.3026f / (std::max(0.05f, 0.3f * stars_.len) * sr_));   // -20 dB at 30 %
 }
 
 // Stars into the synth bus (before the movement stage and the FX). The level ramps by
 // absolute position in the chunk, so a split chunk renders the same samples.
 inline void Nebula::renderStars(float* outL, float* outR, int from, int n, int phase)
 {
-    const float d = (starA1_ - starA0_) / (float)kChunk;
+    const float d = (stars_.a1 - stars_.a0) / (float)kChunk;
     bool any = false;
-    for (auto& v : stars_)
+    for (auto& v : stars_.voices)
     {
         if (!v.on) continue;
         // 1.20.1 (Phase 29, CPU; same output bit for bit): the star in a local copy (registers:
         // the output stores cannot alias it); same ticks, same expressions, same early stop.
         Stars::Voice sv = v;
-        const float a0 = starA0_;
+        const float a0 = stars_.a0;
         for (int i = 0; i < n; ++i)
         {
             const float s = Stars::tick(sv) * (a0 + d * (float)(phase + 1 + i));
@@ -243,7 +243,7 @@ inline void Nebula::renderStars(float* outL, float* outR, int from, int n, int p
         v = sv;
         any = any || v.on;
     }
-    starsActive_ = any;
+    stars_.active = any;
 }
 
 // ---- 1.22 Water (stage in NebulaWater.h) ----------------------------------------------
@@ -254,7 +254,7 @@ inline void Nebula::waterTick()
     Water::Key key;
     key.root = music_.root; key.scale = music_.scaleMask; key.tuning = music_.tuning;
     key.centerPc = music_.centerPc; key.centerCents = music_.centerCents;
-    key.shift = bhCents_;   // 1.53: new tuned water events take the redshift
+    key.shift = bh_.cents;   // 1.53: new tuned water events take the redshift
     if (vox_.prog().layT() != 0.0f) key.shift += vox_.prog().layT();   // 1.56: and the chord they land in (Parallel)
     for (const auto& v : vox_)
         if (v.env.isActive() && (v.gate || v.held) && v.note >= 0)
@@ -264,45 +264,45 @@ inline void Nebula::waterTick()
             for (const auto& sl : v.slots)
                 if (sl.gT > 0.0f) key.chord |= (uint16_t)(1u << Harmony::pc(progPc(v.note + sl.off)));
         }
-    // 1.36: the water clock. Free: k = clock / 32 + waterOff_ (0 until a RECALL / project load:
+    // 1.36: the water clock. Free: k = clock / 32 + water_.off (0 until a RECALL / project load:
     // the 1.35 clock). Water Sync on with the transport playing: k and the grid follow the song
     // position (the same bar plays the same water). CAPTURE stores k, RECALL rewinds the water to
     // it (the events after it repeat; what was ringing keeps ringing).
     const int64_t base = (int64_t)(clock_ / (uint64_t)kChunk);
-    if (waterLoadPending_) { waterOff_ = waterLoadK_ - base; waterLoadPending_ = false; }
-    int64_t k = base + waterOff_;
-    if (mod_.capturing()) waterCap_ = k;
-    if (mod_.recalling()) { waterOff_ = waterCap_ - base; k = waterCap_; }
-    layers_.water().syncDiv = waterSync_;
-    if (waterSync_ != 0)
+    if (water_.loadPending) { water_.off = water_.loadK - base; water_.loadPending = false; }
+    int64_t k = base + water_.off;
+    if (mod_.capturing()) water_.cap = k;
+    if (mod_.recalling()) { water_.off = water_.cap - base; k = water_.cap; }
+    layers_.water().syncDiv = water_.sync;
+    if (water_.sync != 0)
     {
         if (starSong_ && ppqPerSample_ > 0.0)
         {
             const double ppq = blockPpq_ + (double)(clock_ - blockClock_) * ppqPerSample_;
             k = (int64_t)std::floor(ppq * 4096.0);   // > 1 tick apart up to 5000 BPM: unique per tick
-            layers_.water().gridPos = ppq / waterDivBeats_ + 1.0e-7;
-            layers_.water().gridStep = (double)kChunk * ppqPerSample_ / waterDivBeats_;
+            layers_.water().gridPos = ppq / water_.divBeats + 1.0e-7;
+            layers_.water().gridStep = (double)kChunk * ppqPerSample_ / water_.divBeats;
         }
         else
         {
-            layers_.water().gridStep = (double)kChunk * waterBpm_ / (60.0 * (double)sr_ * waterDivBeats_);
+            layers_.water().gridStep = (double)kChunk * water_.bpm / (60.0 * (double)sr_ * water_.divBeats);
             layers_.water().gridPos = (double)k * layers_.water().gridStep + 1.0e-7;
         }
-        layers_.water().stepSec = (float)(waterDivBeats_ * 60.0 / waterBpm_);
-        layers_.water().barSec = (float)(beatsPerBar_ * 60.0 / waterBpm_);
+        layers_.water().stepSec = (float)(water_.divBeats * 60.0 / water_.bpm);
+        layers_.water().barSec = (float)(beatsPerBar_ * 60.0 / water_.bpm);
     }
     // 1.61 Euc Drops: the tuned events only on the hits of the Euclidean pattern (rhythmTick()).
-    layers_.water().euc = eucDrops_ != 0;
+    layers_.water().euc = rhythm_.eucDrops != 0;
     if (layers_.water().euc)
     {
-        layers_.water().eucHit = rhyFire_ && Rhythm::euclid(rhyK_, eucDrops_, rhy_.steps, eucRot_);
-        layers_.water().eucK = rhyK_;
+        layers_.water().eucHit = rhythm_.fire && Rhythm::euclid(rhythm_.k, rhythm_.eucDrops, rhythm_.grid.steps, rhythm_.eucRot);
+        layers_.water().eucK = rhythm_.k;
         const double qps = ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_;
-        layers_.water().eucSec = (float)((double)rhyBeats_ / (qps * (double)sr_));
-        layers_.water().eucBoost = (float)rhy_.steps / (float)std::min(eucDrops_, rhy_.steps);
+        layers_.water().eucSec = (float)((double)rhythm_.beats / (qps * (double)sr_));
+        layers_.water().eucBoost = (float)rhythm_.grid.steps / (float)std::min(rhythm_.eucDrops, rhythm_.grid.steps);
         if (layers_.water().notes == 0) layers_.water().notes = 1;   // always in key (Free reads Scale; readParams() restores it)
     }
-    waterK_ = k;
+    water_.k = k;
     layers_.water().tick(Stars::seed(mod_.frame().evo.varSeed) ^ 0x57415452u, k, key);
 }
 
@@ -314,35 +314,35 @@ inline void Nebula::waterTick()
 // step's level, gliding over Seq Glide of a step.
 inline void Nebula::rhythmTick()
 {
-    rhyFire_ = false;
-    if (!rhyTickOn_) return;
+    rhythm_.fire = false;
+    if (!rhythm_.tickOn) return;
     const double qps = ppqPerSample_ > 0.0 ? ppqPerSample_ : 2.0 / (double)sr_;
-    const double q = rhyQ0_ + (double)(clock_ - blockClock_) * qps;
+    const double q = rhythm_.q0 + (double)(clock_ - blockClock_) * qps;
     int64_t k; float ph;
-    Rhythm::swung(q / (double)rhyBeats_ + 1.0e-7, rhy_.swingO, k, ph);
-    rhyK_ = k;
-    const float stepSec = (float)((double)rhyBeats_ / (qps * (double)sr_));
-    if (k != rhyFiredK_)
+    Rhythm::swung(q / (double)rhythm_.beats + 1.0e-7, rhythm_.grid.swingO, k, ph);
+    rhythm_.k = k;
+    const float stepSec = (float)((double)rhythm_.beats / (qps * (double)sr_));
+    if (k != rhythm_.firedK)
     {
-        const float d = rhy_.human > 0.0f
-                      ? rhy_.human * std::min(0.25f, 0.03f / std::max(stepSec, 1.0e-3f)) * Rhythm::rnd(rhy_.seed, 2, k) : 0.0f;
+        const float d = rhythm_.grid.human > 0.0f
+                      ? rhythm_.grid.human * std::min(0.25f, 0.03f / std::max(stepSec, 1.0e-3f)) * Rhythm::rnd(rhythm_.grid.seed, 2, k) : 0.0f;
         if (ph >= d)
         {
-            rhyFiredK_ = k;
-            if (!(rhy_.chance < 1.0f && Rhythm::rnd(rhy_.seed, 0, k) >= rhy_.chance))
+            rhythm_.firedK = k;
+            if (!(rhythm_.grid.chance < 1.0f && Rhythm::rnd(rhythm_.grid.seed, 0, k) >= rhythm_.grid.chance))
             {
-                rhyFire_ = true;
-                rhyFireLvl_ = rhy_.human > 0.0f ? 1.0f - 0.35f * rhy_.human * Rhythm::rnd(rhy_.seed, 1, k) : 1.0f;
+                rhythm_.fire = true;
+                rhythm_.fireLvl = rhythm_.grid.human > 0.0f ? 1.0f - 0.35f * rhythm_.grid.human * Rhythm::rnd(rhythm_.grid.seed, 1, k) : 1.0f;
             }
         }
     }
-    if (seqOn_)
+    if (rhythm_.seqOn)
     {
-        if (k != seqK_) { seqK_ = k; seqT_ = rhy_.lvl[Rhythm::patStep(k, rhy_.steps)]; }
-        const float g = seqGlide_ * stepSec / 3.0f;   // ~95 % of the way in Seq Glide of a step
+        if (k != rhythm_.seqK) { rhythm_.seqK = k; rhythm_.seqT = rhythm_.grid.lvl[Rhythm::patStep(k, rhythm_.grid.steps)]; }
+        const float g = rhythm_.seqGlide * stepSec / 3.0f;   // ~95 % of the way in Seq Glide of a step
         const float c = g > 1.0e-4f ? 1.0f - std::exp(-(float)kChunk / (sr_ * g)) : 1.0f;
-        seqVal_ += c * (seqT_ - seqVal_);
-        if (std::fabs(seqT_ - seqVal_) < 1.0e-6f) seqVal_ = seqT_;
+        rhythm_.seqVal += c * (rhythm_.seqT - rhythm_.seqVal);
+        if (std::fabs(rhythm_.seqT - rhythm_.seqVal) < 1.0e-6f) rhythm_.seqVal = rhythm_.seqT;
     }
 }
 
@@ -394,13 +394,13 @@ inline void Nebula::cosTick()
 {
     keyTable();
     const bool drone = keyDrone_;
-    float shift = bhCents_;
+    float shift = bh_.cents;
     if (vox_.prog().layT() != 0.0f) shift += vox_.prog().layT();
     const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
-    const bool euc = eucPulsar_ != 0;
-    const bool hit = euc && rhyFire_ && Rhythm::euclid(rhyK_, eucPulsar_, rhy_.steps, eucRot_);
+    const bool euc = rhythm_.eucPulsar != 0;
+    const bool hit = euc && rhythm_.fire && Rhythm::euclid(rhythm_.k, rhythm_.eucPulsar, rhythm_.grid.steps, rhythm_.eucRot);
     layers_.cosmos().tick(Stars::seed(mod_.frame().evo.varSeed) ^ 0x434F534Du, (int64_t)(clock_ / (uint64_t)kChunk), drone, cosHz_, cosGen_,
-              mul, euc, hit, rhyFireLvl_);   // "COSM"
+              mul, euc, hit, rhythm_.fireLvl);   // "COSM"
 }
 
 // ---- 1.64 Endless + Satellite (NebulaSky.h) -----------------------------------------------
@@ -410,7 +410,7 @@ inline void Nebula::cosTick()
 inline void Nebula::skyTick()
 {
     keyTable();
-    float shift = bhCents_;
+    float shift = bh_.cents;
     if (vox_.prog().layT() != 0.0f) shift += vox_.prog().layT();
     const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
     layers_.sky().tick(Stars::seed(mod_.frame().evo.varSeed) ^ 0x534B5900u, (int64_t)(clock_ / (uint64_t)kChunk), keyDrone_, cosHz_, cosGen_,
@@ -424,7 +424,7 @@ inline void Nebula::skyTick()
 inline void Nebula::cityTick()
 {
     keyTable();
-    float shift = bhCents_;
+    float shift = bh_.cents;
     if (vox_.prog().layT() != 0.0f) shift += vox_.prog().layT();
     const float mul = shift != 0.0f ? std::exp2(shift / 1200.0f) : 1.0f;
     layers_.city().tick(Stars::seed(mod_.frame().evo.varSeed) ^ 0x43495459u, (int64_t)(clock_ / (uint64_t)kChunk), keyDrone_, cosHz_, cosGen_,
@@ -482,7 +482,7 @@ inline void Nebula::colourSnapshot(Colour::Tick& t)
         if (m < 24) { pc[m] = p; w[m] = wt; ++m; }
     };
     float common = vox_.bend() + mod_.frame().cents + vox_.prog().cents();   // 1.39: + the chord progression
-    if (bhCents_ != 0.0f) common += bhCents_;            // 1.53: + the Black Hole redshift
+    if (bh_.cents != 0.0f) common += bh_.cents;            // 1.53: + the Black Hole redshift
     for (const auto& v : vox_)
     {
         if (!v.env.isActive() || v.note < 0) continue;
@@ -564,4 +564,84 @@ inline void Nebula::assignTones(Voice& v, bool snapNow)
 inline void Nebula::snapControls()
 {
     vox_.synth().snap(vc_);
+}
+
+// ---- the CAPTURE hash (audio thread) ----------------------------------------------------------------------------
+// Hash of everything that shapes the sound (the parameters except the performance controls, plus the held notes):
+// an equal hash at recall time = fully reproducible. It hashes the host's parameter set itself (like the state), so it
+// reads the parameters directly. Captures in old projects stay Exact: a parameter added later counts only away from
+// its default, and lists that grew hash their old normalisation.
+inline uint32_t Nebula::soundHash() const
+{
+    uint32_t h = 2166136261u;
+    for (int i = 0; i < kNumParams; ++i)
+    {
+        if (isLive(i)) continue;   // live performance controls: never the sound (the rhythm after them is)
+        if (i == kHold || i == kReleaseBtn || i == kHoldMode || i == kEvoFreeze
+            || i == kCapture || i == kRecall || i == kReEvolve
+            || i == kFlyBtn || i == kFlySrc || i == kFlyNote) continue;
+        if (i == kLoopOn || i == kLoopRec) continue;   // performance (the take is not captured)
+        if (i == kCpuGuard) continue;                  // a CPU setting, not the sound
+        if (i == kCollapse) continue;                  // a performance button (its state is not captured)
+        // Express routes act only on live pressure / wheel (never captured): performance.
+        if (i >= kPrsDst1 && i <= kPrsCurve) continue;
+        // Mutate controls do not shape the sound (their results are ordinary parameters).
+        if (i >= kMutate && i < kLfo1Sync) continue;
+        if (i == kMutBack || i == kMutFwd) continue;   // MUTATE history buttons
+        if (i >= kLockOsc && i <= kLockMod) continue;  // MUTATE locks (settings, not sound)
+        // Tempo sync: a Div counts only while its Sync is on (the rule below skips defaults).
+        if (i > kLfo1Sync && i <= kOrbDiv && ((i - kLfo1Sync) & 1) && !getBool(i - 1)) continue;
+        // Morph: the target counts only while Morph is above 0 (Morph itself: rule below).
+        if (i == kMorphTgt && get(kMorph) == 0.0f) continue;
+        // Rev Mode / Shim Interval: count only when not at default (old captures stay Exact).
+        if (i >= kRevMode && get(i) == param(i).def) continue;
+        // The harmony, colour and later parameters count only when used, so captures made before them stay Exact.
+        if (i >= kDroneVox && i < kLfo1Shape && get(i) == param(i).def) continue;
+        // From the LFO shapes on: "at default" with a tolerance, because a log parameter reset to its default (old
+        // projects) does not round-trip bit-exactly through normalised.
+        if (i >= kLfo1Shape && std::fabs(get(i) - param(i).def) <= 1.0e-4f * std::max(1.0f, std::fabs(param(i).def))) continue;
+        float v = getNormalised(i);
+        // The slot destination list grew (11 -> 18 choices and more), which moved every destination's normalised
+        // value; hash the 11-choice normalisation (index / 10) so captures stay Exact.
+        if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1)
+            v = (float)getInt(i) / (float)(Move::kLegacyDest - 1);
+        // The macro destinations hash their 26-choice normalisation (index / 25), from before Horizon.
+        if (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 0)
+            v = (float)getInt(i) / (float)(Move::kDest152 - 1);
+        // Rev Mode grew (Classic / Lush + Vast): hash the two-choice normalisation (index / 1).
+        if (i == kRevMode) v = (float)getInt(i);
+        // The source lists grew (8 -> 12 and more): hash the 8-choice normalisation (index / 7).
+        if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 0)
+            v = (float)getInt(i) / (float)(Move::kLegacySources - 1);
+        uint32_t b; std::memcpy(&b, &v, 4);
+        h = (h ^ b) * 16777619u;
+    }
+    int notes[kMaxHeld], c = 0;
+    for (const auto& v : vox_)
+        if (v.held && v.env.isActive() && c < kMaxHeld) notes[c++] = v.note;
+    for (int i = 1; i < c; ++i)
+        for (int j = i; j > 0 && notes[j - 1] > notes[j]; --j) std::swap(notes[j - 1], notes[j]);
+    for (int i = 0; i < c; ++i) h = (h ^ (uint32_t)(notes[i] + 1)) * 16777619u;
+    return h;
+}
+
+// soundHash() is a pure function of the normalised parameter values and the held notes, but costs ~180 plain-value
+// conversions (pow for log parameters) per block: the last hash is reused while none of its inputs changed (same
+// bits). Audio thread only (handleEvoControls()).
+inline uint32_t Nebula::soundHashCached()
+{
+    bool same = hashValid_;
+    for (int i = 0; i < kNumParams; ++i)
+    {
+        const float v = getNormalised(i);
+        uint32_t b; std::memcpy(&b, &v, 4);
+        if (b != hashNorm_[i]) { hashNorm_[i] = b; same = false; }
+    }
+    int notes[kMaxHeld], c = 0;
+    for (const auto& v : vox_)
+        if (v.held && v.env.isActive() && c < kMaxHeld) notes[c++] = v.note;
+    if (c != hashNoteN_) { hashNoteN_ = c; same = false; }
+    for (int i = 0; i < c; ++i) if (notes[i] != hashNotes_[i]) { hashNotes_[i] = notes[i]; same = false; }
+    if (!same) { hashVal_ = soundHash(); hashValid_ = true; }
+    return hashVal_;
 }

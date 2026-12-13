@@ -120,8 +120,8 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
     uint32_t mutLoaded = 0;
     // The MUTATE history of the project (v20; older projects: empty), adopted at the end.
     Mutator::Loaded histIn;
-    stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false; stagedHasStar_ = false;
-    stagedHasWater_ = false;
+    stagedHasEvo_ = false; stagedCapValid_ = false; stagedHasMod_ = false; stars_.stagedHas = false;
+    water_.stagedHas = false;
     stagedHasSrc_ = false; stagedSrcCapValid_ = false;   // 1.44
     live_.clearScenes();   // the project's scenes (v43) or none
     if (v >= 3 && size >= pos + 1 + 28 && data[pos] == 1)
@@ -163,9 +163,9 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
             // v7: Constellation step clock, live and captured.
             if (v >= 7 && size >= pos + 17 && data[pos] == 1)
             {
-                stagedStar_ = StateCodec::readF64(data + pos + 1);
-                stagedStarCap_ = StateCodec::readF64(data + pos + 9);
-                stagedHasStar_ = true;
+                stars_.staged = StateCodec::readF64(data + pos + 1);
+                stars_.stagedCap = StateCodec::readF64(data + pos + 9);
+                stars_.stagedHas = true;
                 pos += 17;
                 // v12: MUTATE press counter (the next press continues the same sequence).
                 if (v >= 12 && size >= pos + 5 && data[pos] == 1)
@@ -198,10 +198,10 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                             // v30: Water clock, live and captured (after a whole history only).
                             if (ok && v >= 30 && size >= q + 17 && data[q] == 1)
                             {
-                                stagedWater_ = StateCodec::readF64(data + q + 1);
-                                stagedWaterCap_ = StateCodec::readF64(data + q + 9);
-                                stagedHasWater_ = std::isfinite(stagedWater_) && std::isfinite(stagedWaterCap_)
-                                                  && std::fabs(stagedWater_) < 1.0e15 && std::fabs(stagedWaterCap_) < 1.0e15;
+                                water_.staged = StateCodec::readF64(data + q + 1);
+                                water_.stagedCap = StateCodec::readF64(data + q + 9);
+                                water_.stagedHas = std::isfinite(water_.staged) && std::isfinite(water_.stagedCap)
+                                                  && std::fabs(water_.staged) < 1.0e15 && std::fabs(water_.stagedCap) < 1.0e15;
                                 // v37 (1.44): the mod sources, live and captured (after the Water clock).
                                 const size_t r = q + 17;
                                 if (v >= 37 && size >= r + 2 + 2 * kSrcBytes && data[r] == 1)
@@ -813,7 +813,7 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         case kCollapse:
         {
             static const char* kSt[4] = {"Ready", "Falling", "Inside", "Bounce"};
-            const int st = bhStateSnap_.load(std::memory_order_relaxed);
+            const int st = bh_.stateSnap.load(std::memory_order_relaxed);
             if (st < 0) return false;
             out = kSt[clamp(st, 0, 3)];
             return true;
@@ -939,10 +939,10 @@ inline void Nebula::publishEvo()
     w[15] = mod_.captureHash();
     ModulationEngine::packMod(mod_.state(), w + kPubMod);
     ModulationEngine::packMod(mod_.captured(), w + kPubMod + 10);
-    StateCodec::packF64(star_.pos, w + kPubStar);
-    StateCodec::packF64(starCap_.pos, w + kPubStar + 2);
-    StateCodec::packF64((double)waterK_, w + kPubWater);       // 1.36
-    StateCodec::packF64((double)waterCap_, w + kPubWater + 2);
+    StateCodec::packF64(stars_.clock.pos, w + kPubStar);
+    StateCodec::packF64(stars_.clockCap.pos, w + kPubStar + 2);
+    StateCodec::packF64((double)water_.k, w + kPubWater);       // 1.36
+    StateCodec::packF64((double)water_.cap, w + kPubWater + 2);
     ModulationEngine::packSrc(mod_.sources(), w + kPubSrc);
     ModulationEngine::packSrc(mod_.capturedSources(), w + kPubSrc + kSrcWords);
     w[kPubSrc + 2 * kSrcWords] = mod_.sourcesCaptured() ? 1u : 0u;
@@ -1015,15 +1015,15 @@ inline void Nebula::adoptEvoState()
     if (stagedSchema_ < StateCodec::kSchemaShim && getInt(kRevMode) == 0) set(kShimInt, 0.0f);
     // 1.36: the Water clock continues from the project's (set at the next water tick, after a
     // possible reset of the sample clock); older projects keep the running one.
-    if (stagedHasWater_)
+    if (water_.stagedHas)
     {
-        waterK_ = (int64_t)stagedWater_;   // published as loaded until the next tick
-        waterLoadK_ = waterK_ + 1; waterCap_ = (int64_t)stagedWaterCap_;
-        waterLoadPending_ = true;
+        water_.k = (int64_t)water_.staged;   // published as loaded until the next tick
+        water_.loadK = water_.k + 1; water_.cap = (int64_t)water_.stagedCap;
+        water_.loadPending = true;
     }
-    if (stagedHasStar_) { star_.pos = stagedStar_; starCap_.pos = stagedStarCap_; }
-    else { star_ = StarState(); starCap_ = StarState(); }
-    starLast_ = (int64_t)std::floor(star_.pos);   // the step being loaded has already played
+    if (stars_.stagedHas) { stars_.clock.pos = stars_.staged; stars_.clockCap.pos = stars_.stagedCap; }
+    else { stars_.clock = StarState(); stars_.clockCap = StarState(); }
+    stars_.last = (int64_t)std::floor(stars_.clock.pos);   // the step being loaded has already played
     lastFlyBtn_ = getBool(kFlyBtn);
     mod_.forceGlide();
     if (keep) for (int i = 0; i < kNumParams; ++i) if (globalAt_[i]) values_[(size_t)i]->store(glob[i], std::memory_order_relaxed);

@@ -104,7 +104,7 @@ inline void Nebula::controlTick()
     rhythmTick();   // 1.61: before the matrix (Steps source) and the layers (Euclid hits)
     modTick(true);
     // 1.53 Black Hole: only while it is (or was just) in use; Horizon 0 and no route = not called at all.
-    if (bhOn_ || bhKnob_ > 0.0f || bhPress_ || bhState_ != kBhIdle || mod_.frame().cur[Move::kHorizon] != 0.0f) bhTick(true);
+    if (bh_.on || bh_.knob > 0.0f || bh_.press || bh_.state != BhControl::kIdle || mod_.frame().cur[Move::kHorizon] != 0.0f) bhTick(true);
     binTick();    // 1.41
     vox_.prog().tick(vc_, music_, voiceClock());   // the chord progression
     if (extMod_) applyExtMod();   // 1.36: routes to Texture / Water / Strum / Pulse
@@ -138,7 +138,7 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         if (n > to - from) n = to - from;
         SynthPort p{*this};
         vox_.synth().renderVoices(vox_, p, vc_, outL, outR, from, n, phase);
-        if (starsActive_) renderStars(outL, outR, from, n, phase);
+        if (stars_.active) renderStars(outL, outR, from, n, phase);
 
 
         vox_.synth().renderNoise(outL, outR, from, n);
@@ -189,4 +189,54 @@ inline void Nebula::render(mpc::ProcessContext& ctx, int from, int to)
         from += n;
         clock_ += (uint64_t)n;
     }
+}
+
+// The looper on the bus (LayerEngine::inserts() calls it between Colour and Grain): records the bus here and
+// plays the take back into it, so the loop goes through the cloud, the strings and the FX. Skipped while idle.
+inline void Nebula::loopStage(float* L, float* R, int n)
+{
+    const ParamSnapshot::Bus& bus = snap_.bus;
+    const bool on = bus.loopOn, btn = bus.loopRec;
+    looper_.set(on, clamp(bus.loopLvl * 0.01f, 0.0f, 1.0f), clamp(bus.loopSpeed * 0.01f, 0.25f, 2.0f), bus.loopRev);
+    const bool press = btn != lastLoopBtn_;
+    if (!on) loopNoAuto_ = false;
+    // Loop On with nothing recorded records a take first (not after a project load: the
+    // take is not in the project; turn Loop off and on, or press LOOP REC).
+    const bool first = on && !loopNoAuto_ && looper_.state() == Looper::kEmpty;
+    lastLoopBtn_ = btn;
+    // The take buffer is made by the looper's worker on first use; here only a request
+    // flag (atomic). A press waits for it ("Loading"), then records as before.
+    if (press) { loopPressPending_ = true; looper_.retry(); }
+    if (on || loopPressPending_) looper_.request();
+    if (looper_.failed()) loopPressPending_ = false;
+    if ((loopPressPending_ || first) && looper_.ready())
+    {
+        loopPressPending_ = false;
+        static const int kBars[5] = {1, 2, 4, 8, 16};
+        const double bpb = beatsPerBar_ > 0.0 ? beatsPerBar_ : 4.0;
+        const double bpm = ppqPerSample_ > 0.0 ? ppqPerSample_ * 60.0 * (double)sr_ : 120.0;
+        const double lenS = (double)kBars[clamp(bus.loopBars, 0, 4)] * bpb * 60.0 / bpm * (double)sr_;
+        int barIn = -1;
+        if (starSong_ && ppqPerSample_ > 0.0)
+        {
+            const double next = std::ceil(blockPpq_ / bpb - 1.0e-9) * bpb;
+            barIn = (int)std::lround((next - blockPpq_) / ppqPerSample_);
+        }
+        looper_.arm((int)std::lround(lenS), barIn);
+    }
+    if (looper_.needsRun() && R != L) looper_.process(L, R, n);
+    loopStateSnap_.store(looper_.loading() && (loopPressPending_ || first) ? 5 : looper_.failed() && on ? 6 : (int)looper_.state(), std::memory_order_relaxed);
+    // The screen read "Loading" and the buffer is there (or failed): one display update
+    // so the MPC re-reads the text (it does not by itself). One atomic load per block otherwise.
+    if (loadShown_.load(std::memory_order_relaxed) && !looper_.loading()
+        && loadShown_.exchange(false, std::memory_order_relaxed)) requestDisplayUpdate();
+}
+
+// The pitch a voice plays, for the Texture source that follows it (its Key pitch modes).
+inline float Nebula::texKeyHz(const Voice& v) const
+{
+    float c = vox_.synth().wow() + vox_.bend() + v.tune + mod_.frame().cents + vox_.prog().cents() + v.dia;
+    if (bh_.cents != 0.0f) c += bh_.cents;   // 1.53 redshift
+    if (v.gl != 0.0f) c += v.gl;           // 1.74 BED
+    return v.baseHz * std::exp2(c / 1200.0f);
 }

@@ -27,9 +27,26 @@ Nebula (mpc::Plugin)     host calls, life cycle, the render order          Nebul
  └─ CpuGuard             the CPU Guard's timing (Nebula applies it)       NebulaCpuGuard.h
 ```
 
-Host-level code that is Nebula's own, not an engine: the control code that turns the snapshot into the engines'
-controls (`NebulaControls.h`, `NebulaControlTicks.h`), DUO (the second engine and its chords, `NebulaDuo.h`), the
-modulation examples (`NebulaExample.h`), the looper stage (`Nebula::loopStage()`), the constructor (`NebulaSetup.h`).
+Host-level code that is Nebula's own, not an engine (member functions of `Nebula`, defined in headers included after
+the class):
+
+| What | Code | Its data (declared before the class) |
+|---|---|---|
+| Life cycle: constructor, `prepare()`, `reset()` | `NebulaSetup.h` | |
+| The ports the engines get, and their wrappers | `NebulaPorts.h` | |
+| Control code: `readParams()` (one function per owner, in order), macros, unison layout, the routes | `NebulaControls.h` | `NebulaControlState.h`: route bases |
+| Black Hole control (horizon, COLLAPSE, its effect, sparks) | `NebulaControlBh.h` | `BhControl bh_` |
+| Control ticks: evolution, movement, Stars, rhythm grid, the layers' ticks, harmony, the CAPTURE hash | `NebulaControlTicks.h` | `StarField stars_`, `RhythmClock rhythm_`, `WaterClock water_` |
+| State save / load / adoption, parameterChanged, value texts | `NebulaState.h` | `StateStage` (base): a loaded project, the published snapshot |
+| MIDI, voices, render, the looper stage | `NebulaVoices.h` | |
+| DUO: host calls, projects, making engines, the key, SET AS BED, As Played, live routing | `NebulaDuo.h` | `DuoState` (base) |
+| DUO on the audio thread: pieces, MIDI, the BED, the texts | `NebulaDuoPlay.h` | `DuoState` (base) |
+| Modulation examples | `NebulaExample.h` | `ExampleState` (base) |
+| Parameter definitions, the snapshot fill | `NebulaParams.h` | `NebulaParamDefaults` (base): the programs' defaults |
+
+The data structs of the control code are members (`stars_`, `bh_`, ...); DUO's, the examples' and the state
+exchange's are private bases, so their code reads them as Nebula's own fields on either DUO instance (`top_->…`,
+`two_->…`).
 
 ## A block
 

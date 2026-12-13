@@ -4,6 +4,45 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.78.12 — Engine refactor R8b: the control code, DUO and the examples; the refactor is complete
+
+Version 8812; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R8b, the
+last of the engine refactor (`design/claude/plan-refactor-engines.md`): moves and renames only, no arithmetic touched.
+Nebula.cpp is now the class (engines, ports, life cycle declarations, the block's order) and nothing else.
+- **readParams()** (~420 lines) split into one function per owner, called in the same order: readQuality,
+  readColourGrain, readVoice, readEffects, readHarmony, readInserts, readWater, readSpace, readBrass, the mood macros
+  and POWER, readMovement, readRoutes, readStars, readTransport, readBlackHole (each under 80 lines). What one part
+  leaves for a later one (the tempo, the evolution's segment length, DUO's chords flag, the context) travels in a
+  small `BlockRead`. The Black Hole's control code (bhTick / bhApply / bhSpark) moved to **NebulaControlBh.h**;
+  NebulaControls.h 851 → 766 lines.
+- **NebulaControlState.h** (new): the control code's state in small structs, members of Nebula: `StarField stars_`
+  (the star clock, captured / staged clocks, the voices, the settings), `BhControl bh_` (horizon, collapse, redshift,
+  the bases it acts on, COLLAPSE's button and text state), `RhythmClock rhythm_` (the grid, its free position, the
+  Euclid layers, the Steps source), `WaterClock water_`; the bases of the 1.55 / 1.68 / 1.69 routes. The ~80 fields
+  were renamed to them (e.g. `bhCents_` → `bh_.cents`, `rhy_` → `rhythm_.grid`); `starSong_` (the transport flag)
+  stays Nebula's.
+- **NebulaDuoState.h** (new): `DuoState` (DUO's ~90 fields) and `ExampleState` (the examples'), private bases of
+  Nebula, so DUO's code reads them unchanged on either instance (`top_->…`, `two_->…`); `inner_` / `top_` are set by
+  the DuoState constructor. **NebulaStateStage.h** (new): `StateStage`, the state exchanged between the threads (a
+  loaded project waiting for reset(), the published evolution snapshot and its word layout), a private base.
+  **NebulaParamDefaults.h** (new): the program defaults (kGrainDef … kWaterDef, tailDef(), x4Def()) as
+  `NebulaParamDefaults : NebulaParamIds`, the public base that replaces NebulaParamIds.
+- **NebulaDuo.h** (1306 lines) split: NebulaDuo.h (host calls, projects, making engines, the screen, the key, SET AS
+  BED, As Played, and now the live / DUO / example parameter routing liveParamChanged() / liveText()) and
+  **NebulaDuoPlay.h** (new: the outer instance on the audio thread, Auto and the pairs, the BED, the value texts).
+- **NebulaPorts.h** (new, included right after the class): MutPort, VoicePort, SynthPort, ModPort, LivePort, the thin
+  wrappers that hand them over (liveTick(), progGo(), startVoice(), …) and guardBites(); GuardPort stays in the class
+  (process() uses it). prepare() / reset() moved to NebulaSetup.h; loopStage() and texKeyHz() to NebulaVoices.h;
+  soundHash() / soundHashCached() to NebulaControlTicks.h. Nebula.cpp's include list names the engines and what
+  Nebula's own code uses (the layers' and effects' blocks come through their engines). Nebula.cpp 1334 → 599 lines.
+- ARCHITECTURE.md: the table of Nebula's own code and where its data lives.
+- Results: regress (201 x 2), regressq (1217), scenregress (64), stateregress (1607) bit-identical against 1.78.11,
+  plain and FMA (`-mcpu=x86_64_v3`); the scalar build (`-DNEBULA_SCALAR`) bit-identical against scalar 1.78.11
+  (regress + regressq, plain and FMA); r2test-r7b2test, r8test, snaptest, synctest, duotest (3 runs), livetest PASS;
+  offtest and guardtest (alone) PASS; full build (native, arm32, arm64) and Nebula FX 0 warnings.
+- Bench (BENCH_CPU=2, best of 5, reference / new): 0.998-1.018 (a first run had Init Normal at 1.028, the first case
+  timed; the rest 0.998-1.013).
+
 ## 1.78.11 — Engine refactor R8a: CPU Guard, Live texts, Nebula.cpp's header, ARCHITECTURE.md
 
 Version 8811; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R8a of the

@@ -4,6 +4,9 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.78.12 — Internal restructuring
+- Internal restructuring: no change to the sound or your projects.
+
 ## 1.78.11 — Internal restructuring
 - Internal restructuring: no change to the sound or your projects.
 

@@ -1,17 +1,53 @@
-// Nebula - per-block parameter read, mood macros, unison layout.
+// Nebula - the control code: the per-block parameter read, mood macros, unison layout, the routes to the stages.
 //
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
-// Out-of-line member functions of class Nebula (Nebula.cpp). Not a standalone header:
-// Nebula.cpp includes it after the class definition. Moved verbatim in 1.12.4 (Phase 12).
+// Out-of-line member functions of class Nebula (Nebula.cpp). Not a standalone header: Nebula.cpp includes it after
+// the class definition. readParams() turns the block's snapshot into the engines' controls (vc_, fxc_, the layers'
+// targets), one function per owner in a fixed order; the Black Hole's control code is in NebulaControlBh.h.
 #pragma once
 
 // The block's controls from its parameter snapshot (filled here; ctx may be null in reset()). Evolved targets
-// are computed at the control ticks from the bases read here.
+// are computed at the control ticks from the bases read here. Each owner's controls in turn, in this order: the
+// macros and POWER act on what the voice and effect reads wrote, the routes and the Black Hole keep what all of
+// them left as their bases.
 inline void Nebula::readParams(const mpc::ProcessContext* ctx)
 {
     fillSnapshot(snap_);
     const ParamSnapshot& ps = snap_;
+    BlockRead r;
+    r.ctx = ctx;
+    readQuality(ps);        // Voices, Unison, Quality, the CPU Guard's caps
+    readColourGrain(ps);    // the Colour and Grain inserts
+    readVoice(ps);          // oscillators, amp, bus levels, Strum, subharmonics, Cross FM, filter, shimmer
+    readEffects(ps, r);     // delay (and the tempo: r.bpm), freeze, reverb, the 1.66 modes
+    readHarmony(ps, r);     // evolution (r.segLen), harmony, tuning, the DUO key (r.chords)
+    readInserts(ps);        // Strings (in the key just read), Texture
+    readWater(ps, r.bpm);
+    readSpace(ps);          // Cosmos, City, Endless + Satellite
+    readBrass(ps);          // the 1.65 brass voice: Sub Shape, filter envelope, Vel Bright, Key Track, VLFO Delay
+
+    applyMacros(ctx ? ctx->numFrames : 0);
+    // 1.65 POWER (Express; 1.68: any route): the drive and ensemble share of the gesture (the cutoff / level / detune
+    // share is in modTick()), from the value the last control tick left. 0 = nothing touched.
+    if (const float pw = mod_.frame().power; pw != 0.0f)
+    {
+        fxc_.drive = clamp(fxc_.drive + 0.30f * pw, 0.0f, 1.0f);
+        fxc_.ensMix = clamp(fxc_.ensMix + 0.35f * pw, 0.0f, 1.0f);
+    }
+
+    readMovement(ps, r);    // mod routes, binaural, chord progression, rhythm, sources
+    readRoutes(ps);         // the routes to the stages' own destinations and their bases, Press Curve
+    readStars(ps, r.bpm);   // the Constellation
+    readTransport(ps, r);   // the transport, Orbit
+    readBlackHole(ps);      // its settings and the values it acts on
+
+    for (auto& v : vox_) setEnv(v, v.fadeRel ? vc_.holdFade : vc_.ampRel);
+}
+
+// Voices, Unison, Quality and the CPU Guard's caps.
+inline void Nebula::readQuality(const ParamSnapshot& ps)
+{
     voiceLimit_ = clamp(ps.global.voices, 2, kMaxVoices);
     vc_.unison = clamp(ps.global.unison, 1, kMaxUni);
     // 1.9 Quality: Eco caps the unison (the extra oscillators fade out through the unison
@@ -27,6 +63,11 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     }
     fxc_.hiT = quality_ == kQHigh ? 1.0f : 0.0f;
     fxc_.eco = quality_ == kQEco;
+}
+
+// The Colour and Grain inserts.
+inline void Nebula::readColourGrain(const ParamSnapshot& ps)
+{
     // 1.10 Colour (stage skipped while both mixes are 0).
     layers_.colour().fmMixT = clamp(ps.colour.fmtMix * 0.01f, 0.0f, 1.0f);
     layers_.colour().vowelT = clamp(ps.colour.vowel * 0.04f, 0.0f, 4.0f);
@@ -51,6 +92,12 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // 1.40 Loop Grain: while Loop is On the loop feeds the cloud and opens it by this much.
     if (ps.loop.on && ps.loop.grain > 0.0f)
         layers_.grain().mixT = clamp(layers_.grain().mixT + ps.loop.grain * 0.01f, 0.0f, 1.0f);
+}
+
+// The voice controls (oscillators, amp, unison spread, Strum, subharmonics, Cross FM, filter) and the bus levels
+// read with them (Low Cut, Air, Drive, Ensemble, Delay / Reverb mix, Master, shimmer).
+inline void Nebula::readVoice(const ParamSnapshot& ps)
+{
     wave1_ = (float)ps.osc.wave1; morph1_ = ps.osc.morph1 * 0.01f;
     wave2_ = (float)ps.osc.wave2; morph2_ = ps.osc.morph2 * 0.01f;
     cents1Base_ = ps.osc.oct1 * 1200.0f + ps.osc.semi1 * 100.0f + ps.osc.fine1;
@@ -105,7 +152,12 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // 1.32 shimmer (applied in EffectsEngine::fxTick()).
     fxc_.shimBlend = clamp(ps.fx.shimBlend * 0.01f, 0.0f, 1.0f);
     fxc_.shimMode = clamp(ps.fx.shimMode, 0, 3);
+}
 
+// The delay (the block's tempo: r.bpm), freeze and reverb, the 1.66 effect modes.
+inline void Nebula::readEffects(const ParamSnapshot& ps, BlockRead& r)
+{
+    const mpc::ProcessContext* ctx = r.ctx;
     // Delay time: synced to the MPC tempo (120 BPM if none) or free.
     double bpm = 120.0;
     if (ctx && ctx->transport.tempoValid && ctx->transport.bpm > 1.0) bpm = ctx->transport.bpm;
@@ -127,9 +179,14 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     fxc_.dlyPP = ps.fx.dlyMode == 1;
     fxc_.dlySat = clamp(ps.fx.dlySat * 0.01f, 0.0f, 1.0f);
     fxc_.ensVintage = ps.fx.ensMode == 1;
+    r.bpm = bpm;
+}
 
+// The evolution's settings (its segment length: r.segLen), harmony and tuning, the key with DUO (r.chords).
+inline void Nebula::readHarmony(const ParamSnapshot& ps, BlockRead& r)
+{
     // Evolution (ModulationEngine): Evo Speed, Randomness, Variation, Evo Freeze; how far the lanes move the sound.
-    const float segLen = mod_.readEvolution(ps.evo);   // s
+    r.segLen = mod_.readEvolution(ps.evo);   // s
     depth_ = clamp(ps.evo.depth * 0.01f, 0.0f, 1.0f);
     stab_ = clamp(ps.evo.stability * 0.01f, 0.0f, 1.0f);
     movement_ = clamp(ps.evo.movement * 0.01f, 0.0f, 1.0f);
@@ -151,6 +208,12 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     if (isBed_) { music_.root = bkRoot_; music_.scaleMask = bedMask_ != 0 ? bedMask_ : bkMask_; music_.tuning = bkTuning_; planet = bkPlanet_; }
     if (music_.tuning == 2) Harmony::planet(planet, music_.centerPc, music_.centerCents);
     else { music_.centerPc = music_.root; music_.centerCents = 0.0f; }
+    r.chords = chords;
+}
+
+// The Strings insert (tuned to the key) and the Texture source.
+inline void Nebula::readInserts(const ParamSnapshot& ps)
+{
     // 1.18 Strings (stage skipped while Str Mix is 0; values latched on the 128 grid), tuned to
     // the Harmony key just read: Root, Scale, Tuning (Just / Cosmic tonic).
     layers_.strings().mixT = clamp(ps.strings.mix * 0.01f, 0.0f, 1.0f);
@@ -174,6 +237,11 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     vox_.synth().tex().widthT = clamp(ps.tex.width * 0.01f, 0.0f, 1.0f);
     vox_.synth().tex().quality = quality_;
     vox_.synth().tex().missingSlot = texMissing_.load(std::memory_order_relaxed);
+}
+
+// The Water layer and its sync grid.
+inline void Nebula::readWater(const ParamSnapshot& ps, double bpm)
+{
     // 1.22 Water (stage skipped while WATER is off and nothing rings; events on the 32 grid).
     layers_.water().onT = ps.water.on;
     layers_.water().levelT = clamp(ps.water.level * 0.01f, 0.0f, 1.0f) * live_.mute(0);   // 1.60 Mute Water
@@ -190,14 +258,19 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // 1.36 Water Sync: the grid of the tuned water events (Off = free, the 1.35 water).
     {
         static const double kWsBeats[5] = {0.0, 1.0, 0.5, 0.25, 1.0 / 3.0};
-        waterSync_ = clamp(ps.water.sync, 0, 4);
-        waterDivBeats_ = waterSync_ ? kWsBeats[waterSync_] : 1.0;
-        waterBpm_ = bpm;
+        water_.sync = clamp(ps.water.sync, 0, 4);
+        water_.divBeats = water_.sync ? kWsBeats[water_.sync] : 1.0;
+        water_.bpm = bpm;
     }
     layers_.water().abyssT = clamp(ps.water.abyss * 0.01f, 0.0f, 1.0f);
     layers_.water().sonarT = clamp(ps.water.sonar * 0.01f, 0.0f, 1.0f);
     layers_.water().submergeT = clamp(ps.water.submerge * 0.01f, 0.0f, 1.0f);
     layers_.water().widthT = clamp(ps.water.width * 0.01f, 0.0f, 1.0f);
+}
+
+// The Cosmos, City and Endless / Satellite layers.
+inline void Nebula::readSpace(const ParamSnapshot& ps)
+{
     // 1.62 Cosmos (NebulaCosmos.h; the stage and cosTick() are skipped while COSMOS is off and silent).
     {
         static const float kPulsarHz[8] = {0.25f, 0.5f, 0.748f, 1.0f, 2.0f, 4.0f, 11.19f, 29.95f};   // CP 1919, Vela, Crab
@@ -237,6 +310,10 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     layers_.sky().satPace = clamp(ps.sky.satPace, 1.0f, 30.0f);
     layers_.sky().satGlide = clamp(ps.sky.satGlide * 0.01f, 0.0f, 1.0f);
     layers_.sky().satRange = clamp(ps.sky.satRange, 0, 2) + 1;
+}
+
+inline void Nebula::readBrass(const ParamSnapshot& ps)
+{
     // 1.65 brass voice. Sub Shape (render()); the filter envelope, Vel Bright and Key Track (controlTick(): every
     // voice's own cutoff only while one of them is set, else the shared 1.64 coefficients); VLFO Delay
     // (VoiceSynth::voiceControl()). Envelope steps per control tick: attack linear (Flt Env Atk), fall exponential to
@@ -255,16 +332,13 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         vc_.fenvBiteCoef = std::exp(-tick / 0.040f);
         vc_.vlfoDelayTicks = clamp(ps.fenv.vlfoDelay, 0.0f, 2.0f) / tick;
     }
+}
 
-    applyMacros(ctx ? ctx->numFrames : 0);
-    // 1.65 POWER (Express; 1.68: any route): the drive and ensemble share of the gesture (the cutoff / level / detune
-    // share is in modTick()), from the value the last control tick left. 0 = nothing touched.
-    if (const float pw = mod_.frame().power; pw != 0.0f)
-    {
-        fxc_.drive = clamp(fxc_.drive + 0.30f * pw, 0.0f, 1.0f);
-        fxc_.ensMix = clamp(fxc_.ensMix + 0.35f * pw, 0.0f, 1.0f);
-    }
-
+// The movement's routes, the binaural space, the chord progression, the rhythm grid, the sources.
+inline void Nebula::readMovement(const ParamSnapshot& ps, const BlockRead& r)
+{
+    const double bpm = r.bpm;
+    const bool chords = r.chords;
     // Movement (ModulationEngine): LFO rates / shapes, the matrix slots, the example on trial, the XY pad.
     mod_.readRoutes(ps.mod, bpm);
     // 1.41 binaural space.
@@ -291,33 +365,39 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
     // levels), the Euclid layers and the Steps source (rhythmTick()), the Strum upgrades (VoiceStrum::tick()).
     // The Step Gate / Duck amounts are in the bus group of the snapshot (read again after the block's events).
     {
-        rhyBeats_ = std::max(0.01f, divisionBeats(ps.rhythm.stepDiv));
-        rhy_.steps = clamp(ps.rhythm.steps, 1, Rhythm::kMaxSteps);
-        rhy_.swingO = 2.0 * (double)clamp(ps.rhythm.swing * 0.01f, 0.5f, 0.75f) - 1.0;
-        rhy_.chance = clamp(ps.rhythm.chance * 0.01f, 0.0f, 1.0f);
-        rhy_.human = clamp(ps.rhythm.human * 0.01f, 0.0f, 1.0f);
-        rhy_.seed = Stars::seed(mod_.frame().evo.varSeed) ^ 0x52485954u;   // "RHYT"
-        for (int k = 0; k < Rhythm::kMaxSteps; ++k) rhy_.lvl[k] = clamp(ps.rhythm.lvl[k] * 0.01f, 0.0f, 1.0f);
-        eucStars_ = clamp(ps.rhythm.eucStars, 0, 16);
-        eucDrops_ = clamp(ps.rhythm.eucDrops, 0, 16);
-        eucSparks_ = clamp(ps.rhythm.eucSparks, 0, 16);
-        eucRot_ = clamp(ps.rhythm.eucRotate, 0, 15);
+        rhythm_.beats = std::max(0.01f, divisionBeats(ps.rhythm.stepDiv));
+        rhythm_.grid.steps = clamp(ps.rhythm.steps, 1, Rhythm::kMaxSteps);
+        rhythm_.grid.swingO = 2.0 * (double)clamp(ps.rhythm.swing * 0.01f, 0.5f, 0.75f) - 1.0;
+        rhythm_.grid.chance = clamp(ps.rhythm.chance * 0.01f, 0.0f, 1.0f);
+        rhythm_.grid.human = clamp(ps.rhythm.human * 0.01f, 0.0f, 1.0f);
+        rhythm_.grid.seed = Stars::seed(mod_.frame().evo.varSeed) ^ 0x52485954u;   // "RHYT"
+        for (int k = 0; k < Rhythm::kMaxSteps; ++k) rhythm_.grid.lvl[k] = clamp(ps.rhythm.lvl[k] * 0.01f, 0.0f, 1.0f);
+        rhythm_.eucStars = clamp(ps.rhythm.eucStars, 0, 16);
+        rhythm_.eucDrops = clamp(ps.rhythm.eucDrops, 0, 16);
+        rhythm_.eucSparks = clamp(ps.rhythm.eucSparks, 0, 16);
+        rhythm_.eucRot = clamp(ps.rhythm.eucRotate, 0, 15);
         const bool sq = mod_.usesSource(Move::kSrcSteps);
-        if (!sq) { seqVal_ = seqT_ = 0.0f; seqK_ = INT64_MIN; }
-        seqOn_ = sq;
-        seqGlide_ = clamp(ps.rhythm.seqGlide * 0.01f, 0.0f, 1.0f);
-        eucPulsar_ = ps.cosmos.on && ps.cosmos.pulsar > 0.0f ? clamp(ps.rhythm.eucPulsar, 0, 16) : 0;   // 1.62
-        rhyTickOn_ = eucStars_ != 0 || eucDrops_ != 0 || eucSparks_ != 0 || eucPulsar_ != 0 || sq;
-        if (!rhyTickOn_) rhyFire_ = false;
+        if (!sq) { rhythm_.seqVal = rhythm_.seqT = 0.0f; rhythm_.seqK = INT64_MIN; }
+        rhythm_.seqOn = sq;
+        rhythm_.seqGlide = clamp(ps.rhythm.seqGlide * 0.01f, 0.0f, 1.0f);
+        rhythm_.eucPulsar = ps.cosmos.on && ps.cosmos.pulsar > 0.0f ? clamp(ps.rhythm.eucPulsar, 0, 16) : 0;   // 1.62
+        rhythm_.tickOn = rhythm_.eucStars != 0 || rhythm_.eucDrops != 0 || rhythm_.eucSparks != 0 || rhythm_.eucPulsar != 0 || sq;
+        if (!rhythm_.tickOn) rhythm_.fire = false;
         vc_.arpPat = clamp(ps.rhythm.arpPat, 0, 5);
         vc_.ratchet = clamp(ps.rhythm.ratchet * 0.01f, 0.0f, 1.0f);
         vc_.arpChance = clamp(ps.rhythm.arpChance * 0.01f, 0.0f, 1.0f);
         vc_.accent = clamp(ps.rhythm.accent * 0.01f, 0.0f, 1.0f);
-        vc_.arpExt = vc_.arpPat != 0 || vc_.ratchet > 0.0f || vc_.arpChance < 1.0f || vc_.accent > 0.0f || rhy_.human > 0.0f;
+        vc_.arpExt = vc_.arpPat != 0 || vc_.ratchet > 0.0f || vc_.arpChance < 1.0f || vc_.accent > 0.0f || rhythm_.grid.human > 0.0f;
     }
     // The sources a route uses and their rates, the Tide, Gravity, the Flyby settings, Express and the macros
     // (ModulationEngine).
     mod_.readSources(ps.mod, bpm, beatsPerBar_);
+}
+
+// The routes that open the Grain / Strings stages and those to the stages' own destinations (1.36, 1.55, 1.68,
+// 1.69) with their bases; the Press Curve.
+inline void Nebula::readRoutes(const ParamSnapshot& ps)
+{
     // 1.19: a route to Grain Mix / Str Mix runs that stage even at Mix 0 (the route opens it).
     {
         bool gm = false, sm = false;
@@ -345,10 +425,10 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         ext168_ = e168;
         ext169_ = e169;
         // 1.69: a Pulsar route plays the Euc Pulsar pattern even while the Pulsar knob is at 0 (as the knob would).
-        if (pul && eucPulsar_ == 0 && ps.cosmos.on)
+        if (pul && rhythm_.eucPulsar == 0 && ps.cosmos.on)
         {
-            eucPulsar_ = clamp(ps.rhythm.eucPulsar, 0, 16);
-            rhyTickOn_ = rhyTickOn_ || eucPulsar_ != 0;
+            rhythm_.eucPulsar = clamp(ps.rhythm.eucPulsar, 0, 16);
+            rhythm_.tickOn = rhythm_.tickOn || rhythm_.eucPulsar != 0;
         }
         if (ext)
         {
@@ -378,21 +458,30 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         }
     }
     prsCurve_ = clamp(ps.mod.prsCurve, 0, 2);
+}
 
+inline void Nebula::readStars(const ParamSnapshot& ps, double bpm)
+{
     // Constellation.
-    starOn_ = ps.stars.on;
-    starLvlT_ = clamp(ps.stars.level * 0.01f, 0.0f, 1.0f) * kStarGain * live_.mute(1);   // 1.60 Mute Stars
-    starDens_ = clamp(ps.stars.dens * 0.01f, 0.0f, 1.0f);
-    starLen_ = clamp(ps.stars.len, 0.2f, 12.0f);
-    starSync_ = ps.stars.sync == 1;
-    starBeats_ = (double)divisionBeats(clamp(ps.stars.div, 0, 16));
-    starSec_ = starSync_ ? starBeats_ * 60.0 / bpm : (double)clamp(ps.stars.rate, 0.25f, 30.0f);
-    starChord_ = ps.stars.mode == 1;
-    starRange_ = clamp(ps.stars.range, 1, 4);
-    starOct_ = clamp(ps.stars.oct, -2, 2);
-    starTone_ = clamp(ps.stars.tone * 0.01f, 0.0f, 1.0f);
-    starWidth_ = clamp(ps.stars.width * 0.01f, 0.0f, 1.0f);
+    stars_.on = ps.stars.on;
+    stars_.lvlT = clamp(ps.stars.level * 0.01f, 0.0f, 1.0f) * kStarGain * live_.mute(1);   // 1.60 Mute Stars
+    stars_.dens = clamp(ps.stars.dens * 0.01f, 0.0f, 1.0f);
+    stars_.len = clamp(ps.stars.len, 0.2f, 12.0f);
+    stars_.sync = ps.stars.sync == 1;
+    stars_.beats = (double)divisionBeats(clamp(ps.stars.div, 0, 16));
+    stars_.sec = stars_.sync ? stars_.beats * 60.0 / bpm : (double)clamp(ps.stars.rate, 0.25f, 30.0f);
+    stars_.chord = ps.stars.mode == 1;
+    stars_.range = clamp(ps.stars.range, 1, 4);
+    stars_.oct = clamp(ps.stars.oct, -2, 2);
+    stars_.tone = clamp(ps.stars.tone * 0.01f, 0.0f, 1.0f);
+    stars_.width = clamp(ps.stars.width * 0.01f, 0.0f, 1.0f);
+}
 
+inline void Nebula::readTransport(const ParamSnapshot& ps, const BlockRead& r)
+{
+    const mpc::ProcessContext* ctx = r.ctx;
+    const double bpm = r.bpm;
+    const float segLen = r.segLen;
     // The transport; Orbit: the evolution clock from the song position while the transport plays, Orbit Sync
     // (ModulationEngine).
     bool orbit = false;
@@ -408,24 +497,25 @@ inline void Nebula::readParams(const mpc::ProcessContext* ctx)
         beatsPerBar_ = (double)num * 4.0 / (double)den;
     }
     mod_.readOrbit(ps.evo, segLen, orbit, bpm, beatsPerBar_);
+}
 
+inline void Nebula::readBlackHole(const ParamSnapshot& ps)
+{
     // 1.53 Black Hole: its settings, and the values it acts on as read above (bhApply() works from
     // these, at every control tick). While it is applied the block starts from them again here.
-    bhKnob_ = clamp(ps.bh.horizon * 0.01f, 0.0f, 1.0f);
-    bhRed_ = isBed_ ? 0.0f : clamp(ps.bh.redshift, -12.0f, 0.0f);   // 1.74: the BED stays in tune
-    bhFall_ = clamp(ps.bh.fallTime, 5.0f, 60.0f);
-    bhSparks_ = clamp(ps.bh.sparks * 0.01f, 0.0f, 1.0f);   // 1.59
+    bh_.knob = clamp(ps.bh.horizon * 0.01f, 0.0f, 1.0f);
+    bh_.red = isBed_ ? 0.0f : clamp(ps.bh.redshift, -12.0f, 0.0f);   // 1.74: the BED stays in tune
+    bh_.fall = clamp(ps.bh.fallTime, 5.0f, 60.0f);
+    bh_.sparks = clamp(ps.bh.sparks * 0.01f, 0.0f, 1.0f);   // 1.59
     {
-        BhBase& b = bhBase_;
+        BhControl::Base& b = bh_.base;
         b.det = vc_.det; b.spr = vc_.spr; b.lfoInc = lfoInc_; b.cutLog = cutLogBase_; b.air = fxc_.airDb;
         b.revDamp = fxc_.revDamp; b.revMix = fxc_.revMix; b.dly = fxc_.dlyTarget;
         b.grainSpread = layers_.grain().spreadT; b.grainSpray = layers_.grain().sprayT;
-        b.mod = mod_.rates(); b.starSec = starSec_;
+        b.mod = mod_.rates(); b.starSec = stars_.sec;
         b.spec = fxc_.specOn;
     }
-    if (bhOn_) bhApply();
-
-    for (auto& v : vox_) setEnv(v, v.fadeRel ? vc_.holdFade : vc_.ampRel);
+    if (bh_.on) bhApply();
 }
 
 // Mood macros on top of the values readParams() just read. The macros glide (~60 ms, per
@@ -673,179 +763,4 @@ inline void Nebula::apply155()
     fxc_.shimBlend = clamp(b.bl + 0.6f * m[Move::kShimBl], 0.0f, 1.0f);
     shStep_ = hyst(shStep_, 3.0f * m[Move::kShimMd]);
     fxc_.shimMode = clamp(b.shMode + shStep_, 0, 3);
-}
-
-// ---- 1.53 Black Hole ----------------------------------------------------------------------
-// The effective horizon, once per 32-sample chunk (controlTick, after modTick: a route to Horizon
-// is in mod_.frame().cur): Horizon (knob) + the mod routes, then COLLAPSE pulls it to 100 % (Fall Time,
-// smoothstep) and a second press bounces it back to that value (the "white hole": out fast, settling,
-// in Fall Time / 6, at least 1.5 s; a few sparks fly out). The result glides ~0.1 s, the redshift
-// ~0.3 s. While it is 0 and nothing of it is left (layers silent, pitch back at 0) nothing runs and
-// every value is readParams()'s own: Horizon 0 = the 1.52 sound bit for bit.
-inline void Nebula::bhTick(bool advance)
-{
-    const float dt = (float)kChunk / sr_;
-    int st = bhState_;
-    if (bhPress_)
-    {
-        bhPress_ = false;
-        if (st == kBhIdle || st == kBhBounce) { st = kBhFall; bhC0_ = bhC_; bhP_ = 0.0f; }
-        else
-        {
-            st = kBhBounce; bhC0_ = bhC_; bhP_ = 0.0f;
-            // White hole: what fell in comes out again, a burst of sparks (1.59: ceil(3 x Sparks), none at 0).
-            if (advance && bhH_ > 0.3f && bhSparks_ > 0.0f)
-            {
-                const int64_t k = (int64_t)(clock_ / (uint64_t)kChunk);
-                const int nb = bhSparks_ >= 1.0f ? 3 : std::min(3, (int)std::ceil(3.0f * bhSparks_ - 1.0e-4f));
-                const float lv = 0.8f + 0.2f * bhSparks_;
-                for (int j = 0; j < nb; ++j) bhSpark(k * 4 + j, 0.75f - 0.15f * (float)j, lv);
-            }
-        }
-    }
-    if (advance)
-    {
-        if (st == kBhFall)
-        {
-            bhP_ += dt / bhFall_;
-            if (bhP_ >= 1.0f) { bhP_ = 1.0f; st = kBhInside; }
-            const float e = bhP_ * bhP_ * (3.0f - 2.0f * bhP_);
-            bhC_ = bhC0_ + (1.0f - bhC0_) * e;
-        }
-        else if (st == kBhBounce)
-        {
-            bhP_ += dt / std::max(1.5f, bhFall_ / 6.0f);
-            if (bhP_ >= 1.0f) { bhP_ = 1.0f; st = kBhIdle; }
-            const float q = 1.0f - bhP_;
-            bhC_ = bhC0_ * q * q;
-        }
-        else if (st == kBhInside) bhC_ = 1.0f;
-        else bhC_ = 0.0f;
-    }
-    else if (st == kBhIdle) bhC_ = 0.0f;
-    if (st != bhState_)
-    {
-        bhState_ = st;
-        bhStateSnap_.store(st, std::memory_order_relaxed);
-        if (advance) requestDisplayUpdate();   // the COLLAPSE text changed (Falling / Inside / Bounce / Fall in)
-    }
-    const float base = clamp(bhKnob_ + mod_.frame().cur[Move::kHorizon], 0.0f, 1.0f);
-    const float t = base + (1.0f - base) * bhC_;
-    if (advance)
-    {
-        bhH_ += bhCoef_ * (t - bhH_);
-        if (std::fabs(t - bhH_) < 1.0e-5f) bhH_ = t;
-    }
-    else bhH_ = t;
-    const float h = bhH_;
-    const float rs = h * h * (3.0f - 2.0f * h);
-    const float centsT = h > 0.0f ? bhRed_ * 100.0f * rs : 0.0f;
-    if (bhCents_ != centsT)
-    {
-        bhCents_ = advance ? bhCents_ + bhCentsCoef_ * (centsT - bhCents_) : centsT;
-        if (std::fabs(centsT - bhCents_) < 0.01f) bhCents_ = centsT;
-    }
-    layers_.strings().shiftT = bhCents_;   // the strings glide with it (latched on their 128 grid)
-    if (h == 0.0f && bhCents_ == 0.0f && st == kBhIdle && !layers_.blackHole().needsRun())
-    {
-        if (bhOn_) { bhApply(); bhOn_ = false; bhSpec_ = false; }   // h = 0: every value back to its base, exactly
-        return;
-    }
-    bhOn_ = true;
-    bhApply();
-    // Hawking radiation: rare sparks, each chunk a pure function of (seed, chunk index). 1.59 Sparks a:
-    // from h = 0.35 + 0.5 (1 - a) on, up to 2.5 a^1.32 per second at the horizon (a = 1: from 35 %, 2.5 / s,
-    // the 1.53..1.58 density bit for bit; 0.5: from 60 %, 1 / s), level x (0.8 + 0.2 a); a = 0: none.
-    const float sa = bhSparks_;
-    const float sTh = sa >= 1.0f ? 0.35f : 0.35f + 0.5f * (1.0f - sa);
-    if (advance && sa > 0.0f && h > sTh)
-    {
-        const float x = sa >= 1.0f ? (h - 0.35f) / 0.65f : (h - sTh) / (1.0f - sTh);
-        const float rate = sa >= 1.0f ? 2.5f : 2.5f * std::pow(sa, 1.3219281f);
-        const float p = rate * x * x * dt;
-        const int64_t k = (int64_t)(clock_ / (uint64_t)kChunk);
-        const uint32_t seed = Stars::seed(mod_.frame().evo.varSeed) ^ 0x4841574Bu;   // "HAWK"
-        if (eucSparks_ != 0)
-        {
-            // 1.61 Euc Sparks: a spark may fly only on a hit of the Euclidean pattern, the nearer the
-            // horizon the likelier (30 % at the threshold .. 100 % at the horizon), Human on its level.
-            if (rhyFire_ && Rhythm::euclid(rhyK_, eucSparks_, rhy_.steps, eucRot_))
-            {
-                const int64_t kk = rhyK_ + (int64_t(1) << 41);
-                if (0.5f * (EvoLanes::hashRnd(seed, 0, kk) + 1.0f) < 0.3f + 0.7f * x)
-                    bhSpark(kk * 4 + 3, 0.5f + 0.5f * (0.5f * (EvoLanes::hashRnd(seed, 1, kk) + 1.0f)), (0.8f + 0.2f * sa) * rhyFireLvl_);
-            }
-        }
-        else if (0.5f * (EvoLanes::hashRnd(seed, 0, k) + 1.0f) < p)
-            bhSpark(k * 4 + 3, 0.5f + 0.5f * (0.5f * (EvoLanes::hashRnd(seed, 1, k) + 1.0f)), 0.8f + 0.2f * sa);
-    }
-    layers_.blackHole().tick(h, vox_.synth().drone(), vox_.prog().lay() != 0.0f ? bhCents_ + vox_.prog().lay() : bhCents_);   // 1.56
-}
-
-// The effect at horizon h on the values readParams() read (bhBase_): multiplications by 1 and
-// additions of 0 at h = 0, so the last call on the way out leaves every value exactly as read.
-//   Time dilation: filter LFO, evolution clock, mod LFOs, Gravity, Vox LFO, Drift, Wow / flutter and the
-//     free star clock run at 1 - 0.96 h^2 of their speed (4 % at the horizon); the echo time grows x (1 + h^2).
-//   Redshift: darker voice filter (-2 oct x h^2), Air -6 dB x h^2, more reverb damping; the pitch
-//     (bhCents_, every voice, chord tone, sub, star, water note, string, resonator) and the bus low-pass
-//     are in bhTick() / NebulaBlackHole.h.
-//   Spaghettification: unison Detune x (1 + 3 h^2), Spread + 0.6 h^2; a running Grain cloud sprays and spreads.
-//   Event horizon: from 90 % (until it falls under 85 %) the reverb is held by the Spectral Freeze and the
-//     mix leans wet (+ up to 30 % of the way, smoothstep 0.86 .. 0.96; the bus gets x (1 + 0.8 e) for the quieter freeze).
-inline void Nebula::bhApply()
-{
-    const BhBase& b = bhBase_;
-    const float h = bhH_, h2 = h * h;
-    const float tf = 1.0f - 0.96f * h2;
-    bhTf_ = tf;
-    lfoInc_ = b.lfoInc * tf;
-    mod_.dilate(b.mod, tf);   // the evolution clock, the mod LFOs, Gravity, the Vox LFO
-    starSec_ = b.starSec / (double)tf;
-    vc_.driftCoef = driftCoef0_ * tf;
-    fxc_.dlyTarget = std::min(b.dly * (1.0f + h2), 1.98f * sr_);
-    if (h == 0.0f) fxc_.dlyTarget = b.dly;
-    cutLogBase_ = clamp(b.cutLog - 2.0f * h2, 5.3f, 14.2f);
-    if (h == 0.0f) cutLogBase_ = b.cutLog;
-    fxc_.airDb = b.air - 6.0f * h2;
-    fxc_.revDamp = clamp(b.revDamp + 0.4f * h2, 0.0f, 1.0f);
-    if (h == 0.0f) fxc_.revDamp = b.revDamp;
-    vc_.det = std::min(b.det * (1.0f + 3.0f * h2), std::max(b.det, 90.0f));
-    vc_.spr = clamp(b.spr + 0.6f * h2, 0.0f, 1.0f);
-    if (h == 0.0f) vc_.spr = b.spr;
-    layers_.grain().spreadT = h > 0.0f ? clamp(b.grainSpread + 0.5f * h, 0.0f, 1.0f) : b.grainSpread;   // latched only while it runs
-    layers_.grain().sprayT = h > 0.0f ? clamp(b.grainSpray + 0.3f * h, 0.0f, 1.0f) : b.grainSpray;
-    if (h >= 0.9f) bhSpec_ = true;
-    else if (h < 0.85f) bhSpec_ = false;
-    fxc_.specOn = b.spec || bhSpec_;
-    float e = (h - 0.86f) / 0.1f;
-    e = e <= 0.0f ? 0.0f : (e >= 1.0f ? 1.0f : e * e * (3.0f - 2.0f * e));
-    fxc_.revMix = e > 0.0f ? clamp(b.revMix + (1.0f - b.revMix) * 0.3f * e, 0.0f, 1.0f) : b.revMix;
-}
-
-// One Hawking spark (k = its random index): a high note of the key (the scale, or the drone's pitch
-// classes with Scale Free), C6 .. B7, short (0.25 .. 0.9 s) and glassy, anywhere in the stereo field.
-inline void Nebula::bhSpark(int64_t k, float vel, float lv)
-{
-    const uint32_t seed = Stars::seed(mod_.frame().evo.varSeed) ^ 0x5350524Bu;   // "SPRK"
-    auto u = [&](int lane) { return clamp(0.5f * (EvoLanes::hashRnd(seed, lane, k) + 1.0f), 0.0f, 0.99999f); };
-    uint16_t mask = 0;
-    if (music_.scaleMask != 0)
-    {
-        for (int p = 0; p < 12; ++p)
-            if (Harmony::inScale(music_.scaleMask, music_.root, p)) mask |= (uint16_t)(1u << p);
-    }
-    else
-    {
-        for (const auto& v : vox_)
-            if (v.env.isActive() && v.note >= 0) mask |= (uint16_t)(1u << Harmony::pc(progPc(v.note)));
-        if (mask == 0) mask = (uint16_t)(1u << music_.root);
-    }
-    int cand[24], nc = 0;
-    for (int n = 84; n < 108; ++n) if ((mask >> Harmony::pc(n)) & 1u) cand[nc++] = n;
-    if (nc == 0) return;
-    const int note = cand[std::min(nc - 1, (int)(u(2) * (float)nc))];
-    const float cents = music_.tuning != 0 ? music_.centerCents + Harmony::justDev(note - music_.centerPc) : 0.0f;
-    const float hz = 440.0f * std::exp2(((float)(note - 69) * 100.0f + cents) / 1200.0f);
-    layers_.blackHole().spark(hz, clamp(vel, 0.0f, 1.0f), 2.0f * u(3) - 1.0f, 0.25f + 0.65f * u(4),
-              vox_.prog().lay() != 0.0f ? bhCents_ + vox_.prog().lay() : bhCents_, lv);   // 1.56: + a Parallel progression; 1.59: level
 }
