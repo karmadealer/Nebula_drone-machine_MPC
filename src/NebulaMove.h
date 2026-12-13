@@ -50,6 +50,9 @@ struct Move
                 kCosLvlD, kWhisD, kChorusD, kPulsarD, kHissD, kStaticD, kCosToneD,
                 // 1.76: the level of the whole sound, reverb and echoes included (the output, before the limiter).
                 kVolume,
+                // 1.80: Cosmos Key / Width, City Scene (stepped) / Tone, Dly Mode, Ens Mode and Rev Mode (stepped: one
+                // step at a time, only once the effect's last mode crossfade has finished), applied in apply180().
+                kCosKeyD, kCosWidD, kCityScnD, kCityToneD, kDlyModeD, kEnsModeD, kRevModeD,
                 kNumDest };
     static constexpr int kFirstExtDest = kVowel;     // destinations read per block in readParams()
     static constexpr int kLegacyDest = kGrainMix;   // destinations up to 1.18 (11 choices)
@@ -60,6 +63,8 @@ struct Move
     static constexpr int kDest168 = kCosLvlD;       // destinations up to 1.68 (49 choices, every list)
     static constexpr int kFirst169Dest = kCosLvlD;  // 1.69: the destinations apply169() handles behind ext169_
     static constexpr int kDest175 = kVolume;        // destinations up to 1.75 (56 choices, every list)
+    static constexpr int kDest179 = kCosKeyD;       // destinations up to 1.79 (57 choices, every list)
+    static constexpr int kFirst180Dest = kCosKeyD;  // 1.80: the destinations apply180() handles behind ext180_
     enum Shape { kSine = 0, kTri, kSaw, kSquare, kSH, kSmooth };
     // Gravity: Earth : Mars : Jupiter orbital periods.
     static constexpr double kRatio2 = 1.88, kRatio3 = 11.86;

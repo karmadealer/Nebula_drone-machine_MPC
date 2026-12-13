@@ -10,7 +10,7 @@
 // Quality (CPU), evolution, moods, movement switches, stars, Express routes, Rev Mode, Osc1 pitch and, unless
 // Mutate Harm is on, Root / Scale / Tuning / Voicing / Chord Oct (and only open chords). Lock Osc / Filter / FX /
 // Mod keep a whole family. A module's parameters (Texture, Cross FM, subharmonics, filter 2, Water, City, Mono
-// Bass, shimmer extensions, Pulse, Strum) move only while it is in use: MUTATE never switches a module on or off.
+// Bass, shimmer extensions, Pulse, Strum, 1.80: Cosmos) move only while it is in use: MUTATE never switches a module on or off.
 // Mut Dir leans the press one way (leanTo()).
 //
 // Deterministic: every random number is a hash of (press counter, parameter, salt); the counter is saved in the
@@ -277,6 +277,19 @@ inline void Mutator::press(Port& p)
             mutF(p, n, a, kCityDist, 20.0f, 80.0f);
             mutF(p, n, a, kCityWidth, 50.0f, 90.0f);
         }
+        // 1.80 Cosmos (only while it is on; each voice of it only while it sounds: MUTATE never switches one on).
+        // Kept: Cosmos Level (the mix), Pulsar Rate and Euc Pulsar (the rhythm), Whistle Fall's 0.5 s floor.
+        if (p.on(kCosmosOn))
+        {
+            mutF(p, n, a, kCosKey, 40.0f, 100.0f);
+            mutF(p, n, a, kCosWidth, 50.0f, 90.0f);
+            mutF(p, n, a, kCosTone, 30.0f, 70.0f);
+            if (p.plain(kWhistlers) > 0.0f) { mutF(p, n, a, kWhistlers, 15.0f, 60.0f); mutF(p, n, a, kWhisFall, 1.0f, 4.0f); }
+            if (p.plain(kMagChorus) > 0.0f) { mutF(p, n, a, kMagChorus, 15.0f, 60.0f); mutF(p, n, a, kChorusRise, 20.0f, 80.0f); }
+            if (p.plain(kPulsar) > 0.0f) { mutF(p, n, a, kPulsar, 20.0f, 60.0f); mutF(p, n, a, kPulsarTone, 20.0f, 80.0f); }
+            if (p.plain(kCosHiss) > 0.0f) mutF(p, n, a, kCosHiss, 10.0f, 45.0f);
+            if (p.plain(kCosStatic) > 0.0f) mutF(p, n, a, kCosStatic, 5.0f, 35.0f);
+        }
         if (p.on(kMonoBass)) mutF(p, n, a, kMonoFreq, 80.0f, 200.0f);
         // Shimmer extensions, only while in use (Blend above 0, Mode not Normal: never switched on).
         if (p.plain(kShimBlend) > 0.0f) mutF(p, n, a, kShimBlend, 15.0f, 50.0f);
@@ -464,6 +477,8 @@ inline void Mutator::leanTo(Port& p, uint32_t n, float full, int dir, const floa
             lean(kDrive, up ? 30.0f : 0.0f);
             if (wat) lean(kDropDens, up ? 70.0f : 5.0f);
             if (city && p.plain(kEvtRate) > 0.0f) lean(kEvtRate, up ? 70.0f : 5.0f);
+            if (cosm && p.plain(kWhistlers) > 0.0f) lean(kWhistlers, up ? 70.0f : 5.0f);   // 1.80: the Cosmos' events
+            if (cosm && p.plain(kMagChorus) > 0.0f) lean(kMagChorus, up ? 70.0f : 5.0f);
         }
         if (!lkMod)
         {

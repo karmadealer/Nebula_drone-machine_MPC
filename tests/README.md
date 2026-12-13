@@ -998,6 +998,26 @@ Keep harnesses here; never put build outputs in this folder.
     the program's type). The scene blocks in the NEBX extra hold one float per parameter, so they are trimmed to the
     reference's count (`REGRESS_SCENE_PARAMS=444`, set with the skip); DUO's nested BED chunk is stripped the same way.
     Audio is compared as always. Result for 1.79.0: scenregress and stateregress PASS, plain and FMA.
+    1.80.0 vs 1.79.0: `REGRESS_SKIP=ppratio REGRESS_SCENE_PARAMS=445 REGRESS_DEST=57,64 REGRESS_SCHEMA=55,56`.
+  - **`REGRESS_DEST=r,n`** (1.80, needs `REGRESS_SCENE_PARAMS`): the destination list grew from r to n choices, so
+    every destination's normalised value moved (choice k: k/(r-1) before, k/(n-1) now). The 24 destination parameters
+    (ids with `dst`, names with ` Dest`) are compared as choice numbers: in the chunk entries (normalised := plain), in
+    the scene blocks, in the MUTATE history of the NEBX state and in the checkpoint values; the random jumps write the
+    same choice, round(v*(r-1)), to both builds. "PP Ratio" joins the jumps' skip list (appended last).
+    **`REGRESS_SCHEMA=r,n`**: the NEBX schema word n of the new build is compared as r. A chunk difference is
+    reported with the checkpoint and the first differing byte.
+- **f180test.exe `<nebula.dll>` `[<1.79 nebula_ref.dll> | -]`** (1.80; `$Z c++ -O2 -std=c++17 -Iframework
+  -Iplugins/Nebula/src plugins/Nebula/tests/f180test.cpp`; ~1 min): the seven destinations appended after Volume (64
+  choices in the four lists, names, macro texts), a macro at 0 routed to each = bit for bit no route, each changes the
+  sound, LFOs switching Dly Mode / Ens Mode / Rev Mode / City Scene without a click (largest sample step of the routed
+  render within 1.5 x that of the renders with the knob at each mode, the efxtest detector), PP Ratio (texts, snapping,
+  the right echo PP Ratio x Dly Time after the left one), MUTATE over the Cosmos (moves key / width / tone / sounding
+  voices, never a voice at 0 or Cosmos Level, COSMOS off and Lock FX keep it, every other parameter as with COSMOS off,
+  Mut Dir Livelier), blocks 128 / 37, projects (round trip; with the 1.79 reference: PP Ratio 2:3, a 1.79 scene's
+  Volume / Cos Tone destinations read over 57 choices, Ping-Pong 2:3 = 1.79 bit for bit).
+  The tests that set destinations by index were moved to the 64-choice list (bhtest, bintest, brasstest, cosdtest,
+  dsttest, extest, gaptest, macrotest, ordertest, reartest, srccaptest, srctest, tgttest, xytest); r2test's oldDest
+  reference reads schemas 54 / 55 over 57 choices.
   - **snaptest.exe** `[verbose]` (engine refactor R1; build like scenregress, `-Iplugins/Nebula/src`; < 1 s): the parameter
     snapshot without the audio path (NebulaTypes.h included first, on its own; Nebula.cpp compiled in). The fill is pure
     and deterministic; each parameter's footprint (snapshot bytes that change between normalised 0 and 1) is disjoint

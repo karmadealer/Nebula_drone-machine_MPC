@@ -4,6 +4,61 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.80.0 — More destinations, MUTATE over the Cosmos, PP Ratio
+
+Version 9000; one parameter appended (445 PP Ratio, 446 in all), schema 56, programs unchanged. A feature commit; every
+program and project sounds as in 1.79.0 until a new destination, PP Ratio or a MUTATE press with COSMOS on is used
+(results below).
+- **Destinations** (Move.h: kCosKeyD .. kRevModeD after kVolume; kDest179 = 57 choices before; modDests() names,
+  macro texts In Key / Free, Wide, Scene, Glow / Dim, Ping, Vintage, Space). One list for mod slots, macros and
+  Press / Wheel; LFOs and the other sources reach them through the slots, the evolution lanes have fixed targets.
+  readRoutes() sets ext180_ / revRouted_ and the bases (Base180, NebulaControlState.h); apply180() (NebulaControls.h)
+  from applyExtMod(). Continuous: Cos Key (cosmos + city keyAmt), Cos Wid, CityTone, knob + 0.6 m. Stepped with the
+  quarter-step hysteresis: City Scn +-6, Dly / Ens Mode +-1, Rev Mode +-2; each effect steps only when its last mode
+  crossfade has finished (EffectsEngine::dlySettled / ensSettled / revSettled -> StereoDelay / Ensemble /
+  ShimmerReverb::modeSettled(), new const accessors in NebulaFx.h: Nebula FX unchanged). Rev Mode: Lush / Vast by
+  readEffects()'s rules (Lush = Classic in Eco); processBlock() sets snap_.bus.revMode to the mode played after
+  fillBus() (the Classic shimmer interval). No route = apply180() not called: bit for bit 1.79.
+- **Schema 56**: StateCodec::oldDest() maps schema 54 / 55 destinations over 57 choices (scenes: LiveEngine::readScenes
+  now for v < 56; MUTATE history; the example's backup exBak_[1] after exLoad()). kLateResets {56, kPpRatio}.
+- **MUTATE + Cosmos** (Mutator::press(), Lock FX, while COSMOS is on): Cos Key 40-100, Width 50-90, Tone 30-70; Whistlers
+  15-60 + Whistle Fall 1-4 s, Mag Chorus 15-60 + Chorus Rise 20-80, Pulsar 20-60 + Pulsar Tone 20-80, Hiss 10-45,
+  Static 5-35, each only while above 0; Cosmos Level, Pulsar Rate, Euc Pulsar kept. leanTo(): Calmer / Livelier lean
+  Whistlers / Mag Chorus (Darker / Brighter and Wider already leaned Cos Tone / Width). The random numbers are hashes of
+  (press, parameter, salt), so the other parameters get exactly their 1.79 values.
+- **PP Ratio** (id `ppratio`, 0.5-2, default 1.5): the program tail gets a third part (kX4First = kPpRatio .. kNumParams;
+  tailParam / isTail / tailIdx, kX4Def), isLive() / isGlobal() stop before it, LiveEngine scenes store it.
+  FxControls::dlyRatio = ppRatio() (snaps within 0.02 onto 2:1 3:2 4:3 1:1 3:4 2:3 1:2, NebulaTypes.h PpRatio);
+  StereoDelay::setExt(pp, sat, ratio) reads the right line at time_ * ratio_ in Ping-Pong (1.5f = the 1.66 code bit for
+  bit), ratio_ glides with timeCoef_ (snapped while Ping-Pong is silent); right line prepared for 4.05 s (same
+  power-of-two buffer as 3.05 s, maxDelay larger). Value text L:R (`1:1.20` between). Dly Mode's text Ping-Pong: L-R.
+  UI: FX column 4 row 1 (a lone control at the column top, as CPU Guard on TEXTURE: a column's panel and Q-Link
+  rectangle grow from row 1), caption PING-PONG · L:R, visibleWhen Dly Mode Ping-Pong, family space, FX try line.
+  The Dest menus (64 choices > 60) now use the compact list rows of Morph Target (5 columns x 13 rows of 32 px).
+- Known change: the destination parameters are choice parameters, whose 0..1 position is index / (choices - 1); with 64 choices every destination sits at a new position (the list grew the same way in 1.68, 1.69 and 1.76). Projects, presets, scenes, the MUTATE history and the examples keep their destinations by name (plain values, oldDest()). Automation recorded on a Dest parameter (a Mod / Mac / Press / Wheel Dest lane in an MPC sequence) before 1.80 replays its old 0..1 values and can land on another destination: re-record it, or pick the destination by hand. A Q-Link turned on a Dest parameter steps through the list from where it is (unaffected).
+  Checked by name: f180test (8) loads a 1.79 project with all 24 destination parameters at choices 33-56 and finds the same
+  names; soundstest compares a 1.72 project's Dest parameters by text; stateregress (with REGRESS_DEST, below) compares
+  every destination of every saved, loaded and re-saved project as a choice number against 1.79 (and audio).
+- Tests: new f180test (see tests/README); the destination-index tests moved to 64 choices; r2test's oldDest reference.
+  scenario.h (scenregress, stateregress): "PP Ratio" joins the jumps' skip list; `REGRESS_DEST=57,64` compares the 24
+  destination parameters as choice numbers (chunk entries, scene blocks, MUTATE history, checkpoints; the jumps write
+  the same choice to both builds); `REGRESS_SCHEMA=55,56` the NEBX schema word; a chunk DIFF names the checkpoint and
+  byte. Without them the first run differed only there: scenregress in the jumps (the pool and the destinations'
+  0..1 values), stateregress in chunk bytes (no audio difference anywhere).
+- **Results** (vs 1.79.0, 5919294 = nebula_u1): regress 201 x 2 and regressq 1217 runs bit-identical, plain and FMA
+  (-mcpu=x86_64_v3); scenregress 64 runs PASS (audio, parameters, chunks) and stateregress 1607 checks PASS (every
+  chunk byte, every render; references 1.70 / 1.75 / 1.77.1), plain and FMA, with `REGRESS_SKIP=ppratio
+  REGRESS_SCENE_PARAMS=445 REGRESS_DEST=57,64 REGRESS_SCHEMA=55,56`. f180test PASS (23 checks: layout, a silent route
+  bit for bit, every new destination audible, the stepped ones click-free under a square LFO (worst step after a switch
+  0.81-1.01 x the step before, limit 1.5), PP Ratio echo times, MUTATE + Cosmos, blocks 128 / 37, projects by name).
+  r2-r8 tests, snaptest, synctest, duotest x3, livetest, soundstest (1.72 reference), offtest and guardtest
+  (each alone, BENCH_CPU=2) PASS. bench BENCH_CPU=2 best of 5: new / 1.79 = 0.996-1.009 (Init, programs 21 / 25 /
+  39, worst case, Eco / Normal / High). build.py native / arm32 / arm64: 0 errors, 0 warnings (no generic slider);
+  skin_check and tests/ui_audit.py PASS (446 parameters, 32 pages). host_sim seed 1234 no FAIL (one WARN as in 1.79:
+  re-saved chunk). host_sim seed 7: one FAIL, NEW CHORD saved as 1 comes back 0. That is 1.79.0's behaviour too
+  (reproduced with the harness on nebula_u1: DUO on, NEW CHORD waiting for "Play a chord" is not restored by a load);
+  the 446th parameter only changes host_sim's random sweep, which now turns DUO on. Not changed here.
+
 ## 1.79.0 — Usability: PERFORM, page counter, set-up page last, Chord Pad, Sound Type on load
 
 Version 8900; one parameter appended (444 Chord Pad, 445 in all), schema 55 (unchanged), programs unchanged. A feature

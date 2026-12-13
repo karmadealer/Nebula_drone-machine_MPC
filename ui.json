@@ -298,7 +298,7 @@
         {"param": "Tape Drive", "widget": "knob"},
         {"param": "Dly Mix", "widget": "fader"},
         {"param": "Dly Sync", "widget": "switch"},
-        "empty",
+        {"param": "PP Ratio", "widget": "knob", "visibleWhen": {"param": "Dly Mode", "choice": "Ping-Pong"}},
         {"param": "Ensemble", "widget": "fader"},
         {"param": "Dly Feedbk", "widget": "knob"},
         {"param": "Dly Div", "widget": "knob", "overlay": "menu", "visibleWhen": {"param": "Dly Sync", "choice": "On"}},
@@ -309,7 +309,8 @@
         "empty",
         {"param": "Ens Mode", "widget": "switch"},
         {"param": "Dly Sat", "widget": "knob"},
-        {"param": "Dly Mode", "widget": "switch"}
+        {"param": "Dly Mode", "widget": "switch"},
+        "empty"
       ]
     },
     {

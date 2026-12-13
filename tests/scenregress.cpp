@@ -35,6 +35,7 @@ int main(int argc, char** argv)
     { Inst x(fa), y(fb); np = x.numPrograms(); npb = y.numPrograms(); nparA = x.e->numParams; nparB = y.e->numParams;
       bool names = np == npb && (g_skip.empty() ? nparA == nparB : nparA <= nparB);
       if (!g_skip.empty() && nparA < nparB) g_scnParams = nparA;   // 1.79: the new build appends parameters
+      scnDestFromEnv(x.e);                                           // 1.80: REGRESS_DEST
       for (int p = 0; names && p < np; ++p) { pname.push_back(x.progName(p)); names = pname.back() == y.progName(p); }
       if (!names) { printf("RESULT FAIL: the two builds have different programs or parameters (%d/%d programs, %d/%d parameters)\n", np, npb, nparA, nparB); return 1; } }
 

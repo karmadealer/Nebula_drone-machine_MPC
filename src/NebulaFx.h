@@ -300,6 +300,7 @@ public:
     // brigade ensemble). Switching blends the two in 50 ms: rates and depth glide, no tap jumps. Never called
     // (Nebula FX) = Normal.
     void setVintage(bool on) { vinT_ = on ? 1.0f : 0.0f; }
+    bool modeSettled() const { return vin_ == vinT_; }   // 1.80 (Nebula): the last Normal / Vintage blend has finished
     // mix, depth 0..1. In place.
     void process(float& l, float& r, float mix, float depth)
     {
@@ -396,8 +397,8 @@ private:
 class StereoDelay
 {
 public:
-    // 1.66: rightSec = the right line's length. Nebula passes 3.05 s (Ping-Pong reads it at 1.5 x Dly Time, up to
-    // 3 s); Nebula FX keeps 2.05 s (the same buffers as before).
+    // 1.66: rightSec = the right line's length. Nebula passes 4.05 s (1.80: Ping-Pong reads it at PP Ratio x Dly Time,
+    // up to 2 x 2 s; 3.05 s before, the same power-of-two buffer); Nebula FX keeps 2.05 s (the same buffers as before).
     void prepare(double sr, double rightSec = 2.05)
     {
         sr_ = sr;
@@ -411,13 +412,18 @@ public:
     }
     void reset() { dl_[0].reset(); dl_[1].reset(); lpL_.reset(); lpR_.reset(); hpL_.reset(); hpR_.reset(); fbSnap_ = true; extSnap_ = true; }
     void snapTime(float samples) { time_ = samples; }
+    bool modeSettled() const { return ppCur_ == ppT_; }   // 1.80 (Nebula): the last Stereo / Ping-Pong crossfade has finished
     // 1.66 (Nebula Dly Mode / Dly Sat), per block before set(): pingPong false = Stereo (the 1.65 delay), true =
     // Ping-Pong; sat 0..1 = saturation in the feedback path. Both 0 = the 1.65 code path, bit for bit; never called
     // (Nebula FX) = the same. The first call after reset() jumps to the settings (no glide on load).
-    void setExt(bool pingPong, float sat)
+    // 1.80 (Nebula PP Ratio): ratio = the right line's time / the left line's in Ping-Pong (default 1.5 = 2 : 3, the 1.66
+    // lilt bit for bit; 1 = 1 : 1; 0.5 .. 2), gliding like the delay time (a tape-like bend, never a jump).
+    void setExt(bool pingPong, float sat, float ratio = 1.5f)
     {
         ppT_ = pingPong ? 1.0f : 0.0f;
         satT_ = clamp(sat, 0.0f, 1.0f);
+        ratioT_ = clamp(ratio, 0.5f, 2.0f);
+        if (extSnap_ || (ppT_ == 0.0f && ppCur_ == 0.0f)) ratio_ = ratioT_;   // no Ping-Pong playing: no glide to hear
         if (extSnap_) { extSnap_ = false; ppCur_ = ppT_; satCur_ = satT_; }
     }
     // Per block: delay time in samples, feedback 0..0.95, tone Hz, mix 0..1.
@@ -452,6 +458,7 @@ public:
 private:
     // 1.66 Ping-Pong and Dly Sat. Ping-Pong (p = 1): the input's mono sum enters the left line (Dly Time); the
     // left line's repeats, through the feedback, feed the right line, read at 1.5 x Dly Time (L / R = 2 : 3, synced
+    // (1.80: PP Ratio x Dly Time, default 1.5)
     // too: 1/4 on the left, 1/4D on the right); the right line's repeats feed the left line again. Each crossing
     // takes the feedback once, so every echo is Dly Feedbk x the one before, alternating left and right on a
     // 2 + 3 lilt. Stereo (p = 0): the 1.65 delay. In between (50 ms after a switch) the right tap, the feedback
@@ -466,12 +473,13 @@ private:
             ppCur_ += ppT_ > ppCur_ ? ppStep_ : -ppStep_;
             if ((ppT_ > 0.0f && ppCur_ >= ppT_) || (ppT_ == 0.0f && ppCur_ <= 0.0f)) ppCur_ = ppT_;
         }
+        if (ratio_ != ratioT_) { ratio_ += timeCoef_ * (ratioT_ - ratio_); if (std::fabs(ratioT_ - ratio_) < 1.0e-6f) ratio_ = ratioT_; }
         const float p = ppCur_;
         const float wl = dl_[0].readLinear(time_);
         float wr;
         if (p == 0.0f) wr = dl_[1].readLinear(time_ * 1.013f);
-        else if (p == 1.0f) wr = dl_[1].readLinear(time_ * 1.5f);
-        else { const float a = dl_[1].readLinear(time_ * 1.013f); wr = a + p * (dl_[1].readLinear(time_ * 1.5f) - a); }
+        else if (p == 1.0f) wr = dl_[1].readLinear(time_ * ratio_);
+        else { const float a = dl_[1].readLinear(time_ * 1.013f); wr = a + p * (dl_[1].readLinear(time_ * ratio_) - a); }
         float ul = 0.75f * wl + 0.25f * wr, ur = 0.75f * wr + 0.25f * wl;
         if (p > 0.0f) { ul += p * (wl - ul); ur += p * (wr - ur); }
         if (satCur_ != satT_)
@@ -514,6 +522,7 @@ private:
     bool fbSnap_ = true, toneValid_ = false;
     // 1.66 Ping-Pong / Dly Sat
     float ppT_ = 0.0f, ppCur_ = 0.0f, ppStep_ = 0.0005f, satT_ = 0.0f, satCur_ = 0.0f;
+    float ratioT_ = 1.5f, ratio_ = 1.5f;   // 1.80 PP Ratio
     float satSet_ = -1.0f, satG_ = 1.0f, satIg_ = 1.0f, satB_ = 0.0f, satTb_ = 0.0f;
     bool extSnap_ = true;
 };
@@ -794,6 +803,8 @@ public:
     // Rev Size move does: no tap ever jumps) in 1.5 s, geometric, so the tail bends at most ~1.5 semitones while it
     // grows or shrinks; while Freeze holds the loop the move waits (a frozen tail is never re-pitched). Never
     // called (Nebula FX), or false since the last reset = the 1.65 reverb, bit for bit.
+    // 1.80 (Nebula): the last Classic / Lush / Vast crossfade has finished.
+    bool modeSettled() const { return lushCur_ == lushT_ && vastCur_ == vastT_; }
     void setVast(bool vast)
     {
         vastT_ = vast && vastReady_ ? 1.0f : 0.0f;

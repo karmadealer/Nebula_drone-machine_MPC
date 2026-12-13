@@ -11,7 +11,7 @@
 #include <functional>
 
 static int iEx, iIn, iKeep, iM, iL, iSy, nP;
-static const int kD = 57, kS = 16;
+static const int kD = 64, kS = 16;   // 1.80: 64 destinations
 static void tap(Inst& a, int e) { a.set(iEx, chN(e, 9)); }
 static int ex(Inst& a) { return (int)std::lround(a.get(iEx) * 8.0f); }
 static int in(Inst& a) { return (int)std::lround(a.get(iIn) * 7.0f); }
@@ -198,17 +198,17 @@ int main(int argc, char** argv)
     if (g_ref)
     {
         Inst s(g_ref); s.prog(33); s.run(B);
-        for (int k = 0; k < 4; ++k) { s.set(iM + 3 * k + 1, chN(54 - 13 * k, 56)); s.set(iM + 3 * k, chN(8 + k, 16)); s.set(iM + 3 * k + 2, 0.65f); }
+        for (int k = 0; k < 4; ++k) { s.set(iM + 3 * k + 1, chN(54 - 13 * k, 64)); s.set(iM + 3 * k, chN(8 + k, 16)); s.set(iM + 3 * k + 2, 0.65f); }
         s.set(P("STORE"), 1.0f); s.set(P("Scene"), chN(2, 9)); s.run(B);
         auto c = s.chunk();
         Inst a; tap(a, 4); a.run(B); a.load(c); a.run(B * 2); Inst o(g_ref); o.load(c); o.run(B * 2);
         bool ok = ex(a) == 0 && in(a) == 0;
-        for (int k = 0; k < 4; ++k) ok = ok && idx(a.get(iM + 3 * k + 1), 57) == 54 - 13 * k;
+        for (int k = 0; k < 4; ++k) ok = ok && idx(a.get(iM + 3 * k + 1), 64) == 54 - 13 * k;
         Inst f; f.load(c); f.run(B * 2);
         V L, R, l, r; f.chord(); o.chord(); f.render(sec(3), L, R); o.render(sec(3), l, r);
         CHECK(ok && L == l && R == r, "a 1.75 project: no example, its destinations, bit for bit the sound");
         a.prog(0); a.set(P("Scene Glide"), 0.0f); a.run(B); a.set(P("Scene"), 0.0f); a.set(P("Scene"), chN(2, 9)); a.run(B * 4);
-        ok = true; for (int k = 0; k < 4; ++k) ok = ok && idx(a.get(iM + 3 * k + 1), 57) == 54 - 13 * k;
+        ok = true; for (int k = 0; k < 4; ++k) ok = ok && idx(a.get(iM + 3 * k + 1), 64) == 54 - 13 * k;
         CHECK(ok, "its scene keeps the destinations (the list grew from 56 to 57)");
     }
     {   // clicks: the biggest second difference in the 40 ms after every on / off against the sound around it

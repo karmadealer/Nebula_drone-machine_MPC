@@ -33,6 +33,38 @@ static void scnSkipFromEnv()
     for (const char* q = sk;; ++q) { if (*q == ',' || *q == 0) { if (!id.empty()) g_skip.push_back(id); id.clear(); if (!*q) break; } else id += *q; }
     printf("chunks compared without:"); for (const auto& i : g_skip) printf(" %s", i.c_str()); printf("\n");
 }
+// 1.80: REGRESS_DEST=r,n (the reference's and the new build's destination counts, e.g. 57,64; needs
+// REGRESS_SCENE_PARAMS = the reference's parameter count). A longer destination list moves every destination's
+// normalised value (choice k is k/(r-1) in the reference, k/(n-1) in the new build), so the destination parameters
+// (ids with "dst", names with " Dest") are compared as choice numbers: in the chunk's entries (normalised := plain),
+// the scene blocks, the checkpoint values; the random jumps write choice round(v*(r-1)) to both builds.
+static int g_destRef = 0, g_destNew = 0;
+static std::vector<int> g_destIdx;                 // the destination parameters' indices (the same in both builds)
+static void scnDestFromEnv(AEffect* e)
+{
+    const char* d = std::getenv("REGRESS_DEST");
+    if (d == nullptr || std::getenv("REGRESS_SCENE_PARAMS") == nullptr) return;
+    g_destRef = std::atoi(d); const char* c = std::strchr(d, ','); g_destNew = c ? std::atoi(c + 1) : 0;
+    if (g_destRef < 2 || g_destNew < 2) { g_destRef = g_destNew = 0; return; }
+    for (int i = 0; i < e->numParams; ++i)
+    {
+        char b[256] = {}; e->dispatcher(e, effGetParamName, i, 0, b, 0);
+        if (std::strstr(b, " Dest")) g_destIdx.push_back(i);
+    }
+    printf("destinations compared as choices (%d / %d, %d parameters)\n", g_destRef, g_destNew, (int)g_destIdx.size());
+}
+// 1.80: REGRESS_SCHEMA=r,n: the NEBX state's schema word n (the new build's) is compared as r (the reference's).
+static uint32_t scnSchemaFix(uint32_t w)
+{
+    const char* s = std::getenv("REGRESS_SCHEMA");
+    if (s == nullptr) return w;
+    const char* c = std::strchr(s, ',');
+    return c && w == (uint32_t)std::atoi(c + 1) ? (uint32_t)std::atoi(s) : w;
+}
+static bool scnIsDest(int i) { return g_destRef && std::find(g_destIdx.begin(), g_destIdx.end(), i) != g_destIdx.end(); }
+// The destination count of a build with np parameters (the reference has REGRESS_SCENE_PARAMS).
+static int scnDestN(int np) { const char* sp = std::getenv("REGRESS_SCENE_PARAMS"); return sp && np <= std::atoi(sp) ? g_destRef : g_destNew; }
+static float scnDestCanon(float v, int n) { return (float)std::lround(v * (float)(n - 1)); }
 // The chunk ("MPCP", u32 version, u32 count, count x {u8 len, id, f32 plain, f32 normalised}, u32 n, n bytes of extra
 // state (NEBX), then DUO's "NDUO" block with the BED's own chunk) without the entries of the REGRESS_SKIP ids.
 // The scenes (NEBX v43 block: u8 1, u8 8, u16 count, 8 x {u8 stored, count x f32}) hold one value per parameter: with
@@ -48,7 +80,7 @@ static std::vector<unsigned char> trimScenes(const std::vector<unsigned char>& e
     while (z < ex.size())
     {
         const uint32_t cnt = z + 4 <= ex.size() ? (uint32_t)(ex[z + 2] | (ex[z + 3] << 8)) : 0;
-        if (cnt > m && cnt <= m + 8 && ex[z] == 1 && ex[z + 1] == 8)
+        if (cnt >= (g_destRef ? m : m + 1) && cnt <= m + 8 && ex[z] == 1 && ex[z + 1] == 8)
         {
             size_t q = z + 4;
             std::vector<unsigned char> blk = {1, 8, (unsigned char)(m & 0xFF), (unsigned char)(m >> 8)};
@@ -62,6 +94,13 @@ static std::vector<unsigned char> trimScenes(const std::vector<unsigned char>& e
                 {
                     if (q + (size_t)cnt * 4 > ex.size()) { ok = false; break; }
                     blk.insert(blk.end(), ex.begin() + q, ex.begin() + q + (size_t)m * 4);
+                    for (int i : g_destIdx)
+                        if (g_destRef && i < (int)m)
+                        {
+                            float f; std::memcpy(&f, &blk[blk.size() - (size_t)m * 4 + (size_t)i * 4], 4);
+                            f = scnDestCanon(f, cnt > m ? g_destNew : g_destRef);
+                            std::memcpy(&blk[blk.size() - (size_t)m * 4 + (size_t)i * 4], &f, 4);
+                        }
                     q += (size_t)cnt * 4;
                 }
             }
@@ -71,10 +110,49 @@ static std::vector<unsigned char> trimScenes(const std::vector<unsigned char>& e
     }
     return fixed;
 }
+// 1.80, with REGRESS_DEST: the MUTATE history (NEBX v20 block, schema 55 / 56 layout written by saveExtraState) holds
+// normalised values; its destination entries are compared as choices, n by the state's own schema word (REGRESS_SCHEMA
+// r,n: schema n = the new build's count, r = the reference's; any other schema = an older project's bytes, saved as
+// loaded until a build adopts them: the same bytes in both, left as they are). Anything that does not parse is left.
+static void canonHistory(std::vector<unsigned char>& ex)
+{
+    if (!g_destRef || ex.size() < 9 || std::memcmp(ex.data(), "NEBX", 4) != 0) return;
+    const char* sv = std::getenv("REGRESS_SCHEMA"); const char* sc = sv ? std::strchr(sv, ',') : nullptr;
+    if (sc == nullptr) return;
+    uint32_t w; std::memcpy(&w, ex.data() + 4, 4);
+    const int n = w == (uint32_t)std::atoi(sc + 1) ? g_destNew : w == (uint32_t)std::atoi(sv) ? g_destRef : 0;
+    if (n == 0) return;
+    size_t z = 8;
+    auto need = [&](size_t k) { return z + k <= ex.size(); };
+    if (!need(1)) return; z += 1 + 2 * (size_t)ex[z];                   // held notes
+    if (!need(1 + 28 + 1) || ex[z] != 1) return; z += 1 + 28;           // live EvoState
+    const bool cap = ex[z++] == 1; if (cap) z += 8 * 4;                 // captured EvoState + hash
+    z += 2;                                                             // program
+    if (!need(1) || ex[z] != 1) return; z += 1 + 20 * 4;                // ModState live + captured
+    if (!need(1) || ex[z] != 1) return; z += 1 + 4 * 4;                 // star clocks
+    if (!need(1) || ex[z] != 1) return; z += 1 + 4;                     // MUTATE counter
+    if (!need(2) || ex[z] != 1) return; z += 2 + (size_t)ex[z + 1];     // Texture name
+    if (!need(3) || ex[z] != 1) return;
+    const int steps = ex[z + 1]; z += 3;
+    for (int st = 0; st < steps; ++st)
+    {
+        if (!need(2)) return;
+        const int cnt = ex[z] | (ex[z + 1] << 8); z += 2;
+        for (int k = 0; k < cnt; ++k)
+        {
+            if (!need(10)) return;
+            const int i = ex[z] | (ex[z + 1] << 8);
+            if (scnIsDest(i))
+                for (int h = 0; h < 2; ++h)
+                { float f; std::memcpy(&f, &ex[z + 2 + 4 * h], 4); f = scnDestCanon(f, n); std::memcpy(&ex[z + 2 + 4 * h], &f, 4); }
+            z += 10;
+        }
+    }
+}
 static void putLen(std::vector<unsigned char>& out, size_t n) { const uint32_t v = (uint32_t)n; out.insert(out.end(), (const unsigned char*)&v, (const unsigned char*)&v + 4); }
 static std::vector<unsigned char> stripChunk(const std::vector<unsigned char>& c)
 {
-    if (g_skip.empty() || c.size() < 12 || std::memcmp(c.data(), "MPCP", 4) != 0) return c;
+    if ((g_skip.empty() && !g_destRef && !std::getenv("REGRESS_SCHEMA")) || c.size() < 12 || std::memcmp(c.data(), "MPCP", 4) != 0) return c;
     uint32_t n = 0; std::memcpy(&n, c.data() + 8, 4);
     std::vector<unsigned char> out(c.begin(), c.begin() + 12), body;
     size_t pos = 12; uint32_t kept = 0;
@@ -83,7 +161,11 @@ static std::vector<unsigned char> stripChunk(const std::vector<unsigned char>& c
         const size_t len = c[pos], end = pos + 1 + len + 8;
         if (end > c.size()) return c;
         const std::string id((const char*)c.data() + pos + 1, len);
-        if (std::find(g_skip.begin(), g_skip.end(), id) == g_skip.end()) { body.insert(body.end(), c.begin() + pos, c.begin() + end); ++kept; }
+        if (std::find(g_skip.begin(), g_skip.end(), id) == g_skip.end())
+        {
+            body.insert(body.end(), c.begin() + pos, c.begin() + end); ++kept;
+            if (g_destRef && id.find("dst") != std::string::npos) std::memcpy(&body[body.size() - 4], &body[body.size() - 8], 4);   // normalised := plain
+        }
         pos = end;
     }
     std::memcpy(out.data() + 8, &kept, 4);
@@ -91,7 +173,10 @@ static std::vector<unsigned char> stripChunk(const std::vector<unsigned char>& c
     uint32_t el = 0;
     if (pos + 4 <= c.size()) std::memcpy(&el, c.data() + pos, 4);
     if (pos + 4 > c.size() || pos + 4 + el > c.size()) { out.insert(out.end(), c.begin() + pos, c.end()); return out; }
-    const std::vector<unsigned char> ex = trimScenes(std::vector<unsigned char>(c.begin() + pos + 4, c.begin() + pos + 4 + el));
+    std::vector<unsigned char> ex = trimScenes(std::vector<unsigned char>(c.begin() + pos + 4, c.begin() + pos + 4 + el));
+    canonHistory(ex);
+    if (ex.size() >= 8 && std::memcmp(ex.data(), "NEBX", 4) == 0)
+    {   uint32_t w; std::memcpy(&w, ex.data() + 4, 4); w = scnSchemaFix(w); std::memcpy(ex.data() + 4, &w, 4); }
     putLen(out, ex.size());
     out.insert(out.end(), ex.begin(), ex.end());
     size_t t = pos + 4 + el;
@@ -166,7 +251,7 @@ struct ScnRun
     {
         marks.push_back(name); markAt.push_back(out.size());
         const int nv = g_scnParams >= 0 ? std::min(g_scnParams, a.e->numParams) : a.e->numParams;
-        for (int i = 0; i < nv; ++i) vals.push_back(a.get(i));
+        for (int i = 0; i < nv; ++i) vals.push_back(scnIsDest(i) ? scnDestCanon(a.get(i), scnDestN(a.e->numParams)) : a.get(i));
         const auto c = stripChunk(a.chunk());
         const uint32_t n = (uint32_t)c.size();
         chunks.insert(chunks.end(), (const unsigned char*)&n, (const unsigned char*)&n + 4);
@@ -203,7 +288,8 @@ static bool scnJumpable(const std::string& n)
         "Loop Level", "Loop Grain", "DUO", "DUO Chords", "DUO Split", "DUO Pair", "DUO View", "SET AS BED", "EDIT",
         "NEW CHORD", "Chords By", "Sound For", "Example", "Example In", "BED Chord", "BED Volume", "BED Octave",
         "BED Sound", "Pedal", "Chord Glide", "Drama", "Make Room", "Progression", "Chord Bars", "KEEP",
-        "Chord Pad"};   // 1.79 (appended last: the pool of the older builds is unchanged)
+        "Chord Pad",    // 1.79 (appended last: the pool of the older builds is unchanged)
+        "PP Ratio"};    // 1.80
     for (const char* s : kSkip) if (n == s) return false;
     return true;
 }
@@ -295,7 +381,9 @@ static void scnPlay(ScnRun& r, int prog, int np)
         for (int j = 0; j < 24; ++j)
         {
             g = g * 1664525u + 1013904223u; const int i = pool[(g >> 8) % pool.size()];
-            g = g * 1664525u + 1013904223u; a.set(i, (float)((g >> 8) & 0xFFFF) / 65535.0f);
+            g = g * 1664525u + 1013904223u; float v = (float)((g >> 8) & 0xFFFF) / 65535.0f;
+            if (scnIsDest(i)) v = scnDestCanon(v, g_destRef) / (float)(scnDestN(a.e->numParams) - 1);   // 1.80: the same choice
+            a.set(i, v);
             r.sec(0.12);
         }
     }
@@ -378,6 +466,24 @@ static std::string scnDiff(const ScnRun& x, const ScnRun& y)
             if (std::memcmp(&x.vals[k], &y.vals[k], 4)) return "parameter " + std::to_string(k % per) + " at '" + x.marks[k / per] + "'";
         return "parameter count";
     }
-    if (x.chunks != y.chunks) return "project chunk";
+    if (x.chunks != y.chunks)
+    {   // the checkpoint and the byte (offset in the stripped chunk, after its parameter entries = in the NEBX state)
+        size_t zx = 0, zy = 0;
+        for (size_t m = 0; zx + 4 <= x.chunks.size() && zy + 4 <= y.chunks.size(); ++m)
+        {
+            uint32_t lx, ly; std::memcpy(&lx, &x.chunks[zx], 4); std::memcpy(&ly, &y.chunks[zy], 4);
+            const unsigned char* cx = &x.chunks[zx + 4]; const unsigned char* cy = &y.chunks[zy + 4];
+            if (lx != ly || std::memcmp(cx, cy, lx))
+            {
+                size_t o = 0; while (o < lx && o < ly && cx[o] == cy[o]) ++o;
+                uint32_t n = 0; std::memcpy(&n, cx + 8, 4);
+                size_t pe = 12; for (uint32_t k = 0; k < n && pe < lx; ++k) pe += 1 + cx[pe] + 8;
+                return "project chunk at '" + (m < x.marks.size() ? x.marks[m] : std::string("?")) + "' (" + std::to_string(lx) + " / "
+                    + std::to_string(ly) + " bytes, first difference at " + std::to_string(o) + ", the state starts at " + std::to_string(pe + 4) + ")";
+            }
+            zx += 4 + lx; zy += 4 + ly;
+        }
+        return "project chunk";
+    }
     return "";
 }

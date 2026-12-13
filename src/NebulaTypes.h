@@ -46,12 +46,33 @@ struct FxMod { float ens = 0.5f, bloom = 0.5f, shim = 0.15f, rev = 0.0f, fb = 0.
 // The effects' controls of one block: the values the control code made of the parameters (mood macros, Black Hole,
 // mod routes included). Written by Nebula at the start of the block and at its control ticks (the Black Hole and
 // the routes act there), read by the EffectsEngine after the voices and layers.
+// 1.80 PP Ratio: Ping-Pong's right / left echo time. A value within 0.02 of a simple ratio plays that ratio exactly
+// (1 : 1, 2 : 3 ... are easy to find on the knob; the default 1.5 is the 1.66 2 : 3 bit for bit); between them the
+// ratio is free. kPpNames: the L : R text of each simple ratio.
+struct PpRatio
+{
+    static constexpr int kN = 7;
+    static constexpr float kVal[kN] = {0.5f, 2.0f / 3.0f, 0.75f, 1.0f, 4.0f / 3.0f, 1.5f, 2.0f};
+    static constexpr const char* kName[kN] = {"2:1", "3:2", "4:3", "1:1", "3:4", "2:3", "1:2"};
+    static int named(float r)   // the simple ratio r stands for, or -1
+    {
+        for (int k = 0; k < kN; ++k) if (std::fabs(r - kVal[k]) <= 0.02f) return k;
+        return -1;
+    }
+};
+inline float ppRatio(float r)
+{
+    const int k = PpRatio::named(r);
+    return k >= 0 ? PpRatio::kVal[k] : mpc::dsp::clamp(r, 0.5f, 2.0f);
+}
+
 struct FxControls
 {
     float lowCut = 40.0f, airDb = 0.0f;            // Low Cut (Hz), Air (dB)
     float drive = 0.0f;                            // Tape Drive 0..1
     float ensMix = 0.0f;                           // Ensemble mix
     float dlyMix = 0.0f, dlyTarget = 20000.0f, dlyFb = 0.4f, dlyTone = 3500.0f, dlySat = 0.0f;   // delay time in samples
+    float dlyRatio = 1.5f;                         // PP Ratio (Ping-Pong's right / left time; 1.5 = 2 : 3)
     float revMix = 0.4f, revSize = 0.7f, revPre = 40.0f, revDamp = 0.4f;
     float shimBlend = 0.0f;
     float freezeT = 0.0f;                          // the reverb loop freeze (Freeze Mode Classic): target 0 / 1
@@ -219,7 +240,7 @@ struct ParamSnapshot
         int ensMode;
         bool dlySync;
         int dlyDiv, dlyMode;
-        float dlyTime, dlyFb, dlyTone, dlyMix, dlySat;
+        float dlyTime, dlyFb, dlyTone, dlyMix, dlySat, ppRatio;
         float revSize, revPre, revDamp, bloom, shimmer, revMix, shimBlend;
         int revMode, shimInt, shimMode, freezeMode;
         bool freeze;

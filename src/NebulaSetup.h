@@ -168,6 +168,7 @@ inline void Nebula::reset()
         // 1.31 filter: at its settings, no crossfade; comb lines cleared.
         vox_.filter().reset(vc_);   // the voice filter at its configuration, no crossfade
         subStep_ = f1Step_ = f2Step_ = shStep_ = 0;   // 1.55 (the next control tick sets them from the routes)
+        scnStep_ = dlyStep_ = ensStep_ = revStep_ = 0;   // 1.80
         vox_.filter().clearComb();
         layers_.resetGenerators();   // Water at its levels (noise reseeded); Cosmos, Sky, City silent until the next note
         mod_.resetTide();   // the Tide from its start

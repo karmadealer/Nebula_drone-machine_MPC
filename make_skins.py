@@ -63,6 +63,8 @@ import skin_build  # noqa: E402
 # 1.66 (effects): still 32 pages. FX gets a fourth row, each new control under its own module: Ens Mode under Ens Depth
 # (column 1), Dly Sat under Dly Tone (column 2: the feedback's colour), Dly Mode under Dly Time (column 3: how the
 # echoes are placed); column 4 stays empty. Vast is Rev Mode's third choice (REVERB, no slot).
+# 1.80 (PP Ratio): still 32 pages. PP Ratio on FX column 4 row 1 (caption PING-PONG · L:R; a column panel grows from
+# row 1, so a lone control sits at the top, as CPU Guard on TEXTURE), shown while Dly Mode is Ping-Pong.
 # 1.67 (City): still 32 pages. ARP is now ARP CITY (8 characters): the City ambience fills its free slots, column 4 the
 # layer (CITY, City Scene, City Level, City Tone), column 2 under Accent the events and the distance (Event Rate, Event
 # Mix, Distance). City Width in COSMOS' last slot (column 4 row 4), Mute City on MIXER under Mute Cosmos; the Init Layer
@@ -129,7 +131,7 @@ CAPTIONS = {
     "STARS": ["STARS · SPARKLE NOTES", "RHYTHM · HOW OFTEN", "NOTES · WHICH PITCHES", "SATELLITE · SLOW LINE"],
     "CLOUD": ["GRAINS · SIZE & RAIN", "GRAINS · PITCH & PLAY", "TEXTURE · SAMPLE BED", "TEXTURE · SCAN & TONE"],
     "WATER": ["WATER · SCENE & LEVEL", "DROPS · RAIN & DRIPS", "BED & SEA · WAVES", "DEEP · UNDERWATER"],
-    "FX": ["TAPE · WARMTH & CHORUS", "DELAY · ECHOES & SAT", "ECHO TIME · PING-PONG", ""],
+    "FX": ["TAPE · WARMTH & CHORUS", "DELAY · ECHOES & SAT", "ECHO TIME · PING-PONG", "PING-PONG · L:R"],
     "REVERB": ["ROOM · SIZE & COLOUR", "SHIMMER · OCTAVE HALO", "BLOOM · SWELL & FREEZE", "MIX & MONO BASS"],
     "RESONATE": ["FORMANT · VOWELS", "RESONATOR · RINGING", "STRINGS · SYMPATHETIC", "STRINGS · WIDTH & TUNE"],
     "EVOLVE": ["EVOLVE · SLOW CHANGE", "STEADY · TIDE SOURCE", "ENDLESS · RISE FOREVER", "MOMENT · SAVE & RETURN"],
@@ -237,7 +239,7 @@ DIMS = {
     "Flt2 Mode": ["Flt2 Offset", "Flt2 Reso", "Flt Route"],
     "Shimmer": ["Shim Intvl", "Shim Blend"],
     "Drone Voices": ["Voicing", "Chord Oct", "Chord Level"],
-    "Dly Mix": ["Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Tone", "Dly Sat", "Dly Mode"],   # 1.66: + Sat, Mode
+    "Dly Mix": ["Dly Sync", "Dly Div", "Dly Time", "Dly Feedbk", "Dly Tone", "Dly Sat", "Dly Mode", "PP Ratio"],   # 1.66: + Sat, Mode; 1.80: + PP Ratio
     "Ensemble": ["Ens Depth", "Ens Mode"],   # 1.66: + Ens Mode
     "Morph": ["Morph Target"],
     "Chord Prog": ["Prog Bars", "Prog Glide", "Prog Mode"],
@@ -319,7 +321,7 @@ TRY = {
     "WATER": "Try: WATER on, pick a Water Scene, then Submerge: the sound goes underwater.",
     "COSMOS": "Try: COSMOS on, Whistlers up, then Pulsar with Euc Pulsar 5: a star keeps time.",
     "MIXER": "Try: tap a mute to fade a layer out. Pad Notes: play scenes and actions from pads. Safety catches peaks.",
-    "FX": "Try: Dly Mix up, Dly Mode Ping-Pong, then Dly Sat for dark, thick repeats; Ens Mode Vintage: a warble.",
+    "FX": "Try: Dly Mode Ping-Pong, PP Ratio 1:1 or 3:4, Dly Sat for dark, thick repeats; Ens Mode Vintage: a warble.",
     "REVERB": "Try: Rev Mode Vast with Rev Size large: a huge hall. Shimmer up, then Freeze to hold the tail.",
     "RESONATE": "Try: Str Mix up for strings that ring with the drone; Formant Mix for a vowel.",
     "MAC B-C": "One macro can move three things. Try: Mac2 Dest B on Volume, Amt B -50 %, then turn Macro 2 on PERFORM.",

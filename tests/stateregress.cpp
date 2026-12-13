@@ -76,7 +76,7 @@ int main(int argc, char** argv)
     g_main = ref;
     scnSkipFromEnv();
     int np = 0;
-    { Inst x(ref), y(neu); np = x.numPrograms();
+    { Inst x(ref), y(neu); np = x.numPrograms(); scnDestFromEnv(x.e);   // 1.80: REGRESS_DEST
       if (np != y.numPrograms() || (g_skip.empty() ? x.e->numParams != y.e->numParams : x.e->numParams > y.e->numParams)) { printf("RESULT FAIL: the builds differ in programs / parameters\n"); return 1; } }
 
     // (1) factory programs

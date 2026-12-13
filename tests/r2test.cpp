@@ -80,14 +80,15 @@ static void oldResets(uint32_t v, std::vector<int>& out)
     else if (v < 48) setRange(P::kDlyMode, n);
     else if (v < 49) setRange(P::kCityOn, n);
     else if (v < 52) setRange(P::kDuo, n);
+    else if (v < 56) setRange(P::kPpRatio, n);   // 1.80
 }
 
 static float oldDestRef(uint32_t v, int i, float o, int choices)
 {
     using nebula::Move;
-    if (v >= 54) return o;
+    if (v >= 56) return o;   // 1.80: + the 57-choice lists of schemas 54 / 55
     int n = 0;
-    const int mod = v >= 51 ? Move::kDest175 : v >= 50 ? Move::kDest168 : Move::kDest167;
+    const int mod = v >= 54 ? Move::kDest179 : v >= 51 ? Move::kDest175 : v >= 50 ? Move::kDest168 : Move::kDest167;
     const int ex = v >= 50 ? mod : Move::kDest167 + (v >= 47 ? 1 : 0);
     if (i >= P::kM1Src && i < P::kM1Src + 3 * Move::kSlots && (i - P::kM1Src) % 3 == 1) n = mod;
     else if (i >= P::kMac1DstA && i <= P::kMacLast && ((i - P::kMac1DstA) & 1) == 0) n = mod;
@@ -184,7 +185,7 @@ int main()
         CHECK(order, "migration tables in schema order (independent ones first, then the late chain)");
         CHECK(range, "every reset range inside the parameters; the late ones run to the last parameter");
         CHECK(cover, "late chain: each entry starts after the one before (the oldest covers every later one)");
-        CHECK(last < StateCodec::kSchemaVersion, "every migration is for a schema older than the current one");
+        CHECK(last <= StateCodec::kSchemaVersion, "every migration is for a schema up to the current one (1.80: PP Ratio, older than 56)");
         bool same = true;
         int firstBad = -1;
         for (uint32_t v = 0; v <= StateCodec::kSchemaVersion + 1; ++v)
@@ -213,15 +214,15 @@ int main()
         CHECK(StateCodec::loadDefaults(54, false, [&](int i) { q.push_back(i); }) == 54 && q.empty(), "loadDefaults(54): nothing");
 
         bool dest = true;
-        const int choices = nebula::Move::kVolume + 1;
-        for (uint32_t v : {40u, 47u, 49u, 50u, 51u, 53u, 54u, 55u})
+        const int choices = nebula::Move::kNumDest;
+        for (uint32_t v : {40u, 47u, 49u, 50u, 51u, 53u, 54u, 55u, 56u})
             for (int i = 0; i < P::kNumParams; ++i)
                 for (float o : {0.0f, 0.13f, 0.5f, 0.77f, 1.0f})
                 {
                     const float a = StateCodec::oldDest(v, i, o, [&](int, float x) { return x / (float)(choices - 1); });
                     if (a != oldDestRef(v, i, o, choices)) dest = false;
                 }
-        CHECK(dest, "oldDest = the 1.78.2 mapping (mod slots, macros, Express; schemas 40..55)");
+        CHECK(dest, "oldDest = the 1.78.2 mapping (mod slots, macros, Express; schemas 40..55; 1.80: 54 / 55 over 57 choices)");
     }
 
     // ---- Mutator ----

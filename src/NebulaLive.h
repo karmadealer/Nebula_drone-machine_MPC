@@ -202,7 +202,7 @@ inline void LiveEngine::init()
     scnSet_[kMuteCosmos] = 0;   // a live mute (the Cosmos parameters before it are sound)
     scnSet_[kInitLayer] = 0;    // a live pad row (a tap, never a value of the sound)
     scnSet_[kMuteCity] = 0;     // a live mute (the City parameters before it are sound)
-    for (int i = kSndType; i < kNumParams; ++i) scnSet_[i] = 0;   // the SOUNDS page (what it shows), DUO
+    for (int i = kSndType; i < kX4First; ++i) scnSet_[i] = 0;   // the SOUNDS page (what it shows), DUO (1.80: the sound parameters after them are sound)
     scnSet_[kMutDir] = 0;       // a MUTATE setting (like Mutate Amt)
     // What a program change writes (parameterChanged): its values before Quality, Colour, the Sync
     // parameters (to their defaults), Grain / Strings / Texture / Water, the late values.
@@ -755,7 +755,7 @@ inline bool LiveEngine::readScenes(P& p, const uint8_t* data, size_t size, size_
             const float o = scn_[s][kRevMode].load(std::memory_order_relaxed);
             scn_[s][kRevMode].store(p.normOf(kRevMode, o >= 0.5f ? 1.0f : 0.0f), std::memory_order_relaxed);
         }
-        if (v < 54)   // schema < 54: the destinations, through their 41- / 42- / 49- / 56-choice lists
+        if (v < 56)   // schema < 56: the destinations, through their 41- / 42- / 49- / 56- / 57-choice lists
             for (int i = 0; i < kNumParams && i < np; ++i)
             {
                 const float o = scn_[s][i].load(std::memory_order_relaxed);

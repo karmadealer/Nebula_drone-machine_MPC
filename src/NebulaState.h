@@ -221,6 +221,9 @@ inline void Nebula::loadExtraState(const uint8_t* data, size_t size)
                                             for (int q2 = 0; q2 < kRoles; ++q2) voicing[q2] = data[z + 2 + (size_t)q2];
                                             z += 2 + (size_t)kRoles;
                                             if (v >= 54) exLoad(data + z, size - z);   // 1.76: the example on trial
+                                            const int es = exSlot_.load(std::memory_order_relaxed);
+                                            if (v < 56 && es >= 1 && es <= kExSlots)   // 1.80: its slot's destination, saved over 57 choices
+                                                exBak_[1].store(oldDest(kM1Dst + 3 * (es - 1), exBak_[1].load(std::memory_order_relaxed)), std::memory_order_relaxed);
                                         }
                                     }
                                 }
@@ -657,12 +660,15 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
             "Filter", "Filter 2", "Filter 2", "Flt FM", "Shimmer", "Shimmer",
             "Power", "Swell", "Tail", "Swell", "Drive", "City", "Events", "Far",   // 1.68
             "Cosmos", "Whistle", "Chirps", "Pulsar", "Hiss", "Static", "Glow",   // 1.69
-            "Louder"};   // 1.76
+            "Louder",   // 1.76
+            "In Key", "Wide", "Scene", "Glow", "Ping", "Vintage", "Space"};   // 1.80
         out = (d == Move::kCutoff && a < 0.0f) ? "Dark" : w[d];
         if (d == Move::kVolume && a < 0.0f) out = "Softer";      // 1.76
         if (d == Move::kAmpAtk && a < 0.0f) out = "Snap";        // 1.68: shorter attacks
         if (d == Move::kCityDistD && a < 0.0f) out = "Near";     // 1.68: the City comes closer
         if (d == Move::kCosToneD && a < 0.0f) out = "Dim";       // 1.69: a darker sky
+        if (d == Move::kCosKeyD && a < 0.0f) out = "Free";       // 1.80: free pitches
+        if (d == Move::kCityToneD && a < 0.0f) out = "Dim";      // 1.80: a darker City
         out += " "; out += std::to_string(pct); out += " %";
         return true;
     }
@@ -888,13 +894,22 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
             return offAtZero(param(index), plain, out);
         case kDlyMode:
         {
-            static const char* const t[2] = {"Stereo: wide", "Ping-Pong: 2:3"};
+            static const char* const t[2] = {"Stereo: wide", "Ping-Pong: L-R"};   // 1.80: the ratio is PP Ratio
             return pick(t, plain, out);
         }
         case kEnsMode:
         {
             static const char* const t[2] = {"Normal: smooth", "Vintage: warble"};
             return pick(t, plain, out);
+        }
+        case kPpRatio:   // 1.80: L : R, a simple ratio by its name, else 1 : x
+        {
+            const int k = PpRatio::named(plain);
+            if (k >= 0) { out = PpRatio::kName[k]; return true; }
+            char b[16];
+            std::snprintf(b, sizeof b, "1:%.2f", (double)clamp(plain, 0.5f, 2.0f));
+            out = b;
+            return true;
         }
         case kCosKey:
             if (std::lround(plain) == 0) { out = "Free"; return true; }

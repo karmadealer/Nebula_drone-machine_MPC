@@ -4,6 +4,20 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.80.0 — More to move, a Cosmos that mutates, Ping-Pong your way
+- **Seven new destinations** at the end of every Dest list (mod slots, macros, pressure, wheel, the XY pad's routes):
+  **Cos Key**, **Cos Wid**, **City Scn**, **CityTone**, **Dly Mode**, **Ens Mode** and **Rev Mode**. An LFO on Rev Mode
+  walks the reverb through Classic, Lush and Vast; on Dly Mode the echoes go Stereo / Ping-Pong; on City Scn the city
+  changes district. Mode changes always crossfade and wait for the previous one to finish: no clicks.
+- **MUTATE varies the Cosmos** while COSMOS is on: its key, width and tone and the voices already sounding. A voice at 0
+  stays silent, Cosmos Level stays yours, Lock FX holds it. Mut Dir Calmer / Livelier also moves the whistlers and chirps.
+- **PP Ratio** (FX page, top of column 4, while Dly Mode is Ping-Pong): the right echo's time against the left. 2:3 is
+  the bounce you know; 1:1 bounces evenly; anything from 2:1 to 1:2, snapping onto the simple ratios.
+- Sound and projects unchanged: every factory program and project plays as in 1.79 until you use the new things.
+- One thing to know: MPC automation recorded on a *Dest* parameter (which destination a mod slot, macro, pressure or
+  wheel uses) before 1.80 may now pick another destination, because the list is longer. Re-record it. Projects,
+  presets and scenes keep their destinations.
+
 ## 1.79.0 — Easier to use
 - **PERFORM** (key 1, first page; it was LIVE): everything you play live on one page. MUTATE, COLLAPSE, FADE OUT,
   JOURNEY; the four macros; STORE, HOLD and the eight scene pads; and now DUO's **SET AS BED** and **NEW CHORD** above

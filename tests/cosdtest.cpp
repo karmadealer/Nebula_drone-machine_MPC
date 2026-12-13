@@ -66,7 +66,7 @@ static double bright(const std::vector<float>& x)
     return d / (e + 1e-30);
 }
 
-static const int kNDst = 57;   // destination choices (1.69: 56; 1.76: 57)
+static const int kNDst = 64;   // destination choices (1.69: 56; 1.76: 57; 1.80: 64)
 static const char* kNew[7] = {"Cos Lvl", "Whistler", "Mag Chor", "Pulsar", "Cos Hiss", "Static", "Cos Tone"};
 static const char* kWord[7] = {"Cosmos", "Whistle", "Chirps", "Pulsar", "Hiss", "Static", "Glow"};
 enum { kCosLvlD = 49, kWhisD, kChorusD, kPulsarD, kHissD, kStaticD, kCosToneD };
@@ -155,9 +155,9 @@ int main(int argc, char** argv)
         }
         a.set(iM1Dst, dN(48)); a.set(iPrsDst1, dN(41)); a.set(iWhlDst2, dN(55));
         ok = ok && a.textNow(iM1Dst) == "Distance" && a.textNow(iPrsDst1) == "POWER" && a.textNow(iWhlDst2) == "Cos Tone";
-        a.set(iM1Dst, 1.0f);
+        a.set(iM1Dst, dN(56));
         ok = ok && a.textNow(iM1Dst) == "Volume";
-        CHECK(ok, "Mod / Mac / Press / Wheel Dest: 57 choices, Distance 48, then Cos Lvl .. Cos Tone (49-55), Volume 56; POWER still 41");
+        CHECK(ok, "Mod / Mac / Press / Wheel Dest: 64 choices (1.80), Distance 48, then Cos Lvl .. Cos Tone (49-55), Volume 56; POWER still 41");
     }
 
     // (2) at rest, bit for bit.

@@ -443,6 +443,7 @@ FAMILIES = {
               "Cosmos Width",   # 1.62
               "Make Room",   # 1.74
               "Dly Mode", "Ens Mode",   # 1.66: where the echoes go, how the ensemble moves
+              "PP Ratio",   # 1.80: how the echoes lilt
               "Distance", "City Width"],   # 1.67 City: how far away the street is, how wide
     "motion": ["Evo Speed", "Evo Depth", "Randomness", "Stability", "Movement", "Variation", "Evo Freeze", "Orbit",
                "Orbit Len", "Orbit Sync", "Orbit Div", "Evo Sync", "Evo Div", "Evo Grain", "CAPTURE", "RECALL",

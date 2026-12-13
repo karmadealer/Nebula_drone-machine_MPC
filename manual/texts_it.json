@@ -146,7 +146,7 @@
         "FX": {
           "scopo": "La catena di effetti prima del riverbero: saturazione a nastro e chorus (ensemble), poi il delay e il suo tempo (a tempo dell'MPC o libero). 1.66: una quarta riga, ogni controllo sotto il suo modulo: **Ens Mode** (Normal / Vintage) sotto Ens Depth, **Dly Sat** (saturazione nelle ripetizioni) sotto Dly Tone, **Dly Mode** (Stereo / Ping-Pong) sotto il tempo del delay.",
           "nota": "Con Dly Mix a 0 il delay è spento (alone dorato) e Dly Mode / Dly Sat non fanno nulla; con Ensemble a 0 anche Ens Mode.",
-          "prova": "Dly Mix su, Dly Mode Ping-Pong, poi Dly Sat per ripetizioni scure e spesse; Ens Mode Vintage: un chorus che ondeggia."
+          "prova": "Dly Mode Ping-Pong, PP Ratio 1:1 o 3:4, poi Dly Sat per ripetizioni scure e spesse; Ens Mode Vintage: un chorus che ondeggia."
         },
         "REVERB": {
           "scopo": "Il riverbero shimmer: dimensione, intervallo e modi dello shimmer, quanto 'sboccia', la coda congelabile, il mono dei bassi. 1.66: terzo modo **Vast**, una sala 2,4 volte più grande, con code più lunghe a ogni Rev Size (circa 3,7 s a 0 %, 13 s a 50 %, 30 s a 100 %).",
@@ -1394,9 +1394,14 @@
           "valori": "Off … 2.00 s"
         },
         "Dly Mode": {
-          "cosa": "Dove vanno gli echi (1.66): Stereo, come prima; Ping-Pong, a sinistra dopo Dly Time e a destra dopo 1,5 volte tanto (2 : 3), poi di nuovo a sinistra… Con Dly Sync: per esempio 1/4 a sinistra, 1/4D a destra.",
+          "cosa": "Dove vanno gli echi (1.66): Stereo, come prima; Ping-Pong, a sinistra dopo Dly Time e a destra dopo PP Ratio volte tanto (di base 1,5: 2 : 3), poi di nuovo a sinistra… Con Dly Sync: per esempio 1/4 a sinistra, 1/4D a destra.",
           "valori": "Stereo · Ping-Pong",
           "consiglio": "Si può cambiare mentre gli echi suonano: passa da un modo all'altro in 50 ms, senza clic."
+        },
+        "PP Ratio": {
+          "cosa": "(1.80) Nel Ping-Pong, il tempo dell'eco di destra rispetto a quello di sinistra. 2:3 è il rimbalzo di sempre; 1:1 regolare, 3:4 più morbido, 1:2 destra lunga il doppio. Vicino a un rapporto semplice la manopola si aggancia; in mezzo è libero.",
+          "valori": "2:1 … 1:2 (0,5–2 × il tempo di sinistra)",
+          "consiglio": "Si vede solo con Dly Mode Ping-Pong. Un cambio scivola come Dly Time, senza salti."
         },
         "Dly Sat": {
           "cosa": "Saturazione dentro il feedback del delay (1.66): ogni ripetizione si scalda, si ispessisce e si scurisce un po' di più. Off = ripetizioni pulite come prima.",

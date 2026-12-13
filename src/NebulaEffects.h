@@ -71,6 +71,10 @@ public:
     void limit(float& l, float& r) noexcept { limiter_.process(l, r); }
     // A note-on: Shim Mode Swell starts its swell (ignored otherwise).
     void swellTrigger() noexcept { reverb_.swellTrigger(); }
+    // 1.80: each effect's last mode crossfade has finished (a routed Dly / Ens / Rev Mode steps only then).
+    bool dlySettled() const noexcept { return delay_.modeSettled(); }
+    bool ensSettled() const noexcept { return ens_.modeSettled(); }
+    bool revSettled() const noexcept { return reverb_.modeSettled(); }
 
 private:
     // A jump of a value: update() with a move > thr starts (or retargets) a 128-sample linear ramp; a smaller one
@@ -135,7 +139,7 @@ inline void EffectsEngine::prepare(double sampleRate) noexcept
     sr_ = (float)sampleRate;
     busCache_ = false;   // rate-dependent caches
     ens_.prepare(sampleRate);
-    delay_.prepare(sampleRate, 3.05);    // the right line holds Ping-Pong's 1.5 x 2 s
+    delay_.prepare(sampleRate, 4.05);    // the right line holds Ping-Pong's PP Ratio 2 x 2 s (the same power-of-two buffer as 3.05 s)
     reverb_.prepare(sampleRate, true);   // the longer lines of Rev Mode Vast (allocated here, never in process())
     limiter_.prepare(sampleRate);
     tapeHi_.prepare(sampleRate);
@@ -226,7 +230,7 @@ inline void EffectsEngine::fxTick(const FxControls& c, int revMode, const FxMod&
     freeze_ += (c.freezeT - freeze_) * freezeCoef_;
     if (std::fabs(c.freezeT - freeze_) < 1.0e-4f) freeze_ = c.freezeT;
     // Feedback glides only while the matrix modulates it.
-    delay_.setExt(c.dlyPP, c.dlySat);   // Dly Mode / Dly Sat (before set(): Dly Sat darkens the tone)
+    delay_.setExt(c.dlyPP, c.dlySat, c.dlyRatio);   // Dly Mode / Dly Sat / PP Ratio (before set(): Dly Sat darkens the tone)
     delay_.set(c.dlyTarget, c.dlyFb + m.fb, c.dlyTone, m.fb != 0.0f || lastFbMod_ != 0.0f);   // clamped 0..0.95
     lastFbMod_ = m.fb;
     ens_.setVintage(c.ensVintage);     // Ens Mode

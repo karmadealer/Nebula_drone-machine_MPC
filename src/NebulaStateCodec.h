@@ -91,7 +91,9 @@ public:
     //      marks the 1.76 destination lists (57 choices; older scenes / MUTATE history: over 56).
     // v55: same layout; marks the 1.77 DUO parameters (older: Chords By from DUO Chords, Follow = Pads). The BED itself
     //      follows the framework's chunk (hostSave(), NebulaDuo.h), where older versions do not look.
-    static constexpr uint32_t kSchemaVersion = 55;
+    // v56: same layout; marks the 1.80 destination lists (64 choices; older scenes / MUTATE history / the example's backup:
+    //      over 57) and PP Ratio (older: 1.5, the 1.66 2 : 3).
+    static constexpr uint32_t kSchemaVersion = 56;
 
     // Schemas a migration below or in Nebula::adoptEvoState() looks at.
     static constexpr uint32_t kSchemaEvo = 3;      // older: no evolution (Evo Depth 0, as they sounded)
@@ -179,6 +181,7 @@ public:
         {48, kDlyMode, kNumParams},      // Dly Mode Stereo, Dly Sat 0, Ens Mode Normal
         {49, kCityOn, kNumParams},       // CITY Off, not muted
         {52, kDuo, kNumParams},          // DUO Off, everything of it at its default
+        {56, kPpRatio, kNumParams},      // PP Ratio 2 : 3 (the 1.66 Ping-Pong)
     };
 
     // Applies both tables to a project of schema v: setDefault(i) puts parameter i at its default.
@@ -217,16 +220,17 @@ public:
 
     // A normalised value o of parameter i stored at schema v, as the normalised value of today's list. The
     // destination lists grew 41 -> 49 choices at schema 50 (Express 42 -> 49, POWER kept at 41), 49 -> 56 at 51
-    // and 56 -> 57 (Volume) at 54: a scene or a MUTATE history step saved before is read through its old list.
+    // 56 -> 57 (Volume) at 54 and 57 -> 64 at 56 (1.80): a scene, a MUTATE history step or the example's backup saved
+    // before is read through its old list.
     // toNormalised(i, plain) = parameter i's normalised value of a plain one.
     template <class ToNormalised>
     static float oldDest(uint32_t v, int i, float o, ToNormalised&& toNormalised)
     {
         using nebula::Move;
         using mpc::dsp::clamp;
-        if (v >= 54) return o;
+        if (v >= 56) return o;
         int n = 0;
-        const int mod = v >= 51 ? Move::kDest175 : v >= 50 ? Move::kDest168 : Move::kDest167;
+        const int mod = v >= 54 ? Move::kDest179 : v >= 51 ? Move::kDest175 : v >= 50 ? Move::kDest168 : Move::kDest167;
         const int ex = v >= 50 ? mod : Move::kDest167 + (v >= 47 ? 1 : 0);
         if (i >= kM1Src && i < kM1Src + 3 * Move::kSlots && (i - kM1Src) % 3 == 1) n = mod;
         else if (i >= kMac1DstA && i <= kMacLast && ((i - kMac1DstA) & 1) == 0) n = mod;

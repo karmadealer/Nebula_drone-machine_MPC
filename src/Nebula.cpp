@@ -89,7 +89,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8900;   // 1.79.0 (1*1000 + 79*100 + 0, monotonic)
+        i.version = 9000;   // 1.80.0 (1*1000 + 80*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -204,6 +204,7 @@ public:
 
         // The bus parameters as they are after the block's events (Pad Notes / CC Map may have written them).
         fillBus(snap_.bus);
+        if (ext180_ && revRouted_) snap_.bus.revMode = revEff_;   // 1.80: the Rev Mode a route plays (apply180())
         const ParamSnapshot::Bus& bus = snap_.bus;
 
         // Bus EQ: Low Cut, Air (EffectsEngine).
@@ -462,6 +463,11 @@ private:
     void apply155();
     void apply168();
     void apply169();
+    // 1.80 routes (Cosmos Key / Width, City Scene / Tone, the three effect modes); the stepped ones' step offsets.
+    bool ext180_ = false, revRouted_ = false;
+    Base180 b180_;
+    int scnStep_ = 0, dlyStep_ = 0, ensStep_ = 0, revStep_ = 0, revEff_ = 0;
+    void apply180();
     // 1.14 Program Morph: program names / values (constructor) and the morph engine (audio thread).
     ProgramBank progs_;   // the factory programs (NebulaProgramBank.h): names, values, the pre-1.48 numbers
     ProgramMorph morph_;

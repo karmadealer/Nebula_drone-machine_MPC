@@ -397,6 +397,25 @@ PHASE 6: Constellation (voice and step math in NebulaStars.h). The MPC discards 
   41- (Express 42-) choice list. 12 DST programs (after TOUR) play the 1.65-1.67 brass voice, effects and City;
   their macros are Swell / Rain / Power / City and their XY pad X swell, Y rain.
 
+1.80 MORE DESTINATIONS, COSMOS MUTATE, PP RATIO (PP Ratio appended at 445; schema 56): seven destinations appended
+  after Volume (Move::kCosKeyD .. kRevModeD: Cos Key, Cos Wid, City Scn, CityTone, Dly Mode, Ens Mode, Rev Mode; 64
+  choices), applied by apply180() (NebulaControls.h) from applyExtMod() only while a route uses one (ext180_; else
+  bit-exact 1.79). Cos Key (cosmos and city keyAmt, as the knob), Cos Wid, CityTone: knob + 0.6 m. Stepped, with the
+  quarter-step hysteresis of apply155(): City Scn +-6 (the beds glide 1.5 s), Dly / Ens Mode +-1, Rev Mode +-2; an
+  effect mode takes a new step only when that effect's last mode crossfade has finished (EffectsEngine::dlySettled /
+  ensSettled / revSettled: StereoDelay / Ensemble / ShimmerReverb::modeSettled()), so a switch is always one whole
+  50 / 100 ms crossfade; Rev Mode keeps readEffects()'s Lush-in-Eco rule and processBlock() hands the bus revMode the
+  mode played (the Classic shimmer interval). Routed effect values reach the bus at the block's end, like every
+  routed effect value. Schema 56: oldDest() reads a scene, MUTATE history step or the example's backup (exBak_[1])
+  saved before over 57 choices. MUTATE (Lock FX, while COSMOS is on): Cosmos Key / Width / Tone, and Whistlers +
+  Whistle Fall, Mag Chorus + Chorus Rise, Pulsar + Pulsar Tone, Hiss, Static each only while above 0; Cosmos Level,
+  Pulsar Rate, Euc Pulsar kept; Mut Dir Calmer / Livelier leans Whistlers / Mag Chorus. Its random numbers are hashes
+  of (press, parameter, salt): every other parameter gets the 1.79 value. PP Ratio (the program tail's third part,
+  kX4First; not live, not global, in scenes): StereoDelay::setExt(pp, sat, ratio) reads the right line at ratio x the
+  left time in Ping-Pong (1.5 = the 1.66 `time_ * 1.5f`, bit for bit), the ratio gliding with the delay time's
+  coefficient (snapped when Ping-Pong is silent); Nebula snaps it onto 2:1 3:2 4:3 1:1 3:4 2:3 1:2 within 0.02
+  (PpRatio, NebulaTypes.h); the right line is prepared for 4.05 s (the same power-of-two buffer as 3.05 s).
+
 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
   side, and the voices' low-pass filters run after the voice loop two voices per register

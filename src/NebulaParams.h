@@ -428,6 +428,8 @@ struct NebulaParamIds
         kBedFrom,     // Chords By: As Played / Left Hand / Pads / Auto (takes over from DUO Chords)
         kDuoView,     // DUO View: Off / SOLO / BED, what the mark on every page shows (never set by hand)
         kChordPad,    // Chord Pad: Off / a MIDI note that taps NEW CHORD (that note never plays). Global, live
+        // ---- 1.80 sound parameters (program values: the program tail's third part, ProgramBank::tail()). ----
+        kPpRatio,     // PP Ratio: Ping-Pong's right echo time / left echo time (1.5 = 2 : 3, the 1.66 lilt; 1 = 1 : 1)
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -441,16 +443,27 @@ struct NebulaParamIds
     static constexpr int kX3First = kTideTime;
     static constexpr int kX3End = kMuteCity;    // the tail stops before Mute City (live)
     static constexpr int kNumX3 = kX3End - kX3First;
-    static constexpr int kNumTail = kTailEnd - kRhyFirst + kNumX3;   // the program tail holds them all (rhythm, Cosmos, extras)
-    static constexpr int tailParam(int k) { return k < kTailEnd - kRhyFirst ? kRhyFirst + k : kX3First + (k - (kTailEnd - kRhyFirst)); }
-    static constexpr bool isTail(int i) { return (i >= kRhyFirst && i < kTailEnd) || (i >= kX3First && i < kX3End); }
-    static constexpr int tailIdx(int i) { return i < kTailEnd ? i - kRhyFirst : (kTailEnd - kRhyFirst) + (i - kX3First); }
-    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i == kMuteCosmos || i == kInitLayer || i >= kMuteCity; }   // + Mute Cosmos, Init Layer, Mute City and after
+    // 1.80: the sound parameters after the live block (PP Ratio ...) are program values too: the tail's third part.
+    static constexpr int kX4First = kPpRatio;
+    static constexpr int kNumX4 = kNumParams - kX4First;
+    static constexpr int kNumTail = kTailEnd - kRhyFirst + kNumX3 + kNumX4;   // the program tail holds them all (rhythm, Cosmos, extras, 1.80)
+    static constexpr int tailParam(int k)
+    {
+        return k < kTailEnd - kRhyFirst ? kRhyFirst + k
+             : k < kTailEnd - kRhyFirst + kNumX3 ? kX3First + (k - (kTailEnd - kRhyFirst))
+             : kX4First + (k - (kTailEnd - kRhyFirst) - kNumX3);
+    }
+    static constexpr bool isTail(int i) { return (i >= kRhyFirst && i < kTailEnd) || (i >= kX3First && i < kX3End) || i >= kX4First; }
+    static constexpr int tailIdx(int i)
+    {
+        return i < kTailEnd ? i - kRhyFirst : i < kX3End ? (kTailEnd - kRhyFirst) + (i - kX3First) : (kTailEnd - kRhyFirst) + kNumX3 + (i - kX4First);
+    }
+    static bool isLive(int i) { return (i >= kLiveFirst && i < kRhyFirst) || i == kMuteCosmos || i == kInitLayer || (i >= kMuteCity && i < kX4First); }   // + Mute Cosmos, Init Layer, Mute City .. Chord Pad
     // DUO: one value for both engines, kept by the outer instance. Everything else belongs to each engine.
     static constexpr int kGlobals[10] = {kQuality, kFreezeMode, kCpuGuard, kQuantize, kFadeOut, kFadeTime, kSafety, kSeamless, kPadNotes, kCcMap};
     static bool isGlobal(int i)
     {
-        if ((i >= kDuo && i <= kDuoPair) || i >= kSetBed) return true;
+        if ((i >= kDuo && i <= kDuoPair) || (i >= kSetBed && i < kX4First)) return true;
         for (int g : kGlobals) if (g == i) return true;
         return false;
     }
@@ -495,7 +508,10 @@ inline std::vector<std::string> Nebula::modDests()
             "Cos Lvl", "Whistler", "Mag Chor", "Pulsar", "Cos Hiss",
             "Static", "Cos Tone",
             // appended (Move::kVolume)
-            "Volume"};
+            "Volume",
+            // appended (Move::kCosKeyD ...): 1.80
+            "Cos Key", "Cos Wid", "City Scn", "CityTone", "Dly Mode",
+            "Ens Mode", "Rev Mode"};
 }
 
 // The parameters defined before the factory programs (prog() reads their defaults).
@@ -1042,6 +1058,8 @@ inline void Nebula::defineLateParams()
     addParam(choiceParam("duoview",   "DUO View",     {"Off", "SOLO", "BED"}, 0));
     // 1.79: NEW CHORD from a pad or a key (appended; live, global).
     addParam(intParam   ("chordpad",  "Chord Pad",    -1, 127, -1));
+    // 1.80: Ping-Pong's L / R ratio (appended; a program value, the program tail's third part). Default 2 : 3 = 1.66.
+    addParam(floatParam ("ppratio",   "PP Ratio",     0.5f, 2.0f, kX4Def[0], "", 2));
 }
 
 // The snapshot of one block (readParams(), at the start of every block or Morph piece; reset() too): every
@@ -1094,6 +1112,7 @@ inline void Nebula::fillSnapshot(ParamSnapshot& s) const
         f.bloom = pv(kBloom); f.shimmer = pv(kShimmer);
         f.revMode = getInt(kRevMode); f.shimInt = getInt(kShimInt);
         f.dlyMode = getInt(kDlyMode); f.dlySat = pv(kDlySat); f.ensMode = getInt(kEnsMode);
+        f.ppRatio = pv(kPpRatio);   // 1.80
     }
     s.strum.amt = pv(kStrumAmt); s.strum.mode = getInt(kStrumMode); s.strum.div = getInt(kStrumDiv);
     s.strum.poly = getInt(kStrumPoly); s.strum.ring = pv(kStrumRing);

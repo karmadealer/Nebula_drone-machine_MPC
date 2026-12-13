@@ -10,7 +10,7 @@ The full reference for every control of Nebula. New to Nebula? Start with the [R
 - **[Harmony](#harmony)**: [Harmony & tuning](#harmony--tuning) · [Chord progressions](#chord-progressions)
 - **[Layers](#layers)**: [Constellation](#constellation) · [Satellite](#satellite) · [Water](#water) · [Cosmos](#cosmos) · [City](#city) · [Grain](#grain) · [Colour](#colour) · [Sympathetic strings](#sympathetic-strings)
 - **[Effects and space](#effects-and-space)**: [Delay, ensemble and the Vast reverb](#delay-ensemble-and-the-vast-reverb) · [Reverb modes](#reverb-modes) · [Shimmer voices](#shimmer-voices) · [Spectral Freeze](#spectral-freeze) · [Mono Bass](#mono-bass) · [Binaural space](#binaural-space)
-- **[Motion](#motion)**: [Evolution](#evolution) · [Endless and the Tide](#endless-and-the-tide) · [Modulation in plain words](#modulation-in-plain-words) · [Movement](#movement) · [Mod sources](#mod-sources) · [More targets for MUTATE and the mod matrix](#more-targets-for-mutate-and-the-mod-matrix) · [Brass and city destinations](#brass-and-city-destinations) · [Cosmos destinations](#cosmos-destinations) · [Rhythm](#rhythm) · [Pulse](#pulse) · [Strum](#strum) · [Program Morph](#program-morph)
+- **[Motion](#motion)**: [Evolution](#evolution) · [Endless and the Tide](#endless-and-the-tide) · [Modulation in plain words](#modulation-in-plain-words) · [Movement](#movement) · [Mod sources](#mod-sources) · [More targets for MUTATE and the mod matrix](#more-targets-for-mutate-and-the-mod-matrix) · [Brass and city destinations](#brass-and-city-destinations) · [Cosmos destinations](#cosmos-destinations) · [Space and mode destinations](#space-and-mode-destinations) · [Rhythm](#rhythm) · [Pulse](#pulse) · [Strum](#strum) · [Program Morph](#program-morph)
 - **[Reference](#reference)**: [Parameters](#parameters) · [Programs](#programs) · [DST programs](#dst-programs) · [SKY programs](#sky-programs) · [NOR programs](#nor-programs) · [Safety](#safety) · [CPU](#cpu) · [Small gaps closed](#small-gaps-closed) · [Not implemented yet](#not-implemented-yet) · [Build](#build) · [Printing the drone](#printing-the-drone) · [Credits and licences](#credits-and-licences)
 
 ## Getting around
@@ -1617,8 +1617,12 @@ Four additions to the delay, the ensemble and the reverb; at their defaults ever
   comes on the left after Dly Time, the next one on the right 1.5 × Dly Time later, then left again: left / right
   times in the ratio 2 : 3, a lilting bounce rather than a metronome. With Dly Sync on the left follows Dly Div and
   the right is its dotted value (1/4 left, 1/4D right). Each bounce takes Dly Feedbk once. Switching crossfades in
-  50 ms: the echoes already ringing re-route, no click. The right line is 3 s long (Ping-Pong reads it at up to
-  1.5 × 2 s).
+  50 ms: the echoes already ringing re-route, no click.
+- **PP Ratio** (1.80; FX page, column 4 row 1, Q-Link 4, shown while Dly Mode is Ping-Pong): the right time against
+  the left, 0.5–2 × (shown L : R). *2:3* (1.5 ×, the default) is the bounce above, bit for bit; *1:1* bounces evenly,
+  *3:4* gently, *1:2* twice as long on the right, *2:1* shorter. Near a simple ratio (2:1, 3:2, 4:3, 1:1, 3:4, 2:3,
+  1:2) the knob snaps onto it; between them the ratio is free (*1:1.20*). A change glides like Dly Time (a short
+  tape-like bend, never a jump). The right line is 4 s long (up to 2 × 2 s).
 - **Dly Sat** (FX page, column 2 row 4, Q-Link 2): saturation inside the delay's feedback (0–100 %, *Off* at 0;
   the value says *Warm* / *Thick* / *Dark*). Every repeat passes a soft, slightly asymmetric saturation before the
   tone filters, and Dly Tone is lowered by up to 1.2 octaves: loud repeats round off, thicken (even harmonics) and
@@ -1834,6 +1838,13 @@ Flt Mode (among BP / HP / Notch when it is one of them; LP and Comb stay), filte
 reso, route) and Flt FM, Shim Blend and Shim Mode (Reverse / Swell / Both when not Normal), and the
 envelope's shape: Atk / Rel Curve (−20…+60 %) always, Amp Decay / Sustain while Sustain is under 100 %
 (details in [More targets](#more-targets-for-mutate-and-the-mod-matrix)).
+  Since 1.80, while COSMOS is on (Lock FX keeps it, like the other layers): Cosmos Key (40–100 %), Cosmos Width
+  (50–90 %), Cosmos Tone (30–70 %), and each voice of the sky only while it sounds: Whistlers (15–60 %) with Whistle
+  Fall (1–4 s), Mag Chorus (15–60 %) with Chorus Rise, Pulsar (20–60 %) with Pulsar Tone, Cosmic Hiss (10–45 %) and
+  Radio Static (5–35 %). A voice at 0 stays at 0, COSMOS is never switched on, and Cosmos Level, Pulsar Rate and Euc
+  Pulsar (the mix and the rhythm) stay yours. Mut Dir leans the Cosmos too: Darker / Brighter its tone, Wider its
+  width, Calmer / Livelier its whistlers and chirps. Every other parameter gets the same new value as it would with
+  COSMOS off, and a saved project sounds as before until you press MUTATE.
 - **Mutate Amt** (0–100 %, default 40 %): the distance from the current sound. Each value moves
   that fraction of the way towards a random point of its safe range; a switch-like value
   (wave, octave, chord, route) changes with a probability that grows with Amt. 0 % = nothing
@@ -2157,7 +2168,36 @@ sit at the end of every destination list, after Distance (56 choices now).
 - The CSM programs use them on the XY pad: X brings more whistlers or chirps, or brightens the sky (see
   [XY pad](#xy-pad)).
 - Saved projects, scenes and the MUTATE history keep their routes exactly. With no route to them nothing changes
-  and nothing extra runs. MUTATE does not vary the Cosmos yet.
+  and nothing extra runs. Since 1.80 MUTATE varies the Cosmos too (see [MUTATE](#mutate)).
+
+[↑ Contents](#contents)
+
+### Space and mode destinations
+
+> 📍 MOD 1-4, MOD 5-8, MACROS, MAC B-C, EXPRESS, PERFORM (XY pad) · since 1.80
+Seven more controls an LFO, a macro, the XY pad, pad pressure or the wheel can move, at the end of every destination
+list after Volume (64 choices now). An LFO, Gravity, Chaos or the Tide reaches them through a mod slot (MOD pages);
+the evolution lanes keep their own fixed targets.
+- **Cos Key**: Cosmos Key, how much of the sky (and of the City's hum and events) lands on the key's notes.
+- **Cos Wid**: Cosmos Width. **CityTone**: City Tone, the City darker or brighter.
+- **City Scn**: City Scene, one scene at a time through Traffic … Rooftop (a route at 100 % reaches six scenes away).
+  The beds crossfade in about 1.5 s, as when you turn the knob.
+- **Dly Mode**, **Ens Mode**, **Rev Mode**: the three effect modes, stepped: Stereo / Ping-Pong, Normal / Vintage,
+  Classic / Lush / Vast (a route at 100 % reaches two modes away). A mode changes only once the previous change has
+  finished its crossfade (Ping-Pong and Vintage 50 ms, Lush 100 ms, Vast its own), so a fast LFO never clicks and
+  never chatters: each switch is one whole crossfade. Lush plays Classic in Eco, as the knob does.
+- At full depth the continuous ones move their knob by up to 60 % of the range, either way. Stepped ones switch at
+  three quarters of a step (a slow route does not flicker between two modes). A route never switches COSMOS or CITY
+  on.
+- A macro's value says what it does: *In Key* (*Free* when negative), *Wide*, *Scene*, *Glow* (*Dim*), *Ping*,
+  *Vintage*, *Space*.
+- Saved projects, scenes, the MUTATE history and a modulation example on trial keep their routes exactly (a scene
+  saved by 1.79 or earlier is read through its own, shorter list). With no route to them nothing changes and nothing
+  extra runs: every program and project sounds as in 1.79, bit for bit.
+- **Known change for automation**: MPC automation recorded on a *Dest* parameter (Mod / Mac / Press / Wheel Dest) before
+  1.80 stores a 0..1 position, and the longer list moved every destination's position: such a lane can now land on
+  another destination. Re-record it or choose the destination by hand. Projects, presets and scenes are not affected
+  (they keep the destination itself), nor is a Q-Link turned on a Dest knob.
 
 [↑ Contents](#contents)
 
@@ -2424,6 +2464,7 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 436–438 | Example / Example In / KEEP (1.76; live: never in a program or scene) | None, 8 examples · Off, MOD 1–6, No room (shown, not set) · button | None, Off, Off |
 | 439–443 | SET AS BED / EDIT / NEW CHORD / Chords By / DUO View (1.77; live) | button · SOLO/BED · Off/On · Played/Left/Pads/Auto · Off/SOLO/BED (shown, not set) | Off, SOLO, Off, Played, Off |
 | 444 | Chord Pad (1.79; live, one value for both DUO sounds) | Off, MIDI note 0–127 (a tap = NEW CHORD) | Off |
+| 445 | PP Ratio (1.80; a program value) | 2:1 … 1:2 (0.5–2 × the left time) | 2:3 |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).
@@ -2718,6 +2759,7 @@ The measurements, version by version, are in [HISTORY](../HISTORY.md#cpu-measure
 1.76 examples: no examples of your own; one on trial at a time (KEEP, then the next); Morph does not fade an example; not yet tested on the MPC Live III.
 1.77 DUO: no progressions of your own; the MPC cannot automate the two sounds separately (automation moves the one you are editing); CC Map and Macros cannot hold one knob for each sound at once; not yet tested on the MPC Live III.
 1.73 SOUNDS: factory programs only (the plugin cannot see your own MPC presets); the types were chosen from names and descriptions; not yet tested on the MPC Live III.
+1.80 destinations: Cosmos Key / Width, City Scene / Tone and the three effect modes are destinations now; Whistle Fall, Chorus Rise, Pulsar Rate / Tone, Euc Pulsar, Event Mix, City Width and Dly Sat are not; a routed effect mode changes at the end of an audio block (as every routed effect value), so its moment depends on the MPC's block size by a few milliseconds; MUTATE still never changes Pulsar Rate, Euc Pulsar or Cosmos Level, nor the effect modes; not yet tested on the MPC Live III.
 1.69 Cosmos destinations: Cosmos Key, Width, Whistle Fall, Chorus Rise, Pulsar Rate / Tone and Euc Pulsar are not destinations (seven controls are); MUTATE does not vary the Cosmos yet; the City's scene, tone, width and event mix, Dly Mode, Dly Sat, Ens Mode and Rev Mode are still not destinations; not yet tested on the MPC Live III.
 1.68 DST: the family has no Init; the City's other controls (scene, tone, width, event mix), Cosmos, Dly Mode, Dly Sat, Ens Mode and Rev Mode are still not mod-matrix / macro destinations; not yet tested on the MPC Live III.
 1.67 City: one street at a time (a scene brings a little of its neighbours, but two scenes cannot be chosen); Mute City has no pad note (the pad map's 28 notes are taken); the City is synthesised (no recordings); not yet tested on the MPC Live III.

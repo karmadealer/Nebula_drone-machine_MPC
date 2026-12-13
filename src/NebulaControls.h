@@ -178,6 +178,7 @@ inline void Nebula::readEffects(const ParamSnapshot& ps, BlockRead& r)
     if (fxc_.revVast && quality_ != kQEco) fxc_.revLush = true;
     fxc_.dlyPP = ps.fx.dlyMode == 1;
     fxc_.dlySat = clamp(ps.fx.dlySat * 0.01f, 0.0f, 1.0f);
+    fxc_.dlyRatio = ppRatio(ps.fx.ppRatio);   // 1.80
     fxc_.ensVintage = ps.fx.ensMode == 1;
     r.bpm = bpm;
 }
@@ -409,7 +410,7 @@ inline void Nebula::readRoutes(const ParamSnapshot& ps)
     // the stages, which latch their targets on the 32 / 128 grid, see the same values whatever the
     // block size). No route = nothing touched (bit-exact 1.35). A route to a mix opens its stage at 0.
     {
-        bool ext = false, pl = false, col = false, e155 = false, e168 = false, e169 = false, pul = false;
+        bool ext = false, pl = false, col = false, e155 = false, e168 = false, e169 = false, e180 = false, rev = false, pul = false;
         auto see = [&](int d)
         {
             if (d == Move::kPower || d == Move::kVolume) return;   // 1.68: POWER is played in modTick() / above, never here
@@ -417,6 +418,8 @@ inline void Nebula::readRoutes(const ParamSnapshot& ps)
             e155 = e155 || (d >= Move::kFirst155Dest && d < Move::kPower);          // 1.55
             e168 = e168 || (d >= Move::kFirst168Dest && d < Move::kFirst169Dest);   // 1.68
             e169 = e169 || (d >= Move::kFirst169Dest && d < Move::kVolume);                                 // 1.69
+            e180 = e180 || d >= Move::kFirst180Dest;                                                       // 1.80
+            rev = rev || d == Move::kRevModeD;
             pul = pul || d == Move::kPulsarD;
         };
         mod_.forEachRoute([&](int d) { if (d >= Move::kFirstExtDest) see(d); });
@@ -424,6 +427,8 @@ inline void Nebula::readRoutes(const ParamSnapshot& ps)
         ext155_ = e155;
         ext168_ = e168;
         ext169_ = e169;
+        if (!e180) scnStep_ = dlyStep_ = ensStep_ = revStep_ = 0;   // 1.80: no route, no step left over
+        ext180_ = e180; revRouted_ = rev;
         // 1.69: a Pulsar route plays the Euc Pulsar pattern even while the Pulsar knob is at 0 (as the knob would).
         if (pul && rhythm_.eucPulsar == 0 && ps.cosmos.on)
         {
@@ -453,6 +458,13 @@ inline void Nebula::readRoutes(const ParamSnapshot& ps)
                 Base169& b = b169_;
                 b.lvl = layers_.cosmos().levelT; b.whis = layers_.cosmos().whis; b.chorus = layers_.cosmos().chorus; b.pulsar = layers_.cosmos().pulsar;
                 b.hiss = layers_.cosmos().hiss; b.stat = layers_.cosmos().stat; b.tone = layers_.cosmos().toneT;
+            }
+            if (e180)   // 1.80: the values just read, as the bases of apply180()
+            {
+                Base180& b = b180_;
+                b.cosKey = layers_.cosmos().keyAmt; b.cosWid = layers_.cosmos().widthT;
+                b.scene = layers_.city().scene; b.cityTone = layers_.city().toneT;
+                b.dly = fxc_.dlyPP ? 1 : 0; b.ens = fxc_.ensVintage ? 1 : 0; b.revMode = clamp(ps.fx.revMode, 0, 2);
             }
             applyExtMod();
         }
@@ -643,6 +655,41 @@ inline void Nebula::applyExtMod()
     if (ext155_) apply155();
     if (ext168_) apply168();
     if (ext169_) apply169();
+    if (ext180_) apply180();
+}
+
+// 1.80: routes to Cosmos Key / Width, City Scene / Tone, Dly Mode, Ens Mode and Rev Mode, on the control grid like
+// apply169(). Only while a route uses one (ext180_): no route = every value exactly as readParams() read it (bit-exact
+// 1.79). Cosmos Key (it also sets the City's hum and key events, as its knob does), Cosmos Width and City Tone: the knob
+// + 0.6 x the slewed route, clamped 0..1 (the stages glide width and tone in 20 ms; the key share is read per chunk).
+// Stepped, with a hysteresis of a quarter step (a slow route never chatters between two values): City Scene +-6 steps
+// (the beds crossfade in ~1.5 s), Dly Mode / Ens Mode +-1 (Stereo / Ping-Pong, Normal / Vintage), Rev Mode +-2 (Classic,
+// Lush, Vast). A new effect mode only once that effect's last mode crossfade has finished (EffectsEngine::dlySettled() etc.:
+// Ping-Pong 50 ms, Vintage 50 ms, Lush 100 ms, Vast), so a switch is always one whole crossfade, never a jump. Rev Mode
+// Lush / Vast follow readEffects()'s rules (Lush runs Classic in Eco); processBlock() hands the bus the mode played.
+inline void Nebula::apply180()
+{
+    const float* m = mod_.frame().cur;
+    const Base180& b = b180_;
+    auto add = [](float base, float x) { return x == 0.0f ? base : clamp(base + 0.6f * x, 0.0f, 1.0f); };
+    auto hyst = [](int cur, float x) { return std::fabs(x - (float)cur) > 0.75f ? (int)std::lround(x) : cur; };
+    const float key = add(b.cosKey, m[Move::kCosKeyD]);
+    layers_.cosmos().keyAmt = key; layers_.city().keyAmt = key;
+    layers_.cosmos().widthT = add(b.cosWid, m[Move::kCosWidD]);
+    layers_.city().toneT = add(b.cityTone, m[Move::kCityToneD]);
+    scnStep_ = hyst(scnStep_, 6.0f * m[Move::kCityScnD]);
+    layers_.city().scene = clamp(b.scene + scnStep_, 0, City::kBeds - 1);
+    if (effects_.dlySettled()) dlyStep_ = hyst(dlyStep_, m[Move::kDlyModeD]);
+    if (effects_.ensSettled()) ensStep_ = hyst(ensStep_, m[Move::kEnsModeD]);
+    if (effects_.revSettled()) revStep_ = hyst(revStep_, 2.0f * m[Move::kRevModeD]);
+    fxc_.dlyPP = clamp(b.dly + dlyStep_, 0, 1) == 1;
+    fxc_.ensVintage = clamp(b.ens + ensStep_, 0, 1) == 1;
+    if (revRouted_)
+    {
+        revEff_ = clamp(b.revMode + revStep_, 0, 2);
+        fxc_.revLush = (revEff_ == 1 || revEff_ == 2) && quality_ != kQEco;
+        fxc_.revVast = revEff_ == 2;
+    }
 }
 
 // 1.69: routes to the Cosmos (Cosmos Level, Whistlers, Mag Chorus, Pulsar, Cosmic Hiss, Radio Static, Cosmos Tone),

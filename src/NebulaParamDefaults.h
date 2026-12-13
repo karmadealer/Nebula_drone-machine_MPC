@@ -48,7 +48,14 @@ struct NebulaParamDefaults : NebulaParamIds
                                        0.0f, 70.0f, 0.0f, 50.0f, 30.0f, 50.0f, 40.0f, 70.0f};
     static_assert(sizeof(kX3Def) / sizeof(kX3Def[0]) == (size_t)kNumX3, "one default per 1.64 extra / 1.65 / 1.66 / 1.67 parameter");
     static constexpr float x4Def(int i) { return kX3Def[i - kX3First]; }   // 1.65: default of a brass-voice parameter (1.66: + effects)
-    static float tailDef(int k) { return k < kNumRhy ? kRhyDef[k] : k < kNumRhy + kNumCos ? kCosDef[k - kNumRhy] : kX3Def[k - kNumRhy - kNumCos]; }
+    // 1.80 defaults (PP Ratio 1.5 = 2 : 3): the tail's third part.
+    static constexpr float kX4Def[] = {1.5f};
+    static_assert(sizeof(kX4Def) / sizeof(kX4Def[0]) == (size_t)kNumX4, "one default per 1.80 parameter");
+    static float tailDef(int k)
+    {
+        return k < kNumRhy ? kRhyDef[k] : k < kNumRhy + kNumCos ? kCosDef[k - kNumRhy]
+             : k < kNumRhy + kNumCos + kNumX3 ? kX3Def[k - kNumRhy - kNumCos] : kX4Def[k - kNumRhy - kNumCos - kNumX3];
+    }
     // Late defaults (the programs are built before these parameters exist): Mono Bass Off, 120 Hz;
     // Pulse 0 %, 1/8, Sine, 50 %; Strum 0 %, Up, 1/4, 200 %; 1.31 filter LP, Flt2 Off, +1 oct, 0 %,
     // Series, Flt FM 0 %.

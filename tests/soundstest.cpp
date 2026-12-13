@@ -100,8 +100,14 @@ int main(int argc, char** argv)
         bool same = progOf(a) == pr;
         // Fav 1-8 hold a program number over the program count (191 in 1.72, 201 since 1.78): compared by name.
         const int iFav = P("Fav 1");
+        // 1.80: a destination list grew (64 choices): a 1.72 destination is the same choice (its text), another normalised value.
         for (int i = 0; i < iType && same; ++i)
-            same = (i >= iFav && i < iFav + 8) ? a.textNow(i) == s.textNow(i) : a.get(i) == s.get(i);
+        {
+            char nm[64] = {}; a.e->dispatcher(a.e, effGetParamName, i, 0, nm, 0);
+            const bool byText = (i >= iFav && i < iFav + 8) || std::strstr(nm, "Dest") != nullptr;
+            same = byText ? a.textNow(i) == s.textNow(i) : a.get(i) == s.get(i);
+            if (!same) printf("      parameter %d (%s): %s / %s\n", i, nm, a.textNow(i).c_str(), s.textNow(i).c_str());
+        }
         // 1.79: a project of schema 52 on (1.74+) opens the SOUNDS page it was saved on (type 6, Rainy Window is not
         // in it: no button lit); an older one (1.72) opens on its program's type, as before.
         CHECK(same && (from == g_main ? page(a, 6, 0, 0) : page(a, 5, 0, 8)),

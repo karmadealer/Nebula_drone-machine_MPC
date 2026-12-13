@@ -114,3 +114,10 @@ struct Base169
 {
     float lvl = 0, whis = 0, chorus = 0, pulsar = 0, hiss = 0, stat = 0, tone = 0.5f;
 };
+// 1.80 routes to Cosmos Key / Width, City Scene / Tone and the effect modes (Move::kCosKeyD .. kRevModeD): the values
+// readParams() read (bases). revMode: the knob's Rev Mode (0 Classic, 1 Lush, 2 Vast).
+struct Base180
+{
+    float cosKey = 0.8f, cosWid = 0.7f, cityTone = 0.5f;
+    int scene = 0, dly = 0, ens = 0, revMode = 0;
+};

@@ -745,6 +745,23 @@ secondo tocco prima di suonare lo annulla. Vince su Pad Notes se usano la stessa
 - Il progetto salva tutti e due i suoni, le note del BED e le regolazioni.
 Prova: *Deep Space Drone*, tieni Re–La–Fa, SET AS BED. Poi *Colony Brass* e note lunghe. Poi EDIT: BED e gira Cutoff piano.
 
+## 6z. Modi che si muovono, un Cosmos che muta, il Ping-Pong a piacere (1.80)
+
+1. **Nuove destinazioni** (pagine MOD 1-4 / MOD 5-8, tasto 6; MACROS; EXPRESS): in fondo alla lista Dest, dopo Volume,
+   ci sono **Cos Key**, **Cos Wid**, **City Scn**, **CityTone**, **Dly Mode**, **Ens Mode** e **Rev Mode**. Prova: Mod1 Src
+   *LFO 1*, Mod1 Dest *Rev Mode*, Mod1 Depth 100 %, LFO1 Rate lento (0,05 Hz): il riverbero passa da Classic a Lush a
+   Vast e torna indietro, ogni volta con una dissolvenza completa, senza click. Con *Dly Mode* gli echi passano da
+   Stereo a Ping-Pong; con *City Scn* la città cambia quartiere da sola.
+2. **MUTATE con il Cosmos** (pagina MUTATE, tasto 5 premuto tre volte): con COSMOS acceso ogni pressione varia anche il
+   cielo: Cosmos Key, Width, Tone e le voci che suonano già (whistler, chirp, pulsar, hiss, static). Una voce a 0 resta
+   a 0, Cosmos Level resta tuo, **Lock FX** lo tiene fermo. Mut Dir *Livelier* porta più whistler e chirp, *Calmer* meno.
+3. **PP Ratio** (pagina FX, tasto 4, colonna 4 in alto; si vede con Dly Mode *Ping-Pong*): il rapporto tra l'eco di
+   sinistra e quello di destra. *2:3* è il rimbalzo di sempre; gira fino a *1:1* per un rimbalzo regolare, *3:4* per uno
+   più morbido, *1:2* per una destra lunga il doppio. La manopola si aggancia ai rapporti semplici; in mezzo il
+   rapporto è libero.
+4. I progetti salvati prima suonano come prima: nessuna nuova destinazione è usata finché non la scegli, e PP Ratio
+   parte da 2:3.
+
 ## 7. Una performance in 5 passi
 1. Preset *DRM Orbit Pad*, HOLD in **Layer**.
 2. Suona un accordo grave: diventa il drone. Melodie libere sopra.

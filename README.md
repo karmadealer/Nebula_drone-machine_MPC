@@ -7,7 +7,7 @@ shape it with a few knobs. It runs on the MPC itself (standalone), no computer n
 
 ![Nebula on the MPC](docs/screenshot.png)
 
-**Version 1.78.0** · [What's new](CHANGELOG.md) · [Full manual](docs/MANUAL.md) ·
+**Version 1.80.0** · [What's new](CHANGELOG.md) · [Full manual](docs/MANUAL.md) ·
 [Italian tutorial](TUTORIAL.md) · [Printable cheat sheet](manual/Nebula-scheda.pdf) ·
 [Download](https://github.com/karmadealer/Nebula_drone-machine_MPC/releases)
 
@@ -122,16 +122,20 @@ Each part in one line; the link takes you to all the details.
   itself.
 
 **Space**
-- [Delay, ensemble and reverb](docs/MANUAL.md#delay-ensemble-and-the-vast-reverb): ping-pong echoes, a
-  vintage string-machine wobble, a vast reverb.
+- [Delay, ensemble and reverb](docs/MANUAL.md#delay-ensemble-and-the-vast-reverb): ping-pong echoes at the L / R
+  ratio you choose, a vintage string-machine wobble, a vast reverb.
 - [Shimmer](docs/MANUAL.md#shimmer-voices) and [freeze](docs/MANUAL.md#spectral-freeze): octaves rising in the
   tail; hold the tail still.
 - [Binaural space](docs/MANUAL.md#binaural-space): on headphones the drone moves around your head.
 
 **Motion**
-- [Evolution](docs/MANUAL.md#evolution): slow change you can capture, recall and re-roll; MUTATE with undo.
+- [Evolution](docs/MANUAL.md#evolution): slow change you can capture, recall and re-roll; MUTATE with undo (the
+  Cosmos too, since 1.80).
 - [Movement](docs/MANUAL.md#movement): LFOs, slow planets and a comet that flies past you.
-- [Modulation](docs/MANUAL.md#modulation-in-plain-words): tap an example, hear it, see how it is made.
+- [Modulation](docs/MANUAL.md#modulation-in-plain-words): tap an example, hear it, see how it is made; 64
+  destinations, the reverb, delay and ensemble modes and the City's scene among them
+  ([1.80](docs/MANUAL.md#space-and-mode-destinations); automation recorded on a *Dest* parameter before 1.80 may need
+  re-recording, projects are fine).
 - [Rhythm](docs/MANUAL.md#rhythm): a step gate, Euclidean patterns and ducking, in time with the MPC.
 - [Endless](docs/MANUAL.md#endless-and-the-tide): a rise or fall that never ends.
 

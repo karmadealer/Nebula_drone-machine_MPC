@@ -82,7 +82,7 @@ static void writeWav(const std::string& path, const std::vector<float>& L, const
     std::fclose(f);
 }
 
-static const int kNDst = 57;   // destination choices (1.68: 49; 1.69: 56; 1.76: 57)
+static const int kNDst = 64;   // destination choices (1.68: 49; 1.69: 56; 1.76: 57; 1.80: 64)
 static const char* kNew[8] = {"POWER", "Amp Atk", "Amp Rel", "FEnv Atk", "Drive", "City Lvl", "Evt Rate", "Distance"};
 // 1.71: the instrument alone (no CITY, no WATER); five renamed and rewritten, three appended (180-182).
 static const int kNDstProg = 15;
@@ -181,7 +181,7 @@ int main(int argc, char** argv)
         }
         a.set(iM1Dst, dN(40)); a.set(iPrsDst1, dN(40));
         ok = ok && a.textNow(iM1Dst) == "Shm Mode" && a.textNow(iPrsDst1) == "Shm Mode";
-        CHECK(ok, "Mod / Mac / Press / Wheel Dest: Shm Mode 40, POWER 41, then Amp Atk .. Distance (57 choices since 1.76)");
+        CHECK(ok, "Mod / Mac / Press / Wheel Dest: Shm Mode 40, POWER 41, then Amp Atk .. Distance (64 choices since 1.80)");
         bool names = a.numPrograms() >= 183 && a.progName(167) == "TOUR Step Cloud";
         for (int k = 0; k < kNDstProg; ++k) names = names && a.progName(168 + k) == kDstNames[k];
         CHECK(names && g_dst0 == 168, "the 15 DST programs right after TOUR (168-182)");
