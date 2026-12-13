@@ -56,17 +56,28 @@ inline void Nebula::newChordEnd()
     dispReq_ = true;
 }
 
+// 1.79 Chord Pad: a tap arms NEW CHORD (the next chord played is the BED's); a second tap before a key disarms it.
+// Nothing while the BED is not running (NEW CHORD would end at once).
+inline void Nebula::chordPadTap(Nebula* b)
+{
+    if (b == nullptr || !getBool(kDuo)) return;
+    if (!getBool(kNewChord)) { quiet(kNewChord, 1.0f); dispReq_ = true; }
+    else if (ncKeys_ == 0) newChordEnd();
+}
+
 // Who gets each event. b = the BED while it runs. What is left in ctx is the SOLO's (in place: subMidi_).
 inline void Nebula::duoMidi(mpc::ProcessContext& ctx, Nebula& s, Nebula* b, bool want)
 {
     if (setSt_.load(std::memory_order_relaxed) != 0)
     {   // SET AS BED is at work: keys wait for the new SOLO
+        const int pad = getInt(kChordPad);
         for (int e = 0; e < ctx.numMidiEvents; ++e)
         {
             const mpc::MidiEvent& ev = ctx.midi[e];
             const int n = ev.data[1] & 0x7F;
             if (ev.isAllNotesOff()) queueN_ = 0;
             if (!ev.isNoteOn() && !ev.isNoteOff()) continue;
+            if (n == pad) continue;   // 1.79 Chord Pad: never a note
             int k = 0;
             for (int q = 0; q < queueN_; ++q) if ((queue_[q].data[1] & 0x7F) != n) queue_[k++] = queue_[q];
             queueN_ = k;
@@ -85,12 +96,17 @@ inline void Nebula::duoMidi(mpc::ProcessContext& ctx, Nebula& s, Nebula* b, bool
     }
     if (getBool(kNewChord) && b == nullptr) newChordEnd();
     const bool editBed = b != nullptr && (view_.load(std::memory_order_relaxed) & kEditBed) != 0;
-    const int pb = padBaseNow();
+    const int pb = padBaseNow(), pad = getInt(kChordPad);
     int k = 0;
     for (int e = 0; e < ctx.numMidiEvents; ++e)
     {
         const mpc::MidiEvent& ev = ctx.midi[e];
         const int n = ev.data[1] & 0x7F;
+        if (n == pad && (ev.isNoteOn() || ev.isNoteOff() || ev.status() == 0xA0))
+        {   // 1.79 Chord Pad: its note on is a tap of NEW CHORD; the note never plays (it wins over Pad Notes)
+            if (ev.isNoteOn()) chordPadTap(b);
+            continue;
+        }
         if (editBed && b->liveCc(ev)) continue;   // the mapped knobs turn what the screen shows
         if (ev.isNoteOn() && getBool(kNewChord) && !(pb >= 0 && n >= pb && n < pb + 28) && !(s.mod_.flySrc() != 0 && n == s.mod_.flyNote()))
         {
@@ -617,6 +633,13 @@ inline bool Nebula::duoText(int index, float plain, std::string& out)
         }
         case kEdit: out = plain >= 0.5f ? "BED" : "SOLO"; return true;
         case kNewChord: out = plain >= 0.5f ? "Play a chord" : "Tap + play"; return true;
+        case kChordPad:   // 1.79: the note that taps NEW CHORD (MPC names: 60 = C3, like DUO Split)
+        {
+            if (iv < 0) { out = "Off"; return true; }
+            static const char* const kN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+            out = std::string(kN[iv % 12]) + std::to_string(iv / 12 - 2) + " (" + std::to_string(iv) + ")";
+            return true;
+        }
         case kDuoPair:
             out = (live_.barShown() & 8) && iv > 0 && iv == getInt(kDuoPair) ? "Next bar" : "";
             return !out.empty();

@@ -11,8 +11,8 @@ primo suono a una performance in 10 minuti. I dettagli completi sono nel [manual
 3. Su una traccia plugin scegli **External Plugins → KD → Nebula**.
 
 ## I primi 5 minuti sull'MPC Live III (1.48)
-1. **Caricalo**: traccia plugin → **External Plugins → KD → Nebula**. Si apre sulla pagina **LIVE**
-   (tasto funzione 1; 1.60) con il preset **Start Here**: premi ancora il tasto 1 per **QUICK**.
+1. **Caricalo**: traccia plugin → **External Plugins → KD → Nebula**. Si apre sulla pagina **PERFORM**
+   (tasto funzione 1; LIVE fino alla 1.78) con il preset **Start Here**: premi ancora il tasto 1 per **QUICK**.
 2. **Fai un drone**: accendi **HOLD** (terza colonna), suona un pad grave e la sua quinta, togli le dita:
    il suono continua. Ripremi una nota tenuta per toglierla, una nuova la aggiunge (fino a 4). **RELEASE**
    sfuma tutto.
@@ -35,12 +35,15 @@ tasto per la pagina successiva (dopo l'ultima si torna alla prima):
 
 | Tasto | Gruppo | Pagine (pressioni 1 → 5) |
 |---|---|---|
-| 1 | PLAY | **LIVE** (1.60: azioni, Macro, scene, pad XY) / **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **SOUNDS** (1.73: i preset per tipo di suono, Seamless) / **DUO** (1.77: il tuo drone sotto, il tuo solo sopra) / **HOR LOOP** (1.74: il buco nero e il looper insieme) |
+| 1 | PLAY | **PERFORM** (1.79, era LIVE: azioni, Macro, scene, SET AS BED e NEW CHORD, pad XY) / **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **SOUNDS** (1.73: i preset per tipo di suono, Seamless) / **DUO** (1.77: il tuo drone sotto, il tuo solo sopra) / **HOR LOOP** (1.74: il buco nero e il looper insieme) |
 | 2 | SOUND | ENGINE / TEXTURE / **FILTER** (filtri + inviluppo del volume) / **OSC MOD** (subarmoniche, Cross FM, LFO del filtro) |
-| 3 | LAYERS | **HARMONY** (tonalità, accordi e progressioni) / STARS / **CLOUD** (Grain + Texture) / WATER / **MIXER** (1.60: mute degli strati, Swell In, FADE OUT, Safety, mappe MIDI) |
+| 3 | LAYERS | **HARMONY** (tonalità, accordi e progressioni) / STARS / **CLOUD** (Grain + Texture) / WATER / COSMOS |
 | 4 | FX | FX / REVERB / **RESONATE** (Colour + corde simpatiche) / **MAC B-C** (destinazioni B e C delle macro; dalla 1.53 qui) |
 | 5 | MOTION | EVOLVE / ORBIT / MUTATE (con Morph) / MOVE (con lo spazio 3D) / **JOURNEY** (1.60: il viaggio tra le scene, Quantize) |
-| 6 | MOD | **MACROS** (1.60: da PLAY; Moods, Macro e la loro destinazione A, una riga per macro) / LFO / MOD 1-4 / MOD 5-8 / **EXPRESS** (pressione, mod wheel e le sorgenti Chaos, Walk, Follow, Vox LFO) |
+| 6 | MOD | **MACROS** (1.60: da PLAY; Moods, Macro e la loro destinazione A, una riga per macro) / LFO / MOD 1-4 / MOD 5-8 / **EXPRESS** (pressione, mod wheel e le sorgenti Chaos, Walk, Follow, Vox LFO) / **MIXER** (1.79: l'ultima pagina, le impostazioni: mute degli strati, Swell In, FADE OUT, Safety, mappe MIDI) |
+
+Prima le pagine del suono, in fondo quella tecnica (MIXER). **Dove sono?** (1.79) In basso a destra ogni pagina dice
+il tasto, il suo posto sul tasto e il suo posto tra tutte e 32: *PLAY 2/5 · 2/32* è QUICK.
 
 **Dove sono finite le pagine della 1.46**: PERFORM è sparita (le 16 Q-Link del Program Mode sono le
 stesse di prima); AMP è dentro FILTER; CHORDS dentro HARMONY; SOURCES dentro EXPRESS; MACRO AMT è
@@ -662,15 +665,15 @@ tra due valori). Una route può accendere un modulo che è a 0 (Cross FM, una su
 Le route che avevi restano come erano.
 Prova: Mod 1 = LFO 1 (Square, lento) → **Flt Mode**, Depth 50 %: il filtro cambia carattere a ogni mezzo giro.
 
-## 6w. Il pad XY (pagina LIVE, tasto 1, quarta colonna; 1.57, su LIVE dalla 1.60)
+## 6w. Il pad XY (pagina PERFORM, tasto 1, quarta colonna; 1.57, su LIVE dalla 1.60, PERFORM dalla 1.79)
 Un dito muove due cose insieme: trascina **in orizzontale** per **XY X**, **in verticale** per **XY Y**. In basso
 a sinistra è il riposo (0 %); più ti allontani, più succede. È fatto per gesti lenti, in diagonale.
 - **Cosa muove lo decide il preset.** Nei preset **BHL**: in orizzontale **dentro il buco nero** (Horizon,
   quanto la Macro 1; in *Singularity* fuori). In tutti gli altri: in orizzontale **più brillante** (più scuro
   se il preset è già brillante), in verticale **più spazio** (riverbero). I valori lo dicono: *Horizon 40 %*,
   *Bright 40 %*, *Reverb 70 %*.
-- Sopra il pad gli stessi due valori sono **manopole** (Q-Link 16 e 12 della pagina): per movimenti precisi e
-  se il pad non dovesse funzionare sul tuo MPC.
+- Gli stessi due valori sono sui **Q-Link 8 e 4** della pagina (le due righe del pad): girali per movimenti precisi,
+  il cursore si sposta. Sopra il pad (1.79) ci sono **SET AS BED** e **NEW CHORD** del DUO.
 - **I tuoi gesti**: XY X e XY Y sono anche **sorgenti** della matrice (in fondo alla lista Src, dopo Vox LFO).
   Ogni preset li ha già negli slot 8 e 7 (pagina **MOD 5-8**): cambia lì destinazione o profondità e il pad
   muove quello che vuoi, una qualsiasi delle 41 destinazioni.
@@ -681,9 +684,11 @@ a sinistra è il riposo (0 %); più ti allontani, più succede. È fatto per ges
 Prova: **BHL Slow Fall**, un accordo con HOLD, poi porta piano il dito dal basso a sinistra in alto a destra:
 il drone scende verso l'ottava e si apre nello spazio.
 
-## 6x. Dal vivo: scene, viaggio, suoni (pagine LIVE, JOURNEY, SOUNDS, MIXER; 1.60)
-**LIVE** è la pagina da palco (tasto 1, prima pressione): a sinistra **MUTATE, COLLAPSE, FADE OUT, JOURNEY**,
-poi le 4 **Macro**, poi **STORE**, HOLD e gli **8 pad delle scene**, a destra il **pad XY**.
+## 6x. Dal vivo: scene, viaggio, suoni (pagine PERFORM, JOURNEY, SOUNDS, MIXER; 1.60)
+**PERFORM** (LIVE fino alla 1.78) è la pagina da palco (tasto 1, prima pressione): tutto quello che suoni dal vivo,
+così puoi restare lì. A sinistra **MUTATE, COLLAPSE, FADE OUT, JOURNEY**, poi le 4 **Macro** (Swell, Space, Power,
+Fall o quelle del preset), poi **STORE**, HOLD e gli **8 pad delle scene**, a destra **SET AS BED** e **NEW CHORD**
+del DUO sopra il **pad XY**.
 - **Salvare una scena**: accendi **STORE**, tocca un pad (1–8): il suono di adesso è salvato lì e STORE si spegne.
   Ne puoi salvare otto per progetto; si salvano col progetto.
 - **Suonare una scena**: tocca il suo pad. Il suono ci scivola in **Scene Glide** (pagina JOURNEY; 4 s, 0 = subito).
@@ -696,7 +701,7 @@ poi le 4 **Macro**, poi **STORE**, HOLD e gli **8 pad delle scene**, a destra il
 - **I suoni** (pagina **SOUNDS**, tasto 1 premuto tre volte; 1.73): a sinistra tocca un tipo (Pads, Drones, Brass…),
   a destra tocca un suono. Le frecce mostrano gli altri. *Now playing* dice sempre quale suono senti. Con **Seamless**
   (es. 8 s) il cambio scivola dal suono che senti al nuovo, senza salti: vale anche per la lista preset dell'MPC.
-- **Il mixer** (pagina **MIXER**, tasto 3 premuto sei volte): **Mute** di Water, Stars, Grain, Strings, Texture
+- **Il mixer** (pagina **MIXER**, tasto 6 premuto sei volte: dalla 1.79 è l'ultima pagina, quella delle impostazioni): **Mute** di Water, Stars, Grain, Strings, Texture
   con dissolvenza (Mute Fade); **Swell In** fa nascere il drone piano dopo il silenzio; **FADE OUT** sfuma tutto,
   code comprese, in **Fade Time** (il finale); **Safety** trattiene i salti di volume (COLLAPSE, MUTATE).
 - **Pad e manopole esterne**: **Pad Notes** trasforma 28 note in pulsanti (scene, gli 8 preferiti, mute, COLLAPSE, MUTATE,
@@ -724,6 +729,11 @@ suoni tuoi.
   intorno allo schermo. Toccala per passare dall'uno all'altro.
 
 **Dai un altro accordo al BED**: tocca **NEW CHORD** e suonalo. Quando lasci i tasti, la tastiera torna al SOLO.
+NEW CHORD c'è anche su PERFORM (1.79).
+
+**NEW CHORD da un pad** (1.79): sulla pagina DUO, colonna 4 in basso, **Chord Pad** sceglie la nota di un pad o di un
+tasto (*Off* di base; il valore mostra la nota, es. *C1 (36)*). Quella nota non suona più: un tocco è NEW CHORD, un
+secondo tocco prima di suonare lo annulla. Vince su Pad Notes se usano la stessa nota. Con DUO spento non fa nulla.
 
 **Il resto**
 - **BED Volume**: il livello del BED. **Drama**: in giù scuro e lontano, a 50 % il suono com'è, in su più aperto.

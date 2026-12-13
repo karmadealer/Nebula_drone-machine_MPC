@@ -66,7 +66,7 @@ static const char* const kNotInSnapshot[] = {
        "Mute Cosmos", "Init Layer", "Mut Dir", "Mute City", "Sound Type", "Sound Page", "Sound", "DUO", "DUO Chords",
        "DUO Split", "BED Chord", "Pedal", "Chord Glide", "Drama", "Make Room", "BED Volume", "BED Octave",
        "BED Sound", "Sound For", "Progression", "Chord Bars", "DUO Pair", "Example", "Example In", "KEEP",
-       "SET AS BED", "EDIT", "NEW CHORD", "DUO View"
+       "SET AS BED", "EDIT", "NEW CHORD", "DUO View", "Chord Pad"
 };
 
 int main(int argc, char** argv)

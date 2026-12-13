@@ -216,7 +216,9 @@ inline void Nebula::reset()
     {   // 1.77: a preset for one engine of DUO: the shared output stage goes on
         const bool was = engOnly_;
         if (newState && keepG_.exchange(false, std::memory_order_acq_rel)) engOnly_ = true;
-        liveReset(hardReset || newState);
+        // 1.79: a loaded project keeps its SOUNDS page (schema 52 on: 1.74+, which all save it; 1.73 is schema 51 too,
+        // but 1.72's schema 51 projects do not have it).
+        liveReset(hardReset || newState, newState && stagedSchema_ >= 52);
         engOnly_ = was;
     }
     publishEvo();

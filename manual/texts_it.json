@@ -60,7 +60,7 @@
         ],
         "flusso_note": "Con **Cross FM** (OSC MOD) le voci si modulano tra loro. Ogni voce aggiunge le note d'accordo di **Drone Voices** (HARMONY) e un fruscio che segue le note (Noise). Le **stelle** (STARS) entrano nel bus prima degli effetti. **Evoluzione, LFO, Gravity, Flyby, pressione dei pad e mod wheel** non fanno suono: muovono i parametri. Colour, Grain, Strings e Texture sono **spenti di fabbrica** (mix a 0) e non consumano CPU finché non li alzi.",
         "navigazione": [
-          "Le 32 pagine stanno su **sei tasti funzione**: **1 PLAY** (LIVE, QUICK, SOUNDS, DUO, HOR LOOP), **2 SOUND** (ENGINE, TEXTURE, FILTER, OSC MOD), **3 LAYERS** (HARMONY, STARS, CLOUD, WATER, COSMOS, MIXER), **4 FX** (FX, REVERB, RESONATE, MAC B-C), **5 MOTION** (EVOLVE, ORBIT, MUTATE, MOVE, JOURNEY, RHYTHM, STEPS, ARP CITY), **6 MOD** (MACROS, LFO, MOD 1-4, MOD 5-8, EXPRESS). Premi un tasto per la sua prima pagina; **premi di nuovo lo stesso tasto** per passare alla pagina successiva del gruppo (dopo l'ultima si torna alla prima). In questa scheda ogni pagina riporta il suo tasto e quante volte premerlo.",
+          "Le 32 pagine stanno su **sei tasti funzione**: **1 PLAY** (PERFORM, QUICK, SOUNDS, DUO, HOR LOOP), **2 SOUND** (ENGINE, TEXTURE, FILTER, OSC MOD), **3 LAYERS** (HARMONY, STARS, CLOUD, WATER, COSMOS), **4 FX** (FX, REVERB, RESONATE, MAC B-C), **5 MOTION** (EVOLVE, ORBIT, MUTATE, MOVE, JOURNEY, RHYTHM, STEPS, ARP CITY), **6 MOD** (MACROS, LFO, MOD 1-4, MOD 5-8, EXPRESS e, ultima, MIXER: le impostazioni). In basso a destra ogni pagina dice dove si trova (*PLAY 2/5 · 2/32*). Premi un tasto per la sua prima pagina; **premi di nuovo lo stesso tasto** per passare alla pagina successiva del gruppo (dopo l'ultima si torna alla prima). In questa scheda ogni pagina riporta il suo tasto e quante volte premerlo.",
           "In alto a destra ogni pagina mostra il **flusso del segnale**: MOTION, poi VOICES → FILTER → COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT. Gli stadi su cui lavora la pagina sono accesi; le pagine di movimento e modulazione accendono MOTION e la linea sotto la catena, perché agiscono su tutto."
         ],
         "qlink": [
@@ -88,7 +88,7 @@
       },
       "pages": {
         "QUICK": {
-          "scopo": "La pagina per suonare (seconda di PLAY dalla 1.60, dopo LIVE): i 4 **Moods** (Drone, Space, Dream, Memory: cambiano carattere a ogni programma), le 4 **Macro** del programma, poi Hold e i pulsanti per fotografare e cambiare l'evoluzione.",
+          "scopo": "La pagina per suonare (seconda di PLAY dalla 1.60, dopo PERFORM, che fino alla 1.78 si chiamava LIVE): i 4 **Moods** (Drone, Space, Dream, Memory: cambiano carattere a ogni programma), le 4 **Macro** del programma, poi Hold e i pulsanti per fotografare e cambiare l'evoluzione.",
           "nota": "Una Macro senza destinazione A (Mac Dest A Off, pagina MACROS) appare grigia: funziona lo stesso, ma in quel programma non muove ancora nulla. HOLD, CAPTURE, RECALL e RE-EVOLVE mostrano il loro stato in grande accanto al nome (Held 2, Exact, Ready, Gen 14). HOLD sta nella stessa posizione su HOR LOOP, MOMENT su EVOLVE.",
           "prova": "tieni un accordo, premi HOLD, poi gira piano Space e Dream."
         },
@@ -98,7 +98,7 @@
         },
         "MAC B-C": {
           "scopo": "Le destinazioni B e C delle 4 macro, con la loro quantità: una riga per macro, come MACROS.",
-          "prova": "Mac2 Dest B su Volume, Amt B -50 %, poi gira la Macro 2 su LIVE."
+          "prova": "Mac2 Dest B su Volume, Amt B -50 %, poi gira la Macro 2 su PERFORM."
         },
         "ENGINE": {
           "scopo": "I due oscillatori e il sub: forma d'onda, intonazione, volume e posizione stereo. **Sub Shape** (1.65, ultima cella in basso a destra) sceglie la forma del sub: Sine o Parabola, più tonda e piena.",
@@ -186,7 +186,7 @@
           "nota": "In basso (1.76) otto **esempi**: tieni un accordo e toccane uno. Riempie una colonna libera, così vedi com'è fatto. OFF rimette tutto com'era; KEEP lo tiene. Non tocca mai ciò che il suono usa, né MOD 7 e 8 (pad XY). Preset e scene lo tolgono. Con DUO muove il SOLO. **Tre da fare a mano**: (1) *il suono respira*: LFO 4 Sine, Rate 7 s; Src LFO 4, Dest Volume, Depth 50 %. (2) *Premi e si apre*: su EXPRESS Press Dest 1 Cutoff, Amt +40 %. (3) *Una manopola, due cose*: Mac1 Dest A Cutoff +60 % su MACROS, Mac1 Dest B Volume -40 % su MAC B-C, poi gira la Macro 1."
         },
         "MOD 5-8": {
-          "scopo": "Come MOD 1-4, colonne 5–8. MOD 7 e MOD 8 sono il pad XY di LIVE in tutti i preset. Più colonne sulla stessa destinazione si sommano.",
+          "scopo": "Come MOD 1-4, colonne 5–8. MOD 7 e MOD 8 sono il pad XY di PERFORM in tutti i preset. Più colonne sulla stessa destinazione si sommano.",
           "prova": "su una colonna libera Src Steps, Dest Cutoff: il filtro segue i 16 passi di STEPS."
         },
         "EXPRESS": {
@@ -194,8 +194,8 @@
           "nota": "Chaos, Walk e Vox LFO entrano in CAPTURE / RECALL. 1.65: la destinazione **POWER** muove insieme cutoff, volume, detune, drive del nastro ed ensemble: il gonfiarsi di una sezione di ottoni in un gesto (dalla 1.68 anche da Macro e slot MOD).",
           "prova": "Press Dest 1 su POWER, poi premi i pad più forte: più brillante, più forte, più largo, tutto insieme."
         },
-        "LIVE": {
-          "scopo": "**La pagina da palco** (1.60; Nebula si apre qui, QUICK è una pressione di PLAY più avanti). A sinistra le azioni **MUTATE, COLLAPSE, FADE OUT, JOURNEY**; poi le 4 **Macro**; poi **STORE**, HOLD e gli **8 pad delle scene**; a destra il **pad XY**.",
+        "PERFORM": {
+          "scopo": "**La pagina da palco** (1.79, era LIVE; Nebula si apre qui, QUICK è una pressione di PLAY più avanti): tutto quello che suoni dal vivo. A sinistra le azioni **MUTATE, COLLAPSE, FADE OUT, JOURNEY**; poi le 4 **Macro**; poi **STORE**, HOLD e gli **8 pad delle scene**; a destra **SET AS BED** e **NEW CHORD** del DUO sopra il **pad XY** (i suoi Q-Link: XY X e XY Y).",
           "nota": "Per salvare una scena: STORE acceso, poi tocca un pad (STORE si spegne da solo). Per suonarla: tocca il pad, il suono ci scivola in Scene Glide (pagina JOURNEY). Con Quantize acceso (pagina JOURNEY) e l'MPC in play, scene, MUTATE e COLLAPSE partono sulla battuta.",
           "prova": "salva una scena (STORE, poi un pad), cambia il suono, tocca il pad: torna scivolando."
         },
@@ -205,12 +205,12 @@
           "prova": "scegli un tipo, tocca un suono; con Seamless a 4 s il vecchio scivola nel nuovo."
         },
         "MIXER": {
-          "scopo": "**Mixer dal vivo** (1.60): togli e rimetti gli strati (**Mute** Water, Stars, Grain, Strings, Texture, Cosmos e, dalla 1.67, City) con una dissolvenza; **Swell In** fa nascere il drone piano; **FADE OUT** sfuma tutto, code comprese, fino al silenzio; **Safety** protegge l'uscita dai salti di volume. In fondo le mappe MIDI per pad e manopole esterne. Dalla 1.63, sotto le mappe MIDI, i pad **Init Layer**: un tocco riporta uno strato alle impostazioni di partenza.",
+          "scopo": "**Mixer e impostazioni** (1.60; dalla 1.79 l'ultima pagina, tasto 6): togli e rimetti gli strati (**Mute** Water, Stars, Grain, Strings, Texture, Cosmos e, dalla 1.67, City) con una dissolvenza; **Swell In** fa nascere il drone piano; **FADE OUT** sfuma tutto, code comprese, fino al silenzio; **Safety** protegge l'uscita dai salti di volume. In fondo le mappe MIDI per pad e manopole esterne. Dalla 1.63, sotto le mappe MIDI, i pad **Init Layer**: un tocco riporta uno strato alle impostazioni di partenza.",
           "nota": "Uno strato mutato suona come il suo livello a 0. Le tabelle di Pad Notes e CC Map sono nel manuale (docs/MANUAL.md: Pad map, MPK CC map).",
           "prova": "tocca un Mute per sfumare uno strato; un pad INIT riporta quello strato all'inizio."
         },
         "JOURNEY": {
-          "scopo": "**Il viaggio** (1.60): Nebula attraversa da solo le scene 1 → 2 → 3 → 4, ogni tappa in 1–20 minuti con la sua curva. A sinistra Scene Glide (quanto dura il passaggio a una scena toccata), Quantize, Jrny Loop e JOURNEY; al centro le scene come su LIVE.",
+          "scopo": "**Il viaggio** (1.60): Nebula attraversa da solo le scene 1 → 2 → 3 → 4, ogni tappa in 1–20 minuti con la sua curva. A sinistra Scene Glide (quanto dura il passaggio a una scena toccata), Quantize, Jrny Loop e JOURNEY; al centro le scene come su PERFORM.",
           "nota": "Servono almeno due scene salvate (le vuote si saltano). Il valore di JOURNEY dice dove sei: *1>3 2:10* = dalla scena 1 alla 3, mancano 2 min 10 s. Si ferma toccando una scena, cambiando preset o spegnendolo.",
           "prova": "salva le scene 1-4, imposta i tempi delle tappe, poi JOURNEY: un viaggio lento da solo."
         },
@@ -1461,6 +1461,10 @@
         "NEW CHORD": {
           "cosa": "Dà un altro accordo al BED: toccalo, suona, lascia i tasti.",
           "valori": "Tap + play, Play a chord"
+        },
+        "Chord Pad": {
+          "cosa": "(1.79) La nota di un pad o di un tasto che tocca NEW CHORD. Quella nota non suona; vince su Pad Notes.",
+          "valori": "Off, una nota (es. C1 (36))"
         },
         "Chords By": {
           "cosa": "Cosa suona il BED: il tuo accordo, oppure accordi della tonalità scelti da un tasto basso, da otto pad (note 36–43) o da una progressione a tempo.",

@@ -4,6 +4,18 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.79.0 — Easier to use
+- **PERFORM** (key 1, first page; it was LIVE): everything you play live on one page. MUTATE, COLLAPSE, FADE OUT,
+  JOURNEY; the four macros; STORE, HOLD and the eight scene pads; and now DUO's **SET AS BED** and **NEW CHORD** above
+  the XY pad. The XY pad's Q-Links are the two knobs of its own rows (4 and 8).
+- **Where am I?** The bottom right of every page shows its key and its place: *PLAY 2/5 · 2/32*.
+- **The set-up page is last**: MIXER (mutes, Swell In, FADE OUT, Safety, Pad Notes, CC Map, Init Layer) moved from key
+  3 to the end of key 6. The sound pages come first. No control changed its Q-Link on its page.
+- **NEW CHORD from a pad**: new **Chord Pad** on the DUO page (bottom of column 4). Pick the note of a pad or key: a
+  tap is NEW CHORD, and that note never plays. Off by default.
+- **SOUNDS**: a saved project opens the page where you left it.
+- Sound and projects unchanged: every factory program and project plays as in 1.78.
+
 ## 1.78.12 — Internal restructuring
 - Internal restructuring: no change to the sound or your projects.
 

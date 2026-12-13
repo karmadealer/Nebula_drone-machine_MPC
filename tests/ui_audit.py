@@ -117,6 +117,11 @@ def audit(project, dll):
             m = PARAM.match(str(bound or ""))
             if m and int(m.group(1)) >= n:
                 fails["bound to a missing parameter"].append((where, cd["name"], bound))
+            if cd["type"] == "XYPad":   # 1.79: the pad is the control of its two parameters (PERFORM: XY X / XY Y)
+                for k in ("xPositionHandle", "yPositionHandle"):
+                    pm = PARAM.match(str(data.get(k, "")))
+                    if pm:
+                        placed[int(pm.group(1))].add(where.split("/")[0])
             if cd["type"] == "Label":
                 if data.get("type") == "Text":
                     bad_text(where + "/" + cd["name"], data.get("text", ""))

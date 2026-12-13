@@ -4,6 +4,47 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.79.0 — Usability: PERFORM, page counter, set-up page last, Chord Pad, Sound Type on load
+
+Version 8900; one parameter appended (444 Chord Pad, 445 in all), schema 55 (unchanged), programs unchanged. A feature
+commit after the refactor; the sound of every program and project is unchanged (results below).
+- **PERFORM** replaces LIVE (PLAY sub-tab 1). The MPC allows 32 tabs and Nebula has 32, and LIVE already held the
+  live controls (bar actions, macros, STORE / HOLD / scene pads, XY), so the page took LIVE's place instead of
+  pushing one out. Columns 1-3 as LIVE; column 4: SET AS BED, NEW CHORD (DUO's big pads), then the XY pad over rows
+  3-4, whose cells in ui.json are now XY X / XY Y: their Q-Links (8, 4), drawn as the pad only (skin_build skips the
+  cells under an XY pad). `build(fixed_except=...)`: SET AS BED and NEW CHORD sit in column 4 on PERFORM and column 1
+  on DUO (MUTATE / JOURNEY hold those cells on PERFORM); every other shared control keeps its cell.
+- **Page counter** (`build(counter=True)`): a Text label right of the try line on every page, "KEY n/m · n/32".
+- **MIXER** (Safety, Pad Notes, CC Map, the mutes, Init Layer) moved from LAYERS' end to MOD's end, the last page;
+  only the page order changed (ui.json page order + GROUPS). CPU Guard stays on TEXTURE, beside Voices and Unison,
+  which it caps (MIXER has no free cell).
+- **Chord Pad** (id `chordpad`, int -1..127, -1 = Off; isLive and isGlobal by position, outside the snapshot like
+  NEW CHORD): duoMidi() takes its note on as a tap of NEW CHORD (`chordPadTap()`: arms it while the BED runs; a
+  second tap before a key disarms it), its note off / poly pressure too, ahead of the NEW CHORD capture, Pad Notes
+  and Chords By; the SET AS BED queue drops it. handleMidi() drops the note before Pad Notes, so it never plays with
+  DUO off either. Value text "C1 (36)" (MPC names, C3 = 60). DUO page column 4 row 4; the As Played help card is
+  three rows high. snaptest's kNotInSnapshot and scenario.h's not-jumpable list gain it.
+- **Sound Type in host_sim**: the state round trip failed on 418 Sound Type because a loaded project's fresh reset
+  moved the SOUNDS page to the program's type (`soundSync()`). Now `LiveEngine::reset(p, fresh, keepView)` with
+  keepView = a loaded project of schema 52 on (1.74+, which all saved the page) calls `SoundsPage::keep()`: the saved
+  type and page (clamped), Sound = the program's slot when it is in that type. An opened instance, a program change
+  and older projects follow the program as before. Browsing only: nothing audible changes.
+- **ui.json lists**: the 41 `"widget": "slider"` cells (Nebula's list boxes, never the MPC's generic slider) are
+  `"knob"` with the menu overlay, so the SDK's gen_ui no longer warns; make_skins LISTS / skin_build LIST_BOXES draw
+  them as list boxes exactly as before (same components).
+- **Tests**: scenario.h `REGRESS_SKIP=id,...` (scenregress, stateregress): chunks compared without those entries, a
+  new build may append parameters (checkpoint values compared over the reference's count).
+  soundstest's project check follows the new rule (a 1.79 project: the page it was saved on; a 1.72 one: its program).
+- **Results** (vs 1.78.12, nebula_r8b): regress 201 and regressq 1217 PASS bit for bit, plain and FMA; scenregress
+  (`REGRESS_SKIP=chordpad`) 64 runs PASS, audio, parameters and chunks, plain and FMA; stateregress
+  (`REGRESS_SKIP=chordpad,sndtype,sndpage,sound`, references 1.70 / 1.75 / 1.77.1) 1607 checks PASS, plain and FMA,
+  no audio difference anywhere (chunks differ only by the appended Chord Pad, the scene blocks' extra float and, for a
+  chunk saved before any audio, the SOUNDS page kept on load). duotest x3 (with the Chord Pad checks), livetest,
+  soundstest (with the 1.72 reference), snaptest, synctest, r2-r8 tests PASS; skin_check and tests/ui_audit.py PASS
+  (445 parameters, 32 pages); build.py native / arm32 / arm64 0 errors 0 warnings (no generic-slider warning);
+  host_sim seeds 1234 and 7 no FAIL (Sound Type round trip fixed), one WARN as in 1.78.12 (re-saved chunk size).
+  Not run here: offtest, guardtest; the hardware test is the user's.
+
 ## 1.78.12 — Engine refactor R8b: the control code, DUO and the examples; the refactor is complete
 
 Version 8812; no change to the sound, the parameters, the programs or the project format (schema 55). Phase R8b, the

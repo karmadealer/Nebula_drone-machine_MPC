@@ -27,6 +27,8 @@ public:
     template <class P> void view(P& p, int type);
     // The page goes to program pr.
     template <class P> void sync(P& p, int pr);
+    // 1.79: a loaded project plays program pr; the page stays on the type and page it was saved with.
+    template <class P> void keep(P& p, int pr);
     // parameterChanged() of Sound Type / Sound Page / Sound (any thread).
     template <class P> void changed(P& p, int index, float plain);
 
@@ -75,6 +77,16 @@ template <class P> inline void SoundsPage::sync(P& p, int pr)
     if (pr < 0 || pr >= (int)type_.size()) return;
     cur_.store(pr, std::memory_order_relaxed);
     view(p, type_[(size_t)pr] < 0 ? p.whole(kSndType) : type_[(size_t)pr]);
+}
+
+template <class P> inline void SoundsPage::keep(P& p, int pr)
+{
+    if (pr < 0 || pr >= (int)type_.size()) return;
+    cur_.store(pr, std::memory_order_relaxed);
+    const int type = mpc::dsp::clamp(p.whole(kSndType), 0, nebsounds::kTypes - 1), n = n_[type];
+    p.quiet(kSndType, (float)type);
+    p.quiet(kSndPage, (float)mpc::dsp::clamp(p.whole(kSndPage), 0, std::max(0, (n - 1) / nebsounds::kPerPage)));
+    p.quiet(kSound, (float)(type_[(size_t)pr] == type ? slot_[(size_t)pr] : 0));
 }
 
 template <class P> inline void SoundsPage::changed(P& p, int index, float plain)

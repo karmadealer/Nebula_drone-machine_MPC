@@ -89,7 +89,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 8812;   // 1.78.12 (1*1000 + 78*100 + 8, monotonic)
+        i.version = 8900;   // 1.79.0 (1*1000 + 79*100 + 0, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -505,7 +505,7 @@ private:
     // gliding (with DUO, duoDisplay() does it).
     void liveTick(const mpc::ProcessContext& ctx);
     void outTick();   // either engine (DUO: duoPiece())
-    bool liveMoving(); bool liveWaits(); int64_t liveBarIn(const mpc::ProcessContext& ctx); void liveReset(bool fresh);
+    bool liveMoving(); bool liveWaits(); int64_t liveBarIn(const mpc::ProcessContext& ctx); void liveReset(bool fresh, bool keepView = false);
     void liveEdited(int index); bool livePad(const mpc::MidiEvent& ev); bool liveCc(const mpc::MidiEvent& ev);
     float swellMs(bool newPhrase); void liveOutEnd();
     void progGo(int pr, uint64_t start);   // the set list's, SOUNDS page's, DUO's
@@ -558,7 +558,7 @@ private:
     // under_; As Played holds its chord, chord_; else, isBed_, six voices play the chords of the key); the texts.
     void duoPiece(mpc::ProcessContext& ctx); void duoMidi(mpc::ProcessContext& ctx, Nebula& s, Nebula* b, bool want);
     bool duoTakes(const mpc::MidiEvent& ev, Nebula& s, bool ready); void duoOut(float* L, float* R, int n, bool mix);
-    void duoSend(int chord, int vel, int at); void newChordEnd();
+    void duoSend(int chord, int vel, int at); void newChordEnd(); void chordPadTap(Nebula* b);
     int duoLead(const mpc::ProcessContext& ctx, int chord, bool tap, bool fresh);
     void pairInit(); void pairGo(int p, uint64_t start); void pairCheck();
     bool bedSounds() const; void bedEvent(const mpc::MidiEvent& ev); void bedTick(); void bedVoices(bool hit);

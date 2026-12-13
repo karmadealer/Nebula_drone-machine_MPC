@@ -920,7 +920,8 @@ Keep harnesses here; never put build outputs in this folder.
 - **soundstest.exe `<new.dll>` [`<1.72 reference dll>`|`-`]** (1.73 SOUNDS page, build with `-Iframework
   -Iplugins/Nebula/src`; a few seconds): every factory program on the page once, names all different; every button
   loads its program with the values of the MPC's list; browsing is bit for bit silent in the sound; the ends of a list;
-  the MPC's list and the set list move the page; Seamless, Quantize (*Next:*); projects of 1.73 and (reference) 1.72.
+  the MPC's list and the set list move the page; Seamless, Quantize (*Next:*); projects of 1.73 and (reference) 1.72 (1.79: a 1.74+ project opens the page it was
+  saved on, a 1.72 one its program's page).
 - **duotest.exe [`cpu`] [`<older dll> ...`]** (1.74-1.77 DUO, with duobed.h; the plugin is built in, build with `-Iframework
   -Iplugins/Nebula/src`; about a minute, longer with `cpu`): starting; Left Hand, Pads, Auto and the pairs; voicings in 12
   keys and six scales; pedal, glide, Drama, Make Room; what stops the BED; block sizes; no allocation on the audio thread;
@@ -989,6 +990,14 @@ Keep harnesses here; never put build outputs in this folder.
     program, six with 40 seeded random parameter values after 0.5 s of audio) load into both builds alike: same chunk,
     same audio, same chunk after it. R0 run: `nebula_ref170.dll` (1.70.0), `nebula_ref175.dll` (1.75.0) and
     `nebula_ref1771.dll` (1.77.1) as the older versions.
+  - **`REGRESS_SKIP=id,id,...`** (1.79, scenregress and stateregress, scenario.h): the project chunks are recorded and
+    compared without those parameters' entries, and the new build may have more parameters than the reference (an
+    appended one; the checkpoints then compare the reference's count). 1.79.0 vs 1.78.12: `REGRESS_SKIP=chordpad`
+    (the appended Chord Pad), and for stateregress also `sndtype,sndpage,sound`: a chunk saved right after a load,
+    before any audio, still holds the SOUNDS page it was saved with (1.79 keeps it on a project load; 1.78 moved it to
+    the program's type). The scene blocks in the NEBX extra hold one float per parameter, so they are trimmed to the
+    reference's count (`REGRESS_SCENE_PARAMS=444`, set with the skip); DUO's nested BED chunk is stripped the same way.
+    Audio is compared as always. Result for 1.79.0: scenregress and stateregress PASS, plain and FMA.
   - **snaptest.exe** `[verbose]` (engine refactor R1; build like scenregress, `-Iplugins/Nebula/src`; < 1 s): the parameter
     snapshot without the audio path (NebulaTypes.h included first, on its own; Nebula.cpp compiled in). The fill is pure
     and deterministic; each parameter's footprint (snapshot bytes that change between normalised 0 and 1) is disjoint

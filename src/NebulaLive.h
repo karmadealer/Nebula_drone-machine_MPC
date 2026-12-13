@@ -84,7 +84,8 @@ public:
     // Samples from the start of this piece to the next Quantize line (0 = act now).
     template <class P> int64_t barIn(P& p, const Transport& t) const;
     // reset(): fresh = an opened instance or a loaded project; else a program change (or a resume).
-    template <class P> void reset(P& p, bool fresh);
+    // keepView (1.79): a loaded project that saved the SOUNDS page (schema 52 on): the page stays as saved.
+    template <class P> void reset(P& p, bool fresh, bool keepView = false);
     // A change to program pr, gliding over Seamless (0: at once), starting at grid sample `start`.
     template <class P> void progGo(P& p, int pr, uint64_t start);
     // MIDI: Pad Notes and CC Map (true = the event was theirs; it does not play).
@@ -490,7 +491,7 @@ template <class P> inline bool LiveEngine::moving(P& p) const
 // fresh: an opened instance or a loaded project (no glide, no journey, never silent).
 // Otherwise: a program change (or a resume): the journey stops; with Seamless the sound glides from
 // what it was to the new program (tails and held notes went on anyway: a program change is no reset).
-template <class P> inline void LiveEngine::reset(P& p, bool fresh)
+template <class P> inline void LiveEngine::reset(P& p, bool fresh, bool keepView)
 {
     const uint64_t clk = p.clock();
     const uint64_t gc = clk - clk % kTick;
@@ -507,7 +508,8 @@ template <class P> inline void LiveEngine::reset(P& p, bool fresh)
         sceneReq_.store(0, std::memory_order_relaxed); favReq_.store(0, std::memory_order_relaxed);
         sounds_.clearRequest(); if (!p.engOnly()) p.clearPair();
         p.exReset();
-        soundSync(p, p.program());   // the SOUNDS page opens on the project's program
+        if (keepView) sounds_.keep(p, p.program());   // 1.79: the page as the project saved it
+        else soundSync(p, p.program());   // the SOUNDS page opens on the program
         for (int k = 0; k < kMutes; ++k) muteG_[k] = p.on(muteParam(k)) ? 0.0f : 1.0f;
         muteClock_ = gc; muteMoving_ = false;
         swEnd_ = 0;

@@ -29,10 +29,12 @@ int main(int argc, char** argv)
         else if (!std::strncmp(argv[i], "plan=", 5)) onlyPlan = std::atoi(argv[i] + 5);
         else if (!std::strncmp(argv[i], "prog=", 5)) { p0 = std::atoi(argv[i] + 5); const char* d = std::strchr(argv[i] + 5, '-'); p1 = d ? std::atoi(d + 1) : p0; }
     }
+    scnSkipFromEnv();
     int np = 0, npb = 0, nparA = 0, nparB = 0;
     std::vector<std::string> pname;
     { Inst x(fa), y(fb); np = x.numPrograms(); npb = y.numPrograms(); nparA = x.e->numParams; nparB = y.e->numParams;
-      bool names = np == npb && nparA == nparB;
+      bool names = np == npb && (g_skip.empty() ? nparA == nparB : nparA <= nparB);
+      if (!g_skip.empty() && nparA < nparB) g_scnParams = nparA;   // 1.79: the new build appends parameters
       for (int p = 0; names && p < np; ++p) { pname.push_back(x.progName(p)); names = pname.back() == y.progName(p); }
       if (!names) { printf("RESULT FAIL: the two builds have different programs or parameters (%d/%d programs, %d/%d parameters)\n", np, npb, nparA, nparB); return 1; } }
 

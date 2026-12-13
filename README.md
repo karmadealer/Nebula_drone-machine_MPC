@@ -43,7 +43,7 @@ Nebula is an instrument, so it does not run on the MPC Sample. Its effect versio
 
 ## Your first 5 minutes
 
-1. **Load it.** Nebula opens on the **LIVE** page with the preset **Start Here**. Press function key 1 once
+1. **Load it.** Nebula opens on the **PERFORM** page (everything you play live) with the preset **Start Here**. Press function key 1 once
    more for **QUICK**.
 2. **Make a drone.** Turn **HOLD** on (third column of QUICK), play a low pad and its fifth, then let go:
    the sound keeps going. Play a held note again to take it out, a new one to add it (up to 4).
@@ -64,14 +64,15 @@ the four columns of the page you're on.
 
 | Key | Group | What you'll find |
 |---|---|---|
-| 1 | PLAY | LIVE, QUICK, SOUNDS (presets by type), DUO, the Black Hole and the looper |
+| 1 | PLAY | PERFORM (macros, scenes, MUTATE, HOLD, FADE OUT, DUO, the XY pad), QUICK, SOUNDS (presets by type), DUO, the Black Hole and the looper |
 | 2 | SOUND | Oscillators, voices, filters and envelopes |
-| 3 | LAYERS | Harmony, stars, grain and texture, water, cosmos, the mixer |
+| 3 | LAYERS | Harmony, stars, grain and texture, water, cosmos |
 | 4 | FX | Delay and ensemble, reverb and shimmer, vowels and strings, macro routes |
 | 5 | MOTION | Evolution, MUTATE, movement, journeys, rhythm, arpeggios and the city |
-| 6 | MOD | Macros, LFOs, the mod matrix, pressure and mod wheel |
+| 6 | MOD | Macros, LFOs, the mod matrix, pressure and mod wheel; last, MIXER: the set-up page (mutes, Safety, Pad Notes, CC Map) |
 
-Every page has a *Try:* line with something to do there. The [manual](docs/MANUAL.md#pages-and-q-links) lists
+Every page has a *Try:* line with something to do there, and says where it is at the bottom right (*PLAY 2/5 ·
+2/32*). The [manual](docs/MANUAL.md#pages-and-q-links) lists
 every page column by column.
 
 ## A tour of the sound

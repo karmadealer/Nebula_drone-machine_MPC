@@ -43,7 +43,7 @@ static void drone(Inst& a, const char* prog)
 static void bedTests()
 {
     const int iCut = P("Cutoff"), iSound = P("Sound"), iType = P("Sound Type"), iPat = P("Chord Prog"), iMaster = P("Master"), iQual = P("Quality");
-    CHECK(iSet == 439 && iEdit == 440 && iNew == 441 && iBy == 442 && iView == 443 && numParams() == 444, "parameters 439-443");
+    CHECK(iSet == 439 && iEdit == 440 && iNew == 441 && iBy == 442 && iView == 443 && numParams() >= 444, "parameters 439-443");
     {   // the sound goes on sample by sample. The reference: the same drone, kept by HOLD, with no SET.
         for (const char* nm : {"DST Colony Brass", "COS Deep Space Drone", "PRG Pop Drone", "NEB Soft Glow"})
         {
@@ -172,6 +172,16 @@ static void bedTests()
         by(a, -1); sec(a, 0.1); CHECK(held(N(a).bedE()) == "41 48 56 " && notes(a)[1] < 0, "As Played again: the chord that was played");
         by(a, 2); sec(a, 0.5); a.set(iNew, 1.0f); a.run(B); key(a, 50); key(a, 57); sec(a, 0.1); up(a, 50); up(a, 57); sec(a, 0.1); CHECK(held(N(a).bedE()) == "50 57 " && a.get(iBy) == 0.0f, "NEW CHORD from Auto goes back to As Played");
         a.set(iNew, 1.0f); a.run(B); key(a, 40); a.midi(0xB0, 123, 0); a.run(B); CHECK(a.get(iNew) == 0.0f, "All Notes Off ends NEW CHORD"); key(a, 70); a.run(B); CHECK(soloNotes(a) == 1, "and the keys play the SOLO"); up(a, 70); up(a, 40);
+        {   // 1.79 Chord Pad: its note taps NEW CHORD and never plays
+            const int iPad = P("Chord Pad");
+            CHECK(iPad == 444, "Chord Pad is parameter 444");
+            a.set(iPad, 65.0f / 128.0f); a.run(B); CHECK(a.textNow(iPad) == "E3 (64)", ("Chord Pad shows its note: " + a.textNow(iPad)).c_str());
+            sec(a, 0.1); key(a, 64); a.run(B); CHECK(a.get(iNew) == 1.0f && soloNotes(a) == 0, "a tap of the Chord Pad arms NEW CHORD; its note does not play");
+            up(a, 64); a.run(B); key(a, 64); a.run(B); CHECK(a.get(iNew) == 0.0f, "a second tap before a key disarms it"); up(a, 64); a.run(B);
+            key(a, 64); up(a, 64); a.run(B); key(a, 43); sec(a, 0.05); key(a, 47); sec(a, 0.05); up(a, 43); up(a, 47); sec(a, 0.1);
+            CHECK(held(N(a).bedE()) == "43 47 " && a.get(iNew) == 0.0f, ("the chord after a tap is the BED's: " + held(N(a).bedE())).c_str());
+            a.set(iPad, 0.0f); a.run(B); key(a, 64); a.run(B); CHECK(soloNotes(a) == 1, "Chord Pad Off: the note plays again"); up(a, 64); a.run(B);
+        }
         a.set(iDuo, 0.0f); sec(a, 2); CHECK(N(a).bedSt_ == 0 && a.get(iEdit) == 0.0f && a.get(iView) == 0.0f, "DUO off: the BED rests, the screen is the SOLO's");
         duoOn(a); sec(a, 0.1); CHECK(!held(N(a).bedE()).empty(), ("DUO on: the BED is back with its chord " + held(N(a).bedE())).c_str());
     }

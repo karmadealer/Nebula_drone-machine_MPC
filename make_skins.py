@@ -3,12 +3,13 @@
 The MPC has six function keys. 1.47 (UI phase 1) groups Nebula's 23
 pages on them, at most four per key (pressing the same function key again cycles its sub-tabs,
 docs/ui-reference.md 3.5; Q-Links.json Tab = key, SubTab = sub-tab):
-    1 PLAY    LIVE (1.60) / QUICK / SOUNDS (1.73) / DUO (1.74) / HOR LOOP (1.74: the Black Hole and the looper)
+    1 PLAY    PERFORM (1.79, was LIVE 1.60) / QUICK / SOUNDS (1.73) / DUO (1.74) / HOR LOOP (1.74: Black Hole, looper)
     2 SOUND   ENGINE / TEXTURE / FILTER (+ amp envelope) / OSC MOD (+ filter LFO)
-    3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER / COSMOS (1.62) / MIXER (1.60)
+    3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER / COSMOS (1.62)
     4 FX      FX / REVERB / RESONATE (Colour + Strings) / MAC B-C
     5 MOTION  EVOLVE / ORBIT / MUTATE / MOVE / JOURNEY (1.60) / RHYTHM / STEPS / ARP CITY (1.61, City 1.67)
-    6 MOD     MACROS (1.60: from PLAY) / LFO / MOD 1-4 / MOD 5-8 / EXPRESS (+ mod sources)
+    6 MOD     MACROS (1.60: from PLAY) / LFO / MOD 1-4 / MOD 5-8 / EXPRESS (+ mod sources) / MIXER (1.60; 1.79: the
+              set-up page, last)
 and sets the "Program Mode Q-Links" to the 16 performance controls instead of the first 16
 parameters (unchanged since 1.29; 1.47 removed the PERFORM page that mirrored them). A parameter on
 more than one page sits in the same column and row on every page (build(fixed=True) checks it).
@@ -79,9 +80,18 @@ import skin_build  # noqa: E402
 # 1.77 (the BED is yours): still 32 pages. DUO starts with SET AS BED, EDIT, BED Volume and NEW CHORD; the controls of
 # chord modes stand there only when Chords By is not Played. Root, Scale and RELEASE are on HARMONY and QUICK, the
 # BED's program on SOUNDS with EDIT on BED. Every page says which sound it works on (skin_build DUO).
-GROUPS = [["LIVE", "QUICK", "SOUNDS", "DUO", "HOR LOOP"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
-          ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS", "MIXER"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
-          ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP CITY"], ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS"]]
+# 1.79 (easier to use): still 32 pages (the MPC limit). PERFORM takes LIVE's place and keeps its columns 1-3 (the
+# bar actions, the macros, STORE / HOLD / the scene pads); column 4 is DUO's SET AS BED and NEW CHORD over the XY
+# pad (XY X / XY Y are now the Q-Links of rows 3-4, under the pad). MIXER (Safety, Pad Notes, CC Map: the set-up
+# page) moves from LAYERS to the end of MOD, the last page. Every page shows where it is (skin_build page counter).
+# DUO gains Chord Pad (column 4 row 4: a note that taps NEW CHORD); its As Played help card is three rows high.
+GROUPS = [["PERFORM", "QUICK", "SOUNDS", "DUO", "HOR LOOP"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
+          ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
+          ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP CITY"],
+          ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS", "MIXER"]]
+
+# 1.79: controls PERFORM gathers from other pages in another cell (fixed=True allows these, on this page only).
+FIXED_EXCEPT = {("PERFORM", "SET AS BED"), ("PERFORM", "NEW CHORD")}
 
 # Program Mode Q-Links (knob number: parameter name), the PERFORM page of 1.29-1.46 (1.47 keeps them):
 # columns top to bottom = Q-Links 13, 9, 5, 1 / 14, 10, 6, 2 / ...
@@ -99,9 +109,9 @@ PROGRAM_QLINKS = {
 CAP_MAX = 22
 CAPTIONS = {
     "QUICK": ["MOODS · ANY PROGRAM", "MACROS · THIS PROGRAM", "HOLD · KEEP THE DRONE", "MOMENT · SAVE & RETURN"],
-    "LIVE": ["ACTION · ON THE BAR", "MACROS · THIS PROGRAM", "SCENES · TAP TO GLIDE", "XY PAD · THIS PROGRAM"],
+    "PERFORM": ["ACTION · ON THE BAR", "MACROS · THIS PROGRAM", "SCENES · TAP TO GLIDE", "DUO · BED, THEN XY PAD"],
     "SOUNDS": ["1 · TYPE OF SOUND", "2 · TAP A SOUND", "", ""],
-    "MIXER": ["OUT · SWELL & FADE", "MUTE · LAYERS", "MUTE · MORE LAYERS", "MIDI · INIT A LAYER"],
+    "MIXER": ["OUT · SWELL & SAFETY", "MUTE · LAYERS", "MUTE · MORE LAYERS", "MIDI · INIT A LAYER"],
     "COSMOS": ["COSMOS · SPACE RADIO", "WHISTLERS & CHORUS", "PULSAR · STAR CLOCK", "HISS, TONE, CITY WIDTH"],
     "JOURNEY": ["JOURNEY · SLOW TRIP", "LEG TIME · MINUTES", "SCENES 1-4 · THE TRIP", "LEG CURVE · HOW"],
     "RHYTHM": ["GATE · CHOPS THE DRONE", "GRID · STEP & SWING", "EUCLID · HITS IN KEY", "DUCK · BREATHE ON BEAT"],
@@ -136,7 +146,7 @@ for _pg, _caps in CAPTIONS.items():
         if len(_c) > CAP_MAX:
             raise SystemExit("make_skins: caption %r of %s is longer than %d characters" % (_c, _pg, CAP_MAX))
 SUBTITLES = {
-    "LIVE": "Live: Scenes, Macros & XY", "SOUNDS": "Sounds by Type", "MIXER": "Layer Mutes, Swell & Fade",
+    "PERFORM": "Perform: Macros, Scenes & DUO", "SOUNDS": "Sounds by Type", "MIXER": "Setup: Mutes, Safety, MIDI",
     "JOURNEY": "Scenes & Journey", "RHYTHM": "Step Gate, Euclid & Duck", "STEPS": "16 Steps: Gate & Steps Mod",
     "ARP CITY": "Arp & City Ambience", "COSMOS": "Cosmos: Space Radio in Key",
     "QUICK": "Space Drone Machine", "HOR LOOP": "Horizon & Looper", "DUO": "Solo over a Living Base", "MACROS": "Moods, Macros & Route A",
@@ -158,7 +168,7 @@ FLOW = {
     "motion": "MOTION",
     "chain": ["VOICES", "FILTER", "COLOUR", "GRAIN", "STRINGS", "LAYERS", "FX", "REVERB", "OUT"],
     "pages": {
-        "LIVE": ["VOICES", "FILTER", "LAYERS", "FX", "REVERB", "OUT", "MOTION"],
+        "PERFORM": ["VOICES", "FILTER", "LAYERS", "FX", "REVERB", "OUT", "MOTION"],
         "SOUNDS": ["VOICES", "FILTER", "FX", "REVERB", "OUT", "MOTION"],
         "MIXER": ["VOICES", "GRAIN", "STRINGS", "LAYERS", "OUT"], "JOURNEY": ["MOTION"],
         "RHYTHM": ["VOICES", "LAYERS", "MOTION"], "STEPS": ["VOICES", "MOTION"], "ARP CITY": ["VOICES", "LAYERS", "MOTION"],
@@ -185,7 +195,7 @@ STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop
 SEEDS = {"QUICK": 7, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "RESONATE": 72, "OSC MOD": 306, "CLOUD": 241,
          "HARMONY": 85, "STARS": 21, "WATER": 280, "FX": 111, "REVERB": 124, "EVOLVE": 137, "ORBIT": 215,
          "EXPRESS": 150, "MUTATE": 293, "MOVE": 163, "LFO": 176, "MOD 1-4": 189, "MOD 5-8": 202, "MACROS": 345,
-         "MAC B-C": 358, "DUO": 384, "HOR LOOP": 410, "LIVE": 423, "SOUNDS": 436, "MIXER": 449, "JOURNEY": 462,
+         "MAC B-C": 358, "DUO": 384, "HOR LOOP": 410, "PERFORM": 423, "SOUNDS": 436, "MIXER": 449, "JOURNEY": 462,
          "RHYTHM": 475, "STEPS": 488, "ARP CITY": 501, "COSMOS": 514}
 
 
@@ -231,7 +241,8 @@ DIMS = {
     "Ensemble": ["Ens Depth", "Ens Mode"],   # 1.66: + Ens Mode
     "Morph": ["Morph Target"],
     "Chord Prog": ["Prog Bars", "Prog Glide", "Prog Mode"],
-    "DUO": ["Chords By", "DUO Split", "Pedal", "Progression", "Chord Bars", "BED Volume", "BED Octave", "Drama", "Chord Glide", "Make Room"],   # 1.74
+    "DUO": ["Chords By", "DUO Split", "Pedal", "Progression", "Chord Bars", "BED Volume", "BED Octave", "Drama", "Chord Glide", "Make Room",
+            "Chord Pad"],   # 1.74; 1.79: + Chord Pad
     "Loop": ["Loop Speed", "Loop Rev", "Loop Level", "Loop Grain"],
     "Binaural": ["3D Depth"],
     "Press Dest 1": ["Press Amt 1"], "Press Dest 2": ["Press Amt 2"],
@@ -258,13 +269,15 @@ CALLS = ("WATER", "CONSTELL", "Grain Mix", "Tex Mix", "Str Mix", "Formant Mix", 
 # pages, so the pad joins the Black Hole page, one press of PLAY from QUICK). Rows 1-2: XY X / XY Y as
 # knobs (Q-Links 2 / 6 of the page); rows 3-4: the XYPad widget bound to both (skin_build.XYPADS).
 # 1.60: the pad moved to LIVE's column 4 (HORIZON's column 2 is the macros again).
-XYPADS = {"LIVE": (3, "XY X", "XY Y")}
+# 1.79: PERFORM's column 4, rows 3-4 (rows 1-2 are DUO's SET AS BED / NEW CHORD): XY X / XY Y sit in rows 3-4 of
+# ui.json, under the pad (their Q-Links; skin_build draws the pad only).
+XYPADS = {"PERFORM": (3, "XY X", "XY Y")}
 
 # 1.60 pad rows (skin_build.PADROWS): rows 3-4 of a column hold eight radio pads for a None / 1..8 choice.
 # 1.63: MIXER's Init Layer pads (named, one per layer: a tap resets that layer's settings).
 # 1.74: DUO's chord pads (the seven chords of the key and Open).
 PADROWS = {"DUO": (2, "BED Chord", "CHORDS OF THE KEY", ("1", "2", "3", "4", "5", "6", "7", "Open")),
-           "LIVE": (2, "Scene", "STORE + TAP: SAVE"), "JOURNEY": (2, "Scene", "STORE + TAP: SAVE"),
+           "PERFORM": (2, "Scene", "STORE + TAP: SAVE"), "JOURNEY": (2, "Scene", "STORE + TAP: SAVE"),
            "MIXER": (3, "Init Layer", "TAP: RESET ITS SETTINGS", ("Water", "Stars", "Grain", "Strings", "Texture", "Cosmos", "City"))}
 
 # 1.63: tap-only parameters (no Q-Link: a turn would reset a layer at every step).
@@ -291,11 +304,11 @@ def check_mix_top():
 
 # 1.63 "try this": one line under the panels of every page, a first thing to try there (at most 110 characters).
 TRY = {
-    "LIVE": "Try: store a scene (STORE, then a pad), change the sound, tap the pad: it glides back.",
+    "PERFORM": "Try: store a scene (STORE, then a pad), change the sound, tap the pad: it glides back. Turn the XY pad.",
     "QUICK": "Try: hold a chord, press HOLD, then turn Space and Dream slowly.",
     "HOR LOOP": "Try: COLLAPSE: the drone falls in; press it again to come back. Loop on: play a take in reverse.",
     "SOUNDS": "Try: pick a type, tap a sound. With DUO: EDIT BED changes the base below. Seamless: sounds glide.",
-    "DUO": "Try: hold a chord, tap SET AS BED, choose a sound on SOUNDS and play over it. Or start from a DUO Pair.",
+    "DUO": "Try: hold a chord, tap SET AS BED, choose a sound on SOUNDS and play over it. Chord Pad: NEW CHORD on a pad.",
     "ENGINE": "Try: turn Osc1 Morph slowly; Osc2 Semi to +7 for an open fifth; Sub Shape Parabola for a rounder sub.",
     "TEXTURE": "Try: Drift up and Wow a little for a worn tape feel; Spread for width.",
     "FILTER": "Try: a long Amp Attack and Cutoff low: the drone opens as it swells. Flt Mode LP24 Warm: deeper.",
@@ -305,11 +318,11 @@ TRY = {
     "CLOUD": "Try: Grain Mix up, then Grain Size small and Grain Dens high for a shimmering cloud.",
     "WATER": "Try: WATER on, pick a Water Scene, then Submerge: the sound goes underwater.",
     "COSMOS": "Try: COSMOS on, Whistlers up, then Pulsar with Euc Pulsar 5: a star keeps time.",
-    "MIXER": "Try: tap a mute to fade a layer out; tap a pad under INIT to reset that layer's settings.",
+    "MIXER": "Try: tap a mute to fade a layer out. Pad Notes: play scenes and actions from pads. Safety catches peaks.",
     "FX": "Try: Dly Mix up, Dly Mode Ping-Pong, then Dly Sat for dark, thick repeats; Ens Mode Vintage: a warble.",
     "REVERB": "Try: Rev Mode Vast with Rev Size large: a huge hall. Shimmer up, then Freeze to hold the tail.",
     "RESONATE": "Try: Str Mix up for strings that ring with the drone; Formant Mix for a vowel.",
-    "MAC B-C": "One macro can move three things. Try: Mac2 Dest B on Volume, Amt B -50 %, then turn Macro 2 on LIVE.",
+    "MAC B-C": "One macro can move three things. Try: Mac2 Dest B on Volume, Amt B -50 %, then turn Macro 2 on PERFORM.",
     "EVOLVE": "Try: Endless up: a rise that never ends. Tide: on MOD 1-4 choose Src Tide, Dest Cutoff for a slow tide.",
     "ORBIT": "Try: Pulse up for a gate on the tempo; Strum up to play the chord one note at a time.",
     "MUTATE": "Try: Mut Dir on Darker, then press MUTATE a few times: each press leans darker. MUT BACK goes back.",
@@ -321,7 +334,7 @@ TRY = {
     "MACROS": "Here the hand is yours: turn Macro 1 slowly. Dest says what it moves, Amt how much.",
     "LFO": "An LFO is a hand that turns a knob for you. Try: tap Wave on MOD 1-4, then change that LFO's Rate here.",
     "MOD 1-4": "Try: hold a chord, tap Breath. Then change Dest to Cutoff: the same hand now turns another knob.",
-    "MOD 5-8": "Slots 7 and 8 are the XY pad of LIVE in every factory sound. Try: Src Steps, Dest Cutoff on a free slot.",
+    "MOD 5-8": "Slots 7 and 8 are the XY pad of PERFORM in every factory sound. Try: Src Steps, Dest Cutoff on a free slot.",
     "EXPRESS": "Try: Press Dest 1 on POWER, then press the pads harder: brighter, louder, wider, all at once.",
 }
 
@@ -374,8 +387,15 @@ DUO = {
     "caps": {3: "CHORD MOTION"},
     "show": ("DUO", "Chords By", {"Progression": [3], "Chord Bars": [3], "BED Chord": [1, 2, 3], "Chord Glide": [1, 2, 3], "Pedal": [1, 2, 3]}),
     "help": [((2, 1, 3), "THE BED PLAYS YOUR CHORD", ["It holds the notes you set,", "with its own movement,", "Chord Prog and key.", "", "Another chord:", "tap NEW CHORD and play it.", "", "Left, Pads, Auto: the BED", "plays chords of the key."]),
-             ((3, 0, 4), "YOUR DRONE, YOUR SOLO", ["1.  Choose a sound, shape it.", "2.  Hold a chord.", "3.  Tap SET AS BED.", "4.  Choose another sound.", "5.  Play over it.", "", "Later, tap EDIT BED:", "every page and Q-Link now", "works on the drone below.", "The keys still play the SOLO.", "", "EDIT SOLO: back to the solo."])],
+             ((3, 0, 3), "YOUR DRONE, YOUR SOLO", ["1.  Choose a sound, shape it.", "2.  Hold a chord.", "3.  Tap SET AS BED.", "4.  Choose another sound.", "5.  Play over it.", "", "Later, tap EDIT BED:", "every page and Q-Link now", "works on the drone below.", "The keys still play the SOLO.", "", "EDIT SOLO: back to the solo."])],
 }
+
+# 1.79: the cells drawn as Nebula's list box (skin_build LIST_BOXES; "widget": "slider" in ui.json up to 1.78).
+LISTS = ("Root", "Scale", "Planet", "Drone Voices", "Grain Pitch", "Water Scene", "Dly Div", "Star Div", "Orbit Len",
+         "Orbit Div", "Morph Target", "Progression", "DUO Pair",
+         *("LFO%d %s" % (n, w) for n in range(1, 5) for w in ("Shape", "Div")),
+         *("Mod%d %s" % (n, w) for n in range(1, 9) for w in ("Src", "Dest")),
+         *("%s Dest %d" % (w, n) for w in ("Press", "Wheel") for n in (1, 2)))
 
 # Lists of the factory programs (the MPC's names and order).
 PROGRAM_LISTS = ("Morph Target",) + tuple("Fav %d" % n for n in range(1, 9))
@@ -391,7 +411,8 @@ def main():
                              constellation=("STARS",), blackhole=("HOR LOOP",), program_qlinks=PROGRAM_QLINKS, seeds=SEEDS,
                              flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS, group_names=GROUP_NAMES,
                              calls=CALLS, fixed=True, xypads=XYPADS, padrows=PADROWS, bools=BOOLS,
-                             program_lists=PROGRAM_LISTS, no_qlink=NO_QLINK, tries=TRY, sounds="SOUNDS", examples=EXAMPLES, hints=HINTS, duo=DUO)
+                             program_lists=PROGRAM_LISTS, no_qlink=NO_QLINK, tries=TRY, sounds="SOUNDS", examples=EXAMPLES, hints=HINTS, duo=DUO,
+                             fixed_except=FIXED_EXCEPT, counter=True, lists=LISTS)
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 

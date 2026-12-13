@@ -44,27 +44,32 @@ controls.
 
 | Key | Group | Pages, in the order the key steps through them |
 |---|---|---|
-| 1 | PLAY | LIVE · QUICK · SOUNDS · DUO · HOR LOOP |
+| 1 | PLAY | PERFORM · QUICK · SOUNDS · DUO · HOR LOOP |
 | 2 | SOUND | ENGINE · TEXTURE · FILTER · OSC MOD |
-| 3 | LAYERS | HARMONY · STARS · CLOUD · WATER · COSMOS · MIXER |
+| 3 | LAYERS | HARMONY · STARS · CLOUD · WATER · COSMOS |
 | 4 | FX | FX · REVERB · RESONATE · MAC B-C |
 | 5 | MOTION | EVOLVE · ORBIT · MUTATE · MOVE · JOURNEY · RHYTHM · STEPS · ARP CITY |
-| 6 | MOD | MACROS · LFO · MOD 1-4 · MOD 5-8 · EXPRESS |
+| 6 | MOD | MACROS · LFO · MOD 1-4 · MOD 5-8 · EXPRESS · MIXER |
+
+The sound pages come first; MIXER, the set-up page (Safety, Pad Notes, CC Map, the mutes), is the last one (1.79).
+**Where am I?** (1.79) The bottom right of every page says its key and its place on the key, then its place among
+all 32 pages: *PLAY 2/5 · 2/32* is QUICK, the second page of key 1 and the second of all.
 
 What each page holds, column by column (the column caption in capitals, then its controls top to bottom):
 
 <details>
-<summary><b>1 · PLAY</b>: LIVE, QUICK, SOUNDS, DUO, HOR LOOP</summary>
+<summary><b>1 · PLAY</b>: PERFORM, QUICK, SOUNDS, DUO, HOR LOOP</summary>
 
-- **LIVE**: ACTION MUTATE, COLLAPSE, FADE OUT, JOURNEY · MACROS Macro 1–4 · SCENES STORE, HOLD, Scene, then 8
-  scene pads · XY PAD XY X, XY Y, then the pad over rows 3–4
+- **PERFORM** (1.79, was LIVE): ACTION MUTATE, COLLAPSE, FADE OUT, JOURNEY · MACROS Macro 1–4 · SCENES STORE, HOLD,
+  Scene, then 8 scene pads · DUO · BED, THEN XY PAD SET AS BED, NEW CHORD, then the XY pad over rows 3–4 (its
+  Q-Links: XY X, XY Y)
 - **QUICK**: MOODS Drone, Space, Dream, Memory · MACROS Macro 1–4 · HOLD Master, HOLD, RELEASE, Hold Mode ·
   MOMENT Variation, CAPTURE, RECALL, RE-EVOLVE
 - **SOUNDS**: eight types of sound · twelve sound buttons, with page arrows, Seamless, EDIT (SOLO / BED) and the
   sound playing under them. Q-Links (first column): Sound Type, Sound, Sound Page, Seamless
 - **DUO** (1.74, 1.77): BED SET AS BED, EDIT, BED Volume, NEW CHORD · BALANCE the DUO switch, Drama, Make Room, DUO Pair ·
   CHORDS Chords By, then a short help; with Left, Pads or Auto: Progression, BED Chord (eight pads) · Chord Bars, Chord
-  Glide, Pedal
+  Glide, Pedal, Chord Pad (1.79: the note that taps NEW CHORD)
 - **HOR LOOP** (1.74, the Black Hole and the looper): BLACK HOLE Horizon, COLLAPSE, Fall Time, Redshift · LOOP Loop,
   LOOP REC, Loop Bars, Loop Level · HOLD Master, HOLD, RELEASE, Hold Mode · PLAYBACK & SPARKS Loop Speed, Loop Rev,
   Loop Grain, Sparks
@@ -87,7 +92,7 @@ What each page holds, column by column (the column caption in capitals, then its
 </details>
 
 <details>
-<summary><b>3 · LAYERS</b>: HARMONY, STARS, CLOUD, WATER, COSMOS, MIXER</summary>
+<summary><b>3 · LAYERS</b>: HARMONY, STARS, CLOUD, WATER, COSMOS</summary>
 
 - **HARMONY**: KEY Root, Scale, Tuning, Planet (Cosmic) · DRIFT Harm Drift, Stability, then DUO Split, BED Octave (1.75) · CHORD Drone Voices,
   Voicing, Chord Oct, Chord Level · PROGRESSION Chord Prog, Prog Bars, Prog Glide, Prog Mode
@@ -101,9 +106,6 @@ What each page holds, column by column (the column caption in capitals, then its
 - **COSMOS**: COSMOS COSMOS, Cosmos Level, Cosmos Key, Cosmos Width · WHISTLERS & CHORUS Whistlers, Whistle Fall,
   Mag Chorus, Chorus Rise · PULSAR Pulsar, Pulsar Rate, Euc Pulsar, Pulsar Tone · HISS, TONE, CITY WIDTH
   Cosmic Hiss, Radio Static, Cosmos Tone, City Width
-- **MIXER**: OUT Swell In, Fade Time, FADE OUT, Safety · MUTE Water, Stars, Grain, Strings · Mute Texture,
-  Mute Fade, Mute Cosmos, Mute City · MIDI Pad Notes, CC Map, then the seven Init Layer pads
-
 </details>
 
 <details>
@@ -141,7 +143,7 @@ What each page holds, column by column (the column caption in capitals, then its
 </details>
 
 <details>
-<summary><b>6 · MOD</b>: MACROS, LFO, MOD 1-4, MOD 5-8, EXPRESS</summary>
+<summary><b>6 · MOD</b>: MACROS, LFO, MOD 1-4, MOD 5-8, EXPRESS, MIXER</summary>
 
 - **MACROS** (one row per macro): MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A
 - **LFO**: one column per LFO: Shape, Sync, Rate (Sync Off) or Div (Sync On)
@@ -149,6 +151,8 @@ What each page holds, column by column (the column caption in capitals, then its
 - **EXPRESS**: PRESSURE Press Dest 1, Press Amt 1, Press Dest 2, Press Amt 2 · WHEEL (the same for the wheel) ·
   FREE SOURCES Chaos Rate, Walk Rate, VLFO Rate, VLFO Shape · RESPONSE Press Glide, Press Curve, Follow Time,
   Follow Gain
+- **MIXER** (1.79: the last page, the set-up): OUT Swell In, Fade Time, FADE OUT, Safety · MUTE Water, Stars, Grain, Strings · Mute Texture,
+  Mute Fade, Mute Cosmos, Mute City · MIDI Pad Notes, CC Map, then the seven Init Layer pads
 
 </details>
 
@@ -171,6 +175,9 @@ SET LIST. **1.74** joined HORIZON and LOOPER in HOR LOOP (their Macros and MOMEN
 **1.75** moved DUO Split and BED Octave to HARMONY, to make room on DUO for the pairs and the progressions.
 **1.76** put the modulation examples in the free bottom row of MOD 1-4 and MOD 5-8 (still 32 pages).
 **1.77** made the DUO page simpler; the BED's sound is now chosen on SOUNDS (EDIT: BED) and the key on HARMONY.
+**1.79** renamed LIVE to PERFORM and gave its fourth column to DUO's SET AS BED and NEW CHORD, over the XY pad (XY X and
+XY Y are the Q-Links of rows 3–4); MIXER, the set-up page, moved to the end of MOD; every page shows its place (still
+32 pages).
 
 **Where things went in 1.47 (old → new).**
 
@@ -204,8 +211,9 @@ SET LIST. **1.74** joined HORIZON and LOOPER in HOR LOOP (their Macros and MOMEN
 **One parameter, one Q-Link (1.47).** A parameter on more than one page sits in the same column
 and row (so on the same Q-Link) on every page: Master, HOLD, RELEASE, Hold Mode on QUICK and
 HOR LOOP; Variation, CAPTURE, RECALL, RE-EVOLVE on QUICK and EVOLVE; the Moods and Macros on
-QUICK and MACROS; Stability on HARMONY and EVOLVE. 1.60: the Macros also on LIVE; HOLD on LIVE and JOURNEY (where QUICK has it); STORE and Scene on LIVE and JOURNEY; FADE OUT, MUTATE, COLLAPSE, JOURNEY each in one place per page they share. `skin_build.build(fixed=True)` stops the skin
-build if that is ever not true. The Moods now live only on QUICK / MACROS (1.46 also had Drone,
+QUICK and MACROS; Stability on HARMONY and EVOLVE. 1.60: the Macros also on LIVE (PERFORM since 1.79); HOLD on LIVE and JOURNEY (where QUICK has it); STORE and Scene on LIVE and JOURNEY; FADE OUT, MUTATE, COLLAPSE, JOURNEY each in one place per page they share. `skin_build.build(fixed=True)` stops the skin
+build if that is ever not true. The one exception (1.79): PERFORM shows SET AS BED and NEW CHORD in its fourth
+column, not where DUO has them (column 1), because MUTATE and JOURNEY already hold those cells there. The Moods now live only on QUICK / MACROS (1.46 also had Drone,
 Dream, Memory on TEXTURE and Space on STARS and REVERB, in other places).
 
 **A golden halo on a module that is off (1.47).** Besides its dimmed controls (1.30), the switch
@@ -480,11 +488,12 @@ the filter, brings in the grains.
 
 ### XY pad
 
-> 📍 LIVE page, function key 1, first page, fourth column · since 1.57, on LIVE since 1.60
+> 📍 PERFORM page, function key 1, first page, fourth column · since 1.57, on LIVE since 1.60, PERFORM since 1.79
 One finger moves two things at once: drag across for **XY X**, up for **XY Y** (0–100 % each, rest = 0 % at
-the bottom left). The pad fills the lower half of LIVE's fourth column (1.57–1.59: HORIZON's second column); above it XY X and XY Y are also
-ordinary knobs (Q-Links 16 and 12 of the page), which show the exact values and work even where the pad does
-not. XY X and XY Y are **mod-matrix sources** (12 and 13 of the Src lists, after Vox LFO; unipolar 0..1, glided
+the bottom left). The pad fills the lower half of PERFORM's fourth column (1.57–1.59: HORIZON's second column;
+1.60–1.78 LIVE's, with XY X and XY Y as knobs above it). Since 1.79 the upper half holds DUO's SET AS BED and NEW
+CHORD, and XY X / XY Y are the Q-Links of the pad's own rows (Q-Links 8 and 4 of the page): turn them and the puck
+moves. XY X and XY Y are **mod-matrix sources** (12 and 13 of the Src lists, after Vox LFO; unipolar 0..1, glided
 ~80 ms on the 32-sample grid, so a jump of the finger never clicks). What they move is the program's choice:
 every factory program routes them from its last two free mod slots (slots 8 and 7; MOD 5-8 page), so you see
 and can change the routes like any other:
@@ -542,18 +551,19 @@ Pad pressure and the mod wheel shape the drone while you play.
 
 ### Live performance
 
-> 📍 LIVE, SOUNDS, MIXER, JOURNEY pages · since 1.60
+> 📍 PERFORM (LIVE until 1.78), SOUNDS, MIXER, JOURNEY pages · since 1.60
 Four pages for playing Nebula on stage, 36 parameters appended after Sparks (298–333). All of them rest at
 Off / None, and then Nebula plays every factory program and every project exactly as 1.59 (bit for bit).
 
-**LIVE** (function key 1, first page; Nebula opens on it). One screen for a set, its Q-Links fixed:
+**PERFORM** (function key 1, first page; Nebula opens on it; LIVE until 1.78). One screen for a set, its Q-Links fixed:
+everything you play live, so you can stay on it.
 
 | Column (Q-Links top → bottom) | Contents |
 |---|---|
 | 1 · ACTION · ON THE BAR (13, 9, 5, 1) | **MUTATE**, **COLLAPSE**, **FADE OUT**, **JOURNEY** |
-| 2 · MACROS · THIS PROGRAM (14, 10, 6, 2) | Macro 1–4 (as on QUICK) |
+| 2 · MACROS · THIS PROGRAM (14, 10, 6, 2) | Macro 1–4 (Swell, Space, Power, Fall, or the program's own; as on QUICK) |
 | 3 · SCENES · TAP TO GLIDE (15, 11, 7) | **STORE**, HOLD, **Scene**, then the eight scene pads 1–8 |
-| 4 · XY PAD · THIS PROGRAM (16, 12) | XY X, XY Y, then the XY pad |
+| 4 · DUO · BED, THEN XY PAD (16, 12, 8, 4) | **SET AS BED**, **NEW CHORD** (1.79), then the XY pad (Q-Links 8 / 4: XY X / XY Y) |
 
 **Scenes.** Eight snapshots of the sound per project. To save one: **STORE** on, then tap a scene pad (STORE
 turns itself off). To play one: tap its pad; the sound glides there in **Scene Glide** (JOURNEY page; 0 =
@@ -584,7 +594,8 @@ they act at once.
 2. Tap a sound. Nebula changes to it, and so does the MPC's own program list. The arrows show the next twelve.
 
 Looking through types and pages changes nothing you hear: *Now playing* keeps the name of the sound that plays. Choose
-a program in the MPC's list and this page follows. On the Q-Links, from top to bottom: **Sound Type**, **Sound** (walks
+a program in the MPC's list and this page follows. A saved project opens the page where you left it (1.79; before, on
+the type of the sound playing). On the Q-Links, from top to bottom: **Sound Type**, **Sound** (walks
 through the type shown), **Sound Page**, **Seamless**. With Quantize on and the MPC playing, a sound waits for the bar
 line (*Next: Colony Brass*).
 
@@ -600,7 +611,7 @@ you hear to the new program over that time, instead of jumping; held notes, reve
 The set list of 1.60–1.72 (eight favourites) is no longer on the screen. A project keeps its favourites, and Pad Notes
 still plays them (see [Pad map](#pad-map)).
 
-**MIXER** (function key 3, sixth page):
+**MIXER** (function key 6, sixth page, the last: the set-up page since 1.79; key 3 until 1.78):
 - **Mute Water / Stars / Grain / Strings / Texture**: take a layer out and back, fading over **Mute Fade**
   (0.1–10 s, default 2 s); no click. A muted layer sounds like its level at 0. **Mute Cosmos** (1.62) and
   **Mute City** (1.67) work the same way (see [Cosmos](#cosmos) and [City](#city)).
@@ -638,6 +649,9 @@ notes no longer play the drone: they press Nebula's live buttons. Notes outside 
 | +25 | JOURNEY (on / off) |
 | +26 | STORE (on / off) |
 | +27 | HOLD (on / off) |
+
+NEW CHORD has its own note, **Chord Pad** on the DUO page (1.79, see [DUO](#duo)): any note, inside the Pad Notes
+range or not (Chord Pad wins).
 
 With Pad Notes *C1 (36)* and a pad bank that sends 36 upwards, bank A's 16 pads are the scenes and the set
 list, bank B's first 12 the mutes and buttons; check which notes your pads send (MPC: the track's pad / note
@@ -690,7 +704,13 @@ every page works on either of them.
   amber, with an amber frame round the screen. Tap it to switch, from any page.
 
 **Give the BED another chord**: tap **NEW CHORD** and play it. The first key lets the old chord go. Release all the keys and
-the keyboard plays the SOLO again.
+the keyboard plays the SOLO again. NEW CHORD is on PERFORM too (1.79).
+
+**NEW CHORD from a pad** (1.79): set **Chord Pad** (DUO page, column 4, last row) to the note of an MPC pad or a key
+(*Off* by default; the text shows the note, *C1 (36)*: the MPC's names, C3 = 60). That note never plays: a tap is a tap
+of NEW CHORD, a second tap before you play a key takes it back. Chord Pad wins over Pad Notes when both use the same
+note. While DUO is off the note does nothing (and still does not play). A project keeps Chord Pad; it is one value for
+both sounds of DUO, never part of a program or a scene.
 
 **A new BED**: hold a chord with the SOLO and tap SET AS BED again. The old BED fades out in about half a second. The SOLO
 starts as a copy of the new BED, ready for you to choose another sound.
@@ -2396,13 +2416,14 @@ keep showing A, so you can keep editing A while morphing, and automating Morph i
 | 409–412 | CITY / City Level / City Scene / City Tone (1.67) | Off/On · 0 (Off)–100 % · Traffic … Rooftop · 0–100 % (Flat at 50) | Off, 70 %, Traffic, Flat |
 | 413–416 | Event Rate / Event Mix / Distance / City Width | 0 (Off)–100 % · Metal … Alarm · Close … Far · 0 (Mono)–100 % | 30 %, Mixed, 40 %, 70 % |
 | 417 | Mute City (live: never in a program or scene) | Off/On | Off |
-| 418–420 | Sound Type / Sound Page / Sound (1.73, the SOUNDS page; live) | the eight types · Page 1–3 · None, 1–36 in the type | follow the current program |
+| 418–420 | Sound Type / Sound Page / Sound (1.73, the SOUNDS page; live) | the eight types · Page 1–3 · None, 1–36 in the type | follow the current program (1.79: a project keeps type and page) |
 | 421–424 | DUO / DUO Chords / DUO Split / BED Chord (1.74; 421–435 are live: never in a program or scene) | Off/On · Left Hand/Pads/Auto/Follow (off the screen since 1.77: it sets Chords By) · C1–C5 · Off, 1–7, Open | Off, Left Hand, C3, 1 |
 | 425–428 | Pedal / Chord Glide / Drama / Make Room | Off/On · 50 ms–10 s · 0–100 % · 0 (Off)–100 % (−10 dB) | On, 1.5 s, 50 %, 40 % |
 | 429–432 | BED Volume / BED Octave / BED Sound / Sound For | −40..6 dB · Low/Normal/High · the BED's program (off the screen since 1.77) · no effect since 1.77 | −4 dB, Normal, Deep Space Drone, SOLO |
 | 433–435 | Progression / Chord Bars / DUO Pair (1.75) | 13 progressions · 1, 2, 4, 8 Bars · None, 12 pairs | Long Night, 2 Bars, None |
 | 436–438 | Example / Example In / KEEP (1.76; live: never in a program or scene) | None, 8 examples · Off, MOD 1–6, No room (shown, not set) · button | None, Off, Off |
 | 439–443 | SET AS BED / EDIT / NEW CHORD / Chords By / DUO View (1.77; live) | button · SOLO/BED · Off/On · Played/Left/Pads/Auto · Off/SOLO/BED (shown, not set) | Off, SOLO, Off, Played, Off |
+| 444 | Chord Pad (1.79; live, one value for both DUO sounds) | Off, MIDI note 0–127 (a tap = NEW CHORD) | Off |
 
 Delay, Constellation, LFO and Orbit sync follow the MPC tempo (120 BPM when the host reports none).
 Every factory program sets the 1.13 Sync parameters Off (a program change turns them off).

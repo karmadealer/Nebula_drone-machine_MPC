@@ -15,6 +15,8 @@
 //       saved again, same audio, same chunk after the audio.
 // Build: zig c++ -O2 -std=c++17 -Iframework -Iplugins/Nebula/src plugins/Nebula/tests/stateregress.cpp -o <tmp>/stateregress.exe
 // The DLLs need different file names and should sit in build/native (beside the plugin's Content folder).
+// REGRESS_SKIP=id,id,... (1.79, scenario.h): the chunks are compared without these parameters' entries, and the new
+// build may have more parameters than the reference (an appended parameter; a value that is meant to differ).
 // Original code by KD for Nebula. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #include "nebharness.h"
 #include "scenario.h"
@@ -22,6 +24,8 @@
 typedef std::vector<unsigned char> Blob;
 static int bad = 0, checks = 0;
 static void expect(bool ok, const std::string& what) { ++checks; if (!ok) { ++bad; printf("DIFF  %s\n", what.c_str()); fflush(stdout); } }
+
+static bool sameChunk(const Blob& a, const Blob& b) { return stripChunk(a) == stripChunk(b); }
 
 static MainFn loadDll(const char* path)
 {
@@ -52,16 +56,16 @@ static void loadBoth(MainFn ref, MainFn neu, Blob c, const std::string& what, in
     Blob cx = c, cy = c;
     x.load(cx); y.load(cy);
     const Blob bx = x.chunk(), by = y.chunk();
-    expect(bx == by, what + ": saved again after loading, new = reference");
-    if (roundTrip == 1) expect(by == c, what + ": saved again after loading = the project loaded");
+    expect(sameChunk(bx, by), what + ": saved again after loading, new = reference");
+    if (roundTrip == 1) expect(sameChunk(by, c), what + ": saved again after loading = the project loaded");
     if (roundTrip == 2)
     {
         Inst z(neu); Blob cz = by; z.load(cz);
-        expect(z.chunk() == by, what + ": loaded and saved twice = saved once");
+        expect(sameChunk(z.chunk(), by), what + ": loaded and saved twice = saved once");
     }
     const auto ax = play(x), ay = play(y);
     expect(ax.size() == ay.size() && !std::memcmp(ax.data(), ay.data(), ax.size() * 4), what + ": audio after loading, new = reference");
-    expect(x.chunk() == y.chunk(), what + ": saved after the audio, new = reference");
+    expect(sameChunk(x.chunk(), y.chunk()), what + ": saved after the audio, new = reference");
 }
 
 int main(int argc, char** argv)
@@ -70,9 +74,10 @@ int main(int argc, char** argv)
     const MainFn ref = loadDll(argv[1]), neu = loadDll(argv[2]);
     if (GetModuleHandleA(argv[1]) == GetModuleHandleA(argv[2])) { printf("the two DLLs need different file names\n"); return 2; }
     g_main = ref;
+    scnSkipFromEnv();
     int np = 0;
     { Inst x(ref), y(neu); np = x.numPrograms();
-      if (np != y.numPrograms() || x.e->numParams != y.e->numParams) { printf("RESULT FAIL: the builds differ in programs / parameters\n"); return 1; } }
+      if (np != y.numPrograms() || (g_skip.empty() ? x.e->numParams != y.e->numParams : x.e->numParams > y.e->numParams)) { printf("RESULT FAIL: the builds differ in programs / parameters\n"); return 1; } }
 
     // (1) factory programs
     for (int p = 0; p < np; ++p)
@@ -80,16 +85,16 @@ int main(int argc, char** argv)
         Inst r(ref), n(neu);
         r.prog(p); n.prog(p);
         const Blob A = r.chunk(), A2 = n.chunk();
-        expect(A == A2, "program " + std::to_string(p) + ": the new build saves the program as the reference does");
+        expect(sameChunk(A, A2), "program " + std::to_string(p) + ": the new build saves the program as the reference does");
         Inst nl(neu), rl(ref);
         Blob a1 = A, a2 = A2;
         nl.load(a1); rl.load(a2);
-        expect(nl.chunk() == A, "program " + std::to_string(p) + ": reference's project loaded by the new build, saved again: same bytes");
-        expect(rl.chunk() == A, "program " + std::to_string(p) + ": new build's project loaded by the reference, saved again: same bytes");
+        expect(sameChunk(nl.chunk(), A), "program " + std::to_string(p) + ": reference's project loaded by the new build, saved again: same bytes");
+        expect(sameChunk(rl.chunk(), A), "program " + std::to_string(p) + ": new build's project loaded by the reference, saved again: same bytes");
         const auto x = play(rl), y = play(nl);
         const bool same = x.size() == y.size() && !std::memcmp(x.data(), y.data(), x.size() * 4);
         expect(same, "program " + std::to_string(p) + ": audio after loading, new = reference");
-        expect(rl.chunk() == nl.chunk(), "program " + std::to_string(p) + ": saved after the audio, new = reference");
+        expect(sameChunk(rl.chunk(), nl.chunk()), "program " + std::to_string(p) + ": saved after the audio, new = reference");
     }
     printf("(1) %d programs: saved, loaded and saved again both ways\n", np); fflush(stdout);
 

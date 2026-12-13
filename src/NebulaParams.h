@@ -427,6 +427,7 @@ struct NebulaParamIds
         kNewChord,    // NEW CHORD: the next chord on the keyboard is the BED's
         kBedFrom,     // Chords By: As Played / Left Hand / Pads / Auto (takes over from DUO Chords)
         kDuoView,     // DUO View: Off / SOLO / BED, what the mark on every page shows (never set by hand)
+        kChordPad,    // Chord Pad: Off / a MIDI note that taps NEW CHORD (that note never plays). Global, live
         kNumParams
     };
     static constexpr int kLateFirst = kMonoBass;
@@ -1039,6 +1040,8 @@ inline void Nebula::defineLateParams()
     addParam(boolParam  ("newchord",  "NEW CHORD",    false));
     addParam(choiceParam("bedfrom",   "Chords By",    {"As Played", "Left Hand", "Pads", "Auto"}, 0));
     addParam(choiceParam("duoview",   "DUO View",     {"Off", "SOLO", "BED"}, 0));
+    // 1.79: NEW CHORD from a pad or a key (appended; live, global).
+    addParam(intParam   ("chordpad",  "Chord Pad",    -1, 127, -1));
 }
 
 // The snapshot of one block (readParams(), at the start of every block or Morph piece; reset() too): every

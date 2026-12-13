@@ -5,7 +5,7 @@
 // (1) the list: every factory program once, names on the page all different; (2) every button: the tap changes to
 // its program, with exactly the program's values; (3) browsing (type, page) changes nothing in the sound; ends of the
 // list; (4) the MPC's own list and the set list move the page; (5) Seamless and Quantize; (6) projects: the page opens
-// on the project's program, the sound is the project's; with the reference, a 1.72 project too.
+// where it was saved (1.79; a 1.72 project: on its program), the sound is the project's; with the reference, a 1.72 project too.
 #include "nebharness.h"
 #include "../src/NebulaSounds.h"
 #include <set>
@@ -102,7 +102,10 @@ int main(int argc, char** argv)
         const int iFav = P("Fav 1");
         for (int i = 0; i < iType && same; ++i)
             same = (i >= iFav && i < iFav + 8) ? a.textNow(i) == s.textNow(i) : a.get(i) == s.get(i);
-        CHECK(same && page(a, 5, 0, 8), from == g_main ? "a 1.73 project: its values, the page on its program" : "a 1.72 project: its values, the page on its program");
+        // 1.79: a project of schema 52 on (1.74+) opens the SOUNDS page it was saved on (type 6, Rainy Window is not
+        // in it: no button lit); an older one (1.72) opens on its program's type, as before.
+        CHECK(same && (from == g_main ? page(a, 6, 0, 0) : page(a, 5, 0, 8)),
+              from == g_main ? "a 1.79 project: its values, the page it was saved on" : "a 1.72 project: its values, the page on its program");
         if (from != g_ref) continue;
         Inst o(g_ref); o.load(c); o.run(B * 4);
         std::vector<float> la, ra, lo, ro;

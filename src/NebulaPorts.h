@@ -155,7 +155,7 @@ inline void Nebula::outTick() { LivePort p{*this}; live_.outTick(p); }
 inline bool Nebula::liveMoving() { LivePort p{*this}; return live_.moving(p); }
 inline bool Nebula::liveWaits() { LivePort p{*this}; return live_.waits(p); }
 inline int64_t Nebula::liveBarIn(const mpc::ProcessContext& ctx) { LivePort p{*this}; return live_.barIn(p, liveTransport(ctx)); }
-inline void Nebula::liveReset(bool fresh) { LivePort p{*this}; live_.reset(p, fresh); }
+inline void Nebula::liveReset(bool fresh, bool keepView) { LivePort p{*this}; live_.reset(p, fresh, keepView); }
 inline void Nebula::liveEdited(int index) { LivePort p{*this}; live_.edited(p, index); }
 inline bool Nebula::livePad(const mpc::MidiEvent& ev) { LivePort p{*this}; return live_.pad(p, ev.isNoteOn(), ev.isNoteOff(), ev.note()); }
 inline bool Nebula::liveCc(const mpc::MidiEvent& ev) { LivePort p{*this}; return live_.cc(p, ev.isController(), ev.controller(), ev.controllerValue()); }

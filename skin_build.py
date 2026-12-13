@@ -134,6 +134,7 @@ NO_QLINK = set()
 # panels leave free), centred, muted: a first thing to try on the page. A fixed Text label bound to
 # parameter 0 like the captions (TEXT_REMAP). At most TRY_MAX characters (one line at 15 px).
 TRY_Y, TRY_H, TRY_MAX = 604, 22, 110
+COUNTER_W = 200   # 1.79: the page counter, right of the try line (a 110-character try line ends near x 1000)
 TRIES = {}
 
 
@@ -405,6 +406,11 @@ def examples_strip(page, table, defs_used):
     return out
 
 
+# 1.79 list boxes (build(lists=...)): parameters whose "knob" + "overlay": "menu" cell in ui.json is drawn as Nebula's
+# list box (list_def: name, value, a touch opens the list panel), as their "widget": "slider" cells were up to 1.78
+# (the SDK's gen_ui now warns about "slider", the MPC's generic slider, which Nebula never drew). Same components.
+LIST_BOXES = set()
+
 # 1.76 cell hints (build(hints=...)): {parameter: words} beside a list's name or above a knob's: what this control
 # answers (WHO MOVES, WHAT MOVES, HOW MUCH).
 HINTS = {}
@@ -426,7 +432,7 @@ FAMILIES = {
             "Star Oct", "Str Range", "Tex Pitch", "Grain Pitch", "Shim Intvl", "Fly Note", "Mutate Harm", "Drop Notes",
             "Sub1 Div", "Sub2 Div", "Chord Prog", "Prog Bars", "Prog Mode", "Redshift",
             "Cosmos Key",   # 1.62: how much of the Cosmos lands on key notes
-            "BED Chord", "Pedal", "BED Octave", "DUO Split", "Chords By", "NEW CHORD",   # 1.74 DUO; 1.77: Chords By, NEW CHORD
+            "BED Chord", "Pedal", "BED Octave", "DUO Split", "Chords By", "NEW CHORD", "Chord Pad",   # 1.74 DUO; 1.77: Chords By, NEW CHORD; 1.79
             "Progression", "Chord Bars",   # 1.75
             "Sat Range", "Endless Mode"],   # 1.64: how far the Satellite wanders; Endless glides or steps in the key
     "space": ["Space", "Dream", "Rev Size", "Size", "Pre-Delay", "Rev Pre", "Damping", "Rev Damp", "Bloom", "Shimmer",
@@ -799,6 +805,8 @@ def def_spec(ctl):
     d = ctl.definition
     menu = d.endswith("Menu")
     base = d[:-4] if menu else d
+    if menu and ctl.param.name in LIST_BOXES:   # 1.79: a list box (a "knob" with a menu in ui.json, see LIST_BOXES)
+        base = "sliderWithFocus"
     if base == "toggle" and ctl.param.name in STATUS:
         base = "toggleStatus"
     fam = family_of(ctl.param.name)
@@ -851,7 +859,7 @@ def dim_condition(sw):
     return "IndexedEnabling/0/%d/%s" % (n, sw.handle)
 
 
-def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(), table=None):
+def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(), table=None, counter=None):
     children = [entry("background", "Image", image_data(bg_file), bounds(0, 0, art.W, art.H), "No", "Show", "Always")]
     lw = art.logo_width()
     if DUO:   # 1.77
@@ -921,6 +929,8 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
                 continue
             x, y = art.COL_X[2], art.PANEL_Y + 3 * art.CELL_H
         if exs and r == 3:   # 1.76
+            continue
+        if xy and c == xy[0] and r >= 2:   # 1.79: a cell under the XY pad (PERFORM: XY X / XY Y) is the pad's Q-Link only
             continue
         if ctl.widget == "text":
             children.append(entry("text %d" % i, "Label", label("Text", INK, 26.0, "horizontallyCentred verticallyCentred", ctl.text),
@@ -1020,6 +1030,9 @@ def tab_component(page, bg_file, captions, subtitle, defs_used, flow=None, lit=(
         children.append(entry("xy pad", "XYPad", obj(("version", 1), ("xPositionHandle", px.handle), ("yPositionHandle", py.handle),
                                                      ("image", need("xy_puck.png", art.render_xy_puck))),
                               bounds(x, y, w, h), "No", "Hide", "Always"))
+    if counter:   # 1.79: where this page is (its function key's sub-tab, then the page of all), right of the try line
+        children.append(entry("page counter", "Label", label("Text", MUTED, 15.0, "right verticallyCentred", counter, style="SemiBold", case="Upper Case"),
+                              bounds(art.COL_X[3] + art.COL_W - COUNTER_W, TRY_Y, COUNTER_W, TRY_H), "No", "Show", "Always", remap=TEXT_REMAP))
     tip = TRIES.get(page.name)
     if tip:   # 1.63: the "try this" line under the panels
         children.append(entry("try", "Label", label("Text", MUTED, 15.0, "horizontallyCentred verticallyCentred", tip),
@@ -1134,7 +1147,8 @@ def talking_params(params):
 
 def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None,
           flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False, blackhole=(), xypads=None,
-          padrows=None, bools=(), program_lists=("Morph Target",), no_qlink=(), tries=None, sounds=None, examples=None, hints=None, duo=None):
+          padrows=None, bools=(), program_lists=("Morph Target",), no_qlink=(), tries=None, sounds=None, examples=None, hints=None, duo=None,
+          fixed_except=(), counter=False, lists=()):
     """Writes TUI.json, Q-Links.json and the PNGs into out_dir (wiped first).
 
     groups: function keys -> page names (sub-tabs), in ui.json page order.
@@ -1153,6 +1167,9 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         pads whatever the dump saw.
     program_lists (1.60): parameters whose choices are the factory programs (the MPC's order and names,
         params.json "programs"; 1.48-1.59 took the prog() calls' order, which 1.48 changed).
+    fixed_except (1.79): {(page, parameter)}: copies a gathering page (PERFORM) shows in another cell than their own.
+    counter (1.79): every page shows "KEY n/m  ·  n/32" right of its try line.
+    lists (1.79): parameters drawn as list boxes (LIST_BOXES).
     """
     global SOUNDS_PAGE, EXAMPLES, DUO
     DUO = duo   # 1.77
@@ -1172,6 +1189,8 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     PADROWS.update(padrows or {})
     NO_QLINK.clear()
     NO_QLINK.update(no_qlink)
+    LIST_BOXES.clear()
+    LIST_BOXES.update(lists)
     TRIES.clear()
     for pg, tip in (tries or {}).items():
         if len(tip) > TRY_MAX:
@@ -1234,7 +1253,7 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         where = {}
         for page in pages:
             for i, ctl in enumerate(page.controls):
-                if ctl.param is not None:
+                if ctl.param is not None and (page.name, ctl.param.name) not in fixed_except:
                     where.setdefault(ctl.param.name, {}).setdefault((i % 4, i // 4), []).append(page.name)
         moved = ["%s: %s" % (n, "; ".join("column %d row %d on %s" % (c + 1, r + 1, "/".join(pg)) for (c, r), pg in sorted(cells.items())))
                  for n, cells in where.items() if len(cells) > 1]
@@ -1263,7 +1282,10 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         subtitle = subtitles.get(page.name, page.name)
         if group_names:
             subtitle = "%s  \u00b7  %s" % (group_names[key], subtitle)
-        comp, qb, rows, dims_here = tab_component(page, bg, caps, subtitle, defs_used, flow, lit, table)
+        ctext = None
+        if counter:
+            ctext = "%s %d/%d  \u00b7  %d/%d" % (group_names[key] if group_names else "KEY %d" % (key + 1), sub + 1, len(groups[key]), ti + 1, len(pages))
+        comp, qb, rows, dims_here = tab_component(page, bg, caps, subtitle, defs_used, flow, lit, table, ctext)
         seed = (seeds or {}).get(page.name, 7 + 13 * ti)
         bg_caps = [caps[c] if rows[c] else "" for c in range(4)]
         tint = tints[key] if tints else None

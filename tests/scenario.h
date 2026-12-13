@@ -20,6 +20,100 @@
 #include <string>
 #include <vector>
 
+// 1.79: REGRESS_SKIP=id,id,... (a parameter appended since the reference, or one whose saved value is meant to
+// differ): project chunks are recorded and compared without these parameters' entries, and a checkpoint records
+// only the first g_scnParams values (the reference's count; -1 = all).
+static std::vector<std::string> g_skip;
+static int g_scnParams = -1;
+static void scnSkipFromEnv()
+{
+    const char* sk = std::getenv("REGRESS_SKIP");
+    if (sk == nullptr) return;
+    std::string id;
+    for (const char* q = sk;; ++q) { if (*q == ',' || *q == 0) { if (!id.empty()) g_skip.push_back(id); id.clear(); if (!*q) break; } else id += *q; }
+    printf("chunks compared without:"); for (const auto& i : g_skip) printf(" %s", i.c_str()); printf("\n");
+}
+// The chunk ("MPCP", u32 version, u32 count, count x {u8 len, id, f32 plain, f32 normalised}, u32 n, n bytes of extra
+// state (NEBX), then DUO's "NDUO" block with the BED's own chunk) without the entries of the REGRESS_SKIP ids.
+// The scenes (NEBX v43 block: u8 1, u8 8, u16 count, 8 x {u8 stored, count x f32}) hold one value per parameter: with
+// REGRESS_SCENE_PARAMS=m (the reference's count) a block of a later build (m < count <= m + 8; also a copy of one,
+// which a build saves until it adopts a loaded project) keeps its first m values. Lengths are written again.
+static std::vector<unsigned char> trimScenes(const std::vector<unsigned char>& ex)
+{
+    const char* sp = std::getenv("REGRESS_SCENE_PARAMS");
+    const uint32_t m = sp ? (uint32_t)std::atoi(sp) : 0;
+    if (m == 0) return ex;
+    std::vector<unsigned char> fixed;
+    size_t z = 0;
+    while (z < ex.size())
+    {
+        const uint32_t cnt = z + 4 <= ex.size() ? (uint32_t)(ex[z + 2] | (ex[z + 3] << 8)) : 0;
+        if (cnt > m && cnt <= m + 8 && ex[z] == 1 && ex[z + 1] == 8)
+        {
+            size_t q = z + 4;
+            std::vector<unsigned char> blk = {1, 8, (unsigned char)(m & 0xFF), (unsigned char)(m >> 8)};
+            bool ok = true;
+            for (int sc = 0; sc < 8 && ok; ++sc)
+            {
+                if (q >= ex.size()) { ok = false; break; }
+                const unsigned char has = ex[q++];
+                blk.push_back(has);
+                if (has == 1)
+                {
+                    if (q + (size_t)cnt * 4 > ex.size()) { ok = false; break; }
+                    blk.insert(blk.end(), ex.begin() + q, ex.begin() + q + (size_t)m * 4);
+                    q += (size_t)cnt * 4;
+                }
+            }
+            if (ok) { fixed.insert(fixed.end(), blk.begin(), blk.end()); z = q; continue; }
+        }
+        fixed.push_back(ex[z++]);
+    }
+    return fixed;
+}
+static void putLen(std::vector<unsigned char>& out, size_t n) { const uint32_t v = (uint32_t)n; out.insert(out.end(), (const unsigned char*)&v, (const unsigned char*)&v + 4); }
+static std::vector<unsigned char> stripChunk(const std::vector<unsigned char>& c)
+{
+    if (g_skip.empty() || c.size() < 12 || std::memcmp(c.data(), "MPCP", 4) != 0) return c;
+    uint32_t n = 0; std::memcpy(&n, c.data() + 8, 4);
+    std::vector<unsigned char> out(c.begin(), c.begin() + 12), body;
+    size_t pos = 12; uint32_t kept = 0;
+    for (uint32_t k = 0; k < n && pos < c.size(); ++k)
+    {
+        const size_t len = c[pos], end = pos + 1 + len + 8;
+        if (end > c.size()) return c;
+        const std::string id((const char*)c.data() + pos + 1, len);
+        if (std::find(g_skip.begin(), g_skip.end(), id) == g_skip.end()) { body.insert(body.end(), c.begin() + pos, c.begin() + end); ++kept; }
+        pos = end;
+    }
+    std::memcpy(out.data() + 8, &kept, 4);
+    out.insert(out.end(), body.begin(), body.end());
+    uint32_t el = 0;
+    if (pos + 4 <= c.size()) std::memcpy(&el, c.data() + pos, 4);
+    if (pos + 4 > c.size() || pos + 4 + el > c.size()) { out.insert(out.end(), c.begin() + pos, c.end()); return out; }
+    const std::vector<unsigned char> ex = trimScenes(std::vector<unsigned char>(c.begin() + pos + 4, c.begin() + pos + 4 + el));
+    putLen(out, ex.size());
+    out.insert(out.end(), ex.begin(), ex.end());
+    size_t t = pos + 4 + el;
+    if (t + 9 <= c.size() && std::memcmp(c.data() + t, "NDUO", 4) == 0)
+    {   // DUO: "NDUO", u32 1, u8 notes, notes x 2 bytes, u32 length, the BED's chunk
+        size_t q = t + 8;
+        q += 1 + 2 * (size_t)c[q];
+        uint32_t bl = 0;
+        if (q + 4 <= c.size()) std::memcpy(&bl, c.data() + q, 4);
+        if (q + 4 <= c.size() && q + 4 + bl <= c.size())
+        {
+            out.insert(out.end(), c.begin() + t, c.begin() + q);
+            const std::vector<unsigned char> bed = stripChunk(std::vector<unsigned char>(c.begin() + q + 4, c.begin() + q + 4 + bl));
+            putLen(out, bed.size());
+            out.insert(out.end(), bed.begin(), bed.end());
+            t = q + 4 + bl;
+        }
+    }
+    out.insert(out.end(), c.begin() + t, c.end());
+    return out;
+}
+
 struct ScnRun
 {
     Inst a;
@@ -71,8 +165,9 @@ struct ScnRun
     void mark(const char* name)
     {
         marks.push_back(name); markAt.push_back(out.size());
-        for (int i = 0; i < a.e->numParams; ++i) vals.push_back(a.get(i));
-        const auto c = a.chunk();
+        const int nv = g_scnParams >= 0 ? std::min(g_scnParams, a.e->numParams) : a.e->numParams;
+        for (int i = 0; i < nv; ++i) vals.push_back(a.get(i));
+        const auto c = stripChunk(a.chunk());
         const uint32_t n = (uint32_t)c.size();
         chunks.insert(chunks.end(), (const unsigned char*)&n, (const unsigned char*)&n + 4);
         chunks.insert(chunks.end(), c.begin(), c.end());
@@ -81,7 +176,7 @@ struct ScnRun
             // segment level, parameters changed since the previous checkpoint, a few status texts
             const size_t from = markAt.size() > 1 ? markAt[markAt.size() - 2] : 0, to = out.size();
             double e2 = 0.0; for (size_t k = from; k < to; ++k) e2 += (double)out[k] * out[k];
-            const size_t np = (size_t)a.e->numParams, base = vals.size() - np;
+            const size_t np = (size_t)(g_scnParams >= 0 ? std::min(g_scnParams, a.e->numParams) : a.e->numParams), base = vals.size() - np;
             int changed = 0;
             if (base >= np) for (size_t k = 0; k < np; ++k) changed += vals[base + k] != vals[base - np + k];
             std::string t = "level " + std::to_string((int)std::lround(10.0 * std::log10(e2 / (double)std::max<size_t>(1, to - from) + 1e-30)))
@@ -107,7 +202,8 @@ static bool scnJumpable(const std::string& n)
     static const char* const kSkip[] = {"Master", "CPU Guard", "Loop", "LOOP REC", "Loop Bars", "Loop Speed", "Loop Rev",
         "Loop Level", "Loop Grain", "DUO", "DUO Chords", "DUO Split", "DUO Pair", "DUO View", "SET AS BED", "EDIT",
         "NEW CHORD", "Chords By", "Sound For", "Example", "Example In", "BED Chord", "BED Volume", "BED Octave",
-        "BED Sound", "Pedal", "Chord Glide", "Drama", "Make Room", "Progression", "Chord Bars", "KEEP"};
+        "BED Sound", "Pedal", "Chord Glide", "Drama", "Make Room", "Progression", "Chord Bars", "KEEP",
+        "Chord Pad"};   // 1.79 (appended last: the pool of the older builds is unchanged)
     for (const char* s : kSkip) if (n == s) return false;
     return true;
 }
@@ -277,7 +373,7 @@ static std::string scnDiff(const ScnRun& x, const ScnRun& y)
         return "audio at the end";
     if (x.vals.size() != y.vals.size() || std::memcmp(x.vals.data(), y.vals.data(), x.vals.size() * 4))
     {
-        const size_t per = (size_t)x.a.e->numParams;
+        const size_t per = (size_t)(g_scnParams >= 0 ? std::min(g_scnParams, x.a.e->numParams) : x.a.e->numParams);
         for (size_t k = 0; k < std::min(x.vals.size(), y.vals.size()); ++k)
             if (std::memcmp(&x.vals[k], &y.vals[k], 4)) return "parameter " + std::to_string(k % per) + " at '" + x.marks[k / per] + "'";
         return "parameter count";

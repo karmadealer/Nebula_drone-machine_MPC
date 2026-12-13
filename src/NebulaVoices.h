@@ -20,6 +20,10 @@ inline void Nebula::handleHoldControls(const mpc::ProcessContext& ctx)
 inline void Nebula::handleMidi(const mpc::MidiEvent& ev)
 {
     if (under_) { bedEvent(ev); return; }    // DUO's BED
+    {   // 1.79 Chord Pad (DUO's NEW CHORD, duoMidi() takes its taps while DUO runs): that note never plays
+        const int pad = getInt(kChordPad);
+        if (pad >= 0 && (ev.data[1] & 0x7F) == pad && (ev.isNoteOn() || ev.isNoteOff() || ev.status() == 0xA0)) return;
+    }
     if (livePad(ev) || liveCc(ev)) return;   // Pad Notes / CC Map (Off: nothing consumed)
     if (ev.isNoteOn()) noteOn(ev.note() & 0x7F, ev.velocity());
     else if (ev.isNoteOff())
