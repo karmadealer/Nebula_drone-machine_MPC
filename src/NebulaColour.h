@@ -182,7 +182,7 @@ struct Colour
                 }
                 fl_[j] = fl; fr_[j] = fr;
             }
-            for (int i = 0; i < n; ++i)
+            NEBULA_VEC for (int i = 0; i < n; ++i)
             {
                 const float u = (float)(ph0 + i + 1) * (1.0f / kChunk);
                 const float m = fm0_ + (fm1_ - fm0_) * u;
@@ -193,7 +193,7 @@ struct Colour
         if (rmOn_)
         {
             float x[kChunk], wl[kChunk], wr[kChunk];
-            for (int i = 0; i < n; ++i) { x[i] = 0.5f * (L[i] + R[i]); wl[i] = 0.0f; wr[i] = 0.0f; }
+            NEBULA_VEC for (int i = 0; i < n; ++i) { x[i] = 0.5f * (L[i] + R[i]); wl[i] = 0.0f; wr[i] = 0.0f; }
             for (int k = 0; k < kCombs; ++k)
             {
                 Comb& c = comb_[k];
@@ -222,7 +222,7 @@ struct Colour
                 c.lp = lp; c.in = in; c.out = out;
             }
             w_ = (w_ + n) & kMask;
-            for (int i = 0; i < n; ++i)
+            NEBULA_VEC for (int i = 0; i < n; ++i)
             {
                 const float u = (float)(ph0 + i + 1) * (1.0f / kChunk);
                 const float m = rm0_ + (rm1_ - rm0_) * u;

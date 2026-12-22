@@ -13,12 +13,17 @@
 // modulation). The FX parameters change only on the absolute 128-sample grid (fxTick()). Every stage that sits at
 // its neutral setting is skipped (no cost, the output bit for bit as without the stage).
 //
-// Shared DSP blocks only (NebulaFx.h, NebulaMono.h, NebulaPulse.h, NebulaRhythm.h, NebulaSpectral.h,
+// process() works in pieces that end on that grid, stage by stage over a piece: no control value changes inside one
+// but the ramps, which are read per sample. Every stage keeps its own state and its order in time, so the output is
+// that of the chain run sample by sample (as it was up to 1.81), bit for bit.
+//
+// Shared DSP blocks only (NebulaFx.h, NebulaReverb.h, NebulaMono.h, NebulaPulse.h, NebulaRhythm.h, NebulaSpectral.h,
 // framework/dsp); no other engine. No allocation outside prepare(), no virtual call, nothing that blocks.
 #pragma once
 
 #include "NebulaTypes.h"
 #include "NebulaFx.h"
+#include "NebulaReverb.h"
 #include "NebulaMono.h"
 #include "NebulaPulse.h"
 #include "NebulaRhythm.h"
@@ -282,7 +287,6 @@ inline void EffectsEngine::process(float* L, float* R, int n, const FxControls& 
     // are untouched. While the mood macros settle after a reset / program change (c.mixLegacy) a move <= 0.05
     // applies at once and a larger one ramps.
     const float mixT[4] = {c.dlyMix, c.ensMix, revDry_, revWet_};
-    bool mixRamp = false;
     for (int k = 0; k < 4; ++k)
     {
         const bool snap = mixSnap_ || (c.mixLegacy ? std::fabs(mixT[k] - mixCur_[k]) <= 0.05f
@@ -293,10 +297,8 @@ inline void EffectsEngine::process(float* L, float* R, int n, const FxControls& 
             mixStep_[k] = (mixT[k] - mixCur_[k]) * (1.0f / kFxTick); mixLeft_[k] = kFxTick;
         }
         mixTgt_[k] = mixT[k];
-        mixRamp = mixRamp || mixLeft_[k] > 0;
     }
     mixSnap_ = false;
-    float dlyMix = mixCur_[0], ensMix = mixCur_[1], revDry = mixCur_[2], revWet = mixCur_[3];
     // Quality High: oversampled tape, crossfaded with the 1x stage (Normal / Eco skip it).
     const bool hiRun = c.hiT > 0.0f || hiCur_ > 0.0f;
     if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * drv0);
@@ -333,142 +335,150 @@ inline void EffectsEngine::process(float* L, float* R, int n, const FxControls& 
                                        b.songPpq,
                                        b.ppqPerSample > 0.0 ? b.ppqPerSample : 2.0 / (double)sr_, pulseExt);
 
-    // High with constant tape settings (no Drive ramp in this block) runs the oversampled tape TapeHi::kMaxBlock
-    // samples at a time (TapeHi::processBlock: its FIR sums vectorised across time, bit-identical to process() per
-    // sample with the same parameters; nothing between Pulse and the tape depends on the samples before). The Pulse
-    // gain is applied in the same pass, in the same order.
+    // High with constant tape settings (no Drive ramp in this block) runs the oversampled tape a piece at a time
+    // (TapeHi::processBlock: its FIR sums vectorised across time, bit-identical to process() per sample).
+    static_assert(kFxTick <= nebula::TapeHi::kMaxBlock && kFxTick <= nebula::kRunMax, "a piece fits the block stages");
     const bool hiBlock = hiRun && !drvRamp;
-    float hiBuf[2][nebula::TapeHi::kMaxBlock], puBuf[2][nebula::TapeHi::kMaxBlock];
-    int hiAt = 0, hiEnd = 0;
-    for (int i = 0; i < n; ++i)
+    for (int at = 0; at < n; )
     {
-        // FX parameters (incl. evolved ones) change only on the absolute 128-sample grid.
-        const uint64_t ck = clock + (uint64_t)i;
-        if ((ck % kFxTick) == 0)
+        const uint64_t ck0 = clock + (uint64_t)at;
+        const int tick0 = (int)(ck0 % kFxTick), m = std::min(n - at, kFxTick - tick0);
+        if (tick0 == 0)
         {
+            // FX parameters (incl. evolved ones) change only on the absolute 128-sample grid.
             revSend0_ = revSend1_; volG0_ = volG1_;
-            fxTick(c, p.revMode, b.fxRing[(ck / kFxTick) & (kRing - 1)]);   // sets revSend1_
+            fxTick(c, p.revMode, b.fxRing[(ck0 / kFxTick) & (kRing - 1)]);   // sets revSend1_
             // An Ens Depth jump > 0.05 (knob, program change) glides over the next 128 samples (the ensemble delay
             // times stepped); evolution moves stay per tick.
             ensJump_.update(ensDepthCur_, 0.05f, false);
             // Spectral Freeze latched on the same grid; the tail of Rev Mode Vast decays in its own (longer) time.
             spec_.tick(c.specOn, c.eco, c.revVast ? nebula::ShimmerReverb::vastDecay(c.revSize) : 1.2f + 28.0f * c.revSize * c.revSize);
         }
-        // Reverb input diffusion for the samples up to the next tick (or block end).
-        if (i == 0 || (ck % kFxTick) == 0) reverb_.beginRun(std::min(n - i, kFxTick - (int)(ck % kFxTick)));
 
-        if (drvRamp && drvJump_.left > 0)
-        {
-            drvJump_.advance(1);   // the last step uses the drive itself: same values as the block path
-            const float d = drvJump_.left > 0 ? drvJump_.cur : c.drive;
-            satMix = clamp(d * 3.0f, 0.0f, 1.0f);
-            pre = 1.0f + 5.0f * d; bias = 0.15f * d;
-            comp = 1.0f / (1.0f + 4.0f * d); biasOut = fastTanh(bias);
-            if ((drvJump_.left & (kEqPiece - 1)) == 0)
+        // Pulse -> tape.
+        float l[kFxTick], r[kFxTick];
+        for (int k = 0; k < m; ++k) { l[k] = L[at + k]; r[k] = R[at + k]; }
+        if (pulseRun)
+            for (int k = 0; k < m; ++k)
             {
-                satL_.setCutoff(20000.0f - 12000.0f * d, sr_); satR_.setCutoff(20000.0f - 12000.0f * d, sr_);
-                if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * d);
-                if (drvJump_.left == 0) satDrive_ = c.drive;
+                const uint64_t ck = ck0 + (uint64_t)k;
+                if (pulseExt && (ck % (uint64_t)kChunk) == 0) pulse_.setAmt(pulseAt(ck));   // the route
+                const float pg = pulse_.next(); l[k] *= pg; r[k] *= pg;
             }
-        }
-
-        float l, r, hl = 0.0f, hr = 0.0f;
+        float hl[kFxTick], hr[kFxTick];
         if (hiBlock)
         {
-            if (i == hiEnd)
+            for (int k = 0; k < m; ++k) { hl[k] = l[k]; hr[k] = r[k]; }
+            tapeHi_.processBlock(hl, hr, m, pre, bias, biasOut, comp, satMix);
+        }
+        if (hiRun || drvRamp || satMix > 0.0f)
+            for (int k = 0; k < m; ++k)
             {
-                hiAt = i; hiEnd = std::min(n, i + nebula::TapeHi::kMaxBlock);
-                for (int k = i; k < hiEnd; ++k)
+                if (drvRamp && drvJump_.left > 0)
                 {
-                    float a = L[k], bb = R[k];
-                    if (pulseRun)   // Pulse (as below)
+                    drvJump_.advance(1);   // the last step uses the drive itself: same values as the block path
+                    const float d = drvJump_.left > 0 ? drvJump_.cur : c.drive;
+                    satMix = clamp(d * 3.0f, 0.0f, 1.0f);
+                    pre = 1.0f + 5.0f * d; bias = 0.15f * d;
+                    comp = 1.0f / (1.0f + 4.0f * d); biasOut = fastTanh(bias);
+                    if ((drvJump_.left & (kEqPiece - 1)) == 0)
                     {
-                        const uint64_t ckk = clock + (uint64_t)k;
-                        if (pulseExt && (ckk % (uint64_t)kChunk) == 0) pulse_.setAmt(pulseAt(ckk));
-                        const float pg = pulse_.next(); a *= pg; bb *= pg;
+                        satL_.setCutoff(20000.0f - 12000.0f * d, sr_); satR_.setCutoff(20000.0f - 12000.0f * d, sr_);
+                        if (hiRun) tapeHi_.setCutoff(20000.0f - 12000.0f * d);
+                        if (drvJump_.left == 0) satDrive_ = c.drive;
                     }
-                    puBuf[0][k - i] = hiBuf[0][k - i] = a;
-                    puBuf[1][k - i] = hiBuf[1][k - i] = bb;
                 }
-                tapeHi_.processBlock(hiBuf[0], hiBuf[1], hiEnd - i, pre, bias, biasOut, comp, satMix);
-            }
-            l = puBuf[0][i - hiAt]; r = puBuf[1][i - hiAt];
-            hl = hiBuf[0][i - hiAt]; hr = hiBuf[1][i - hiAt];
-        }
-        else
-        {
-            l = L[i]; r = R[i];
-            if (pulseRun)
-            {
-                if (pulseExt && (ck % (uint64_t)kChunk) == 0) pulse_.setAmt(pulseAt(ck));   // the route
-                const float pg = pulse_.next(); l *= pg; r *= pg;
-            }
-        }
-        // Tape saturation (asymmetric tanh + gentle top roll-off).
-        if (!hiRun)
-        {
-            if (satMix > 0.0f)
-            {
-                const float sl = satL_.process((fastTanh(pre * l + bias) - biasOut) * comp);
-                const float sr = satR_.process((fastTanh(pre * r + bias) - biasOut) * comp);
-                l += satMix * (sl - l); r += satMix * (sr - r);
-            }
-        }
-        else
-        {
-            if (!hiBlock) { hl = l; hr = r; tapeHi_.process(hl, hr, pre, bias, biasOut, comp, satMix); }
-            if (hiCur_ < 1.0f)
-            {
-                if (satMix > 0.0f)
+                float xl = l[k], xr = r[k];
+                if (hiRun && !hiBlock) { hl[k] = xl; hr[k] = xr; tapeHi_.process(hl[k], hr[k], pre, bias, biasOut, comp, satMix); }
+                if (!hiRun || hiCur_ < 1.0f)
                 {
-                    const float sl = satL_.process((fastTanh(pre * l + bias) - biasOut) * comp);
-                    const float sr = satR_.process((fastTanh(pre * r + bias) - biasOut) * comp);
-                    l += satMix * (sl - l); r += satMix * (sr - r);
+                    // Tape saturation (asymmetric tanh + gentle top roll-off).
+                    if (satMix > 0.0f)
+                    {
+                        const float sl = satL_.process((fastTanh(pre * xl + bias) - biasOut) * comp);
+                        const float sr = satR_.process((fastTanh(pre * xr + bias) - biasOut) * comp);
+                        xl += satMix * (sl - xl); xr += satMix * (sr - xr);
+                    }
+                    if (hiRun) { xl += hiCur_ * (hl[k] - xl); xr += hiCur_ * (hr[k] - xr); }
                 }
-                l += hiCur_ * (hl - l); r += hiCur_ * (hr - r);
+                else { xl = hl[k]; xr = hr[k]; }
+                if (hiRun)
+                {
+                    if (hiCur_ < c.hiT) hiCur_ = std::min(c.hiT, hiCur_ + hiStep_);
+                    else if (hiCur_ > c.hiT) hiCur_ = std::max(c.hiT, hiCur_ - hiStep_);
+                }
+                l[k] = xl; r[k] = xr;
             }
-            else { l = hl; r = hr; }
-            if (hiCur_ < c.hiT) hiCur_ = std::min(c.hiT, hiCur_ + hiStep_);
-            else if (hiCur_ > c.hiT) hiCur_ = std::max(c.hiT, hiCur_ - hiStep_);
-        }
-        if (mixRamp)
+
+        // The mix gains and the ensemble depth of each sample.
+        float mix[4][kFxTick], depth[kFxTick];
+        for (int j = 0; j < 4; ++j)
         {
-            for (int k = 0; k < 4; ++k)
-                if (mixLeft_[k] > 0) mixCur_[k] = --mixLeft_[k] == 0 ? mixTgt_[k] : mixCur_[k] + mixStep_[k];
-            dlyMix = mixCur_[0]; ensMix = mixCur_[1]; revDry = mixCur_[2]; revWet = mixCur_[3];
+            int k = 0;
+            for (; k < m && mixLeft_[j] > 0; ++k)
+            {
+                mixCur_[j] = --mixLeft_[j] == 0 ? mixTgt_[j] : mixCur_[j] + mixStep_[j];
+                mix[j][k] = mixCur_[j];
+            }
+            const float v = mixCur_[j];
+            for (; k < m; ++k) mix[j][k] = v;
         }
-        if (ensJump_.left > 0) ensJump_.advance(1);
-        ens_.process(l, r, ensMix, ensJump_.cur);
-        delay_.process(l, r, dlyMix);
-        float wl, wr;
+        for (int k = 0; k < m; ++k)
+        {
+            if (ensJump_.left > 0) ensJump_.advance(1);
+            depth[k] = ensJump_.cur;
+        }
+
+        // Ensemble -> Delay -> Reverb -> Spectral Freeze -> dry / wet -> Mono Bass.
+        ens_.run(l, r, mix[1], depth, m);
+        for (int k = 0; k < m; ++k) delay_.process(l[k], r[k], mix[0][k]);
+        float wl[kFxTick], wr[kFxTick];
         // Reverb send modulation (mod matrix, Gravity, Flyby): gain into the reverb, ramped sample by sample between
         // FX ticks; the reverb itself smooths it into a swell.
         if (revSend0_ != 1.0f || revSend1_ != 1.0f)
         {
-            const float t = (float)((ck % kFxTick) + 1) * (1.0f / kFxTick);
-            const float sg = revSend0_ + (revSend1_ - revSend0_) * t;
-            reverb_.process(l * sg, r * sg, wl, wr);
+            float sl[kFxTick], sr[kFxTick];
+            NEBULA_VEC for (int k = 0; k < m; ++k)
+            {
+                const float t = (float)(tick0 + k + 1) * (1.0f / kFxTick);
+                const float sg = revSend0_ + (revSend1_ - revSend0_) * t;
+                sl[k] = l[k] * sg; sr[k] = r[k] * sg;
+            }
+            reverb_.run(sl, sr, wl, wr, m);
         }
-        else reverb_.process(l, r, wl, wr);
-        if (spec_.needsRun()) spec_.process(wl, wr);   // Spectral Freeze (idle: skipped)
-        l = l * revDry + wl * revWet;
-        r = r * revDry + wr * revWet;
-        if (monoRun) mono_.process(l, r);   // the lows of the master in mono
-
-        // Output safety: DC blocker, master gain, limiter, soft clip.
-        const float g = master_.process();
-        l = mpc::dsp::sanitize(dcL_.process(l)) * g;
-        r = mpc::dsp::sanitize(dcR_.process(r)) * g;
-        if (volG0_ != 1.0f || volG1_ != 1.0f)   // the Volume routes (DUO: the SOLO's, before the BED joins)
+        else reverb_.run(l, r, wl, wr, m);
+        for (int k = 0; k < m && spec_.needsRun(); ++k) spec_.process(wl[k], wr[k]);   // Spectral Freeze (idle: skipped)
+        NEBULA_VEC for (int k = 0; k < m; ++k)
         {
-            const float vg = volG0_ + (volG1_ - volG0_) * ((float)((ck % kFxTick) + 1) * (1.0f / kFxTick));
-            l *= vg; r *= vg;
+            l[k] = l[k] * mix[2][k] + wl[k] * mix[3][k];
+            r[k] = r[k] * mix[2][k] + wr[k] * mix[3][k];
         }
-        if (b.bare) { L[i] = l; R[i] = r; continue; }   // DUO: the two engines meet before the one output stage
-        out(l, r);
-        limiter_.process(l, r);
-        L[i] = mpc::dsp::softClip(l);
-        if (R != L) R[i] = mpc::dsp::softClip(r);
+        if (monoRun) for (int k = 0; k < m; ++k) mono_.process(l[k], r[k]);   // the lows of the master in mono
+
+        // Output safety: DC blocker, master gain; the Volume routes (DUO: the SOLO's, before the BED joins).
+        for (int k = 0; k < m; ++k)
+        {
+            const float g = master_.process();
+            l[k] = mpc::dsp::sanitize(dcL_.process(l[k])) * g;
+            r[k] = mpc::dsp::sanitize(dcR_.process(r[k])) * g;
+        }
+        if (volG0_ != 1.0f || volG1_ != 1.0f)
+            NEBULA_VEC for (int k = 0; k < m; ++k)
+            {
+                const float vg = volG0_ + (volG1_ - volG0_) * ((float)(tick0 + k + 1) * (1.0f / kFxTick));
+                l[k] *= vg; r[k] *= vg;
+            }
+        if (b.bare)   // DUO: the two engines meet before the one output stage
+            NEBULA_VEC for (int k = 0; k < m; ++k) { L[at + k] = l[k]; R[at + k] = r[k]; }
+        else
+            for (int k = 0; k < m; ++k)
+            {
+                out(l[k], r[k]);
+                limiter_.process(l[k], r[k]);
+                L[at + k] = mpc::dsp::softClip(l[k]);
+                if (R != L) R[at + k] = mpc::dsp::softClip(r[k]);
+            }
+        at += m;
     }
     if (hiRun && hiCur_ == 0.0f && c.hiT == 0.0f) tapeHi_.reset();   // left High: start clean next time
 }

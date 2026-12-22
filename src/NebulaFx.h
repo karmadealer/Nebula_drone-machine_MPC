@@ -1,5 +1,6 @@
-// NebulaFx.h - Nebula's own DSP building blocks (oscillator morph, ensemble, delay,
-// shimmer reverb with freeze, output limiter). Original code by KD for Nebula.
+// NebulaFx.h - Nebula's own DSP building blocks (oscillator morph, ensemble, delay, oversampled
+// tape, output limiter). Original code by KD for Nebula. The shimmer reverb is in NebulaReverb.h
+// (1.82); its algorithms are listed here with the others.
 //
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
@@ -36,6 +37,7 @@
 #include "dsp/onepole.h"
 #include "dsp/oscillator.h"
 #include "dsp/noise.h"
+#include "NebulaRunLine.h"
 #include "NebulaSimd.h"
 
 #include <algorithm>
@@ -132,7 +134,7 @@ public:
         {
             float s1[kMaxRender];
             shapes((w0 + 1) & 3, t, s1, n);
-            for (int i = 0; i < n; ++i) y[i] += frac * (s1[i] - y[i]);
+            NEBULA_VEC for (int i = 0; i < n; ++i) y[i] += frac * (s1[i] - y[i]);
         }
     }
     // The phase half of render() for m oscillators at once: osc j's phases go to
@@ -201,10 +203,10 @@ private:
         switch (w)
         {
             case 0:
-                for (int i = 0; i < n; ++i) y[i] = sin01(t[i]);
+                NEBULA_VEC for (int i = 0; i < n; ++i) y[i] = sin01(t[i]);
                 break;
             case 1:
-                for (int i = 0; i < n; ++i)
+                NEBULA_VEC for (int i = 0; i < n; ++i)
                 {
                     const float x = t[i];
                     y[i] = x < 0.25f ? 4.0f * x : (x < 0.75f ? 2.0f - 4.0f * x : 4.0f * x - 4.0f);
@@ -213,7 +215,7 @@ private:
             case 2:
             {
                 int edge = 0;                        // any sample next to the step in this run?
-                for (int i = 0; i < n; ++i)
+                NEBULA_VEC for (int i = 0; i < n; ++i)
                 {
                     float u = t[i] + 0.5f; if (u >= 1.0f) u -= 1.0f;
                     y[i] = 2.0f * u - 1.0f;
@@ -230,7 +232,7 @@ private:
             default:
             {
                 int edge = 0;
-                for (int i = 0; i < n; ++i)
+                NEBULA_VEC for (int i = 0; i < n; ++i)
                 {
                     const float x = t[i];
                     float u = x + 0.5f; if (u >= 1.0f) u -= 1.0f;
@@ -279,6 +281,8 @@ private:
 
 // ---------------------------------------------------------------------------
 // Ensemble: 3 modulated taps per channel, slow + fast (flutter) modulation.
+// 1.82 (CPU, the same output bit for bit): in runs of up to kRunMax samples. The taps move every 8 samples, so they
+// read 8 samples in a row; with the mix at 0 they are not read at all.
 // ---------------------------------------------------------------------------
 class Ensemble
 {
@@ -286,8 +290,7 @@ public:
     void prepare(double sr)
     {
         sr_ = (float)sr;
-        dl_[0].prepare((int)(0.03 * sr) + 4);
-        dl_[1].prepare((int)(0.03 * sr) + 4);
+        for (auto& d : dl_) d.prepare((int)(0.03 * sr) + 4);
         slowInc_ = 0.45f / sr_; fastInc_ = 5.3f / sr_;
         // 1.66 Vintage (Nebula Ens Mode): 0.55 Hz sweep, 6 Hz flutter; the blend moves in 50 ms (per 8-sample step).
         vSlowInc_ = 0.55f / sr_; vFastInc_ = 6.0f / sr_;
@@ -301,88 +304,82 @@ public:
     // (Nebula FX) = Normal.
     void setVintage(bool on) { vinT_ = on ? 1.0f : 0.0f; }
     bool modeSettled() const { return vin_ == vinT_; }   // 1.80 (Nebula): the last Normal / Vintage blend has finished
-    // mix, depth 0..1. In place.
-    void process(float& l, float& r, float mix, float depth)
+    // m (<= kRunMax) samples in place; mix and depth (0..1) of each sample.
+    void run(float* __restrict l, float* __restrict r, const float* __restrict mix, const float* __restrict depth, int m)
     {
-        // 1.66: Vintage on or fading runs its own copy of this loop (processVintage(), out of line), so the Normal
-        // path below is the 1.65 code, bit for bit and at its cost: with the Vintage branches inside this loop the
-        // whole plugin measured 2-6 % slower than 1.65 at the defaults (bench, desktop, pinned).
-        if (vinT_ != 0.0f || vin_ != 0.0f) { processVintage(l, r, mix, depth); return; }
-        dl_[0].write(l); dl_[1].write(r);
-        // Tap delays are recomputed every 8 samples (steps of < 0.05 samples: inaudible).
-        if (--ctl_ <= 0)
+        int wetN = 0;
+        NEBULA_VEC for (int k = 0; k < m; ++k) wetN |= (int)(mix[k] != 0.0f);
+        for (int k = 0; k < m; )
         {
-            ctl_ = 8;
-            const float base = 0.011f * sr_;
-            const float dSlow = (0.0005f + 0.0035f * depth) * sr_;
-            const float dFast = 0.0003f * depth * sr_;
-            for (int i = 0; i < 3; ++i)
+            if (--ctl_ <= 0) { ctl_ = 8; step(depth[k]); }
+            const int n = std::min(m - k, ctl_);   // these taps last until the next step
+            ctl_ -= n - 1;
+            dl_[0].write(l + k, n); dl_[1].write(r + k, n);
+            const bool vintage = vinT_ != 0.0f || vin_ != 0.0f;
+            if (wetN != 0 || vintage)
             {
-                const float o = (float)i * (1.0f / 3.0f);
-                tl_[i] = base + sin01(ps_ + o) * dSlow + sin01(pf_ + o) * dFast;
-                tr_[i] = base + sin01(ps_ + o + 0.1667f) * dSlow + sin01(pf_ + o + 0.25f) * dFast;
+                float wl[8], wr[8], t[8];
+                for (int j = 0; j < 8; ++j) wl[j] = wr[j] = 0.0f;
+                for (int i = 0; i < 3; ++i)
+                {
+                    dl_[0].read(tl_[i], 1 - n, t, n);
+                    NEBULA_VEC for (int j = 0; j < n; ++j) wl[j] += t[j];
+                    dl_[1].read(tr_[i], 1 - n, t, n);
+                    NEBULA_VEC for (int j = 0; j < n; ++j) wr[j] += t[j];
+                }
+                if (vin_ > 0.0f)
+                    for (int j = 0; j < n; ++j)
+                    {
+                        vlL_ = flushDenormal(vlL_ + vLpA_ * (wl[j] - vlL_));
+                        vlR_ = flushDenormal(vlR_ + vLpA_ * (wr[j] - vlR_));
+                        wl[j] += vin_ * (vlL_ - wl[j]); wr[j] += vin_ * (vlR_ - wr[j]);
+                    }
+                NEBULA_VEC for (int j = 0; j < n; ++j)
+                {
+                    const float dry = 1.0f - 0.5f * mix[k + j], wet = mix[k + j] * 0.45f;
+                    l[k + j] = l[k + j] * dry + wl[j] * wet;
+                    r[k + j] = r[k + j] * dry + wr[j] * wet;
+                }
             }
-            ps_ += 8.0f * slowInc_; if (ps_ >= 1.0f) ps_ -= 1.0f;
-            pf_ += 8.0f * fastInc_; if (pf_ >= 1.0f) pf_ -= 1.0f;
+            k += n;
         }
-        float wl = 0.0f, wr = 0.0f;
-        for (int i = 0; i < 3; ++i) { wl += dl_[0].readLinear(tl_[i]); wr += dl_[1].readLinear(tr_[i]); }
-        const float dry = 1.0f - 0.5f * mix, wet = mix * 0.45f;
-        l = l * dry + wl * wet;
-        r = r * dry + wr * wet;
     }
 
 private:
-    // 1.66: process() while Vintage is on or fading: the same loop with vintageStep() as the control step and the
-    // 7 kHz roll-off of the wet taps blended in by vin_.
-    __attribute__((noinline)) void processVintage(float& l, float& r, float mix, float depth)
+    // Every 8 samples: the taps (steps of < 0.05 samples: inaudible) and, while Vintage is on or fading, its blend
+    // vin_ (0..1 in 50 ms), which also moves the rates and the depth of the flutter.
+    void step(float depth)
     {
-        dl_[0].write(l); dl_[1].write(r);
-        if (--ctl_ <= 0)
+        const float base = 0.011f * sr_;
+        const float dSlow = (0.0005f + 0.0035f * depth) * sr_;
+        float dFast = 0.0003f * depth * sr_;
+        float si = slowInc_, fi = fastInc_;
+        if (vinT_ != 0.0f || vin_ != 0.0f)
         {
-            ctl_ = 8;
-            const float base = 0.011f * sr_;
-            const float dSlow = (0.0005f + 0.0035f * depth) * sr_;
-            vintageStep(base, dSlow, depth);
+            if (vin_ != vinT_)
+            {
+                // The roll-off states start from 0: at the first step they count 0.4 % of the wet (7 kHz settles in
+                // 0.1 ms); back at Normal they are cleared for the next time.
+                vin_ += vinT_ > vin_ ? vinStep_ : -vinStep_;
+                if (vin_ > 1.0f) vin_ = 1.0f;
+                if (vin_ < 0.0f) vin_ = 0.0f;
+                if (vinT_ == 0.0f && vin_ == 0.0f) { vlL_ = vlR_ = 0.0f; }
+            }
+            const float v = vin_;
+            dFast = 0.0003f * depth * sr_ * (1.0f + 0.5f * v);
+            si = slowInc_ + v * (vSlowInc_ - slowInc_); fi = fastInc_ + v * (vFastInc_ - fastInc_);
         }
-        float wl = 0.0f, wr = 0.0f;
-        for (int i = 0; i < 3; ++i) { wl += dl_[0].readLinear(tl_[i]); wr += dl_[1].readLinear(tr_[i]); }
-        if (vin_ > 0.0f)
-        {
-            vlL_ = flushDenormal(vlL_ + vLpA_ * (wl - vlL_));
-            vlR_ = flushDenormal(vlR_ + vLpA_ * (wr - vlR_));
-            wl += vin_ * (vlL_ - wl); wr += vin_ * (vlR_ - wr);
-        }
-        const float dry = 1.0f - 0.5f * mix, wet = mix * 0.45f;
-        l = l * dry + wl * wet;
-        r = r * dry + wr * wet;
-    }
-
-    // 1.66: the control step while Vintage is on or fading (vin_ glides 0..1 in 50 ms).
-    void vintageStep(float base, float dSlow, float depth)
-    {
-        if (vin_ != vinT_)
-        {
-            // The roll-off states start from 0: at the first step they count 0.4 % of the wet (7 kHz settles in
-            // 0.1 ms); back at Normal they are cleared for the next time.
-            vin_ += vinT_ > vin_ ? vinStep_ : -vinStep_;
-            if (vin_ > 1.0f) vin_ = 1.0f;
-            if (vin_ < 0.0f) vin_ = 0.0f;
-            if (vinT_ == 0.0f && vin_ == 0.0f) { vlL_ = vlR_ = 0.0f; }
-        }
-        const float v = vin_;
-        const float dFast = 0.0003f * depth * sr_ * (1.0f + 0.5f * v);
         for (int i = 0; i < 3; ++i)
         {
             const float o = (float)i * (1.0f / 3.0f);
             tl_[i] = base + sin01(ps_ + o) * dSlow + sin01(pf_ + o) * dFast;
             tr_[i] = base + sin01(ps_ + o + 0.1667f) * dSlow + sin01(pf_ + o + 0.25f) * dFast;
         }
-        ps_ += 8.0f * (slowInc_ + v * (vSlowInc_ - slowInc_)); if (ps_ >= 1.0f) ps_ -= 1.0f;
-        pf_ += 8.0f * (fastInc_ + v * (vFastInc_ - fastInc_)); if (pf_ >= 1.0f) pf_ -= 1.0f;
+        ps_ += 8.0f * si; if (ps_ >= 1.0f) ps_ -= 1.0f;
+        pf_ += 8.0f * fi; if (pf_ >= 1.0f) pf_ -= 1.0f;
     }
 
-    DelayLine dl_[2];
+    RunLine dl_[2];
     float sr_ = 44100.0f, ps_ = 0.0f, pf_ = 0.0f, slowInc_ = 0.0f, fastInc_ = 0.0f;
     float tl_[3] = {485, 485, 485}, tr_[3] = {485, 485, 485};
     int ctl_ = 0;
@@ -528,729 +525,6 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// Schroeder allpass on a DelayLine.
-// ---------------------------------------------------------------------------
-class Allpass
-{
-public:
-    void prepare(int len) { len_ = len; d_.prepare(len + 1); }
-    void reset() { d_.reset(); }
-    float process(float x, float g)
-    {
-        const float buf = d_.readInt(len_);
-        const float v = x - g * buf;
-        d_.write(flushDenormal(v));
-        return buf + g * v;
-    }
-private:
-    DelayLine d_;
-    int len_ = 1;
-};
-
-// ---------------------------------------------------------------------------
-// 1.49: the delay line of the two-head shifters (OctaveUp, ReverseShift): DelayLine's write() and
-// readLinear() with the same arithmetic and buffer size, plus readIn(): readLinear() without its two
-// clamps, for a delay the caller keeps inside [1, maxDelay] (the clamps would not change it: the
-// same value bit for bit, two compares less per head).
-// ---------------------------------------------------------------------------
-class HeadLine
-{
-public:
-    void prepare(int maxDelaySamples)
-    {
-        int size = 16;
-        while (size < maxDelaySamples + 2) size <<= 1;
-        buf_.assign((size_t)size, 0.0f);
-        mask_ = size - 1; maxDelay_ = maxDelaySamples; write_ = 0;
-    }
-    void reset() { std::fill(buf_.begin(), buf_.end(), 0.0f); write_ = 0; }
-    void write(float x) { buf_[(size_t)write_] = x; write_ = (write_ + 1) & mask_; }
-    float readIn(float delaySamples) const
-    {
-        const int   d  = (int)delaySamples;
-        const float f  = delaySamples - (float)d;
-        const int   i0 = (write_ - d) & mask_;
-        const int   i1 = (i0 - 1) & mask_;
-        const float a = buf_[(size_t)i0], b = buf_[(size_t)i1];
-        return a + f * (b - a);
-    }
-private:
-    std::vector<float> buf_;
-    int mask_ = 0, maxDelay_ = 0, write_ = 0;
-};
-
-// 1.49: sin01(p) for p in [0, 0.5] (the shifters' windows, p = phase / 2): the same polynomial, without
-// the wrap that only p >= 1 needs (same value bit for bit).
-inline float sin01h(float p)
-{
-    const float x = 1.0f - 2.0f * p;
-    float y = 4.0f * x * (1.0f - std::fabs(x));
-    y = 0.225f * (y * std::fabs(y) - y) + y;
-    return y;
-}
-
-// ---------------------------------------------------------------------------
-// Octave-up pitch shifter: two crossfaded read heads sweeping a short window.
-// 1.32: any ratio (setRatio: the heads sweep at (ratio - 1) samples per sample; below 1 the delay
-// grows). The default sweep 1 / kWin is the octave of 1.31 and before, the same value bit for bit;
-// a ratio change keeps the delay continuous (only the sweep speed changes): no click.
-// 1.49: ph stays in [0, 1] (the wrap below; ph + 1 can round to exactly 1), so both delays lie in
-// [1, kWin + 1] <= the line's kWin + 8: readIn() reads what readLinear() did.
-// ---------------------------------------------------------------------------
-class OctaveUp
-{
-public:
-    void prepare() { d_.prepare(kWin + 8); }
-    void reset() { d_.reset(); ph_ = 0.0f; }
-    void setRatio(float r) { inc_ = (r - 1.0f) / kWin; }
-    float process(float x)
-    {
-        d_.write(x);
-        float p2 = ph_ + 0.5f; if (p2 >= 1.0f) p2 -= 1.0f;
-        const float a = d_.readIn(1.0f + kWin * (1.0f - ph_));
-        const float b = d_.readIn(1.0f + kWin * (1.0f - p2));
-        const float wa = sin01h(ph_ * 0.5f), wb = sin01h(p2 * 0.5f);   // sin(pi*ph): 0 at the jumps
-        ph_ += inc_; if (ph_ >= 1.0f) ph_ -= 1.0f; else if (ph_ < 0.0f) ph_ += 1.0f;
-        return (a * wa * wa + b * wb * wb);
-    }
-private:
-    static constexpr float kWin = 2048.0f;
-    HeadLine d_;
-    float ph_ = 0.0f, inc_ = 1.0f / kWin;
-};
-
-// ---------------------------------------------------------------------------
-// 1.32 ReverseShift: the shimmer read backwards. Two heads half a grain apart start at the newest
-// sample and read towards the past at `ratio` x real time (the delay grows by 1 + ratio samples per
-// sample), each under a sin^2 window (the two windows sum to 1). Each grain plays the last span /
-// (1 + ratio) samples backwards and pitched by the ratio: a reverse cascade. span = 0.5 s; the
-// line is allocated in prepare(). The delay is continuous when the ratio changes.
-// 1.49: inc > 0 keeps ph in [0, 1), so the delays lie in [1, span + 1] <= the line's span + 8 (readIn()).
-// ---------------------------------------------------------------------------
-class ReverseShift
-{
-public:
-    void prepare(double sr)
-    {
-        span_ = (float)(0.5 * sr);
-        d_.prepare((int)span_ + 8);
-        reset();
-    }
-    void reset() { d_.reset(); ph_ = 0.0f; }
-    void setRatio(float r) { inc_ = (1.0f + r) / span_; }
-    float process(float x)
-    {
-        d_.write(x);
-        float p2 = ph_ + 0.5f; if (p2 >= 1.0f) p2 -= 1.0f;
-        const float a = d_.readIn(1.0f + span_ * ph_);
-        const float b = d_.readIn(1.0f + span_ * p2);
-        const float wa = sin01h(ph_ * 0.5f), wb = sin01h(p2 * 0.5f);
-        ph_ += inc_; if (ph_ >= 1.0f) ph_ -= 1.0f;
-        return a * wa * wa + b * wb * wb;
-    }
-private:
-    HeadLine d_;
-    float span_ = 22050.0f, ph_ = 0.0f, inc_ = 3.0f / 22050.0f;
-};
-
-// ---------------------------------------------------------------------------
-// LushShift (1.8): 4 read heads, each with its own window length (61/71/79/89 ms, jittered
-// +-12 % per grain by a fixed-seed PRNG, so the grain pattern never repeats exactly and no
-// fixed grain rate is heard as a metallic buzz). Each head sweeps its delay at (ratio - 1)
-// samples per sample; the jumps happen where its sin^2 window is 0. Output = window-weighted
-// average of the heads (unity gain, never above the largest head). The delay is continuous
-// when the ratio changes (only the sweep speed changes), so Shim Interval steps never click.
-// 1.49: each ph stays in [0, 1] and each window below 1.12 x 89 ms, so the delays lie in
-// [1, win + 1] inside the line (0.105 s + 8): readIn() reads what readLinear() did.
-// ---------------------------------------------------------------------------
-class LushShift
-{
-public:
-    void prepare(double sr)
-    {
-        static const float ms[kHeads] = {61.0f, 71.0f, 79.0f, 89.0f};
-        for (int i = 0; i < kHeads; ++i) base_[i] = ms[i] * 0.001f * (float)sr;
-        d_.prepare((int)(0.105 * sr) + 8);   // 89 ms * 1.12 + margin
-        reset();
-    }
-    void reset()
-    {
-        d_.reset();
-        rng_.reseed(0x6C8E9CF5u);
-        for (int i = 0; i < kHeads; ++i) { ph_[i] = (float)i * (1.0f / kHeads); win_[i] = base_[i]; }
-        setRatio(ratio_);
-    }
-    void setRatio(float r)
-    {
-        ratio_ = r;
-        for (int i = 0; i < kHeads; ++i) inc_[i] = (r - 1.0f) / win_[i];
-    }
-    float process(float x)
-    {
-        d_.write(x);
-        // 1.2.1: the 4 window weights first, in a loop the compiler vectorises (same values).
-        float ws[kHeads];
-        for (int i = 0; i < kHeads; ++i) { float w = sin01h(ph_[i] * 0.5f); w *= w; ws[i] = w; }   // sin^2(pi*ph)
-        float num = 0.0f, den = 0.0f;
-        for (int i = 0; i < kHeads; ++i)
-        {
-            const float w = ws[i];
-            num += w * d_.readIn(1.0f + win_[i] * (1.0f - ph_[i]));   // 1.49: in [1, win + 1] (see above)
-            den += w;
-            ph_[i] += inc_[i];
-            if (ph_[i] >= 1.0f)     { ph_[i] -= 1.0f; newGrain(i); }
-            else if (ph_[i] < 0.0f) { ph_[i] += 1.0f; newGrain(i); }
-        }
-        return num / (den > 0.6f ? den : 0.6f);
-    }
-private:
-    static constexpr int kHeads = 4;
-    void newGrain(int i)
-    {
-        win_[i] = base_[i] * (0.88f + 0.24f * rng_.nextFloat());
-        inc_[i] = (ratio_ - 1.0f) / win_[i];
-    }
-    HeadLine d_;
-    Xorshift32 rng_;
-    float base_[kHeads] = {}, win_[kHeads] = {}, ph_[kHeads] = {}, inc_[kHeads] = {};
-    float ratio_ = 2.0f;
-};
-
-// ---------------------------------------------------------------------------
-// Shimmer reverb: pre-delay -> diffusion (+ Bloom) -> 8-line FDN, octave-up shimmer
-// fed back into the input, and Freeze (input muted, loop made lossless).
-// ---------------------------------------------------------------------------
-class ShimmerReverb
-{
-public:
-    // 1.66: vast = also allocate for Rev Mode Vast (Nebula): the 8 lines kVastScale x longer (+128 samples of
-    // modulation room) and its 8 in-loop allpasses. false (Nebula FX) = the buffers of 1.65, nothing more. A longer
-    // line reads what the shorter one did (the same samples, the same clamps never reached): same sound.
-    void prepare(double sr, bool vast = false)
-    {
-        sr_ = (float)sr;
-        const float k = sr_ / 44100.0f;
-        vastReady_ = vast;
-        pre_[0].prepare((int)(0.26 * sr) + 4); pre_[1].prepare((int)(0.26 * sr) + 4);
-        static const int dif[2][4] = {{142, 107, 379, 277}, {151, 113, 367, 293}};
-        static const int blm[2][2] = {{1601, 2311}, {1693, 2203}};
-        for (int c = 0; c < 2; ++c)
-        {
-            for (int i = 0; i < 4; ++i) diff_[c][i].prepare((int)(dif[c][i] * k));
-            for (int i = 0; i < 2; ++i) bloom_[c][i].prepare((int)(blm[c][i] * k));
-        }
-        static const float base[8] = {1031, 1327, 1523, 1871, 2153, 2459, 2803, 3109};
-        for (int i = 0; i < 8; ++i)
-        {
-            base_[i] = base[i] * k;
-            line_[i].prepare(vast ? (int)(base_[i] * 2.0f * kVastScale) + 128 : (int)(base_[i] * 2.0f) + 64);
-        }
-        shift_.prepare();
-        shHp_.setCutoff(350.0f, sr); shLp_.setCutoff(5500.0f, sr);
-        modInc_ = 0.31f / sr_;
-        // 1.8 Lush: per-line LFO rates (Hz, incommensurate), depths (samples) and in-loop allpasses.
-        static const float lr[8] = {0.113f, 0.167f, 0.229f, 0.283f, 0.311f, 0.373f, 0.419f, 0.467f};
-        static const float ld[8] = {7.0f, 9.0f, 11.0f, 8.0f, 10.0f, 12.0f, 9.0f, 11.0f};
-        static const int la[8] = {67, 89, 109, 131, 151, 173, 193, 211};
-        for (int i = 0; i < 8; ++i)
-        {
-            lInc_[i] = lr[i] / sr_;
-            lDepth_[i] = ld[i] * k;
-            lap_[i].prepare((int)(la[i] * k));
-            // 1.66 Vast: a second, longer allpass per line (primes near 2.4 x la: the echoes of the long lines
-            // are spread as densely as Lush spreads its own).
-            static const int va[8] = {163, 211, 263, 313, 359, 421, 463, 509};
-            if (vast) vap_[i].prepare((int)(va[i] * k));
-        }
-        vastStep_ = kTick / (1.5f * sr_);   // 1.66 Vast <-> Classic / Lush: the line lengths move in 1.5 s
-        lshift_.prepare(sr);
-        // 1.32 shimmer extensions (allocated here; idle until setShimmerExt() asks for them).
-        shift2_.prepare(); lshift2_.prepare(sr); rev_[0].prepare(sr); rev_[1].prepare(sr);
-        xStep_ = 1.0f / (0.05f * sr_);                        // Reverse crossfade 50 ms
-        blCoef_ = 1.0f - std::exp(-1.0f / (0.02f * sr_));     // Shim Blend glide ~20 ms
-        swFall_ = 1.0f - std::exp(-1.0f / (0.005f * sr_));    // Swell: duck in ~5 ms
-        swRiseIn_ = 1.0f - std::exp(-1.0f / (0.9f * sr_));    //        input back in ~0.9 s
-        swRiseSh_ = 1.0f - std::exp(-1.0f / (2.5f * sr_));    //        shimmer back in ~2.5 s
-        swHoldLen_ = (int)(0.03f * sr_);
-        gValid_ = dampValid_ = false;
-        reset();
-    }
-    void reset()
-    {
-        runAt_ = runLen_ = 0;
-        for (auto& d : pre_) d.reset();
-        for (auto& c : diff_) for (auto& a : c) a.reset();
-        for (auto& c : bloom_) for (auto& a : c) a.reset();
-        for (int i = 0; i < 8; ++i) { line_[i].reset(); lp_[i] = 0.0f; len_[i] = lenCur_[i] = lenT_[i]; lenInc_[i] = 0.0f; }
-        shift_.reset(); shHp_.reset(); shLp_.reset();
-        shimFb_ = 0.0f;
-        pd_ = pdT_;
-        resetLush();
-        lushSnap_ = true;   // the next setLush() jumps to its target (load / hard reset)
-        // 1.32: extensions at their targets (no glide on a hard reset), idle lines cleared.
-        shift2_.reset(); lshift2_.reset(); rev_[0].reset(); rev_[1].reset();
-        bl_ = blT_; revX_ = revT_; swIn_ = swSh_ = 1.0f; swHold_ = 0;
-        extOn_ = bl_ > 0.0f || revX_ > 0.0f;
-        for (auto& a : vap_) a.reset();
-        vastSnap_ = true;   // 1.66: the next setVast() jumps to its target
-    }
-
-    // 1.66 Rev Mode Vast (Nebula), called every tick before set(), after setLush() (Vast runs on the Lush loop,
-    // or on the Classic loop where Lush is not available: Quality Eco). Vast = the 8 lines kVastScale (2.4) x longer
-    // (a hall 2.4 x larger: sparser, slower-building early echoes, a deeper bloom), Size mapped to a longer decay
-    // (vastDecay(): 3 s at Size 0, 30 s at 100 %), the Lush line modulation twice as deep and a second, longer
-    // allpass in each line against the flutter and ringing of long lines. A switch moves the line lengths (as a
-    // Rev Size move does: no tap ever jumps) in 1.5 s, geometric, so the tail bends at most ~1.5 semitones while it
-    // grows or shrinks; while Freeze holds the loop the move waits (a frozen tail is never re-pitched). Never
-    // called (Nebula FX), or false since the last reset = the 1.65 reverb, bit for bit.
-    // 1.80 (Nebula): the last Classic / Lush / Vast crossfade has finished.
-    bool modeSettled() const { return lushCur_ == lushT_ && vastCur_ == vastT_; }
-    void setVast(bool vast)
-    {
-        vastT_ = vast && vastReady_ ? 1.0f : 0.0f;
-        if (vastSnap_) { vastSnap_ = false; vastCur_ = vastT_; }
-        if (vastT_ > 0.0f) vastOn_ = true;
-    }
-    // 1.66: the decay time (-60 dB) of the reverb at a Size (0..1): Classic / Lush 1.2 + 28 s^2 (as since 1.7),
-    // Vast 2.9 + 26.1 s^1.5 (longer at every Size, 30 s at the top).
-    static float classicDecay(float size) { return 1.2f + 28.0f * size * size; }
-    // (The second allpass makes each pass a little longer than its line: measured 3.2 s at Size 0, ~30 s at 100 %.)
-    static float vastDecay(float size) { return 2.9f + 26.1f * size * std::sqrt(size); }
-
-    // 1.32 (Nebula): Classic shimmer interval (0 +12, 1 +7, 2 +19, 3 -12 st, like Shim Intvl),
-    // Shim Blend 0..1 (a second shifter a fifth above the interval, Classic and Lush), mode bits:
-    // 1 = Reverse (backwards heads, 50 ms crossfade), 2 = Swell (swellTrigger() ducks and re-swells
-    // the input and the shimmer). Called every tick after setLush(). Never called = the 1.31 path;
-    // (0, 0, 0) = the 1.31 path too once a Blend / Reverse / Swell has faded out.
-    void setShimmerExt(int classicInterval, float blend, int mode)
-    {
-        static const float ratio[4] = {2.0f, 1.4983071f, 2.9966142f, 0.5f};
-        const int ci = classicInterval < 0 ? 0 : (classicInterval > 3 ? 3 : classicInterval);
-        if (ci != cIv_) { cIv_ = ci; shift_.setRatio(ratio[ci]); }
-        // The active interval (Lush: its own, Classic: ci); Blend's voice = 1.5 x that ratio.
-        const float r = lushT_ > 0.0f ? ratio[interval_] : ratio[ci];
-        if (r != extRatio_)
-        {
-            extRatio_ = r;
-            shift2_.setRatio(r * 1.5f); lshift2_.setRatio(r * 1.5f);
-            rev_[0].setRatio(r); rev_[1].setRatio(r * 1.5f);
-        }
-        const float b = blend < 0.0f ? 0.0f : (blend > 1.0f ? 1.0f : blend);
-        if (b > 0.0f && bl_ == 0.0f && blT_ == 0.0f) { shift2_.reset(); lshift2_.reset(); rev_[1].reset(); }
-        blT_ = b;
-        const float rv = (mode & 1) ? 1.0f : 0.0f;
-        if (rv > 0.0f && revX_ == 0.0f && revT_ == 0.0f) { rev_[0].reset(); rev_[1].reset(); }
-        revT_ = rv;
-        swellOn_ = (mode & 2) != 0;
-        extOn_ = blT_ > 0.0f || bl_ > 0.0f || revT_ > 0.0f || revX_ > 0.0f;
-    }
-    // 1.32 Swell: a new note. Ignored unless Swell is on.
-    void swellTrigger() { if (swellOn_) swHold_ = swHoldLen_; }
-
-    // 1.8 Rev Mode, called every tick before set(): lush false = Classic (the 1.7 algorithm,
-    // bit-exact), true = Lush. Switching crossfades over ~100 ms. interval: 0 +12, 1 +7,
-    // 2 +19, 3 -12 semitones (Lush shimmer only).
-    void setLush(bool lush, int interval)
-    {
-        static const float ratio[4] = {2.0f, 1.4983071f, 2.9966142f, 0.5f};
-        const int iv = interval < 0 ? 0 : (interval > 3 ? 3 : interval);
-        if (iv != interval_ || !ratioSet_)
-        {
-            interval_ = iv; ratioSet_ = true;
-            lshift_.setRatio(ratio[iv]);
-            const float fc = clamp(9000.0f / ratio[iv], 2500.0f, 9000.0f);   // keep re-pitched highs down
-            lPre_[0].setCutoff(fc, sr_); lPre_[1].setCutoff(fc, sr_);
-        }
-        lushT_ = lush ? 1.0f : 0.0f;
-        if (lushSnap_) { lushSnap_ = false; lushCur_ = lushT_; }
-        if (lushCur_ == lushT_) lushInc_ = 0.0f;
-        else lushInc_ = (lushT_ > lushCur_ ? 1.0f : -1.0f) * (kTick / (0.1f * sr_)) / kTick;
-        const bool on = lushT_ > 0.0f || lushCur_ > 0.0f;
-        if (!on && lushOn_) resetLush();                     // back to Classic: clear Lush state
-        lushOn_ = on;
-    }
-    // Called every kTick samples (Nebula's 128-sample FX grid). size/damp/bloom/shimmer/freeze
-    // in 0..1, preMs 0..250. Line lengths glide per call and are ramped sample by sample in
-    // process(), so a Rev Size change (or the Space / Dream macros) never steps a delay tap.
-    void set(float size, float preMs, float damp, float bloom, float shimmer, float freeze)
-    {
-        runAt_ = runLen_ = 0;   // 1.20.1: a run computed with the old settings is void (beginRun() after set())
-        float scale = 0.5f + 1.5f * size;
-        float rt = 1.2f + 28.0f * size * size;          // seconds
-        if (vastOn_)   // 1.66 Vast (setVast): longer lines, longer decay, blended by vastCur_ (0..1)
-        {
-            if (vastCur_ != vastT_ && freeze < 1.0e-3f)
-            {
-                vastCur_ += vastT_ > vastCur_ ? vastStep_ : -vastStep_;
-                if (vastCur_ > 1.0f) vastCur_ = 1.0f;
-                if (vastCur_ < 0.0f) vastCur_ = 0.0f;
-            }
-            const float v = vastCur_;
-            scale *= std::exp2(kVastLog2 * v);
-            const float rv = vastDecay(size);
-            // Level: with lines 2.4 x longer a steady sound builds up less energy (about decay time / line length):
-            // the wet is raised by sqrt(2.4 x Classic decay / Vast decay) (+2.9 dB at Size 70 %), so Vast plays at
-            // the level of Classic / Lush.
-            vastGain_ = 1.0f + v * (std::sqrt(kVastScale * rt / rv) - 1.0f);
-            rt += v * (rv - rt);
-            if (v == 0.0f && vastT_ == 0.0f) { vastOn_ = false; for (auto& a : vap_) a.reset(); }   // back: Lush / Classic again
-        }
-        for (int i = 0; i < 8; ++i)
-        {
-            lenT_[i] = std::round(base_[i] * scale);           // integer target: exact readInt when steady
-            len_[i] += 0.02f * (lenT_[i] - len_[i]);          // slow glide (per block)
-            if (std::fabs(lenT_[i] - len_[i]) < 0.01f) len_[i] = lenT_[i];
-            const float d = len_[i] - lenCur_[i];
-            if (std::fabs(d) < 1.0e-3f) { lenCur_[i] = len_[i]; lenInc_[i] = 0.0f; }
-            else lenInc_[i] = d * (1.0f / kTick);
-            // 1.12.2: pow() only when the line length or the decay time changed.
-            if (!gValid_ || !sameBits(len_[i], gLen_[i]) || !sameBits(rt, gRt_))
-            { gLen_[i] = len_[i]; gPow_[i] = std::pow(10.0f, -3.0f * len_[i] / (rt * sr_)); }
-            const float g = gPow_[i];
-            gain_[i] = g + (1.0f - g) * freeze;               // freeze: lossless loop
-        }
-        gValid_ = true; gRt_ = rt;
-        const float fc = 18000.0f * (1.0f - 0.92f * damp);
-        if (!dampValid_ || !sameBits(fc, dampFc_)) { dampValid_ = true; dampFc_ = fc; dampExp_ = 1.0f - std::exp(-kTwoPi * fc / sr_); }
-        const float a = dampExp_;
-        dampA_ = a + (1.0f - a) * freeze;
-        pdT_ = std::round(clamp(preMs, 0.0f, 250.0f) * 0.001f * sr_) + 1.0f;
-        steady_ = pd_ == pdT_;
-        for (int i = 0; i < 8; ++i) steady_ = steady_ && len_[i] == lenT_[i] && lenInc_[i] == 0.0f;
-        bloom_g_ = 0.45f + 0.3f * bloom; bloomMix_ = bloom;
-        shim_ = clamp(shimmer, 0.0f, 1.0f) * 0.45f * (1.0f - freeze);   // hard limit on shimmer feedback
-        inGain_ = 1.0f - freeze;
-        modDepth_ = 6.0f * (1.0f - freeze);
-    }
-    // Returns wet signal in wl/wr.
-    void process(float inL, float inR, float& wl, float& wr)
-    {
-        if (swellOn_ || swIn_ < 1.0f || swSh_ < 1.0f) { const float g = swellStep(); inL *= g; inR *= g; }   // 1.32
-        if (vastOn_)   // 1.66 Vast: the Lush loop (the Classic one in Eco) with the Vast additions, its level
-        {
-            if (lushOn_) processLush<true>(inL, inR, wl, wr);
-            else processClassic(inL, inR, wl, wr);
-            wl *= vastGain_; wr *= vastGain_;
-            return;
-        }
-        if (lushOn_) { processLush<false>(inL, inR, wl, wr); return; }
-        processClassic(inL, inR, wl, wr);
-    }
-
-private:
-    // The Classic loop (the 1.7 algorithm; 1.66: moved out of process() as it was, for Vast in Eco).
-    void processClassic(float inL, float inR, float& wl, float& wr)
-    {
-        float x[2];
-        input(inL, inR, x);
-
-        float o[8];
-        const float m0 = sin01(mod_) * modDepth_, m1 = sin01(mod_ + 0.37f) * modDepth_;
-        mod_ += modInc_; if (mod_ >= 1.0f) mod_ -= 1.0f;
-        float sum = 0.0f;
-        for (int i = 0; i < 8; ++i)
-        {
-            float y;
-            const float L = lenCur_[i];
-            if (i == 1 || i == 6)      y = line_[i].readLinear(L + m0);   // modulated lines
-            else if (i == 3 || i == 4) y = line_[i].readLinear(L + m1);
-            else if (steady_)          y = line_[i].readInt((int)L);
-            else                       y = line_[i].readLinear(L);
-            lenCur_[i] += lenInc_[i];
-            lp_[i] = flushDenormal(lp_[i] + dampA_ * (y - lp_[i]));
-            o[i] = lp_[i] * gain_[i];
-            sum += o[i];
-        }
-        sum *= 0.25f;                                          // Householder: y = o - 2/N * sum
-        for (int i = 0; i < 8; ++i)
-        {
-            const float in = (i & 1) ? x[1] : x[0];
-            const float sgn = (i & 2) ? -1.0f : 1.0f;
-            line_[i].write(fbLimit(o[i] - sum + sgn * in, 3.0f));
-        }
-        wl = 0.35f * (o[0] - o[2] + o[4] - o[6]);
-        wr = 0.35f * (o[1] - o[3] + o[5] - o[7]);
-
-        // Shimmer: octave up of the tail, band-limited, soft-limited, back into the input.
-        if (shim_ <= 0.0f) { shimFb_ = 0.0f; return; }
-        if (extOn_ || swSh_ < 1.0f)   // 1.32: Blend / Reverse / Swell
-        {
-            const float h = shHp_.process(0.5f * (wl + wr));
-            float s = shimExt(h, shift_.process(h), false);
-            s = shLp_.process(s) * shim_ * swShGain();
-            shimFb_ = fbLimit(s, 0.5f);
-            return;
-        }
-        float s = shift_.process(shHp_.process(0.5f * (wl + wr)));
-        s = shLp_.process(s) * shim_;
-        shimFb_ = fbLimit(s, 0.5f);
-    }
-
-public:
-    // 1.20.1 (Nebula Phase 29 / FX, CPU; same output bit for bit): called before a run of m
-    // process() calls with no set() in between (m <= 128). The pre-delay output of sample k of the
-    // run was written before the run whenever the pre-delay is at least k + 2 samples long (the
-    // pre-delay glide does not depend on the signal, so it is replayed here with the same
-    // expressions), so the input diffusion of those samples runs here allpass by allpass (each
-    // allpass sees the same inputs in the same order: same values) instead of sample by sample
-    // through the whole chain; process() takes them from xRun_ and runs the rest as before.
-    void beginRun(int m)
-    {
-        runAt_ = runLen_ = 0;
-        if (m > kRunMax) m = kRunMax;
-        float* v0 = xRun_[0]; float* v1 = xRun_[1];
-        int len = 0;
-        if (steady_)
-        {
-            const int pd = (int)pd_;   // readInt clamps to [1, maxDelay]; the run needs pd - 1 - k >= 1
-            if (pd > pre_[0].maxDelay() || pd > pre_[1].maxDelay()) return;
-            len = std::min(m, pd - 1);
-            for (int k = 0; k < len; ++k) { v0[k] = pre_[0].readInt(pd - 1 - k); v1[k] = pre_[1].readInt(pd - 1 - k); }
-        }
-        else
-        {
-            // The glide and readLinear() of input(), with the read index taken relative to the
-            // write position at the start of the run (DelayLine::readLinear's own arithmetic).
-            const float maxD = (float)std::min(pre_[0].maxDelay(), pre_[1].maxDelay());
-            if (pre_[0].maxDelay() != pre_[1].maxDelay()) return;
-            float p = pd_;
-            for (; len < m; ++len)
-            {
-                float np = p + 0.0005f * (pdT_ - p);
-                if (std::fabs(pdT_ - np) < 0.01f) np = pdT_;
-                float D = np;
-                if (D < 1.0f) D = 1.0f;
-                if (D > maxD) D = maxD;
-                const int d = (int)D;
-                if (d < len + 2) break;            // would read a sample written inside the run
-                const float f = D - (float)d;
-                const int k = len;
-                { const float a = pre_[0].readInt(d - k - 1), b = pre_[0].readInt(d - k); v0[k] = a + f * (b - a); }
-                { const float a = pre_[1].readInt(d - k - 1), b = pre_[1].readInt(d - k); v1[k] = a + f * (b - a); }
-                p = np;
-            }
-            pd_ = p;   // as after len calls of input()
-        }
-        if (len < 1) return;
-        m = len;
-        for (int i = 0; i < 4; ++i)
-        {
-            Allpass& a0 = diff_[0][i]; Allpass& a1 = diff_[1][i];
-            for (int k = 0; k < m; ++k) v0[k] = a0.process(v0[k], 0.62f);
-            for (int k = 0; k < m; ++k) v1[k] = a1.process(v1[k], 0.62f);
-        }
-        if (bloomMix_ > 0.001f)
-        {
-            float b[kRunMax];
-            for (int c = 0; c < 2; ++c)
-            {
-                float* v = xRun_[c];
-                Allpass& a = bloom_[c][0]; Allpass& bb = bloom_[c][1];
-                for (int k = 0; k < m; ++k) b[k] = a.process(v[k], bloom_g_);
-                for (int k = 0; k < m; ++k) b[k] = bb.process(b[k], bloom_g_);
-                for (int k = 0; k < m; ++k) v[k] += bloomMix_ * (b[k] - v[k]);
-            }
-        }
-        for (int k = 0; k < m; ++k) { v0[k] = v0[k] * inGain_; v1[k] = v1[k] * inGain_; }
-        runLen_ = m;
-    }
-
-private:
-    static constexpr int kRunMax = 128;
-    float xRun_[2][kRunMax] = {};
-    int runAt_ = 0, runLen_ = 0;
-
-    // Pre-delay + input diffusion of one sample (from the run computed in beginRun() when there is one).
-    void input(float inL, float inR, float* x)
-    {
-        pre_[0].write(inL + shimFb_); pre_[1].write(inR + shimFb_);
-        if (runAt_ < runLen_) { x[0] = xRun_[0][runAt_]; x[1] = xRun_[1][runAt_]; ++runAt_; return; }
-        if (steady_) { x[0] = pre_[0].readInt((int)pd_); x[1] = pre_[1].readInt((int)pd_); }
-        else
-        {
-            pd_ += 0.0005f * (pdT_ - pd_);
-            if (std::fabs(pdT_ - pd_) < 0.01f) pd_ = pdT_;
-            x[0] = pre_[0].readLinear(pd_); x[1] = pre_[1].readLinear(pd_);
-        }
-        diffuse(x);
-    }
-
-    // Input diffusion (+ Bloom) of both channels. 1.12.2: left and right side by side (each
-    // channel's allpass chain in its own order), so the two chains overlap on an in-order core.
-    void diffuse(float* x)
-    {
-        float v0 = x[0], v1 = x[1];
-        for (int i = 0; i < 4; ++i) { v0 = diff_[0][i].process(v0, 0.62f); v1 = diff_[1][i].process(v1, 0.62f); }
-        if (bloomMix_ > 0.001f)
-        {
-            const float b0 = bloom_[0][1].process(bloom_[0][0].process(v0, bloom_g_), bloom_g_);
-            const float b1 = bloom_[1][1].process(bloom_[1][0].process(v1, bloom_g_), bloom_g_);
-            v0 += bloomMix_ * (b0 - v0);
-            v1 += bloomMix_ * (b1 - v1);
-        }
-        x[0] = v0 * inGain_; x[1] = v1 * inGain_;
-    }
-
-    void resetLush()
-    {
-        for (auto& a : lap_) a.reset();
-        for (int i = 0; i < 8; ++i) lPh_[i] = (float)i * 0.125f;
-        lshift_.reset(); lPre_[0].reset(); lPre_[1].reset();
-    }
-
-    // Lush (and the Classic <-> Lush crossfade, amount a): same input stage, Householder FDN,
-    // limits and outputs as Classic; differences are blended in by a.
-    // 1.66: V = Vast on (vastOn_): the line modulation (1 + vastCur_) x as deep and the second allpass of each line
-    // blended in by a x vastCur_ (so it leaves with the Lush crossfade on a switch to Classic); V false = the 1.65 Lush loop, the same expressions.
-    template <bool V>
-    void processLush(float inL, float inR, float& wl, float& wr)
-    {
-        float x[2];
-        input(inL, inR, x);
-
-        const float a = lushCur_;
-        lushCur_ += lushInc_;
-        if ((lushInc_ > 0.0f && lushCur_ >= lushT_) || (lushInc_ < 0.0f && lushCur_ <= lushT_))
-        { lushCur_ = lushT_; lushInc_ = 0.0f; }
-        const float ca = 1.0f - a;
-        const float m0 = sin01(mod_) * modDepth_, m1 = sin01(mod_ + 0.37f) * modDepth_;
-        mod_ += modInc_; if (mod_ >= 1.0f) mod_ -= 1.0f;
-        float ld = a * modDepth_ * (1.0f / 6.0f);       // Lush depth: 0 while frozen, like Classic
-        if constexpr (V) ld *= 1.0f + vastCur_;
-        // 1.2.1 (FX) / same for Nebula: the 8 read offsets (line LFOs) first, in their own loop
-        // the compiler vectorises (same expression per line, so the same values bit for bit).
-        const float cmv[8] = {0.0f, m0, 0.0f, m1, m1, 0.0f, m0, 0.0f};
-        float offs[8];
-        for (int i = 0; i < 8; ++i)
-        {
-            offs[i] = ca * cmv[i] + ld * lDepth_[i] * sin01(lPh_[i]);
-            float ph = lPh_[i] + lInc_[i];
-            if (ph >= 1.0f) ph -= 1.0f;
-            lPh_[i] = ph;
-        }
-        float o[8], sum = 0.0f;
-        for (int i = 0; i < 8; ++i)
-        {
-            const float off = offs[i];
-            const float y = line_[i].readLinear(lenCur_[i] + off);
-            lenCur_[i] += lenInc_[i];
-            lp_[i] = flushDenormal(lp_[i] + dampA_ * (y - lp_[i]));
-            float v = lp_[i];
-            v += a * (lap_[i].process(v, 0.45f) - v);            // in-loop diffusion (lossless at a = 1)
-            if constexpr (V) v += a * vastCur_ * (vap_[i].process(v, 0.5f) - v);   // 1.66 Vast (lossless at 1; x a: gone with Lush)
-            o[i] = v * gain_[i];
-            sum += o[i];
-        }
-        sum *= 0.25f;
-        for (int i = 0; i < 8; ++i)
-        {
-            const float in = (i & 1) ? x[1] : x[0];
-            const float sgn = (i & 2) ? -1.0f : 1.0f;
-            line_[i].write(fbLimit(o[i] - sum + sgn * in, 3.0f));
-        }
-        wl = 0.35f * (o[0] - o[2] + o[4] - o[6]);
-        wr = 0.35f * (o[1] - o[3] + o[5] - o[7]);
-
-        if (shim_ <= 0.0f) { shimFb_ = 0.0f; return; }
-        const float h = shHp_.process(0.5f * (wl + wr));
-        if (extOn_ || swSh_ < 1.0f)   // 1.32: Blend / Reverse / Swell (the Lush heads after the pre-shift low-pass)
-        {
-            const float hp = lPre_[1].process(lPre_[0].process(h));
-            float s = shimExt(hp, lshift_.process(hp), true);
-            if (a < 1.0f) { const float c = shift_.process(h); s = c + a * (s - c); }
-            s = shLp_.process(s) * shim_ * swShGain();
-            shimFb_ = fbLimit(s, 0.5f);
-            return;
-        }
-        float s = lshift_.process(lPre_[1].process(lPre_[0].process(h)));
-        if (a < 1.0f) { const float c = shift_.process(h); s = c + a * (s - c); }
-        s = shLp_.process(s) * shim_;
-        shimFb_ = fbLimit(s, 0.5f);
-    }
-
-    // 1.32: the shimmer voice s (from the main shifter, input h) with Blend and Reverse.
-    float shimExt(float h, float s, bool lush)
-    {
-        if (bl_ != blT_)
-        {
-            bl_ += blCoef_ * (blT_ - bl_);
-            if (std::fabs(blT_ - bl_) < 1.0e-5f) bl_ = blT_;
-        }
-        if (revX_ != revT_)
-        {
-            revX_ += revT_ > revX_ ? xStep_ : -xStep_;
-            if ((revT_ > 0.0f && revX_ >= revT_) || (revT_ == 0.0f && revX_ <= 0.0f)) revX_ = revT_;
-        }
-        const float b = bl_, x = revX_;
-        float out = s;
-        if (b > 0.0f) out = s * (1.0f - 0.3f * b) + 0.7f * b * (lush ? lshift2_.process(h) : shift2_.process(h));
-        if (x > 0.0f)
-        {
-            float r = rev_[0].process(h);
-            if (b > 0.0f) r = r * (1.0f - 0.3f * b) + 0.7f * b * rev_[1].process(h);
-            out += x * (r - out);
-        }
-        if (bl_ == 0.0f && revX_ == 0.0f && blT_ == 0.0f && revT_ == 0.0f) extOn_ = false;
-        return out;
-    }
-    // 1.32 Swell, per sample: a note (swellTrigger) holds the target at 0 for 30 ms; both gains
-    // fall in ~5 ms and rise back (input ~0.9 s, shimmer ~2.5 s, squared: a slow bloom). Returns
-    // the input gain; swShGain() the shimmer's. At 1 and not ducking: settles exactly to 1.
-    float swellStep()
-    {
-        const bool duck = swHold_ > 0;
-        if (duck) --swHold_;
-        if (duck) { swIn_ += swFall_ * (0.0f - swIn_); swSh_ += swFall_ * (0.0f - swSh_); }
-        else
-        {
-            if (swIn_ < 1.0f) { swIn_ += swRiseIn_ * (1.0f - swIn_); if (swIn_ > 0.9999f) swIn_ = 1.0f; }
-            if (swSh_ < 1.0f) { swSh_ += swRiseSh_ * (1.0f - swSh_); if (swSh_ > 0.9999f) swSh_ = 1.0f; }
-        }
-        return swIn_ * swIn_;
-    }
-    float swShGain() const { return swSh_ * swSh_; }
-
-    DelayLine pre_[2];
-    Allpass diff_[2][4], bloom_[2][2];
-    DelayLine line_[8];
-    OctaveUp shift_;
-    OnePoleHP shHp_;
-    OnePoleLP shLp_;
-    float sr_ = 44100.0f;
-    static constexpr float kTick = 128.0f;   // samples between set() calls
-    float base_[8] = {}, len_[8] = {}, lenT_[8] = {}, gain_[8] = {}, lp_[8] = {};
-    float lenCur_[8] = {}, lenInc_[8] = {};   // per-sample ramp towards len_
-    float gLen_[8] = {}, gPow_[8] = {}, gRt_ = 0.0f, dampFc_ = 0.0f, dampExp_ = 0.0f;   // 1.12.2 caches
-    bool gValid_ = false, dampValid_ = false;
-    bool steady_ = false;
-    float dampA_ = 1.0f, pd_ = 1.0f, pdT_ = 1.0f, bloom_g_ = 0.5f, bloomMix_ = 0.0f;
-    float shim_ = 0.0f, shimFb_ = 0.0f, inGain_ = 1.0f, modDepth_ = 6.0f, mod_ = 0.0f, modInc_ = 0.0f;
-    // 1.8 Lush state
-    Allpass lap_[8];
-    LushShift lshift_;
-    OnePoleLP lPre_[2];
-    float lInc_[8] = {}, lDepth_[8] = {}, lPh_[8] = {};
-    float lushT_ = 0.0f, lushCur_ = 0.0f, lushInc_ = 0.0f;
-    int interval_ = 0;
-    bool lushOn_ = false, lushSnap_ = true, ratioSet_ = false;
-    // 1.32 shimmer extensions (Nebula)
-    OctaveUp shift2_;
-    LushShift lshift2_;
-    ReverseShift rev_[2];
-    int cIv_ = 0;
-    float extRatio_ = 0.0f, bl_ = 0.0f, blT_ = 0.0f, revX_ = 0.0f, revT_ = 0.0f, xStep_ = 0.0f, blCoef_ = 0.0f;
-    float swIn_ = 1.0f, swSh_ = 1.0f, swFall_ = 0.0f, swRiseIn_ = 0.0f, swRiseSh_ = 0.0f;
-    int swHold_ = 0, swHoldLen_ = 1323;
-    bool swellOn_ = false, extOn_ = false;
-    // 1.66 Vast (Nebula)
-    static constexpr float kVastScale = 2.4f;
-    static constexpr float kVastLog2 = 1.26303441f;   // log2(2.4)
-    Allpass vap_[8];
-    float vastT_ = 0.0f, vastCur_ = 0.0f, vastStep_ = 0.0f, vastGain_ = 1.0f;
-    bool vastOn_ = false, vastSnap_ = true, vastReady_ = false;
-};
-
-// ---------------------------------------------------------------------------
 // 1.9 Quality High: the tape saturation run at 2x the sample rate. Halfband FIR (63 taps,
 // Kaiser-windowed sinc, beta 9, ~90 dB stopband) up, the same asymmetric tanh + one-pole
 // roll-off + dry/sat mix as the 1x stage at 88.2 kHz, halfband FIR down. Polyphase: per input
@@ -1354,7 +628,7 @@ public:
             {
                 const float h = h_[j];
                 const float* xs = X + kHalf - j;
-                for (int k = 0; k < n; ++k) acc[k] += h * xs[k];
+                NEBULA_VEC for (int k = 0; k < n; ++k) acc[k] += h * xs[k];
             }
             // Saturation in time order (even then odd high-rate sample, as process()).
             for (int k = 0; k < n; ++k)
@@ -1368,9 +642,9 @@ public:
             {
                 const float h = h_[j];
                 const float* vs = VE + kHalf - j;
-                for (int k = 0; k < n; ++k) acc[k] += h * vs[k];
+                NEBULA_VEC for (int k = 0; k < n; ++k) acc[k] += h * vs[k];
             }
-            for (int k = 0; k < n; ++k)
+            NEBULA_VEC for (int k = 0; k < n; ++k)
             {
                 float o = acc[k];
                 o += 0.5f * VO[kHalf + k - 16];

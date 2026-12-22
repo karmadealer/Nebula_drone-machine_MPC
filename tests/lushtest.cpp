@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
-#include "NebulaFx.h"
+#include "NebulaReverb.h"
 
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float)
 { return op == audioMasterVersion ? 2400 : 0; }

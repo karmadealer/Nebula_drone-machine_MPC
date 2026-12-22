@@ -24,6 +24,16 @@
 #define NEBULA_SIMD 0
 #endif
 
+// Loops over a run of samples: "NEBULA_VEC for (...)". arm64 and x86-64 vectorise them unasked. On arm32 clang leaves float
+// loops scalar unless told, because NEON there always flushes denormals to zero; so does the scalar unit while
+// process() runs (FPSCR.FZ, set by the framework), so both give the same values. Empty elsewhere (NEBULA_VEC_HINTS
+// with -fno-vectorize -fno-slp-vectorize on the desktop: what arm32 vectorises, to measure it; tests/README.md).
+#if defined(NEBULA_VEC_HINTS)
+#define NEBULA_VEC _Pragma("clang loop vectorize(enable)")
+#else
+#define NEBULA_VEC
+#endif
+
 namespace nebula {
 
 #if NEBULA_SIMD
@@ -76,11 +86,11 @@ inline F4 f4phaseStep(F4 p, F4 d)
 }
 #endif
 
+constexpr int kPhaseRunMax = 32;   // the most samples phaseRun() takes at once
 #if NEBULA_SIMD
 // G vector registers (4 * G oscillators) side by side: G independent add -> compare -> subtract
 // chains, so the core overlaps them (one chain alone waits on its own latency every step).
 // Lanes beyond m write to a pad row (n <= kPhaseRunMax).
-constexpr int kPhaseRunMax = 32;
 template <int G>
 inline void phaseRunG(float* const* ph, const float* inc, float* const* out, int m, int n)
 {

@@ -424,7 +424,7 @@ private:
     {
         float* const base = buf_.data();
         float xs[kTick], sl[kTick], sr[kTick];
-        for (int i = 0; i < m; ++i) { xs[i] = 0.5f * (L[i] + R[i]); sl[i] = 0.0f; sr[i] = 0.0f; }
+        NEBULA_VEC for (int i = 0; i < m; ++i) { xs[i] = 0.5f * (L[i] + R[i]); sl[i] = 0.0f; sr[i] = 0.0f; }
         int j = 0;
         for (; j + 2 <= nAct_; j += 2)
         {

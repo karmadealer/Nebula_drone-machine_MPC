@@ -114,6 +114,7 @@
 #include "dsp/delay_line.h"
 
 #include "../../src/NebulaFx.h"
+#include "../../src/NebulaReverb.h"
 #include "../../src/NebulaEvolve.h"
 #include "../../src/NebulaMove.h"
 #include "../../src/NebulaMorph.h"
@@ -728,24 +729,22 @@ public:
             tL[k] = l; tR[k] = rr; hc[k] = hiCur_;
         }
 
-        // Stage 3: the rest, sample by sample. 1.7.1 (CPU): the reverb's input diffusion for the
-        // whole segment first when its pre-delay allows it (ShimmerReverb::beginRun; same values).
+        // Stage 3: the rest, one stage of the chain after the other over the segment (nothing feeds back from a later
+        // stage to an earlier one: same values as sample by sample).
         // 1.10: the wet Pan / Binaural stage is compiled into its own copy of the loop (P = true), so the
         // default loop is the 1.9 one (no per-sample test, no extra registers in the hot path).
         if (binOn_ || pan0_ != 0.0f || pan1_ != 0.0f) stage3<true>(xL, xR, tL, tR, hc, L, R, m, c0);
         else stage3<false>(xL, xR, tL, tR, hc, L, R, m, c0);
     }
 
-    // Stage 3 of processSegment(): the rest, sample by sample (P: with the 1.10 wet Pan / Binaural).
+    // Stage 3 of processSegment(): the rest (P: with the 1.10 wet Pan / Binaural).
     template <bool P>
-    void stage3(const float* xL, const float* xR, const float* tL, const float* tR, const float* hc, float* L, float* R, int m, uint64_t c0)
+    void stage3(const float* xL, const float* xR, float* tL, float* tR, const float* hc, float* L, float* R, int m, uint64_t c0)
     {
-        reverb_.beginRun(m);
         if (P && binOn_) bin_.begin((float)kTick);   // 1.10: ear delays ramp across the tick
         const float tick0 = (float)(c0 % (uint64_t)kTick), dp = (pan1_ - pan0_) / (float)kTick;
         for (int k = 0; k < m; ++k)
         {
-            const float xl = xL[k], xr = xR[k];
             float l = tL[k], rr = tR[k];
 
             // DC blocker after the tape: its bias makes the saturation asymmetric, and DC inside the
@@ -768,12 +767,27 @@ public:
                 flPh_ += 6.3f / sr_; if (flPh_ >= 1.0f) flPh_ -= 1.0f;
             }
 
-            // 1.11.4: an Ens Depth move ramps across the tick as well (see fxTick()).
-            ens_.process(l, rr, ctl_.ensMix, ensRamp_ ? ens0_ + (ctl_.ensDepth - ens0_) * ((tick0 + (float)(k + 1)) * (1.0f / (float)kTick)) : ctl_.ensDepth);
-            delay_.process(l, rr, ctl_.dlyMix);
-            float wl, wr;
-            reverb_.process(l, rr, wl, wr);
-            if (spec_.needsRun()) spec_.process(wl, wr);   // 1.5: Spectral Freeze (idle: skipped)
+            tL[k] = l; tR[k] = rr;
+        }
+
+        // Ensemble -> Delay -> Reverb -> Spectral Freeze.
+        // 1.11.4: an Ens Depth move ramps across the tick as well (see fxTick()).
+        float mixA[kTick], depth[kTick], wetL[kTick], wetR[kTick];
+        for (int k = 0; k < m; ++k)
+        {
+            mixA[k] = ctl_.ensMix;
+            depth[k] = ensRamp_ ? ens0_ + (ctl_.ensDepth - ens0_) * ((tick0 + (float)(k + 1)) * (1.0f / (float)kTick)) : ctl_.ensDepth;
+        }
+        ens_.run(tL, tR, mixA, depth, m);
+        for (int k = 0; k < m; ++k) delay_.process(tL[k], tR[k], ctl_.dlyMix);
+        reverb_.run(tL, tR, wetL, wetR, m);
+        for (int k = 0; k < m && spec_.needsRun(); ++k) spec_.process(wetL[k], wetR[k]);   // 1.5 (idle: skipped)
+
+        for (int k = 0; k < m; ++k)
+        {
+            const float xl = xL[k], xr = xR[k];
+            float l = tL[k], rr = tR[k];
+            const float wl = wetL[k], wr = wetR[k];
             // 1.11.2: a Rev Mix / Width knob glide ramps the dry / wet gains and the width across the
             // tick instead of stepping every 128 samples (zipper; see fxTick()).
             float gd = revDry_, gw = revWet_, wd = ctl_.width;

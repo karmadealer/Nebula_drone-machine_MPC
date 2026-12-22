@@ -177,8 +177,8 @@ struct Sky
             }
             sPh_ = ph;
         }
-        if (stereo) for (int i = 0; i < n; ++i) { outL[from + i] += bL[i]; outR[from + i] += bR[i]; }
-        else for (int i = 0; i < n; ++i) outL[from + i] += 0.5f * (bL[i] + bR[i]);
+        if (stereo) NEBULA_VEC for (int i = 0; i < n; ++i) { outL[from + i] += bL[i]; outR[from + i] += bR[i]; }
+        else NEBULA_VEC for (int i = 0; i < n; ++i) outL[from + i] += 0.5f * (bL[i] + bR[i]);
     }
 
     // For the tests: the Endless position (0..1 of an octave) and the Satellite's note (MIDI, -1 = none).

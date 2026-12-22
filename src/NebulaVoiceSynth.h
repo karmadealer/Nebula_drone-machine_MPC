@@ -418,7 +418,7 @@ public:
         float blS[kChunk], brS[kChunk], ya[kChunk], yb[kChunk];
         float* const bl = sideBySide ? vb[vi][0] : blS;
         float* const br = sideBySide ? vb[vi][1] : brS;
-        for (int i = 0; i < n; ++i) { bl[i] = 0.0f; br[i] = 0.0f; }
+        NEBULA_VEC for (int i = 0; i < n; ++i) { bl[i] = 0.0f; br[i] = 0.0f; }
         // 1.34 Cross FM: phase offsets (cycles) for the unison oscillators of this voice.
         const bool xfmRun = xfmOn_;
         const int xsrc = xfmRun ? xfmSrc_[vi] : -1;
@@ -426,16 +426,16 @@ public:
         if (xfmRun)
         {
             const float xd = (xfm_ - xfm0_) / (float)kChunk;
-            for (int i = 0; i < n; ++i) { const float a = xfm0_ + xd * (float)(phase + 1 + i); xidx[i] = 0.45f * a * a; }
+            NEBULA_VEC for (int i = 0; i < n; ++i) { const float a = xfm0_ + xd * (float)(phase + 1 + i); xidx[i] = 0.45f * a * a; }
             if (xsrc >= 0)   // Pairs / Chain: the partner's previous chunk moves both oscillators
             {
                 const float* src = vox[xsrc].xfmPrev + phase;
                 float off[kChunk];
-                for (int i = 0; i < n; ++i) off[i] = xidx[i] * src[i];
+                NEBULA_VEC for (int i = 0; i < n; ++i) off[i] = xidx[i] * src[i];
                 for (int q = 0; q < 2 * nUni_; ++q)
                 {
                     float* p = ph[q];
-                    for (int i = 0; i < n; ++i)
+                    NEBULA_VEC for (int i = 0; i < n; ++i)
                     {
                         float x = p[i] + off[i];
                         if (x >= 1.0f) x -= 1.0f; else if (x < 0.0f) x += 1.0f;
@@ -469,7 +469,7 @@ public:
                 v.o2[k].renderFrom(w2, f2, ph[2 * k + 1], yb, n);
             }
             const float gl1 = g1L_[k], gl2 = g2L_[k], gr1 = g1R_[k], gr2 = g2R_[k];
-            for (int i = 0; i < n; ++i)
+            NEBULA_VEC for (int i = 0; i < n; ++i)
             {
                 const float a = ya[i], b = yb[i];
                 bl[i] += a * gl1 + b * gl2;
@@ -482,7 +482,7 @@ public:
             act[k]->oL.renderFrom(w1, f1, ph[2 * nUni_ + 2 * k], ya, n);
             act[k]->oR.renderFrom(w1, f1, ph[2 * nUni_ + 2 * k + 1], yb, n);
             const float gk0 = g0[k], gkd = gd[k];
-            for (int i = 0; i < n; ++i)
+            NEBULA_VEC for (int i = 0; i < n; ++i)
             {
                 const float gs = gk0 + gkd * (float)(phase + 1 + i);   // same value however the chunk is split
                 const float a = ya[i] * gs, b = yb[i] * gs;
@@ -500,7 +500,7 @@ public:
             {
                 oscs[sh0 + q]->renderFrom(ws[q], fs[q], ph[sh0 + q], ya, n);
                 const float g = gs[q];
-                for (int i = 0; i < n; ++i) { const float s = ya[i] * g; bl[i] += s; br[i] += s; }
+                NEBULA_VEC for (int i = 0; i < n; ++i) { const float s = ya[i] * g; bl[i] += s; br[i] += s; }
             }
         }
         {
@@ -509,7 +509,7 @@ public:
             // 1.20.1: Sub 0 adds only +-0 to bl / br, which never changes them (bl / br start at
             // +0 and a sum that starts at +0 is never -0): skip the shape and the adds.
             if (sb != 0.0f && vc.subShape == 0)
-                for (int i = 0; i < n; ++i)
+                NEBULA_VEC for (int i = 0; i < n; ++i)
                 {
                     const float s = sin01(sp[i]) * sb;
                     bl[i] += s; br[i] += s;
@@ -616,7 +616,7 @@ public:
         for (int q = 0; q < nfv; ++q)
         {
             const float* yl = vb[fv[q]][0]; const float* yr = vb[fv[q]][1]; const float* g = vg[fv[q]];
-            for (int i = 0; i < n; ++i)
+            NEBULA_VEC for (int i = 0; i < n; ++i)
             {
                 oL[i] += yl[i] * g[i];
                 oR[i] += yr[i] * g[i];
