@@ -42,6 +42,7 @@
 
 #include "dsp/math.h"
 #include "NebulaHarmony.h"
+#include "NebulaSimd.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -91,7 +92,9 @@ struct SympStrings
     {
         sr_ = sr;
         int n = 1;
-        while ((float)n < sr / 100.0f + 8.0f) n <<= 1;     // lowest string ~ 120 Hz (C3 - 28 ct)
+        // The lowest string is C3 (131 Hz); the Black Hole redshift (-12 st) and a progression can take it down to ~49 Hz.
+        // Up to 1.81 the line ended at ~86 Hz: a string asked for less rang up to 6 semitones too high.
+        while ((float)n < sr / 48.0f + 8.0f) n <<= 1;
         if (n != len_)
         {
             len_ = n; mask_ = n - 1;

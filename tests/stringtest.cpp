@@ -209,7 +209,7 @@ static void stageTests()
     printf("-- (A) stage: NebulaStrings.h --\n");
     // A1 layout + tuning: each string alone (solo), noise burst, peak of the ringing tail.
     {
-        struct Case { const char* what; int root, scale, tuning, planet, range, count; float sr; };
+        struct Case { const char* what; int root, scale, tuning, planet, range, count; float sr; float shift = 0.0f; };
         const Case cs[] = {
             {"C Free Equal 2 oct", 0, 0, 0, 0, 1, 12, 44100.0f},
             {"D natural minor Equal 3 oct", 2, 1, 0, 0, 2, 16, 44100.0f},
@@ -219,6 +219,8 @@ static void stageTests()
             {"F Phrygian Cosmic (Saturn) 1 oct", 5, 3, 2, 8, 0, 6, 44100.0f},
             {"C Lydian Just 3 oct @ 96 kHz", 0, 4, 1, 0, 2, 16, 96000.0f},
             {"B minor Equal 3 oct @ 48 kHz", 11, 1, 0, 0, 2, 12, 48000.0f},
+            {"C Free, redshift -12 st (1.82)", 0, 0, 0, 0, 0, 12, 44100.0f, -1200.0f},
+            {"C Free, -17 st @ 48 kHz (1.82)", 0, 0, 0, 0, 0, 12, 48000.0f, -1700.0f},
         };
         double worst = 0; bool layoutOk = true; int nStr = 0;
         for (const Case& c : cs)
@@ -231,13 +233,13 @@ static void stageTests()
             Bank probe(c.sr);
             probe.s.mixT = 1.0f; probe.s.decayT = 8.0f; probe.s.brightT = 0.5f; probe.s.detuneT = 0.0f;
             probe.s.rangeT = c.range; probe.s.countT = c.count; probe.s.rootT = c.root; probe.s.maskT = mask;
-            probe.s.tuningT = c.tuning; probe.s.centerPcT = cpc; probe.s.centerCentsT = ccent;
+            probe.s.tuningT = c.tuning; probe.s.centerPcT = cpc; probe.s.centerCentsT = ccent; probe.s.shiftT = c.shift;
             { Buf a, b; probe.run(nullptr, 256, a, b); }
             if (probe.s.strings() != (int)exp.size()) layoutOk = false;
             for (int k = 0; k < probe.s.strings() && k < (int)exp.size(); ++k)
             {
                 const float just = c.tuning ? ccent + nebula::Harmony::justDev(exp[(size_t)k] - cpc) : 0.0f;
-                const double want = 440.0 * std::exp2(((double)exp[(size_t)k] - 69.0) / 12.0 + just / 1200.0);
+                const double want = 440.0 * std::exp2(((double)exp[(size_t)k] - 69.0) / 12.0 + (just + c.shift) / 1200.0);
                 if (std::fabs(probe.s.stringHz(k) - want) > want * 1e-5) layoutOk = false;
                 Bank b(c.sr);
                 b.s = probe.s; b.s.reset(); b.s.solo = k; b.clock = 0;
