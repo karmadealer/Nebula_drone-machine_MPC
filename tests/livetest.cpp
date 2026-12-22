@@ -116,9 +116,9 @@ int main(int argc, char** argv)
     {
         Inst a; a.prog(0);
         const int s = P("Mod1 Src"), d = P("Mod1 Dest"), m = P("Mod1 Depth");
-        a.set(s, chN(1, 16)); a.set(d, chN(3, 41)); a.set(m, 0.9f);
+        a.set(s, chN(1, 16)); a.set(d, chN(3, 64)); a.set(m, 0.9f);
         a.set(iStore, 1.0f); tap(a, iScene, 1, 9); a.run(B);
-        a.set(d, chN(8, 41)); a.set(m, 0.8f);
+        a.set(d, chN(8, 64)); a.set(m, 0.8f);
         a.set(iStore, 1.0f); tap(a, iScene, 2, 9); a.run(B);
         a.set(iGlide, glideN(4.0f)); tap(a, iScene, 1, 9);
         float minDev = 1.0f; bool switchedMid = true;
@@ -126,11 +126,11 @@ int main(int argc, char** argv)
         {
             a.run((int)(SR * 0.1));
             minDev = std::min(minDev, std::fabs(a.get(m) - 0.5f));
-            if (k < 15 && a.get(d) != chN(8, 41)) switchedMid = false;
+            if (k < 15 && a.get(d) != chN(8, 64)) switchedMid = false;
         }
         a.run((int)SR);
         printf("      V glide: closest depth to 0 = %.4f (normalised from 0.5)\n", minDev);
-        CHECK(minDev < 0.03f && switchedMid && a.get(d) == chN(3, 41) && a.get(m) == 0.9f,
+        CHECK(minDev < 0.03f && switchedMid && a.get(d) == chN(3, 64) && a.get(m) == 0.9f,
               "a depth whose route changes goes through 0, the route switches half-way, then the depth grows (V)");
     }
     // No click; block-size independence.

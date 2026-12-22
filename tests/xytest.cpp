@@ -80,7 +80,8 @@ int main(int argc, char** argv)
                               || (dx >= 22 && dx <= 25);
             const bool yFam = dy == kRevSend || dy == 4 || dy == 7 || dy == 14 || dy == 16 || (isDst && dy == 23) || (isNor && dy == kHorizon);
             const bool dstX = (isDst || isNor) && dx >= 42 && dx <= 44;
-            const bool isCos = a.progName(p).rfind("CSM", 0) == 0 || a.progName(p) == "TOUR Cosmos Radio";   // 1.69
+            const bool isCos = a.progName(p).rfind("CSM", 0) == 0 || a.progName(p) == "TOUR Cosmos Radio"
+                               || a.progName(p) == "ORB Static Moon";   // 1.69, 1.81
             const bool cosX = isCos && (dx == 50 || dx == 51 || dx == 55);   // Whistler, Mag Chor, Cos Tone
             if (!isBhl && mx >= 0 && !xFam && !dstX && !cosX) missing += " (X not Cutoff / a family module: " + a.progName(p) + ")";
             if (my >= 0 && !yFam) missing += " (Y not Rev Send / a family module: " + a.progName(p) + ")";

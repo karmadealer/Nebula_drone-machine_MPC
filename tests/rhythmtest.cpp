@@ -204,7 +204,7 @@ int main(int argc, char** argv)
         const int m1s = P("Mod1 Src"), m1d = P("Mod1 Dest"), m1a = P("Mod1 Depth");
         auto run = [&](float glide, std::vector<float>& L, std::vector<float>& R) {
             Inst a; dry(a);
-            a.set(m1s, chN(14, 16)); a.set(m1d, chN(3, 41)); a.set(m1a, 1.0f);   // Steps -> Cutoff, +100 % (1.64: 16 sources)
+            a.set(m1s, chN(14, 16)); a.set(m1d, chN(3, 64)); a.set(m1a, 1.0f);   // Steps -> Cutoff, +100 % (1.64: 16 sources)
             a.set(iDiv, chN(kDiv4, 17)); a.set(iSteps, stepsN(2)); pattern(a, {0, 100}); a.set(iSeqGl, glide);
             a.chord(); a.render((int)SR * 6, L, R);
         };
@@ -383,7 +383,7 @@ int main(int argc, char** argv)
             {
                 a.set(iGate, 1.0f); a.set(iDuck, 0.5f); a.set(iHuman, 0.5f); a.set(iSwing, 0.4f);
                 a.set(P("CONSTELL"), 1.0f); a.set(iEucSt, hitsN(5)); a.set(P("Mod1 Src"), 1.0f);
-                a.set(P("Mod1 Dest"), chN(3, 41)); a.set(P("Mod1 Depth"), 0.6f);
+                a.set(P("Mod1 Dest"), chN(3, 64)); a.set(P("Mod1 Depth"), 0.6f);
             }
             a.chord(); a.run((int)SR * 20);
         };

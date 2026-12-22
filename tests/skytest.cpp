@@ -66,7 +66,7 @@ int main(int argc, char** argv)
     iRevMix = P("Rev Mix"); iDlyMix = P("Dly Mix"); iRoot = P("Root"); iScale = P("Scale"); iTuning = P("Tuning");
     const int S = (int)SR;
     const int iM1S = P("Mod1 Src"), iM1D = P("Mod1 Dest"), iM1A = P("Mod1 Depth");
-    const int nSrc = 16, nDst = 41;
+    const int nSrc = 16, nDst = 64;   // 1.80: 64 destinations
 
     // (1) Layout, defaults, texts.
     {
