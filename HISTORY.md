@@ -4,6 +4,47 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.82.0 / Nebula FX 1.12.1 — effects in runs, NEON on arm32, low strings in tune
+
+Version 9200 (FX 2201); parameters, programs and schema as 1.81 (446, 209, 57). Four commits: two of CPU only, the
+vector code on arm32, one bug fix.
+- **Effects in runs** (NebulaReverb.h and NebulaRunLine.h new; the reverb, its allpasses and shifters leave NebulaFx.h):
+  ShimmerReverb::run() works on up to 128 samples stage by stage. Every line of its network is longer than a run
+  (setRun() shortens the run where one is not), so what the lines give for a run was written before it: line outputs ->
+  damping -> Lush / Vast allpasses -> wet sum and shimmer -> pre-delay and diffusion -> the lines' input. It replaces
+  beginRun() + process(). RunLine: a power-of-two line written and read a run at a time (one delay, or a delay per
+  sample). Ensemble::run(): its taps move every 8 samples, so 8 samples share them; at mix 0 the taps are not read.
+  EffectsEngine::process() and Nebula FX's stage3() run the chain stage by stage over pieces that end on the 128 grid.
+  shimbench: 0.36-0.69 of the reverb's time (0.75-0.87 with runs of random length).
+- **NEON on arm32** (NebulaSimd.h, a commit of its own: reverting it, or NEBULA_SCALAR, gives the scalar path back):
+  NEBULA_SIMD is on for clang on arm32, and NEBULA_VEC (`#pragma clang loop vectorize(enable)`) marks the sample loops
+  arm64 vectorises unasked. clang leaves float loops scalar on arm32 because NEON flushes denormals; the framework sets
+  FPSCR.FZ around process(), so the scalar unit does too and the values are the same. F4 is 8-byte aligned there (AAPCS),
+  so objects from operator new are safe. **Compiled and inspected, not yet run on a 32-bit MPC.**
+- **Scalar = vector**: the scalar fallback of Endless (NebulaSky.h) summed its 16 components in another order (found in
+  1.78.9, programs 183-185, 190, since 1.81 also 201, 203, 205, 207). Now regress, regressq and scenregress are
+  bit-identical between the two builds; with FMA only City still differs in rounding (its fallback's operators are
+  functions, which clang does not fuse).
+- **Snapshot**: fillSnapshot() reads choices and switches through iv() / bv() (the memory of getA()): half the time.
+- **Bug fix, Strings**: the strings' lines were sized for ~100 Hz (they ended at ~86 Hz), but the redshift (-12 st since
+  1.53) and a Parallel progression (1.56) ask the lowest ones for less: at -12 st C3 rang +475 ct sharp at 44.1 kHz,
+  +622 ct at 48 kHz. Now down to 48 Hz (1024 samples instead of 512). Only strings below ~86 Hz change: regress differs
+  on program 155 (BHL), scenregress on 0 and 126 (their COLLAPSE); with the old size both are bit-identical to 1.81.
+- **Known, not changed**: soaktest quick, case 0 (since 1.80): a BED whose own program is not the one of BED Sound comes
+  back under the name of BED Sound (its sound is the saved one; stashLoad()).
+- **Tests**: shimbench (more cases, both kinds of reverb), stringtest (the bank at -12 and -17 st); rhythmtest, skytest,
+  livetest wrote destinations by the old count (41 of 64), uitest and xytest did not know ORB.
+- **Results** (against 1.81.0): without the Strings fix regress (209 programs x 2), regressq (1265 runs), scenregress (66)
+  and stateregress (1651 checks) bit-identical, the first three also with -mcpu=x86_64_v3; Nebula FX fxregress
+  bit-identical plain, FMA and scalar, its other tests PASS (fxgraintest's limit for the worst-case Grain is 40 % instead
+  of 25 %: the Grain costs what it did, the plugin around it a third less: x1.234 -> x1.349); fxbench 0.60-0.74. bench
+  (BENCH_CPU=2, best of 3), new / 1.81.0: Init 0.76-0.78, programs 21 / 25 / 39 0.76-0.82, worst case 0.88-0.90; the
+  desktop stand-in for arm32 (tests/README.md): 0.51-0.64. UBSan build of 1.81.0: regress and scenregress clean.
+  build.py native / arm32 / arm64, Nebula and Nebula FX: 0 errors, 0 warnings; host_sim seeds 1234 and 7 no FAIL.
+  The whole suite (74 harnesses, five at a time) PASS, the CPU-timing ones rerun alone; what remains is the Strings fix
+  (regress 155, scenregress 0 and 126, stateregress 3 of 1651, skyprogtest BHL Singularity: with the old line size all
+  four PASS) and soaktest quick case 0 (above). UBSan build of 1.82.0: regress and scenregress clean, same bits.
+
 ## 1.81.0 — Chord Bars Taps, NEW CHORD in a project, the ORB family
 
 Version 9100; no parameter added (446, as 1.80), schema 57, eight programs appended (209). A feature commit; every

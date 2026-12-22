@@ -571,9 +571,15 @@ Keep harnesses here; never put build outputs in this folder.
   and stays (<= 3 changes in 60 s); a load that flaps: the wait before a step back doubles (4, 8, 16, 32 s); (E) Off while thinned:
   unthinned at the next block, a new setting starts unthinned; (F) blocks 32 / 128 / 512: the same steps at
   the same times.
-- **shimbench.exe** (1.49, see its header for the build line: it includes the NebulaFx.h of a reference tree
+- **shimbench.exe** (1.49, see its header for the build line: it includes the reverb's header of a reference tree
   and of the working tree): ShimmerReverb Classic / Lush x plain / Blend / Reverse / both / Swell, the two
-  versions sample for sample (bit-identical) and their time.
+  versions sample for sample (bit-identical) and their time. 1.82: also Vast (and in Eco), the modes switched, Freeze,
+  Rev Size and Pre-delay on the move, Pre-delay 0, runs of changing length; the reference may be the per-sample reverb
+  of 1.81 and before (NebulaFx.h) or a run one (NebulaReverb.h).
+- **What arm32 vectorises, on the desktop** (1.82): build the DLL with `-DNEBULA_VEC_HINTS -fno-vectorize
+  -fno-slp-vectorize`: only the F4 code and the loops marked NEBULA_VEC use vectors, as clang does for the Cortex-A17.
+  Its reference is the version before with `-DNEBULA_SCALAR -fno-vectorize -fno-slp-vectorize`. A stand-in for a ratio in
+  `bench`, not a measurement of a 32-bit MPC.
 - 1.49 **diatest**: "Prog Mode appended after 3D Depth" no longer requires it to be the last parameter (CPU
   Guard, 290, follows it).
 - Running the whole suite in one loop (1.49 note): pass `-` as the reference only to the harnesses whose usage

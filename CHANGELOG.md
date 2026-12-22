@@ -4,6 +4,16 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.82.0 — Lighter on the MPC
+- **Less CPU**: the reverb, the ensemble and the whole effects chain do the same work in a smarter order. Measured on a
+  computer: about a fifth less for an ordinary program, a tenth less for the heaviest. More room for other tracks.
+- **32-bit MPCs (Live, X, One, Force)** now use the processor's vector unit, as the 64-bit ones already did. The estimate
+  is up to half the CPU; it has not been measured on a real 32-bit MPC yet.
+- **Fixed: strings in tune during a COLLAPSE**. With Strings on, the lowest strings could not follow the Black Hole all
+  the way down and rang up to six semitones too high. Now they fall with everything else.
+- Nebula FX 1.12.1 gets the same lighter effects: about a third less CPU.
+- Sound and projects otherwise unchanged: every factory program and project plays as in 1.81.
+
 ## 1.81.0 — Chords at a tap, eight ORB programs
 - **Chord Bars Taps** (DUO page, Chords By Auto): a fifth choice after 1, 2, 4 and 8 Bars. The chords stop following
   time; every tap of **NEW CHORD** (it reads *Next chord*) or of **Chord Pad** plays the next chord of the progression at

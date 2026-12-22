@@ -63,6 +63,11 @@ exchange's are private bases, so their code reads them as Nebula's own fields on
 
 The order is written only in Nebula (`processBlock()`, `controlTick()`, `render()`). No engine calls another.
 
+`effects_.process()` cuts the block on the absolute 128-sample grid and runs each piece stage by stage (tape, then the
+ensemble, the delay, the reverb, ...), not sample by sample through the chain: a stage gets arrays, and its loops
+vectorise. Loops over samples in the DSP headers start with `NEBULA_VEC` when they have no recursion (`NebulaSimd.h`:
+arm32 vectorises float loops only when asked); a loop the compiler cannot vectorise gives a warning in the arm32 build.
+
 ## Rules (the plan's section 4, in short)
 
 1. One owner per piece of state; others get it `const&` or through `ModFrame` / `MusicContext`.
@@ -74,7 +79,7 @@ The order is written only in Nebula (`processBlock()`, `controlTick()`, `render(
    the CPU Guard), the engine reads it live through a small port struct that Nebula gives it (`MutPort`,
    `LivePort`, `ModPort`, `VoicePort`, `SynthPort`, `GuardPort`).
 4. No engine knows the render order.
-5. The DSP blocks shared with Nebula FX (`NebulaFx.h`, `NebulaEvolve.h`, `NebulaMove.h`, `NebulaMorph.h`,
+5. The DSP blocks shared with Nebula FX (`NebulaFx.h`, `NebulaReverb.h`, `NebulaRunLine.h`, `NebulaSimd.h`, `NebulaEvolve.h`, `NebulaMove.h`, `NebulaMorph.h`,
    `NebulaGrain.h`, `NebulaSpectral.h`, `NebulaStrings.h`, `NebulaText.h`, `NebulaBinaural.h`, `NebulaSources.h`)
    include nothing of Nebula. Every change rebuilds Nebula FX too.
 6. Engine shape: `prepare(sr)` (the only allocation), `reset()`, `tick(…)`, `render/process(…, n)`, save / load of

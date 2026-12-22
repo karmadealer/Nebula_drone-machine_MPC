@@ -431,6 +431,6 @@ PHASE 6: Constellation (voice and step math in NebulaStars.h). The MPC discards 
 1.22.2 CPU (same output bit for bit, NebulaSimd.h): on arm64 the phase accumulators of the
   oscillators (unison, chord tones, sub) run four per NEON register, several registers side by
   side, and the voices' low-pass filters run after the voice loop two voices per register
-  (VoiceLP::run); a voice in Sustain computes its envelope gain once per chunk. arm32 keeps the
-  1.22.1 scalar code; NEBULA_SCALAR forces it anywhere.
+  (VoiceLP::run); a voice in Sustain computes its envelope gain once per chunk. arm32 kept the
+  1.22.1 scalar code up to 1.81 and runs the same vector code since 1.82; NEBULA_SCALAR forces the scalar code anywhere.
 ```

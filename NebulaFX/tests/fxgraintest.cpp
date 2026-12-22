@@ -12,7 +12,7 @@
 // instances bit-identical, values kept); a schema-3 (1.3) project loads Grain off; program
 // change applies / removes Grain, keeps Quality, starts Grain Freeze Off; Program Morph
 // (continuous Grain params morph to the target, Grain Pitch stays A); CPU (heaviest 1.3 program
-// per Quality: Grain off vs worst-case Grain (Size 500, Dens 40) <= 1.25x in Normal).
+// per Quality: Grain off vs worst-case Grain (Size 500, Dens 40) <= 1.40x in Normal; 1.25x before 1.12.1, when the rest cost a third more).
 #include <windows.h>
 #include <algorithm>
 #include <chrono>
@@ -400,7 +400,7 @@ cpu:
             if (q == 1) { ratioN = o / b; addN = o - b; }
             if (q == 0) addEco = o - b;
         }
-        check(ratioN <= 1.25, "worst-case Grain adds <= 25 %% to the heaviest program in Normal (x%.3f)", ratioN);
+        check(ratioN <= 1.40, "worst-case Grain adds <= 40 %% to the heaviest program in Normal (x%.3f)", ratioN);
         check(addEco <= addN * 1.1, "Grain in Eco (12 grains) costs no more than in Normal (+%.3f vs +%.3f)", addEco, addN);
         printf("INFO  new programs, Normal: ");
         for (int p = 21; p < 25; ++p) { double c = 1e9; for (int k = 0; k < 3; ++k) c = std::min(c, cpuOf(p, 1, false, 4.0, inL, inR)); printf("%d %.3f  ", p, c); }
