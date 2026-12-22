@@ -3,10 +3,11 @@
 //
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
-// Uses the compiler's generic vector types (GCC / Clang vector extensions): on arm64 they become
-// NEON instructions (one 128-bit register = 4 floats), on the x86-64 desktop test build SSE.
-// arm32 (Cortex-A17) and any other target use the scalar fallback, which does exactly what the
-// 1.22.1 code did. Define NEBULA_SCALAR to force the fallback anywhere (A/B tests).
+// Uses the compiler's generic vector types (GCC / Clang vector extensions): on arm64 and (1.82) on
+// arm32 (Cortex-A17, clang only) they become NEON instructions (one 128-bit register = 4 floats),
+// on the x86-64 desktop test build SSE. Any other target uses the scalar fallback, which does what
+// the 1.22.1 code did. Define NEBULA_SCALAR to force the fallback anywhere (A/B tests; on arm32 it
+// also gives back the 1.81 code path).
 //
 // Bit-exactness: every lane runs the same IEEE operations, in the same order, as the scalar code
 // it replaces (add, compare, subtract, multiply; a * b + c written the same way, so a compiler
@@ -20,6 +21,8 @@
 
 #if !defined(NEBULA_SCALAR) && (defined(__aarch64__) || defined(__x86_64__)) && (defined(__clang__) || defined(__GNUC__))
 #define NEBULA_SIMD 1
+#elif !defined(NEBULA_SCALAR) && defined(__arm__) && defined(__ARM_NEON) && defined(__clang__)
+#define NEBULA_SIMD 1
 #else
 #define NEBULA_SIMD 0
 #endif
@@ -28,7 +31,7 @@
 // loops scalar unless told, because NEON there always flushes denormals to zero; so does the scalar unit while
 // process() runs (FPSCR.FZ, set by the framework), so both give the same values. Empty elsewhere (NEBULA_VEC_HINTS
 // with -fno-vectorize -fno-slp-vectorize on the desktop: what arm32 vectorises, to measure it; tests/README.md).
-#if defined(NEBULA_VEC_HINTS)
+#if defined(NEBULA_VEC_HINTS) || (!defined(NEBULA_SCALAR) && defined(__arm__) && defined(__ARM_NEON) && defined(__clang__))
 #define NEBULA_VEC _Pragma("clang loop vectorize(enable)")
 #else
 #define NEBULA_VEC

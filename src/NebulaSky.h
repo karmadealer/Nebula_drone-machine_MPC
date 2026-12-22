@@ -144,16 +144,17 @@ struct Sky
             for (int i = 0; i < n; ++i)
             {
                 const float t = (float)(phase + 1 + i);
-                float l = 0.0f, r = 0.0f;
+                float l[4] = {}, r[4] = {};   // summed as the vector code sums its lanes: the same bits
                 for (int c = 0; c < C; ++c)
                 {
                     float p = ph[c] + i0[c] + di[c] * t;
                     p -= p >= 1.0f ? 1.0f : 0.0f;
                     ph[c] = p;
                     const float y = Stars::sine(p) * (a0[c] + da[c] * t);
-                    l += y * gl[c]; r += y * gr[c];
+                    l[c & 3] += y * gl[c]; r[c & 3] += y * gr[c];
                 }
-                bL[i] += l; bR[i] += r;
+                bL[i] += (l[0] + l[1]) + (l[2] + l[3]);
+                bR[i] += (r[0] + r[1]) + (r[2] + r[3]);
             }
 #endif
             for (int c = 0; c < C; ++c) comp_[c].ph = ph[c];
