@@ -483,10 +483,14 @@ private:
         const float v = getNormalised(i);
         uint32_t b; std::memcpy(&b, &v, 4);
         PlainMemo& m = memo_[i];
-        if (b != m.bits) { m.bits = b; m.plain = param(i).toPlain(v); }
+        if (b != m.bits) { m.bits = b; m.plain = param(i).toPlain(v); m.whole = (int)std::lround(m.plain); }
         return m.plain;
     }
-    struct PlainMemo { uint32_t bits = 0xFFFFFFFFu; float plain = 0.0f; };   // NaN bits: never a value
+    // 1.82 (CPU): getInt() / getBool() through the same memory, for fillSnapshot() (~200 of them a block, each of which
+    // read the parameter's description and rounded twice).
+    int iv(int i) const { getA(i); return memo_[i].whole; }
+    bool bv(int i) const { return getA(i) >= 0.5f; }
+    struct PlainMemo { uint32_t bits = 0xFFFFFFFFu; float plain = 0.0f; int whole = 0; };   // NaN bits: never a value
     mutable PlainMemo memo_[kNumParams];
     int prsCurve_ = 1;   // Press Curve (pressureTarget())
     bool starSong_ = false;   // the transport plays (song position valid): the star, rhythm, loop and Strum clocks follow it

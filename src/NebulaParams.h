@@ -1070,7 +1070,7 @@ inline void Nebula::fillSnapshot(ParamSnapshot& s) const
 {
     static_assert(ParamSnapshot::kLfos == Move::kLfos && ParamSnapshot::kSlots == Move::kSlots, "snapshot sizes");
     static_assert(ParamSnapshot::kSteps == Rhythm::kMaxSteps && kExSlots <= Move::kSlots, "snapshot sizes");
-    s.global.voices = getInt(kVoices); s.global.unison = getInt(kUnison); s.global.quality = getInt(kQuality);
+    s.global.voices = iv(kVoices); s.global.unison = iv(kUnison); s.global.quality = iv(kQuality);
     s.global.master = pv(kMaster);
     {
         ParamSnapshot::Colour& c = s.colour;
@@ -1079,20 +1079,20 @@ inline void Nebula::fillSnapshot(ParamSnapshot& s) const
     }
     {
         ParamSnapshot::Grain& g = s.grain;
-        g.mix = pv(kGrainMix); g.size = pv(kGrainSize); g.dens = pv(kGrainDens); g.pitch = getInt(kGrainPitch);
-        g.spray = pv(kGrainSpray); g.spread = pv(kGrainSprd); g.rev = pv(kGrainRev); g.freeze = getBool(kGrainFrz);
+        g.mix = pv(kGrainMix); g.size = pv(kGrainSize); g.dens = pv(kGrainDens); g.pitch = iv(kGrainPitch);
+        g.spray = pv(kGrainSpray); g.spread = pv(kGrainSprd); g.rev = pv(kGrainRev); g.freeze = bv(kGrainFrz);
     }
-    s.loop.on = getBool(kLoopOn); s.loop.grain = pv(kLoopGrain);
+    s.loop.on = bv(kLoopOn); s.loop.grain = pv(kLoopGrain);
     {
         ParamSnapshot::Osc& o = s.osc;
-        o.wave1 = getInt(kOsc1Wave); o.morph1 = pv(kOsc1Morph); o.wave2 = getInt(kOsc2Wave); o.morph2 = pv(kOsc2Morph);
-        o.oct1 = getInt(kOsc1Oct); o.semi1 = getInt(kOsc1Semi); o.fine1 = pv(kOsc1Fine);
-        o.oct2 = getInt(kOsc2Oct); o.semi2 = getInt(kOsc2Semi); o.fine2 = pv(kOsc2Fine);
+        o.wave1 = iv(kOsc1Wave); o.morph1 = pv(kOsc1Morph); o.wave2 = iv(kOsc2Wave); o.morph2 = pv(kOsc2Morph);
+        o.oct1 = iv(kOsc1Oct); o.semi1 = iv(kOsc1Semi); o.fine1 = pv(kOsc1Fine);
+        o.oct2 = iv(kOsc2Oct); o.semi2 = iv(kOsc2Semi); o.fine2 = pv(kOsc2Fine);
         o.sub = pv(kSubLevel); o.noise = pv(kNoiseLevel); o.noiseTone = pv(kNoiseTone);
         o.drift = pv(kDrift); o.wow = pv(kWow);
         o.detune = pv(kDetune); o.spread = pv(kSpread);
         o.pan1 = pv(kOsc1Pan); o.pan2 = pv(kOsc2Pan); o.level1 = pv(kOsc1Level); o.level2 = pv(kOsc2Level);
-        o.subShape = getInt(kSubShape);
+        o.subShape = iv(kSubShape);
     }
     s.filter.cutoff = pv(kCutoff); s.filter.reso = pv(kReso);
     s.filter.lfoDepth = pv(kLfoDepth); s.filter.lfoRate = pv(kLfoRate);
@@ -1105,69 +1105,69 @@ inline void Nebula::fillSnapshot(ParamSnapshot& s) const
         ParamSnapshot::Fx& f = s.fx;
         f.lowCut = pv(kLowCut); f.air = pv(kAir); f.drive = pv(kDrive);
         f.ensMix = pv(kEnsMix); f.ensDepth = pv(kEnsDepth); f.dlyMix = pv(kDlyMix); f.revMix = pv(kRevMix);
-        f.shimBlend = pv(kShimBlend); f.shimMode = getInt(kShimMode);
-        f.dlySync = getBool(kDlySync); f.dlyDiv = getInt(kDlyDiv); f.dlyTime = pv(kDlyTime);
+        f.shimBlend = pv(kShimBlend); f.shimMode = iv(kShimMode);
+        f.dlySync = bv(kDlySync); f.dlyDiv = iv(kDlyDiv); f.dlyTime = pv(kDlyTime);
         f.dlyFb = pv(kDlyFb); f.dlyTone = pv(kDlyTone);
-        f.freezeMode = getInt(kFreezeMode); f.freeze = getBool(kFreeze);
+        f.freezeMode = iv(kFreezeMode); f.freeze = bv(kFreeze);
         f.revSize = pv(kRevSize); f.revPre = pv(kRevPre); f.revDamp = pv(kRevDamp);
         f.bloom = pv(kBloom); f.shimmer = pv(kShimmer);
-        f.revMode = getInt(kRevMode); f.shimInt = getInt(kShimInt);
-        f.dlyMode = getInt(kDlyMode); f.dlySat = pv(kDlySat); f.ensMode = getInt(kEnsMode);
+        f.revMode = iv(kRevMode); f.shimInt = iv(kShimInt);
+        f.dlyMode = iv(kDlyMode); f.dlySat = pv(kDlySat); f.ensMode = iv(kEnsMode);
         f.ppRatio = pv(kPpRatio);   // 1.80
     }
-    s.strum.amt = pv(kStrumAmt); s.strum.mode = getInt(kStrumMode); s.strum.div = getInt(kStrumDiv);
-    s.strum.poly = getInt(kStrumPoly); s.strum.ring = pv(kStrumRing);
-    s.subh.div1 = getInt(kSubh1Div); s.subh.div2 = getInt(kSubh2Div); s.subh.lvl1 = pv(kSubh1Lvl); s.subh.lvl2 = pv(kSubh2Lvl);
-    s.xfm.amt = pv(kXfmAmt); s.xfm.mode = getInt(kXfmMode); s.xfm.tone = pv(kXfmTone);
-    s.filter.mode1 = getInt(kFltMode); s.filter.mode2 = getInt(kFlt2Mode); s.filter.route = getInt(kFltRoute);
+    s.strum.amt = pv(kStrumAmt); s.strum.mode = iv(kStrumMode); s.strum.div = iv(kStrumDiv);
+    s.strum.poly = iv(kStrumPoly); s.strum.ring = pv(kStrumRing);
+    s.subh.div1 = iv(kSubh1Div); s.subh.div2 = iv(kSubh2Div); s.subh.lvl1 = pv(kSubh1Lvl); s.subh.lvl2 = pv(kSubh2Lvl);
+    s.xfm.amt = pv(kXfmAmt); s.xfm.mode = iv(kXfmMode); s.xfm.tone = pv(kXfmTone);
+    s.filter.mode1 = iv(kFltMode); s.filter.mode2 = iv(kFlt2Mode); s.filter.route = iv(kFltRoute);
     s.filter.f2Oct = pv(kFlt2Oct); s.filter.f2Reso = pv(kFlt2Reso); s.filter.fm = pv(kFltFm);
     {
         ParamSnapshot::Evo& e = s.evo;
         e.speed = pv(kEvoSpeed); e.depth = pv(kEvoDepth); e.randomness = pv(kRandomness);
         e.stability = pv(kStability); e.movement = pv(kMovement); e.variation = pv(kVariation);
-        e.freeze = getBool(kEvoFreeze);
-        e.orbitLen = getInt(kOrbitLen); e.orbit = getBool(kOrbit); e.orbSync = getBool(kOrbSync); e.orbDiv = getInt(kOrbDiv);
+        e.freeze = bv(kEvoFreeze);
+        e.orbitLen = iv(kOrbitLen); e.orbit = bv(kOrbit); e.orbSync = bv(kOrbSync); e.orbDiv = iv(kOrbDiv);
     }
     {
         ParamSnapshot::Harmony& h = s.harm;
-        h.droneVox = getInt(kDroneVox); h.voicing = getInt(kVoicing); h.chordOct = getInt(kChordOct);
-        h.chordLvl = pv(kChordLvl); h.root = getInt(kRoot); h.scale = getInt(kScale); h.harmDrift = pv(kHarmDrift);
-        h.tuning = getInt(kTuning); h.planet = getInt(kPlanet); h.bedFrom = getInt(kBedFrom);
+        h.droneVox = iv(kDroneVox); h.voicing = iv(kVoicing); h.chordOct = iv(kChordOct);
+        h.chordLvl = pv(kChordLvl); h.root = iv(kRoot); h.scale = iv(kScale); h.harmDrift = pv(kHarmDrift);
+        h.tuning = iv(kTuning); h.planet = iv(kPlanet); h.bedFrom = iv(kBedFrom);
     }
     {
         ParamSnapshot::Strings& t = s.strings;
         t.mix = pv(kStrMix); t.decay = pv(kStrDecay); t.bright = pv(kStrBright); t.spread = pv(kStrSpread);
-        t.range = getInt(kStrRange); t.detune = pv(kStrDetune);
+        t.range = iv(kStrRange); t.detune = pv(kStrDetune);
     }
     {
         ParamSnapshot::Texture& t = s.tex;
-        t.mix = pv(kTexMix); t.slot = getInt(kTexSlot); t.pitch = getInt(kTexPitch); t.scan = pv(kTexScan);
+        t.mix = pv(kTexMix); t.slot = iv(kTexSlot); t.pitch = iv(kTexPitch); t.scan = pv(kTexScan);
         t.pos = pv(kTexPos); t.grain = pv(kTexGrain); t.tone = pv(kTexTone); t.width = pv(kTexWidth);
     }
     {
         ParamSnapshot::Water& w = s.water;
-        w.on = getBool(kWaterOn); w.level = pv(kWaterLvl); w.scene = getInt(kWaterScene); w.depth = pv(kWaterDepth);
-        w.dropDens = pv(kDropDens); w.dropNotes = getInt(kDropNotes); w.sceneAmt = pv(kSceneAmt);
-        w.bed = getInt(kWaterBed); w.bedLvl = pv(kBedLvl); w.waves = pv(kWaves); w.wavePer = pv(kWavePer);
-        w.sync = getInt(kWaterSync);
+        w.on = bv(kWaterOn); w.level = pv(kWaterLvl); w.scene = iv(kWaterScene); w.depth = pv(kWaterDepth);
+        w.dropDens = pv(kDropDens); w.dropNotes = iv(kDropNotes); w.sceneAmt = pv(kSceneAmt);
+        w.bed = iv(kWaterBed); w.bedLvl = pv(kBedLvl); w.waves = pv(kWaves); w.wavePer = pv(kWavePer);
+        w.sync = iv(kWaterSync);
         w.abyss = pv(kAbyss); w.sonar = pv(kSonar); w.submerge = pv(kSubmerge); w.width = pv(kWaterWidth);
     }
     {
         ParamSnapshot::Cosmos& c = s.cosmos;
-        c.on = getBool(kCosmosOn); c.level = pv(kCosLvl); c.key = pv(kCosKey); c.width = pv(kCosWidth);
+        c.on = bv(kCosmosOn); c.level = pv(kCosLvl); c.key = pv(kCosKey); c.width = pv(kCosWidth);
         c.whistlers = pv(kWhistlers); c.whisFall = pv(kWhisFall); c.magChorus = pv(kMagChorus);
-        c.chorusRise = pv(kChorusRise); c.pulsar = pv(kPulsar); c.pulsarRate = getInt(kPulsarRate);
+        c.chorusRise = pv(kChorusRise); c.pulsar = pv(kPulsar); c.pulsarRate = iv(kPulsarRate);
         c.pulsarTone = pv(kPulsarTone); c.hiss = pv(kCosHiss); c.stat = pv(kCosStatic); c.tone = pv(kCosTone);
     }
     {
         ParamSnapshot::City& c = s.city;
-        c.on = getBool(kCityOn); c.level = pv(kCityLvl); c.scene = getInt(kCityScene); c.tone = pv(kCityTone);
+        c.on = bv(kCityOn); c.level = pv(kCityLvl); c.scene = iv(kCityScene); c.tone = pv(kCityTone);
         c.evtRate = pv(kEvtRate); c.evtMix = pv(kEvtMix); c.dist = pv(kCityDist); c.width = pv(kCityWidth);
     }
     {
         ParamSnapshot::Sky& k = s.sky;
-        k.endless = pv(kEndless); k.endDir = getInt(kEndDir); k.endTime = pv(kEndTime); k.endMode = getInt(kEndMode);
-        k.satellite = pv(kSatellite); k.satPace = pv(kSatPace); k.satGlide = pv(kSatGlide); k.satRange = getInt(kSatRange);
+        k.endless = pv(kEndless); k.endDir = iv(kEndDir); k.endTime = pv(kEndTime); k.endMode = iv(kEndMode);
+        k.satellite = pv(kSatellite); k.satPace = pv(kSatPace); k.satGlide = pv(kSatGlide); k.satRange = iv(kSatRange);
     }
     {
         ParamSnapshot::FiltEnv& f = s.fenv;
@@ -1179,15 +1179,15 @@ inline void Nebula::fillSnapshot(ParamSnapshot& s) const
         ParamSnapshot::Mod& m = s.mod;
         for (int i = 0; i < Move::kLfos; ++i)
         {
-            m.lfoShape[i] = getInt(kLfo1Shape + 2 * i);
-            m.lfoSync[i] = getBool(kLfo1Sync + 2 * i);
+            m.lfoShape[i] = iv(kLfo1Shape + 2 * i);
+            m.lfoSync[i] = bv(kLfo1Sync + 2 * i);
             m.lfoRate[i] = pv(kLfo1Shape + 2 * i + 1);
-            m.lfoDiv[i] = getInt(kLfo1Div + 2 * i);
+            m.lfoDiv[i] = iv(kLfo1Div + 2 * i);
         }
         for (int k = 0; k < Move::kSlots; ++k)
         {
-            m.slotSrc[k] = getInt(kM1Src + 3 * k);
-            m.slotDst[k] = getInt(kM1Src + 3 * k + 1);
+            m.slotSrc[k] = iv(kM1Src + 3 * k);
+            m.slotDst[k] = iv(kM1Src + 3 * k + 1);
             m.slotAmt[k] = pv(kM1Src + 3 * k + 2);
         }
         m.exSlot = exSlot_.load(std::memory_order_relaxed);
@@ -1199,43 +1199,43 @@ inline void Nebula::fillSnapshot(ParamSnapshot& s) const
             m.exRate = get(kLfo1Shape + 2 * m.exLfo + 1);
         }
         m.xyX = pv(kXyX); m.xyY = pv(kXyY);
-        m.tideBars = getInt(kTideBars); m.tideTime = pv(kTideTime);
+        m.tideBars = iv(kTideBars); m.tideTime = pv(kTideTime);
         m.chaosRate = pv(kChaosRate); m.walkRate = pv(kWalkRate); m.followTime = pv(kFollowTime);
-        m.followGain = pv(kFollowGain); m.vlfoRate = pv(kVlfoRate); m.vlfoShape = getInt(kVlfoShape);
-        m.gravity = pv(kGravity); m.gravRate = pv(kGravRate); m.flySrc = getInt(kFlySrc); m.flyNote = getInt(kFlyNote);
-        for (int r = 0; r < 4; ++r) { m.exDst[r] = getInt(kPrsDst1 + 2 * r); m.exDepth[r] = pv(kPrsDst1 + 2 * r + 1); }
+        m.followGain = pv(kFollowGain); m.vlfoRate = pv(kVlfoRate); m.vlfoShape = iv(kVlfoShape);
+        m.gravity = pv(kGravity); m.gravRate = pv(kGravRate); m.flySrc = iv(kFlySrc); m.flyNote = iv(kFlyNote);
+        for (int r = 0; r < 4; ++r) { m.exDst[r] = iv(kPrsDst1 + 2 * r); m.exDepth[r] = pv(kPrsDst1 + 2 * r + 1); }
         for (int k = 0; k < 4; ++k)
         {
             m.macro[k] = pv(kMacro1 + k);
             for (int r = 0; r < 3; ++r)
             {
-                m.macDst[k][r] = getInt(kMac1DstA + 6 * k + 2 * r);
+                m.macDst[k][r] = iv(kMac1DstA + 6 * k + 2 * r);
                 m.macAmt[k][r] = pv(kMac1DstA + 6 * k + 2 * r + 1);
             }
         }
-        m.prsGlide = pv(kPrsGlide); m.prsCurve = getInt(kPrsCurve);
+        m.prsGlide = pv(kPrsGlide); m.prsCurve = iv(kPrsCurve);
     }
-    s.bin.on = getBool(kBinOn); s.bin.depth = pv(kBinDepth);
-    s.prog.pat = getInt(kProgPat); s.prog.mode = getInt(kProgMode); s.prog.bars = getInt(kProgBars); s.prog.glide = pv(kProgGlide);
+    s.bin.on = bv(kBinOn); s.bin.depth = pv(kBinDepth);
+    s.prog.pat = iv(kProgPat); s.prog.mode = iv(kProgMode); s.prog.bars = iv(kProgBars); s.prog.glide = pv(kProgGlide);
     {
         ParamSnapshot::Rhythm& r = s.rhythm;
-        r.stepDiv = getInt(kStepDiv); r.steps = getInt(kSteps);
+        r.stepDiv = iv(kStepDiv); r.steps = iv(kSteps);
         r.swing = pv(kSwing); r.chance = pv(kStepChance); r.human = pv(kHuman);
         for (int k = 0; k < Rhythm::kMaxSteps; ++k) r.lvl[k] = pv(kStepLvl1 + k);
-        r.eucStars = getInt(kEucStars); r.eucDrops = getInt(kEucDrops); r.eucSparks = getInt(kEucSparks);
-        r.eucRotate = getInt(kEucRotate); r.seqGlide = pv(kSeqGlide); r.eucPulsar = getInt(kEucPulsar);
-        r.arpPat = getInt(kArpPat); r.ratchet = pv(kRatchet); r.arpChance = pv(kArpChance); r.accent = pv(kAccent);
+        r.eucStars = iv(kEucStars); r.eucDrops = iv(kEucDrops); r.eucSparks = iv(kEucSparks);
+        r.eucRotate = iv(kEucRotate); r.seqGlide = pv(kSeqGlide); r.eucPulsar = iv(kEucPulsar);
+        r.arpPat = iv(kArpPat); r.ratchet = pv(kRatchet); r.arpChance = pv(kArpChance); r.accent = pv(kAccent);
     }
     {
         ParamSnapshot::Stars& t = s.stars;
-        t.on = getBool(kStarOn); t.level = pv(kStarLvl); t.dens = pv(kStarDens); t.len = pv(kStarLen);
-        t.sync = getInt(kStarSync); t.div = getInt(kStarDiv); t.rate = pv(kStarRate); t.mode = getInt(kStarMode);
-        t.range = getInt(kStarRange); t.oct = getInt(kStarOct); t.tone = pv(kStarTone); t.width = pv(kStarWidth);
+        t.on = bv(kStarOn); t.level = pv(kStarLvl); t.dens = pv(kStarDens); t.len = pv(kStarLen);
+        t.sync = iv(kStarSync); t.div = iv(kStarDiv); t.rate = pv(kStarRate); t.mode = iv(kStarMode);
+        t.range = iv(kStarRange); t.oct = iv(kStarOct); t.tone = pv(kStarTone); t.width = pv(kStarWidth);
     }
     s.bh.horizon = pv(kHorizon); s.bh.redshift = pv(kRedshift); s.bh.fallTime = pv(kFallTime); s.bh.sparks = pv(kSparks);
-    s.hold.hold = getBool(kHold); s.hold.mode = getInt(kHoldMode); s.hold.releaseBtn = getBool(kReleaseBtn);
-    s.buttons.capture = getBool(kCapture); s.buttons.recall = getBool(kRecall); s.buttons.reEvolve = getBool(kReEvolve);
-    s.buttons.fly = getBool(kFlyBtn); s.buttons.collapse = getBool(kCollapse);
+    s.hold.hold = bv(kHold); s.hold.mode = iv(kHoldMode); s.hold.releaseBtn = bv(kReleaseBtn);
+    s.buttons.capture = bv(kCapture); s.buttons.recall = bv(kRecall); s.buttons.reEvolve = bv(kReEvolve);
+    s.buttons.fly = bv(kFlyBtn); s.buttons.collapse = bv(kCollapse);
     fillBus(s.bus);
 }
 
@@ -1245,12 +1245,12 @@ inline void Nebula::fillBus(ParamSnapshot::Bus& b) const
 {
     b.monoBass = pv(kMonoBass); b.monoFreq = pv(kMonoFreq);
     b.pulse = pv(kPulseAmt); b.pulseWidth = pv(kPulseWidth);
-    b.pulseDiv = getInt(kPulseDiv); b.pulseShape = getInt(kPulseShape); b.pulsePoly = getInt(kPulsePoly);
+    b.pulseDiv = iv(kPulseDiv); b.pulseShape = iv(kPulseShape); b.pulsePoly = iv(kPulsePoly);
     b.stepGate = pv(kStepGate); b.duck = pv(kDuck);
-    b.stepShape = getInt(kStepShape); b.duckDiv = getInt(kDuckDiv); b.duckShape = getInt(kDuckShape);
-    b.revMode = getInt(kRevMode);
-    b.loopLvl = pv(kLoopLvl); b.loopSpeed = pv(kLoopSpeed); b.loopBars = getInt(kLoopBars);
-    b.loopOn = getBool(kLoopOn); b.loopRec = getBool(kLoopRec); b.loopRev = getBool(kLoopRev);
+    b.stepShape = iv(kStepShape); b.duckDiv = iv(kDuckDiv); b.duckShape = iv(kDuckShape);
+    b.revMode = iv(kRevMode);
+    b.loopLvl = pv(kLoopLvl); b.loopSpeed = pv(kLoopSpeed); b.loopBars = iv(kLoopBars);
+    b.loopOn = bv(kLoopOn); b.loopRec = bv(kLoopRec); b.loopRev = bv(kLoopRev);
 }
 
 #endif // NEBULA_PARAMS_DEFS
