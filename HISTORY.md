@@ -24,7 +24,7 @@ Version 9300 (FX 2300); parameters, programs and schema as 1.82.1. No DSP change
   host_sim now infers "float" for these buttons: BOOLS makes them switches again.
 - **STEPS**: faders. **MAC B-C** moves from FX to MOD, after MACROS (ui.json order, GROUPS). Chord Bars keeps 1.82.1's
   five buttons.
-- Tests: undotest, locktest, livetest, bhtest expect the new texts. Not seen on an MPC yet.
+- Tests: undotest, locktest, livetest, bhtest expect the new texts. Tried on an MPC Live III (MPC OS 3.11), 2026-12-29.
 
 ## 1.82.1 — compact TUI.json, the BED's own program, the looper's worker
 
