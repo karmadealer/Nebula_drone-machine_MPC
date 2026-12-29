@@ -47,6 +47,7 @@ struct DuoState
     std::vector<uint8_t> chunkOut_, stash_;          // stash_: the BED of a project that DUO has not used yet (bedM_)
     Note stashNt_[VoiceEngine::kMaxVoices];
     int stashN_ = 0;
+    int stashProg_ = 0;                              // BED Sound as that project had it (bedM_)
     std::atomic<bool> played_{false};
     uint8_t globalAt_[NebulaParamIds::kNumParams] = {};
     // Making engines (bedM_ held, never the audio thread).

@@ -247,27 +247,30 @@ private:
             if (jobWant_.exchange(false, std::memory_order_acq_rel) && job_ != nullptr)
             {
                 lk.unlock();   // prepare() must not wait for it here
-                runJob();
+                const bool ran = runJob();
                 lk.lock();
-                continue;
+                if (ran) continue;
+                jobWant_.store(true, std::memory_order_release);   // 1.82.1: no thread now: again after the wait
             }
             cv_.wait_for(lk, std::chrono::milliseconds(10));
         }
     }
     // This thread's stack is small: the job gets a short-lived thread with 2 MB (given back when it ends).
-    void runJob()
+    // False: there was no memory for that thread, the job has not run.
+    bool runJob()
     {
 #if defined(_WIN32)
         job_(jobArg_);
+        return true;
 #else
         pthread_attr_t at;
         pthread_t t;
-        if (pthread_attr_init(&at) != 0) return;
+        if (pthread_attr_init(&at) != 0) return false;
         pthread_attr_setstacksize(&at, 2 * 1024 * 1024);
-        if (pthread_create(&t, &at, [](void* s) -> void* { Looper* l = static_cast<Looper*>(s); l->job_(l->jobArg_); return nullptr; }, this) == 0)
-            pthread_join(t, nullptr);
-        else jobWant_.store(true, std::memory_order_release);   // no thread now: the next round tries again
+        const bool ok = pthread_create(&t, &at, [](void* s) -> void* { Looper* l = static_cast<Looper*>(s); l->job_(l->jobArg_); return nullptr; }, this) == 0;
+        if (ok) pthread_join(t, nullptr);
         pthread_attr_destroy(&at);
+        return ok;
 #endif
     }
     void startWorker()

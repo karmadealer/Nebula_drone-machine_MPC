@@ -4,6 +4,17 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.82.1 — A lighter skin, the BED under its own name
+- **Smaller skin**: the file that describes the pages is 4.6 MB instead of 16.6 MB. The pages look the same.
+- **Fixed: Chord Bars has its Taps button** (DUO page, Chords By Auto). The screen still had the four choices from before
+  1.81, so Taps was missing and *4 Bars* and *8 Bars* could pick the wrong one. The buttons now read 1, 2, 4, 8, Taps.
+- **Fixed: a project's BED opens with its own name**. Saved while SET AS BED was still working, the BED came back with
+  the right sound but the name of the sound before it.
+- **Fixed: a BED Sound chosen while DUO is off is kept**. If you saved, or had just opened the project, turning DUO on
+  brought back the old sound under the new name. Now you get the one you chose.
+- **Fixed: the looper could keep a processor core busy** when the MPC was out of memory.
+- Sound otherwise unchanged: every factory program plays as in 1.82.0.
+
 ## 1.82.0 — Lighter on the MPC
 - **Less CPU**: the reverb, the ensemble and the whole effects chain do the same work in a smarter order. Measured on a
   computer: about a fifth less for an ordinary program, a tenth less for the heaviest. More room for other tracks.

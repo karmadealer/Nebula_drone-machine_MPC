@@ -4,6 +4,41 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.82.1 — compact TUI.json, the BED's own program, the looper's worker
+
+Version 9201; parameters, programs and schema as 1.82.0. No DSP change. Nebula FX stays 1.12.1 (it has neither file).
+- **TUI.json** (skin_build.compact_json()): written without spaces and indents, 16.6 -> 4.6 MB; the same tokens in the
+  same order (checked on 1.82.0's skin, duplicate keys included). A line break after the commas of the outer four
+  levels, so a diff names the component. Nebula FX's skin gets it when it is next generated. The effect on the time the
+  MPC takes to open the plugin has not been measured.
+- **BED program** (known since 1.80): NebulaDuo.h stashLoad() named the BED after BED Sound, but the BED's chunk has its
+  own program (loadExtraState() selects it). Now BED Sound follows the chunk. They differ in a project saved while SET AS
+  BED works (soaktest quick case 0) or while a new BED Sound waits for the bar line (that wait is not saved: the BED that
+  sounded opens).
+- **BED Sound chosen while DUO rests**: bedMake() starts the program chosen, but only if no project had brought a BED
+  (stash_), and a save kept the old one. bedPicked() decides for both: the old BED is neither used nor saved. In older
+  projects saved like that the old BED still wins, now under its own name.
+- **The first SET AS BED ever**, saved before the second engine exists (~10 ms): the BED was missing from the project;
+  hostSave() now takes the sound that plays.
+- **Looper worker** (NebulaLoop.h): when pthread_create() failed for the job's thread, run() tried again without its
+  10 ms wait: a core at 100 % while memory was short. Now it waits; a failed pthread_attr_init() tries again too (DUO
+  stayed at "asked for"). With a stand-in pthread that fails for 2 s: 104 million tries / 1.95 s of CPU -> 121 / 0.02 s,
+  and the job runs once memory is back. Not provoked on an MPC.
+- **Chord Bars** (DUO): five choices since 1.81, but the committed skin had four buttons in a group of four and four
+  replacementStrings, so by the format's rules (docs/ui-reference.md) step k of 4 landed on k/3: "4 Bars" set 8 Bars,
+  "8 Bars" set Taps (read from the files, not seen on an MPC). skin_build: up to five segments (MAX_SEGMENTS; it raises
+  gen_ui's limit of four, on which make_skins.py stopped), CHOICE_CAPTIONS (1, 2, 4, 8, Taps: 48 px a button). New
+  images segt5_*.png. Skin against 1.82.0's: that cell, its dimmed twin and its strings differ, nothing else.
+- **Tests**: duotest (+ projects saved during SET AS BED, the first and a later one; a BED Sound chosen with DUO off,
+  before and after opening a project; one waiting for the bar line). soaktest: a project with DUO's BED is compared from
+  the second save on, as in stateregress. freezetest and r4test had not compiled since 1.82.0 (RunLine::buf_;
+  NebulaColour.h did not include NebulaSimd.h, fixed there, same arm binaries).
+- **Results** (against 1.82.0): regress (209 programs x 2), regressq (1265 runs), scenregress (66) and stateregress (1651
+  checks) bit-identical. The whole suite (75 harnesses, five at a time) PASS, the CPU-timing ones rerun alone: perftest
+  x0.98-1.01; spectest's "block flat" check fails now and then on both versions (five alternating runs: 1.82.0 3 times,
+  1.82.1 once; about 38 us a block on both when the computer is quiet). build.py native / arm32 / arm64: 0 errors, 0
+  warnings; host_sim seeds 1234 and 7 no FAIL; skin_check and ui_audit PASS. **Not tried on an MPC yet.**
+
 ## 1.82.0 / Nebula FX 1.12.1 — effects in runs, NEON on arm32, low strings in tune
 
 Version 9200 (FX 2201); parameters, programs and schema as 1.81 (446, 209, 57). Four commits: two of CPU only, the

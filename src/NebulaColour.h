@@ -25,6 +25,7 @@
 
 #include "dsp/math.h"
 #include "dsp/svf.h"
+#include "NebulaSimd.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>

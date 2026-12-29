@@ -89,7 +89,7 @@ public:
         i.name = "Nebula";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'V', 'Z', 'T');   // must match "uid" in plugin.json
-        i.version = 9200;   // 1.82.0 (1*1000 + 82*100 + 0, monotonic)
+        i.version = 9201;   // 1.82.1 (1*1000 + 82*100 + 1, monotonic)
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -556,6 +556,7 @@ private:
     void chunkLoad(Nebula& e, const uint8_t* data, size_t size, const std::vector<Over>& over);
     void overGlobals(std::vector<Over>& o) const;
     void stashLoad(Nebula& e);
+    bool bedPicked() const;
     // Making engines (bedM_ held, never the audio thread); the screen; the key; SET AS BED; As Played (NebulaDuo.h).
     bool bedMake(int job); void engineFresh(Nebula& e); static void bedJob(void* self); void duoPrepare();
     bool editTo(bool bed); void viewShow(); void say(int msg); void duoDisplay(int n);

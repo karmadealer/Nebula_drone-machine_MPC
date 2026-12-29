@@ -117,7 +117,7 @@ static Res run(int p, int quality, bool drive100, bool forceLush, bool hot, int&
     double sum = 0, sq = 0; size_t cnt = 0;
     auto& rv = in.plug()->effects_.reverb_;
     for (int k = 0; k < 8; ++k)
-        for (float x : rv.line_[k].buffer_) { sum += x; sq += (double)x * x; ++cnt; }
+        for (float x : rv.line_[k].buf_) { sum += x; sq += (double)x * x; ++cnt; }
     const double dcShare = std::fabs(sum / cnt) / std::max(1e-12, std::sqrt(sq / cnt));
     in.render(SR * 5, L, R);
     Res r{};

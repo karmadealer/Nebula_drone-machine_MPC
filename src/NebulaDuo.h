@@ -150,10 +150,14 @@ inline VstIntPtr Nebula::hostSave(void** out)
     std::vector<uint8_t> bed;
     Note nt[kMaxVoices];
     int n = 0;
-    if (!stash_.empty()) { bed = stash_; n = stashN_; std::copy(stashNt_, stashNt_ + n, nt); }
-    else if (two_ != nullptr && (bedHas_ || setSt_.load(std::memory_order_acquire) != 0))
+    // 1.82.1: a BED Sound chosen while DUO rests replaces the BED when DUO comes on, so the old one is not saved.
+    // The first SET AS BED of all: there is no second engine yet, the BED is the sound that plays.
+    const bool setting = setSt_.load(std::memory_order_acquire) != 0;
+    if (!setting && bedPicked() && bedSt_.load(std::memory_order_acquire) != 2) {}
+    else if (!setting && !stash_.empty()) { bed = stash_; n = stashN_; std::copy(stashNt_, stashNt_ + n, nt); }
+    else if (setting || (two_ != nullptr && bedHas_))
     {
-        Nebula& b = setSt_.load(std::memory_order_acquire) != 0 ? s : bedE();
+        Nebula& b = setting ? s : bedE();
         bed = b.internalSaveState();
         const bool in = b.chordNew_.load(std::memory_order_acquire);
         n = std::min((int)(in ? b.chordIn_ : b.chordPub_)[0].load(std::memory_order_acquire), (int)kMaxVoices);
@@ -175,6 +179,13 @@ inline VstIntPtr Nebula::hostSave(void** out)
     }
     *out = chunkOut_.data();
     return (VstIntPtr)chunkOut_.size();
+}
+
+// BED Sound is not the program of the BED that rests (or that a project brought): the player chose another one since.
+// bedM_ held.
+inline bool Nebula::bedPicked() const
+{
+    return clamp(getInt(kBedProg), 0, numPrograms() - 1) != (stash_.empty() ? bedProgCur_.load(std::memory_order_acquire) : stashProg_);
 }
 
 // A project, or an MPC preset. While DUO plays, a preset saved without DUO is one sound: it goes to the engine on the
@@ -241,6 +252,7 @@ inline bool Nebula::hostLoad(const uint8_t* data, size_t size)
         if (n <= (size_t)kMaxVoices && size >= p + 4 && StateCodec::get32(data + p) <= size - p - 4)
         {
             stash_.assign(data + p + 4, data + p + 4 + StateCodec::get32(data + p));
+            stashProg_ = clamp(getInt(kBedProg), 0, numPrograms() - 1);
             for (size_t k = 0; k < n; ++k) stashNt_[stashN_++] = {(uint8_t)(data[end + 9 + 2 * k] & 0x7F), (uint8_t)clamp((int)data[end + 10 + 2 * k], 1, 127)};
         }
     }
@@ -270,8 +282,11 @@ inline void Nebula::stashLoad(Nebula& e)
     }
     e.chordIn_[0].store((uint32_t)stashN_, std::memory_order_relaxed);
     e.chordNew_.store(true, std::memory_order_release);
-    const int pr = clamp(getInt(kBedProg), 0, numPrograms() - 1);   // a chunk does not name its program
-    e.currentProgram_ = pr; e.live_.seeProgram(pr); e.live_.setSoundShown(pr);
+    // 1.82.1: the chunk's own program (loadExtraState() has selected it). BED Sound follows it: in a project saved while
+    // SET AS BED worked, or while a new sound waited for the bar line, it names another one.
+    const int pr = e.currentProgram();
+    e.live_.seeProgram(pr); e.live_.setSoundShown(pr);
+    quiet(kBedProg, (float)pr); e.quiet(kBedProg, (float)pr);   // e's copy too: it is saved with it
     bedProgCur_.store(pr, std::memory_order_release);
     stash_.clear(); stashN_ = 0;
     bedHas_ = true;
@@ -334,8 +349,9 @@ inline bool Nebula::bedMake(int job)
         {
             const int pr = clamp(getInt(kBedProg), 0, numPrograms() - 1);
             const bool force = pairNow_.exchange(false, std::memory_order_acq_rel);
-            if (!stash_.empty() && !force) stashLoad(b);
-            else if (force || !bedHas_ || pr != bedProgCur_.load(std::memory_order_acquire))
+            const bool picked = bedPicked();
+            if (!stash_.empty() && !force && !picked) stashLoad(b);
+            else if (force || picked || !bedHas_)
             {
                 stash_.clear(); stashN_ = 0;
                 for (int i = 0; i < kNumParams; ++i) if (isLive(i) && !isGlobal(i)) b.quiet(i, param(i).def);

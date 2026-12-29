@@ -7,7 +7,7 @@ shape it with a few knobs. It runs on the MPC itself (standalone), no computer n
 
 ![Nebula on the MPC](docs/screenshot.png)
 
-**Version 1.82.0** · [What's new](CHANGELOG.md) · [Full manual](docs/MANUAL.md) ·
+**Version 1.82.1** · [What's new](CHANGELOG.md) · [Full manual](docs/MANUAL.md) ·
 [Italian tutorial](TUTORIAL.md) · [Printable cheat sheet](manual/Nebula-scheda.pdf) ·
 [Download](https://github.com/karmadealer/Nebula_drone-machine_MPC/releases)
 
@@ -37,6 +37,9 @@ You need MPC OS 3.10.1 or later. Tested on the MPC Live III.
 3. On the MPC, turn on **Preferences → Enhancements (Beta) → Enable Enhancements** and
    **External Plugin Support**.
 4. On a plugin track choose **External Plugins → KD → Nebula**.
+
+**Nebula has disappeared from the list?** Since MPC OS 3.11 the MPC turns Enhancements off by itself after it detects
+a crash, whatever caused it. Turn both switches of step 3 on again: Nebula is still on the drive.
 
 Nebula is an instrument, so it does not run on the MPC Sample. Its effect version, **Nebula FX**, lives in
 [`NebulaFX/`](NebulaFX/README.md) and goes in an insert effect slot.

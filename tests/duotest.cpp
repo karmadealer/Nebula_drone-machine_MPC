@@ -250,6 +250,41 @@ int main(int argc, char** argv)
         c.e->dispatcher(c.e, effMainsChanged, 0, 1, nullptr, 0); c.run(B); CHECK(N(c).bedSt_ == 2 && N(c).bedE().sr_ == 48000.0f && notes(c)[1] == v[1], "loaded before the rate is set: ready too");
         Inst d; auto off = d.chunk(); b.load(off); sec(b, 2); CHECK(N(b).bedSt_ == 2 && b.get(iDuo) == 1.0f && notes(b)[1] > 0, "a preset without DUO changes the SOLO alone");
     }
+    {   // 1.82.1: the BED of a project is the program it was, by name too
+        auto bedP = [](Inst& x) { return N(x).bedE().currentProgram(); };
+        auto shownP = [](Inst& x) { return (int)std::lround(x.get(iProg) * (x.numPrograms() - 1)); };
+        const int pA = 28, pB = 39, pC = 45;
+        for (int used = 0; used < 2; ++used)
+        {   // saved while SET AS BED works (the first time ever / over another BED): the BED is the sound on its way down
+            Inst a; if (used) { bedProg(a, pA); duoOn(a); sec(a, 0.5); by(a, -1); }
+            a.set(iBy, 0.0f); a.prog(pB); a.run(B); a.set(iHold, 1.0f); key(a, 48); sec(a, 0.5); up(a, 48);
+            a.set(iSet, 1.0f); for (int k = 0; k < 400 && N(a).setSt_ == 0; ++k) a.run(B);
+            CHECK(N(a).setSt_ != 0 && shownP(a) != pB, "SET AS BED works, BED Sound is still the one before");
+            auto st = a.chunk(); Inst b; b.load(st); b.run(B); waitBed(b); sec(b, 0.3);
+            CHECK(bedP(b) == pB && shownP(b) == pB, ("saved meanwhile: the BED opens as itself: " + b.textNow(iProg)).c_str());
+        }
+        Inst a; bedProg(a, pA); duoOn(a); sec(a, 0.5);
+        a.set(iDuo, 0.0f); sec(a, 3); CHECK(N(a).bedSt_ == 0, "DUO off, the BED rests");
+        auto rest = a.chunk();
+        bedProg(a, pC); a.run(B); auto st = a.chunk();
+        {   // a BED Sound chosen while it rests, then saved
+            Inst b; b.load(st); b.run(B); CHECK(shownP(b) == pC, "BED Sound chosen with DUO off: saved");
+            duoOn(b); sec(b, 0.3); CHECK(bedP(b) == pC && shownP(b) == pC, "and DUO on plays it");
+        }
+        {   // ... or chosen after the project was opened, saved or not
+            Inst b; b.load(rest); b.run(B); CHECK(!N(b).stash_.empty(), "the resting BED comes with the project");
+            bedProg(b, pC); b.run(B); auto again = b.chunk();
+            duoOn(b); sec(b, 0.3); CHECK(bedP(b) == pC && shownP(b) == pC, "chosen after opening: DUO on plays it");
+            Inst c; c.load(again); c.run(B); duoOn(c); sec(c, 0.3); CHECK(bedP(c) == pC && shownP(c) == pC, "and so does the project saved then");
+            Inst d; d.load(rest); d.run(B); duoOn(d); sec(d, 0.3); CHECK(bedP(d) == pA && shownP(d) == pA, "nothing chosen: the BED it was");
+        }
+        {   // waiting for the bar line
+            Inst q; bedProg(q, pA); duoOn(q); q.set(P("Quantize"), chN(1, 5)); q.playing = true; q.ppq = 1.0; q.run(B); bedProg(q, pC); q.run(B);
+            CHECK(bedP(q) == pA && shownP(q) == pC, "Quantize: the new BED Sound waits");
+            auto w = q.chunk(); Inst b; b.load(w); b.run(B); waitBed(b); sec(b, 0.3);
+            CHECK(bedP(b) == pA && shownP(b) == pA, "saved meanwhile: the BED that sounded, under its name");
+        }
+    }
     {   // 1.75 Auto
         Inst a; a.set(iScale, chN(1, 6)); by(a, 2); walk(a, "Slow Eclipse", 0); duoOn(a);   // 1 6 4 5, a bar each, 120 BPM
         const std::string own = line(a, 8.5);

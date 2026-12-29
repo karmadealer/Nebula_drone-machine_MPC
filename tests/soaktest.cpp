@@ -414,7 +414,12 @@ static Result runCase(const Case& cs, double T, double tail, bool verbose)
             std::vector<unsigned char> c = A.chunk();
             B = new Inst(sr); C = new Inst(sr);
             B->load(c); C->load(c); A.load(c);
-            if (B->chunk() != c) { res.statePass = false; res.why += "state: chunk does not round-trip; "; }
+            // 1.82.1: with DUO's BED in it, the project is the same from the second save on (as in stateregress): saved
+            // while SET AS BED works, it opens with that finished (BED Sound names the new BED).
+            std::vector<unsigned char> want = c;
+            const unsigned char duo[4] = {'N', 'D', 'U', 'O'};
+            if (std::search(c.begin(), c.end(), duo, duo + 4) != c.end()) { want = B->chunk(); Inst D(sr); D.load(want); if (D.chunk() != want) want.clear(); }
+            if (B->chunk() != want) { res.statePass = false; res.why += "state: chunk does not round-trip; "; }
             if (gSynth) { curNote = -1; A.midi(0xB0, 123, 0); strikeDrone(A); strikeDrone(*B); strikeDrone(*C); }
             cmpEnd = pos + cmpLen;
         }

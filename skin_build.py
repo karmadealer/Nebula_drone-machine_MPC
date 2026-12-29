@@ -655,6 +655,12 @@ def pad_def(overlay, fam, status=False, icon=None, dim=False, bg="", call=False)
     return component_definition(control_actions(overlay, double_click=False), children, "00000000", bg_image=bg)
 
 
+# 1.82.1: five segments fit a cell (48 px each) if their captions are short. Taps, the fifth choice of Chord Bars since
+# 1.81, had no button before. The SDK's generator stops at four: build() raises its limit for the pages it draws itself.
+MAX_SEGMENTS = 5
+CHOICE_CAPTIONS = {"Chord Bars": ["1", "2", "4", "8", "Taps"]}   # the cell's name says Bars
+
+
 def seg_positions(n):
     w = art.seg_width(n)
     return w, [18 + i * (w + 4) for i in range(n)]
@@ -669,7 +675,7 @@ def seg_images(n, dim):
 
 
 def radio_def(overlay, choices, talk, fam, status=False, dim=False, bg="", call=False):
-    """2-4 way choice: name on top, the segment buttons below it. 1.21: one definition per
+    """2-5 way choice: name on top, the segment buttons below it. 1.21: one definition per
     parameter (the captions are the control's own children); a talking value ("Latch: holds") sits
     right of the name, which then moves left.
     1.30: each choice's name sits INSIDE its segment: a Label drawn under the see-through button
@@ -693,7 +699,7 @@ def radio_def(overlay, choices, talk, fam, status=False, dim=False, bg="", call=
                               bounds(18, 6, 256, 28), "No", "Show", "Always"))
     for i, (choice, x) in enumerate(zip(choices, xs)):   # under the buttons: earlier siblings
         children.append(entry("caption %d" % i, "Label",
-                              label("Text", ink, 19.0 if n < 4 else 16.0, "horizontallyCentred verticallyCentred", choice,
+                              label("Text", ink, {4: 16.0, 5: 18.0}.get(n, 19.0), "horizontallyCentred verticallyCentred", choice,
                                     style="SemiBold"),
                               bounds(x + 2, SEGT_Y, w - 4, art.SEGT_H), "No", "Show", "Always"))
     on_img, off_img = seg_images(n, dim)
@@ -817,7 +823,7 @@ def def_spec(ctl):
     if spec["icon"]:
         name += " " + spec["icon"]
     if base.startswith("radio"):
-        spec["choices"] = list(ctl.param.choices)
+        spec["choices"] = CHOICE_CAPTIONS.get(ctl.param.name, list(ctl.param.choices))
         spec["status"] = ctl.param.name in STATUS
         name += " " + ctl.param.name
     # 1.72: a knob over program names (SET LIST favourites) shows them smaller, so they fit the cell
@@ -1245,6 +1251,7 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
         if p.is_discrete and short(p.choices[0]).lower() != "off":
             raise SystemExit("skin_build: call switch %s starts at %s, not Off" % (sw, p.choices[0]))
     # SDK 1.1's load_ui() returns one more value (Q-Link groups); Nebula lays its pages out itself.
+    gen_ui.MAX_SWITCH_CHOICES = MAX_SEGMENTS
     pages, _style, _ki, _fr, _kit = gen_ui.load_ui(os.path.join(project_dir, "ui.json"), table)[:5]
     names = [p.name for p in pages]
     flat = [n for g in groups for n in g]
@@ -1362,8 +1369,28 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
             shutil.copy2(os.path.join(cache, img), os.path.join(out_dir, img))
     for fname, data in (("TUI.json", tui), ("Q-Links.json", qlinks)):
         with open(os.path.join(out_dir, fname), "w", encoding="utf-8", newline="\n") as f:
-            f.write(gen_ui.dump_json(data) + "\n")
+            text = gen_ui.dump_json(data)
+            f.write((compact_json(text) if fname == "TUI.json" else text) + "\n")
     return names
+
+
+_JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[{}\[\],:]|[^\s"{}\[\],:]+')
+
+
+def compact_json(text, lines_to=4):
+    """1.82.1: JSON text without its spaces and indents (TUI.json: 16.6 -> 4.6 MB, the same tokens in the same order,
+    so duplicate keys stay). A line break after the commas of the outer `lines_to` levels: one page or component a line,
+    so a diff still says which one changed."""
+    out, depth = [], 0
+    for tok in _JSON_TOKEN.findall(text):
+        if tok in "{[":
+            depth += 1
+        elif tok in "}]":
+            depth -= 1
+        out.append(tok)
+        if tok == "," and depth <= lines_to:
+            out.append("\n")
+    return "".join(out)
 
 
 def call_halo(cell):
