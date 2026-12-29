@@ -6,9 +6,9 @@ docs/ui-reference.md 3.5; Q-Links.json Tab = key, SubTab = sub-tab):
     1 PLAY    PERFORM (1.79, was LIVE 1.60) / QUICK / SOUNDS (1.73) / DUO (1.74) / HOR LOOP (1.74: Black Hole, looper)
     2 SOUND   ENGINE / TEXTURE / FILTER (+ amp envelope) / OSC MOD (+ filter LFO)
     3 LAYERS  HARMONY (+ chord progression) / STARS / CLOUD / WATER / COSMOS (1.62)
-    4 FX      FX / REVERB / RESONATE (Colour + Strings) / MAC B-C
+    4 FX      FX / REVERB / RESONATE (Colour + Strings)
     5 MOTION  EVOLVE / ORBIT / MUTATE / MOVE / JOURNEY (1.60) / RHYTHM / STEPS / ARP CITY (1.61, City 1.67)
-    6 MOD     MACROS (1.60: from PLAY) / LFO / MOD 1-4 / MOD 5-8 / EXPRESS (+ mod sources) / MIXER (1.60; 1.79: the
+    6 MOD     MACROS (1.60: from PLAY) / MAC B-C (1.83: from FX) / LFO / MOD 1-4 / MOD 5-8 / EXPRESS (+ mod sources) / MIXER (1.60; 1.79: the
               set-up page, last)
 and sets the "Program Mode Q-Links" to the 16 performance controls instead of the first 16
 parameters (unchanged since 1.29; 1.47 removed the PERFORM page that mirrored them). A parameter on
@@ -89,10 +89,13 @@ import skin_build  # noqa: E402
 # DUO gains Chord Pad (column 4 row 4: a note that taps NEW CHORD); its As Played help card is three rows high.
 # 1.81: still 32 pages, every cell of DUO in use: Chord Bars gains a fifth choice, Taps (NEW CHORD / Chord Pad step Auto's
 # progression), in its own cell. The ORB programs join the SOUNDS page's lists (NebulaSounds.h).
+# 1.83 (calmer, clearer skin): still 32 pages. MAC B-C follows MACROS on MOD (it closed FX since 1.53). STEPS is sixteen
+# faders. The buttons that act at every press say Tap (ACTIONS), plain switches carry a power symbol, gold only marks a
+# module to switch on.
 GROUPS = [["PERFORM", "QUICK", "SOUNDS", "DUO", "HOR LOOP"], ["ENGINE", "TEXTURE", "FILTER", "OSC MOD"],
-          ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS"], ["FX", "REVERB", "RESONATE", "MAC B-C"],
+          ["HARMONY", "STARS", "CLOUD", "WATER", "COSMOS"], ["FX", "REVERB", "RESONATE"],
           ["EVOLVE", "ORBIT", "MUTATE", "MOVE", "JOURNEY", "RHYTHM", "STEPS", "ARP CITY"],
-          ["MACROS", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS", "MIXER"]]
+          ["MACROS", "MAC B-C", "LFO", "MOD 1-4", "MOD 5-8", "EXPRESS", "MIXER"]]
 
 # 1.79: controls PERFORM gathers from other pages in another cell (fixed=True allows these, on this page only).
 FIXED_EXCEPT = {("PERFORM", "SET AS BED"), ("PERFORM", "NEW CHORD")}
@@ -191,7 +194,7 @@ FLOW = {
 # 1.29 status pads: switches whose value text is a state (NebulaState.h formatValue).
 # 1.60: JOURNEY (where the trip is: "1>3 1:00"), FADE OUT ("Fading 0:12", "Silent") and Safety ("Caught -3 dB").
 STATUS = ("HOLD", "CAPTURE", "RECALL", "RE-EVOLVE", "MUT BACK", "MUT FWD", "Loop", "COLLAPSE",
-          "JOURNEY", "FADE OUT", "Safety", "DUO")
+          "JOURNEY", "FADE OUT", "Safety", "DUO", "MUTATE", "STORE", "RELEASE", "FLYBY", "LOOP REC")   # 1.83: every Tap in one size
 
 # Background seeds: 7 + 13 x page index, except where pinned. Pages keep the seed (and the nebula)
 # they had before: QUICK = MAIN's, RESONATE = COLOUR's, CLOUD = GRAIN's; 1.47: FILTER keeps
@@ -209,7 +212,7 @@ SEEDS = {"QUICK": 7, "ENGINE": 33, "TEXTURE": 46, "FILTER": 59, "RESONATE": 72, 
 # mint. MOD keeps Nebula's own violet (its controls are motion too, and mint twice would not tell
 # the keys apart).
 GROUP_NAMES = ["PLAY", "SOUND", "LAYERS", "FX", "MOTION", "MOD"]
-TINTS = ["ff8fc4", "ffa45c", "ffd36b", "6fd3ff", "72eda9", None]
+TINTS = ["ff8fc4", "ff8848", "ffc850", "6fd3ff", "72eda9", None]   # 1.83: SOUND redder, LAYERS yellower (they looked alike)
 
 # 1.30 dimmed controls: {switch: [controls]}. While the switch is off (a choice / bool at its first
 # step, or a 0..100 % amount at 0: the "Off" of its value text) these controls are drawn dimmed on
@@ -381,8 +384,14 @@ def check_examples():
         raise SystemExit("make_skins: EXAMPLES does not match src/NebulaExample.h: %s" % eng)
 
 
+# 1.83: buttons that act at every press (Off / On means nothing there). The plugin says the same (NebulaState.h), and more
+# once there is something to tell (Exact, Gen 3, 2 steps).
+ACTIONS = {n: ["Tap", "Tap"] for n in ("MUTATE", "MUT BACK", "MUT FWD", "CAPTURE", "RECALL", "RE-EVOLVE", "RELEASE", "FLYBY",
+                                       "LOOP REC", "COLLAPSE")}
+ACTIONS["STORE"] = ["Tap", "Tap a scene"]
+
 # 1.60: switches whose value text is a running state (the dump may catch them as a choice): drawn Off / On.
-BOOLS = ("JOURNEY", "FADE OUT", "Safety", "STORE", "Mute Water", "Mute Stars", "Mute Grain",
+BOOLS = tuple(ACTIONS) + ("JOURNEY", "FADE OUT", "Safety", "Mute Water", "Mute Stars", "Mute Grain",
          "Mute Strings", "Mute Texture", "Mute Cosmos", "Mute City", "DUO", "KEEP", "SET AS BED", "NEW CHORD")
 
 # 1.77 DUO (skin_build DUO).
@@ -416,7 +425,7 @@ def main():
                              flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS, group_names=GROUP_NAMES,
                              calls=CALLS, fixed=True, xypads=XYPADS, padrows=PADROWS, bools=BOOLS,
                              program_lists=PROGRAM_LISTS, no_qlink=NO_QLINK, tries=TRY, sounds="SOUNDS", examples=EXAMPLES, hints=HINTS, duo=DUO,
-                             fixed_except=FIXED_EXCEPT, counter=True, lists=LISTS)
+                             fixed_except=FIXED_EXCEPT, counter=True, lists=LISTS, actions=ACTIONS)
     print("make_skins: wrote %s (%d pages on %d function keys)" % (os.path.join(HERE, "skins"), len(names), len(GROUPS)))
 
 

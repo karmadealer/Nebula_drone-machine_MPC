@@ -567,11 +567,11 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
     // 1.20: the project's texture file is not in Content/Textures (the built-in texture plays).
     if (index == kTexSlot && (int)std::lround(plain) == texMissing_.load(std::memory_order_relaxed)) { out = "Missing"; return true; }
     // 1.23: how many steps MUT BACK / MUT FWD can still go, once there is a history (before
-    // that the default Off / On, so tools still see plain switches, like CAPTURE).
+    // that "None").
     if (index == kMutBack || index == kMutFwd)
     {
         const int p = mut_.shownPos(), hn = mut_.shownSteps();
-        if (hn == 0) return false;
+        if (hn == 0) { out = "None"; return true; }
         const int k = index == kMutBack ? p : hn - p;
         out = k <= 0 ? "None" : (std::to_string(k) + (k == 1 ? " step" : " steps"));
         return true;
@@ -585,18 +585,19 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         return true;
     }
     // Button value texts show the recall status once there is something to show
-    // (before that the default Off/On, so tools still see plain switches).
+    // (before that "Tap", 1.83: every press acts, Off / On means nothing; make_skins.py ACTIONS says the same).
     if (index == kCapture || index == kRecall)
     {
         const int st = statusSnap_.load(std::memory_order_relaxed);
-        if (st == 0) return false;
+        if (st == 0) { out = "Tap"; return true; }
         out = index == kRecall ? "Ready" : (st == 1 ? "Exact" : "Approx");
         return true;
     }
+    if (index == kMutate || index == kReleaseBtn || index == kFlyBtn || index == kLoopRec) { out = "Tap"; return true; }
     if (index == kReEvolve)
     {
         const uint32_t g = genSnap_.load(std::memory_order_relaxed);
-        if (g == 0) return false;
+        if (g == 0) { out = "Tap"; return true; }
         out = "Gen "; out += std::to_string(g % 1000u);
         return true;
     }
@@ -814,13 +815,13 @@ inline bool Nebula::formatPlain(int index, float plain, std::string& out)
         }
         // 1.53 Black Hole: COLLAPSE says what the next press does or what is happening; Redshift 0 keeps
         // the pitch (only darker).
-        // Before the first press the plain Off / On (tools see a switch, like CAPTURE); then "Ready"
+        // Before the first press "Tap" (like CAPTURE); then "Ready"
         // (a press falls in), "Falling", "Inside" (a press bounces back), "Bounce".
         case kCollapse:
         {
             static const char* kSt[4] = {"Ready", "Falling", "Inside", "Bounce"};
             const int st = bh_.stateSnap.load(std::memory_order_relaxed);
-            if (st < 0) return false;
+            if (st < 0) { out = "Tap"; return true; }
             out = kSt[clamp(st, 0, 3)];
             return true;
         }

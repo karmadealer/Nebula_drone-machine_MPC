@@ -53,7 +53,7 @@ SUBTITLES = {"MAIN": "FX Space Effect", "MORPH": "FX Program Morph", "SPACE": "S
 # to (skin_art.FAMILY_RGB): PLAY rose, SPACE sky blue, ECHO Nebula's violet, TONE orange, MOTION
 # mint, LAYERS gold.
 GROUP_NAMES = ["PLAY", "SPACE", "ECHO", "TONE", "MOTION", "LAYERS"]
-TINTS = ["ff8fc4", "6fd3ff", None, "ffa45c", "72eda9", "ffd36b"]
+TINTS = ["ff8fc4", "6fd3ff", None, "ff8848", "72eda9", "ffc850"]   # 1.13: TONE and LAYERS apart, as Nebula 1.83
 
 # 1.9 signal flow (top right of every page): the wet chain of src/NebulaFX.cpp. IN = Input, Low Cut,
 # Air; ECHO = wow, ensemble, delay; OUT = Width, Dry/Wet, Output, limiter. MOTION = evolution, Orbit,
@@ -67,6 +67,8 @@ FLOW = {
               "MACROS": ["MOTION"], "MACRO AMT": ["MOTION"], "MOD": ["MOTION"], "SOURCES": ["MOTION", "OUT"]},
 }
 STATUS = ("CAPTURE", "RECALL", "RE-EVOLVE")
+# 1.13: they act at every press: "Tap", not Off / On (as Nebula 1.83).
+ACTIONS = {n: ["Tap", "Tap"] for n in STATUS}
 
 # 1.9 dimmed controls while their stage is off (Mix / amount at 0, the "Off" of its value text).
 DIMS = {
@@ -89,7 +91,7 @@ def main():
                              seeds={"MAIN": 33, "MORPH": 85, "SPACE": 21, "ECHO": 47, "TAPE": 59, "EVOLVE": 71, "GRAIN": 97, "STRINGS": 254,
                                     "MACROS": 345, "MACRO AMT": 358, "MOD": 189, "SOURCES": 332},
                              constellation=("SPACE",), flow=FLOW, status=STATUS, dims=DIMS, tints=TINTS,
-                             group_names=GROUP_NAMES)
+                             group_names=GROUP_NAMES, actions=ACTIONS, bools=tuple(ACTIONS))
     print("make_skins: wrote %s (%d pages)" % (os.path.join(HERE, "skins"), len(names)))
 
 

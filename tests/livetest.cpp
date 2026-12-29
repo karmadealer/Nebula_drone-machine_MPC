@@ -75,13 +75,13 @@ int main(int argc, char** argv)
                                  a.text(iFade), a.text(iSafety), a.text(iSeam), a.text(iSet), a.text(iMuteW), a.text(iLeg1)};
         printf("      texts: %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s\n", t[0].c_str(), t[1].c_str(), t[2].c_str(),
                t[3].c_str(), t[4].c_str(), t[5].c_str(), t[6].c_str(), t[7].c_str(), t[8].c_str(), t[9].c_str(), t[10].c_str());
-        CHECK(t[0] == "None" && t[1] == "Off" && t[2] == "4.0 s" && t[3] == "Off" && t[4] == "Off" && t[5] == "Off"
+        CHECK(t[0] == "None" && t[1] == "Tap" && t[2] == "4.0 s" && t[3] == "Off" && t[4] == "Off" && t[5] == "Off"
               && t[6] == "Off" && t[7] == "Off" && t[8] == "None" && t[9] == "Off" && t[10] == "5.0 min",
-              "value texts of the defaults (None, Off, 4.0 s, 5.0 min)");
+              "value texts of the defaults (None, Tap, 4.0 s, Off, 5.0 min)");
         a.set(iGlide, 0.0f); a.set(iStore, 1.0f); a.set(iSet, chN(2, 9));
         const std::string g0 = a.textNow(iGlide), st = a.textNow(iStore), sl = a.textNow(iSet);
         printf("      Scene Glide 0: %s, STORE On: %s, Set List 2: %s\n", g0.c_str(), st.c_str(), sl.c_str());
-        CHECK(g0 == "Jump" && st == "On" && sl == "2 Velvet Sky", "texts: Jump, STORE On, \"2 Velvet Sky\" (the favourite without its family)");
+        CHECK(g0 == "Jump" && st == "Tap a scene" && sl == "2 Velvet Sky", "texts: Jump, STORE armed Tap a scene, \"2 Velvet Sky\" (the favourite without its family)");
     }
 
     // (2) Scenes.

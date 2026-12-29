@@ -4,6 +4,19 @@ Short notes for players, newest first: what you hear, see and can do. The techni
 inside, the tests) are in [HISTORY.md](HISTORY.md). Unless a line says otherwise, a new version plays your
 projects and the factory programs exactly as before.
 
+## 1.83.0 — A calmer, clearer screen
+- **Easier to read**: the nebula is softer behind the panels, and no star sits behind a name any more. The *Try* line at
+  the bottom of every page can be read on every page. In a row of choices, the name of the one that is on is now as clear as
+  the others.
+- **Switches look like switches**: a plain Off / On switch (WATER, ORBIT, Lock Osc...) shows a power symbol, lit when on.
+- **Buttons say what to do**: MUTATE, CAPTURE, RECALL, RELEASE, FLYBY and the others that act at every press read *Tap*,
+  no longer *Off*. **STORE** reads *Tap a scene* while it waits for a pad.
+- **Gold means one thing**: a module that is off, turn it on here.
+- **STEPS**: sixteen faders, so the groove shows at a glance. Same Q-Links.
+- **MAC B-C is on key 6**, right after MACROS (it was on key 4). SOUND and LAYERS have colours you can tell apart.
+- Nebula FX 1.13.0 gets the same look.
+- Sound, programs and projects unchanged.
+
 ## 1.82.1 — A lighter skin, the BED under its own name
 - **Smaller skin**: the file that describes the pages is 4.6 MB instead of 16.6 MB. The pages look the same.
 - **Fixed: Chord Bars has its Taps button** (DUO page, Chords By Auto). The screen still had the four choices from before

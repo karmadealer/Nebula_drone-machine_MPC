@@ -47,9 +47,9 @@ controls.
 | 1 | PLAY | PERFORM · QUICK · SOUNDS · DUO · HOR LOOP |
 | 2 | SOUND | ENGINE · TEXTURE · FILTER · OSC MOD |
 | 3 | LAYERS | HARMONY · STARS · CLOUD · WATER · COSMOS |
-| 4 | FX | FX · REVERB · RESONATE · MAC B-C |
+| 4 | FX | FX · REVERB · RESONATE |
 | 5 | MOTION | EVOLVE · ORBIT · MUTATE · MOVE · JOURNEY · RHYTHM · STEPS · ARP CITY |
-| 6 | MOD | MACROS · LFO · MOD 1-4 · MOD 5-8 · EXPRESS · MIXER |
+| 6 | MOD | MACROS · MAC B-C · LFO · MOD 1-4 · MOD 5-8 · EXPRESS · MIXER |
 
 The sound pages come first; MIXER, the set-up page (Safety, Pad Notes, CC Map, the mutes), is the last one (1.79).
 **Where am I?** (1.79) The bottom right of every page says its key and its place on the key, then its place among
@@ -109,7 +109,7 @@ What each page holds, column by column (the column caption in capitals, then its
 </details>
 
 <details>
-<summary><b>4 · FX</b>: FX, REVERB, RESONATE, MAC B-C</summary>
+<summary><b>4 · FX</b>: FX, REVERB, RESONATE</summary>
 
 - **FX**: TAPE & ENSEMBLE Tape Drive, Ensemble, Ens Depth, Ens Mode · DELAY Dly Mix, Dly Feedbk, Dly Tone,
   Dly Sat · DELAY TIME Dly Sync, Dly Div (Sync On) or Dly Time (Off), Dly Mode
@@ -117,7 +117,6 @@ What each page holds, column by column (the column caption in capitals, then its
   BLOOM & FREEZE Bloom, Freeze, Freeze Mode · SEND & MONO Rev Mix, Mono Bass, Mono Freq
 - **RESONATE**: Formant Mix, Vowel, Vowel Move, Fmt Shift · Reso Mix, Reso Decay, Reso Bright · Str Mix,
   Str Range, Str Decay, Str Bright · Str Spread, Str Detune
-- **MAC B-C**: TARGET B · DEPTH B · TARGET C · DEPTH C (one row per macro)
 
 </details>
 
@@ -143,9 +142,10 @@ What each page holds, column by column (the column caption in capitals, then its
 </details>
 
 <details>
-<summary><b>6 · MOD</b>: MACROS, LFO, MOD 1-4, MOD 5-8, EXPRESS, MIXER</summary>
+<summary><b>6 · MOD</b>: MACROS, MAC B-C, LFO, MOD 1-4, MOD 5-8, EXPRESS, MIXER</summary>
 
 - **MACROS** (one row per macro): MOODS · MACRO · TARGET A Mac1–4 Dest A · DEPTH A Mac1–4 Amt A
+- **MAC B-C**: TARGET B · DEPTH B · TARGET C · DEPTH C (one row per macro)
 - **LFO**: one column per LFO: Shape, Sync, Rate (Sync Off) or Div (Sync On)
 - **MOD 1-4**, **MOD 5-8**: one column per slot: Src, Dest, Depth. Bottom row of both (1.76): the eight examples, OFF and KEEP
 - **EXPRESS**: PRESSURE Press Dest 1, Press Amt 1, Press Dest 2, Press Amt 2 · WHEEL (the same for the wheel) ·
@@ -178,6 +178,7 @@ SET LIST. **1.74** joined HORIZON and LOOPER in HOR LOOP (their Macros and MOMEN
 **1.79** renamed LIVE to PERFORM and gave its fourth column to DUO's SET AS BED and NEW CHORD, over the XY pad (XY X and
 XY Y are the Q-Links of rows 3–4); MIXER, the set-up page, moved to the end of MOD; every page shows its place (still
 32 pages).
+**1.83** moved MAC B-C to MOD, right after MACROS.
 
 **Where things went in 1.47 (old → new).**
 
@@ -461,7 +462,7 @@ At their defaults the macros change nothing: Phase 1–3 programs sound exactly 
 
 ### Macros
 
-> 📍 QUICK page, second column · MACROS page, function key 6, first page · MAC B-C, function key 4, fourth page · since 1.38 (updated 1.53)
+> 📍 QUICK page, second column · MACROS page, function key 6, first page · MAC B-C, function key 6, second page (1.83; key 4 before) · since 1.38
 Four performance knobs, each driving three destinations at once: one turn opens the space, darkens
 the filter, brings in the grains.
 - **Macro 1–4** (0–100 %, default 0 = no effect): the second column of QUICK and of MACROS (1.47; the first
@@ -647,7 +648,7 @@ notes no longer play the drone: they press Nebula's live buttons. Notes outside 
 | +23 | MUTATE |
 | +24 | FADE OUT (on / off) |
 | +25 | JOURNEY (on / off) |
-| +26 | STORE (on / off) |
+| +26 | STORE (on / off; it reads *Tap*, armed *Tap a scene*) |
 | +27 | HOLD (on / off) |
 
 NEW CHORD has its own note, **Chord Pad** on the DUO page (1.79, see [DUO](#duo)): any note, inside the Pad Notes
@@ -2008,7 +2009,7 @@ shape. With a macro, pad pressure or the wheel the hand is yours, so there you o
 2. **Press harder, it opens** (the hand is your finger). EXPRESS page: Press Dest 1 *Cutoff*, Press Amt 1 +40 %. Press
    the pad after the note has started. Then try Press Dest 1 *Volume*.
 3. **One knob, two things** (the hand is a macro). MACROS page: Mac1 Dest A *Cutoff*, Amt A +60 %. MAC B-C page (function
-   key 4): Mac1 Dest B *Volume*, Amt B −40 %. Turn Macro 1: the sound gets brighter and steps back at the same time.
+   key 6, second page): Mac1 Dest B *Volume*, Amt B −40 %. Turn Macro 1: the sound gets brighter and steps back at the same time.
 
 **Volume** is a destination since 1.76, the last one in every list (57 choices): the level of the whole sound, reverb and
 echoes included. +100 % is twice as loud (the limiter still protects you), −100 % is silence.

@@ -353,27 +353,6 @@
       ]
     },
     {
-      "name": "MAC B-C",
-      "controls": [
-        {"param": "Mac1 Dest B", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac1 Amt B", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Mac1 Dest C", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac1 Amt C", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Mac2 Dest B", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac2 Amt B", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Mac2 Dest C", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac2 Amt C", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Mac3 Dest B", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac3 Amt B", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Mac3 Dest C", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac3 Amt C", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Mac4 Dest B", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac4 Amt B", "widget": "knob", "polarity": "bipolar"},
-        {"param": "Mac4 Dest C", "widget": "knob", "overlay": "menu"},
-        {"param": "Mac4 Amt C", "widget": "knob", "polarity": "bipolar"}
-      ]
-    },
-    {
       "name": "EVOLVE",
       "controls": [
         {"param": "Evo Speed", "widget": "knob"},
@@ -495,22 +474,22 @@
     {
       "name": "STEPS",
       "controls": [
-        {"param": "Step 1", "widget": "knob"},
-        {"param": "Step 5", "widget": "knob"},
-        {"param": "Step 9", "widget": "knob"},
-        {"param": "Step 13", "widget": "knob"},
-        {"param": "Step 2", "widget": "knob"},
-        {"param": "Step 6", "widget": "knob"},
-        {"param": "Step 10", "widget": "knob"},
-        {"param": "Step 14", "widget": "knob"},
-        {"param": "Step 3", "widget": "knob"},
-        {"param": "Step 7", "widget": "knob"},
-        {"param": "Step 11", "widget": "knob"},
-        {"param": "Step 15", "widget": "knob"},
-        {"param": "Step 4", "widget": "knob"},
-        {"param": "Step 8", "widget": "knob"},
-        {"param": "Step 12", "widget": "knob"},
-        {"param": "Step 16", "widget": "knob"}
+        {"param": "Step 1", "widget": "fader"},
+        {"param": "Step 5", "widget": "fader"},
+        {"param": "Step 9", "widget": "fader"},
+        {"param": "Step 13", "widget": "fader"},
+        {"param": "Step 2", "widget": "fader"},
+        {"param": "Step 6", "widget": "fader"},
+        {"param": "Step 10", "widget": "fader"},
+        {"param": "Step 14", "widget": "fader"},
+        {"param": "Step 3", "widget": "fader"},
+        {"param": "Step 7", "widget": "fader"},
+        {"param": "Step 11", "widget": "fader"},
+        {"param": "Step 15", "widget": "fader"},
+        {"param": "Step 4", "widget": "fader"},
+        {"param": "Step 8", "widget": "fader"},
+        {"param": "Step 12", "widget": "fader"},
+        {"param": "Step 16", "widget": "fader"}
       ]
     },
     {
@@ -553,6 +532,27 @@
         {"param": "Macro 4", "widget": "knob"},
         {"param": "Mac4 Dest A", "widget": "knob", "overlay": "menu"},
         {"param": "Mac4 Amt A", "widget": "knob", "polarity": "bipolar"}
+      ]
+    },
+    {
+      "name": "MAC B-C",
+      "controls": [
+        {"param": "Mac1 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac1 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac1 Dest C", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac1 Amt C", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac2 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac2 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac2 Dest C", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac2 Amt C", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac3 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac3 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac3 Dest C", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac3 Amt C", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac4 Dest B", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac4 Amt B", "widget": "knob", "polarity": "bipolar"},
+        {"param": "Mac4 Dest C", "widget": "knob", "overlay": "menu"},
+        {"param": "Mac4 Amt C", "widget": "knob", "polarity": "bipolar"}
       ]
     },
     {

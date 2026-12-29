@@ -126,6 +126,9 @@ PADROWS = {}
 # 1.63: a pad row may name its pads (a 4th element: the names of steps 1..n-1, n <= 8): Init Layer's
 # WATER / STARS / ... pads. Pads past the last name are not drawn.
 
+# 1.83 the texts of the buttons that act at every press (build(actions=...)): {parameter: [off, on]}.
+ACTIONS = {}
+
 # 1.63 tap-only parameters (build(no_qlink=...)): no Q-Link turns them (a turn would act at every step:
 # Init Layer resets a layer); their cells are still touched as pads.
 NO_QLINK = set()
@@ -621,9 +624,8 @@ def fader_def(overlay, bipolar, fam, dim=False, bg="", call=False):
 # segment captions ON the buttons, which made every switch ignore touch and mouse.
 def pad_images(icon, dim):
     """(on, off) images of a pad: plain, with a momentary button's icon (1.30), dimmed (1.30)."""
-    if not icon and not dim:
-        return art.PAD_ON, art.PAD_OFF
-    base = "pad78_%s" % icon if icon else "pad78"
+    icon = icon or "power"   # 1.83: a plain switch is never an empty box
+    base = "pad78_%s" % icon
     out = []
     for on in (True, False):
         n = "%s_%s%s.png" % (base, "on" if on else "off", "_dim" if dim else "")
@@ -642,7 +644,7 @@ def pad_def(overlay, fam, status=False, icon=None, dim=False, bg="", call=False)
     if status:
         children += [entry("name", "Label", label("Name", ink, 18.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
                            bounds(18, 8, 112, 30), "No", "Show", "Always"),
-                     entry("value", "Label", label("Value", DIM_INK if dim else STATUS_INK, 26.0, "right verticallyCentred", style="SemiBold"),
+                     entry("value", "Label", label("Value", DIM_INK if dim else (CALL_INK if call else STATUS_INK), 26.0, "right verticallyCentred", style="SemiBold"),
                            bounds(130, 4, 144, 38), "No", "Show", "Always")]
     else:
         children += [entry("name", "Label", label("Name", ink, 21.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
@@ -687,7 +689,7 @@ def radio_def(overlay, choices, talk, fam, status=False, dim=False, bg="", call=
     if status:   # 1.29: HOLD (Off / Armed / Held n): the state, big and warm, right of the name
         children += [entry("name", "Label", label("Name", ink, 18.0, "left verticallyCentred", style="SemiBold", case="Upper Case"),
                            bounds(18, 6, 112, 28), "No", "Show", "Always"),
-                     entry("value", "Label", label("Value", DIM_INK if dim else STATUS_INK, 24.0, "right verticallyCentred", style="SemiBold"),
+                     entry("value", "Label", label("Value", DIM_INK if dim else (CALL_INK if call else STATUS_INK), 24.0, "right verticallyCentred", style="SemiBold"),
                            bounds(130, 2, 144, 34), "No", "Show", "Always")]
     elif talk:
         children += [entry("name", "Label", label("Name", ink, 21.0, "left verticallyCentred", style="SemiBold"),
@@ -695,7 +697,7 @@ def radio_def(overlay, choices, talk, fam, status=False, dim=False, bg="", call=
                      entry("value", "Label", label("Value", DIM_INK if dim else (CALL_INK if call else VIOLET_HI), 18.0, "right verticallyCentred"),
                            bounds(138, 6, 136, 28), "No", "Show", "Always")]
     else:
-        children.append(entry("name", "Label", label("Name", ink, 21.0, "horizontallyCentred verticallyCentred", style="SemiBold"),
+        children.append(entry("name", "Label", label("Name", ink, 21.0, "left verticallyCentred", style="SemiBold"),
                               bounds(18, 6, 256, 28), "No", "Show", "Always"))
     for i, (choice, x) in enumerate(zip(choices, xs)):   # under the buttons: earlier siblings
         children.append(entry("caption %d" % i, "Label",
@@ -1155,7 +1157,7 @@ def talking_params(params):
 def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), program_qlinks=None, seeds=None,
           flow=None, status=(), dims=None, tints=None, group_names=None, calls=(), fixed=False, blackhole=(), xypads=None,
           padrows=None, bools=(), program_lists=("Morph Target",), no_qlink=(), tries=None, sounds=None, examples=None, hints=None, duo=None,
-          fixed_except=(), counter=False, lists=()):
+          fixed_except=(), counter=False, lists=(), actions=None):
     """Writes TUI.json, Q-Links.json and the PNGs into out_dir (wiped first).
 
     groups: function keys -> page names (sub-tabs), in ui.json page order.
@@ -1177,6 +1179,7 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     fixed_except (1.79): {(page, parameter)}: copies a gathering page (PERFORM) shows in another cell than their own.
     counter (1.79): every page shows "KEY n/m  ·  n/32" right of its try line.
     lists (1.79): parameters drawn as list boxes (LIST_BOXES).
+    actions (1.83): {button parameter: [text off, text on]}: shown instead of Off / On (ACTIONS).
     """
     global SOUNDS_PAGE, EXAMPLES, DUO
     DUO = duo   # 1.77
@@ -1196,6 +1199,8 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     PADROWS.update(padrows or {})
     NO_QLINK.clear()
     NO_QLINK.update(no_qlink)
+    ACTIONS.clear()
+    ACTIONS.update(actions or {})
     LIST_BOXES.clear()
     LIST_BOXES.update(lists)
     TRIES.clear()
@@ -1333,7 +1338,8 @@ def build(project_dir, out_dir, groups, captions, subtitles, constellation=(), p
     if DUO:
         p = table.by_name["DUO View"]
         referenced[p.index] = p
-    replacements = [obj(("key", p.handle), ("value", list(p.talk or p.choices))) for _, p in sorted(referenced.items()) if p.is_discrete]
+    # 1.83: a button that acts at every press has no Off / On: both steps read what to do (ACTIONS), as the plugin's own text.
+    replacements = [obj(("key", p.handle), ("value", list(ACTIONS.get(p.name) or p.talk or p.choices))) for _, p in sorted(referenced.items()) if p.is_discrete]
 
     tui = obj(("pageData", obj(
         ("version", 1),
@@ -1412,9 +1418,32 @@ def call_halo(cell):
     return cv.rows()
 
 
+def calm(cv, rows, blur):
+    """1.83: the nebula stays behind the controls (theme.CALM): its highlights pressed down, frosted under the glass
+    panels (no star behind a text), a dark strip behind the subtitle and the try line."""
+    import numpy as np
+    k = theme.CALM
+    p = cv.px[..., :3]
+    lum = (p * np.array([0.2126, 0.7152, 0.0722], np.float32)).sum(axis=2, keepdims=True)
+    p[...] = np.clip(lum + (p - lum) * k["colour"], 0, None) * k["knee"] / (k["knee"] + lum)
+    pad = int(blur * 3) + 1
+    frost = np.stack([art.blur(np.pad(p[..., c], pad, mode="edge"), blur)[pad:-pad, pad:-pad] for c in range(3)], axis=2)
+    glass = np.zeros(p.shape[:2], np.float32)
+    for c, x in enumerate(art.COL_X):
+        if rows[c]:
+            glass = np.maximum(glass, art.cov(art.sd_rrect(cv, x, art.PANEL_Y, art.COL_W, rows[c] * art.CELL_H, 18)))
+    p[...] = p * (1 - glass[..., None]) + frost * glass[..., None]
+    black = np.zeros(3, np.float32)
+    if TRIES:   # Nebula FX has no try line
+        t = np.clip((cv.y - (TRY_Y - 46)) / 50, 0, 1)
+        cv.over(black, t * t * (3 - 2 * t) * (1 - glass) * k["foot"])
+    cv.over(black, np.clip((COLCAP_Y + 8 - cv.y) / 16, 0, 1) * (1 - glass) * k["head"])
+
+
 def render_page_background(path, seed, caps, rows, constellation, flow=None, lit=(), tint=None, blackhole=False, xy=None, strip=False):
     cv = art.Canvas(art.W, art.H)
     art.paint_space(cv, seed, constellation, tint, blackhole)
+    calm(cv, rows, theme.CALM["frost_art"] if blackhole else theme.CALM["frost"])
     draw_panels_rows(cv, caps, rows)
     if strip:   # 1.76: the examples' own panel
         import numpy as np
@@ -1474,7 +1503,7 @@ def draw_panels_rows(cv, caps, rows):
             continue
         h = rows[c] * art.CELL_H
         sd = art.sd_rrect(cv, x, art.PANEL_Y, art.COL_W, h, 18)
-        cv.over(art.hexrgb(theme.GLASS), art.cov(sd) * 0.55)
+        cv.over(art.hexrgb(theme.GLASS), art.cov(sd) * theme.CALM["glass"])
         cv.over(art.hexrgb("ffffff"), art.cov(np.abs(sd + 1.5) - 0.5) * (cv.y < art.PANEL_Y + 20) * 0.06)
         cv.over(art.hexrgb(theme.LINE), art.cov(np.abs(sd) - 0.5) * 0.22)
         if caps[c]:

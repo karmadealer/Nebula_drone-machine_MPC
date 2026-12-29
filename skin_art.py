@@ -277,7 +277,7 @@ def draw_logo(cv, x0, y0, spacing=13):
 
 # 1.30 group tints: the nebula of every page of a function-key group leans to that group's colour
 # (the family colour its controls mostly carry). Weights per nebula cloud (0 = keep the violet).
-GROUP_TINT_W = (0.8, 0.65, 0.75, 0.6, 0.7)
+GROUP_TINT_W = (0.92, 0.88, 0.9, 0.85, 0.85)   # 1.83: were 0.6 .. 0.8, SOUND and LAYERS both came out brown
 
 
 def paint_space(cv, seed, constellation=False, tint=None, blackhole=False):
@@ -447,7 +447,13 @@ def render_pad(path, on, icon=None, dim=False):
         cv.over(hexrgb("50328c"), inside * top * 0.45)
         cv.over(np.zeros(3, np.float32), cov(-sd - 0) * np.clip(1 + sd / 10, 0, 1) * inside * 0.6)
         cv.over(hexrgb(theme.VIOLET), cov(np.abs(sd + 1) - 1) * 0.45)
-    if icon:
+    if icon == "power":   # 1.83: a plain Off / On switch
+        px, py = PAD_W / 2, PAD_H / 2 + 1
+        ink = np.maximum(_arc_cov(cv, px, py, 12, -50, 230, 2.6), cov(sd_segment(cv, px, py - 15, px, py - 3) - 1.3))
+        if on:
+            cv.add(np.ones(3, np.float32), blur(ink, 4.0) * 0.7)
+        cv.over(hexrgb("ffffff") if on else hexrgb("dcc8ff"), ink * (1.0 if on else 0.6))
+    elif icon:
         draw_icon(cv, icon, PAD_W / 2, PAD_H / 2, hexrgb("ffffff") if on else hexrgb("dcc8ff"), 1.0 if on else 0.9, glow=on)
     rows = cv.rows()
     write_png(path, dim_rows(rows) if dim else rows)
@@ -475,6 +481,13 @@ def render_segment(path, n, on):
 SEGT_H = 66
 
 
+def over_name(cv, h, rgb, inside):
+    """1.83: the light of a button that is on. Its name is a Label UNDER the image, so the colour is strong at the top
+    and bottom edges and nearly clear in the middle: the chosen name reads better than the others, not worse."""
+    edge = np.clip(np.abs(cv.y / h - 0.5) * 2, 0, 1) ** 2
+    cv.over(rgb, inside * (0.10 + 0.62 * edge))
+
+
 def render_segment_text(path, n, on, dim=False):
     w = seg_width(n)
     cv = Canvas(w, SEGT_H)
@@ -483,7 +496,7 @@ def render_segment_text(path, n, on, dim=False):
     if on:
         cv.add(hexrgb(theme.VIOLET), np.clip(blur(inside, 3.0) * (1 - inside), 0, 1) * 0.7)
         g_rgb, _ = gradient(np.clip(cv.y / SEGT_H, 0, 1), [(0, hexrgb("9a63ff"), 1), (1, hexrgb("5a2bbf"), 1)])
-        cv.over(g_rgb, inside * 0.5)
+        over_name(cv, SEGT_H, g_rgb, inside)
         cv.over(hexrgb("ffffff"), cov(np.abs(sd + 2.5) - 0.6) * (cv.y < 14) * 0.25)
         cv.over(hexrgb("efe4ff"), cov(np.abs(sd + 1) - 1.1) * 0.95)
     else:
@@ -675,7 +688,7 @@ def render_sound_button(path, w, h, on, arrow=0):
     inside = cov(sd)
     if on:
         g_rgb, _ = gradient(np.clip(cv.y / h, 0, 1), [(0, hexrgb("9a63ff"), 1), (1, hexrgb("5a2bbf"), 1)])
-        cv.over(g_rgb, inside * 0.34)
+        over_name(cv, h, g_rgb, inside)
         cv.over(hexrgb("ffffff"), cov(np.abs(sd + 2.5) - 0.6) * (cv.y < 14) * 0.25)
         cv.over(hexrgb("efe4ff"), cov(np.abs(sd + 1) - 1.1) * 0.95)
     else:
@@ -709,7 +722,7 @@ def render_bed_button(path, w, h):
     """1.77 DUO: render_sound_button's lit state in the BED's amber."""
     cv = Canvas(w, h)
     sd = sd_rrect(cv, 1, 1, w - 2, h - 2, 12)
-    cv.over(hexrgb(theme.BED_RGB), cov(sd) * 0.42)
+    over_name(cv, h, hexrgb(theme.BED_RGB), cov(sd))   # 1.83: was 0.42 all over
     cv.over(hexrgb(theme.BED_RGB), cov(np.abs(sd + 1.5) - 1.6))
     write_png(path, cv.rows())
 

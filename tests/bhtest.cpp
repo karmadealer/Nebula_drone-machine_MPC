@@ -128,7 +128,7 @@ int main(int argc, char** argv)
         CHECK(x.textNow(iRed) == "Fall -7.0 st", ("Redshift -7: " + x.textNow(iRed)).c_str());
         x.set(iFall, logN(20.0f, 5.0f, 60.0f));
         CHECK(x.textNow(iFall) == "Slow 20.0 s", ("Fall Time 20: " + x.textNow(iFall)).c_str());
-        CHECK(x.textNow(iCol) == "Off", ("COLLAPSE before a press: " + x.textNow(iCol)).c_str());
+        CHECK(x.textNow(iCol) == "Tap", ("COLLAPSE before a press: " + x.textNow(iCol)).c_str());
     }
 
     // ---- (C) redshift: a sine drone falls an octave ---------------------------------------

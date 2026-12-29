@@ -36,7 +36,7 @@ template <class P> inline bool LiveEngine::text(P& p, int index, float plain, st
             out = "Scene " + std::to_string(iv);
             return true;
         }
-        case kStore: out = plain >= 0.5f ? "On" : "Off"; return true;   // Off / On: a pad (the scene pads say "STORE + tap")
+        case kStore: out = plain >= 0.5f ? "Tap a scene" : "Tap"; return true;   // 1.83: armed, the next scene pad stores
         case kSceneGlide: out = plain <= 0.0f ? "Jump" : secsText(plain); return true;
         case kJourney:
         {

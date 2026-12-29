@@ -123,7 +123,7 @@ int main(int argc, char** argv)
         Inst in;
         CHECK(iBack == iWW + 1 && iFwd == iWW + 2, "MUT BACK / MUT FWD appended after Water Width");
         CHECK(in.get(iBack) == 0.0f && in.get(iFwd) == 0.0f, "defaults Off");
-        CHECK(in.text(iBack) == "Off" && in.text(iFwd) == "Off", "value texts Off / On while the history is empty (plain switches for tools)");
+        CHECK(in.text(iBack) == "None" && in.text(iFwd) == "None" && in.text(iCap) == "Tap", "value texts None while the history is empty, CAPTURE Tap (1.83)");
     }
 
     // (2) Empty history: BACK / FWD change nothing; a press of MUTATE at Amt 0 adds no step.
@@ -133,7 +133,7 @@ int main(int argc, char** argv)
         back(in); fwd(in); back(in);
         CHECK(sameSound(in.params(), p0), "empty history: BACK / FWD change no parameter");
         in.set(iAmt, 0.0f); press(in);
-        CHECK(in.text(iBack) == "Off", "MUTATE at Amt 0 (nothing changed) adds no step");
+        CHECK(in.text(iBack) == "None", "MUTATE at Amt 0 (nothing changed) adds no step");
     }
 
     // (3) Undo / redo walk: 3 presses, BACK x4, FWD x4 land exactly on the stored parameter sets.
@@ -280,7 +280,7 @@ int main(int argc, char** argv)
         Inst b; b.prog(0); b.set(iAmt, 1.0f); press(b);
         b.load(c); b.run(B * 2);
         auto pb = b.params(); pb.resize(pr.size());
-        CHECK(sameSound(pb, pr) && b.text(iBack) == "Off" && b.text(iFwd) == "Off",
+        CHECK(sameSound(pb, pr) && b.text(iBack) == "None" && b.text(iFwd) == "None",
               "1.22 project: same parameters, empty history");
         // Its counter continues: the next press equals the 1.22 instance's next press.
         press(r); press(b);

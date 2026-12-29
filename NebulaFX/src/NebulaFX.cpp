@@ -244,7 +244,7 @@ public:
         i.name = "Nebula FX";
         i.vendor = "KD";
         i.uniqueId = MPC_FOURCC('K', 'A', 'E', '4');   // == "uid" in plugin.json (never Nebula's KVZT)
-        i.version = 2201;                             // 1.12.1 (1*1000 + 12*100 + 1)
+        i.version = 2300;                             // 1.13.0 (1*1000 + 13*100)
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -918,8 +918,8 @@ public:
     {
         using namespace nebtext;
         // 1.9 status texts (as Nebula 1.29): CAPTURE "Stored" / RECALL "Ready" once a moment is
-        // stored, RE-EVOLVE "Gen n" once re-evolved; before that the default Off / On, so tools still
-        // see plain switches. Read from the published evolution state (seqlock, no allocation);
+        // stored, RE-EVOLVE "Gen n" once re-evolved; before that "Tap" (1.13: every
+        // press acts, Off / On means nothing). Read from the published evolution state (seqlock, no allocation);
         // the MPC asks for the text when it redraws the control.
         if (index == kCapture || index == kRecall || index == kReEvolve)
         {
@@ -927,11 +927,11 @@ public:
             readPub(w);
             if (index == kReEvolve)
             {
-                if (w[3] == 0) return false;
+                if (w[3] == 0) { out = "Tap"; return true; }
                 out = "Gen " + std::to_string(w[3] % 1000u);
                 return true;
             }
-            if (w[4] == 0) return false;
+            if (w[4] == 0) { out = "Tap"; return true; }
             out = index == kCapture ? "Stored" : "Ready";
             return true;
         }

@@ -248,7 +248,7 @@ int main(int argc, char** argv)
         for (int k = 0; k < 6; ++k) a.toggle(iMut);
         bool same = true;
         for (int i = 0; i < a.e->numParams; ++i) if (!isButtonOrLock(i) && a.get(i) != p0[i]) same = false;
-        CHECK(same && a.text(iBack) == "Off", "all locked, Harm Off: MUTATE changes nothing, no history step");
+        CHECK(same && a.text(iBack) == "None", "all locked, Harm Off: MUTATE changes nothing, no history step");
         a.set(iHarm, 1.0f);
         const auto p1 = a.params();
         for (int k = 0; k < 6; ++k) a.toggle(iMut);

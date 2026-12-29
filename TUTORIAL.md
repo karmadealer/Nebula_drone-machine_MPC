@@ -38,9 +38,9 @@ tasto per la pagina successiva (dopo l'ultima si torna alla prima):
 | 1 | PLAY | **PERFORM** (1.79, era LIVE: azioni, Macro, scene, SET AS BED e NEW CHORD, pad XY) / **QUICK** (Moods, Macro, HOLD e i pulsanti del momento) / **SOUNDS** (1.73: i preset per tipo di suono, Seamless) / **DUO** (1.77: il tuo drone sotto, il tuo solo sopra) / **HOR LOOP** (1.74: il buco nero e il looper insieme) |
 | 2 | SOUND | ENGINE / TEXTURE / **FILTER** (filtri + inviluppo del volume) / **OSC MOD** (subarmoniche, Cross FM, LFO del filtro) |
 | 3 | LAYERS | **HARMONY** (tonalità, accordi e progressioni) / STARS / **CLOUD** (Grain + Texture) / WATER / COSMOS |
-| 4 | FX | FX / REVERB / **RESONATE** (Colour + corde simpatiche) / **MAC B-C** (destinazioni B e C delle macro; dalla 1.53 qui) |
+| 4 | FX | FX / REVERB / **RESONATE** (Colour + corde simpatiche) |
 | 5 | MOTION | EVOLVE / ORBIT / MUTATE (con Morph) / MOVE (con lo spazio 3D) / **JOURNEY** (1.60: il viaggio tra le scene, Quantize) |
-| 6 | MOD | **MACROS** (1.60: da PLAY; Moods, Macro e la loro destinazione A, una riga per macro) / LFO / MOD 1-4 / MOD 5-8 / **EXPRESS** (pressione, mod wheel e le sorgenti Chaos, Walk, Follow, Vox LFO) / **MIXER** (1.79: l'ultima pagina, le impostazioni: mute degli strati, Swell In, FADE OUT, Safety, mappe MIDI) |
+| 6 | MOD | **MACROS** (1.60: da PLAY; Moods, Macro e la loro destinazione A, una riga per macro) / **MAC B-C** (1.83, prima sul tasto 4: destinazioni B e C delle macro) / LFO / MOD 1-4 / MOD 5-8 / **EXPRESS** (pressione, mod wheel e le sorgenti Chaos, Walk, Follow, Vox LFO) / **MIXER** (1.79: l'ultima pagina, le impostazioni: mute degli strati, Swell In, FADE OUT, Safety, mappe MIDI) |
 
 Prima le pagine del suono, in fondo quella tecnica (MIXER). **Dove sono?** (1.79) In basso a destra ogni pagina dice
 il tasto, il suo posto sul tasto e il suo posto tra tutte e 32: *PLAY 2/5 · 2/32* è QUICK.
@@ -56,7 +56,7 @@ Un controllo che compare su più pagine sta **sempre nella stessa cella**, quind
 In alto a destra ogni pagina mostra il **flusso del segnale** (MOTION, poi VOICES → FILTER →
 COLOUR → GRAIN → STRINGS → LAYERS → FX → REVERB → OUT) con accesi gli stadi su cui lavora la
 pagina. HOLD, CAPTURE, RECALL, RE-EVOLVE e MUT BACK / FWD mostrano il loro **stato** in grande,
-in giallo caldo, accanto al nome (Held 2, Exact, Gen 14, 3 steps): si aggiorna quando tocchi il
+in bianco (1.83), accanto al nome (Held 2, Exact, Gen 14, 3 steps): si aggiorna quando tocchi il
 controllo o cambi pagina.
 
 ### Cosa c'è di nuovo sullo schermo (1.30)
@@ -223,7 +223,7 @@ Cambiando preset o scena l'esempio se ne va: se ti piace, premi prima KEEP.
    Src Off: Src *LFO 4*, Dest *Volume*, Depth 50 %. Poi cambia Dest in *Cutoff*: stessa mano, altra manopola.
 2. **Premi più forte e si apre** (la mano è il tuo dito). Pagina EXPRESS: Press Dest 1 *Cutoff*, Press Amt 1 +40 %.
    Premi il pad dopo che la nota è partita.
-3. **Una manopola, due cose** (la mano è una Macro). MACROS: Mac1 Dest A *Cutoff*, Amt A +60 %. MAC B-C (tasto 4): Mac1
+3. **Una manopola, due cose** (la mano è una Macro). MACROS: Mac1 Dest A *Cutoff*, Amt A +60 %. MAC B-C (tasto 6, seconda pagina): Mac1
    Dest B *Volume*, Amt B −40 %. Gira la Macro 1: il suono si schiarisce e intanto fa un passo indietro.
 
 ## 6. Constellation: le "stelle" (pagina STARS, tasto 3 premuto due volte)
@@ -565,7 +565,7 @@ In **Mod Src** compaiono **Chaos** (un attrattore di Lorenz: si muove sempre sen
 Dalla 1.44 Chaos, Walk e Vox LFO entrano in **CAPTURE / RECALL** e nel progetto: un momento richiamato
 rifà esattamente lo stesso caos.
 
-## 6q. Macro (pagina QUICK, seconda colonna; pagina MACROS, tasto 6 (dalla 1.60); MAC B-C, tasto 4 premuto quattro volte; 1.38, 1.47, 1.48, 1.53)
+## 6q. Macro (pagina QUICK, seconda colonna; pagina MACROS, tasto 6 (dalla 1.60); MAC B-C, tasto 6 premuto due volte (1.83); 1.38, 1.47, 1.48, 1.53)
 Quattro manopole **Macro 1–4** (seconda colonna di QUICK e di MACROS), ognuna con tre destinazioni (**Mac Dest
 A / B / C**, una delle 26 della matrice) e tre profondità (**Mac Amt**, ±100 %). Su MACROS ogni riga è una
 macro: la Macro, la sua destinazione A e quanto la muove, una accanto all'altra; le route B e C sono su MAC

@@ -28,11 +28,11 @@ CHEVRON = "d2b6ff"
 
 # ---- Text and overlays (aarrggbb)
 INK = "fff4efff"   # names and values
-MUTED = "ffa99fc4"   # subtitles, hints
+MUTED = "ffc9c0de"   # subtitles, hints, the try line
 VIOLET_HI = "ffd2b6ff"   # values beside a name
 ACCENT = "ffa46bff"   # focus outline
 OVERLAY_BG = "ff0b0716"   # the knob overlay
-STATUS_INK = "ffffdf9e"   # running states (HOLD, CAPTURE)
+STATUS_INK = "fff4efff"   # states (HOLD, CAPTURE), help titles: white, gold is for CALL_INK only
 DIM_INK = "ff8d84a6"   # a module that is off
 CALL_INK = "ffffd58a"   # "switch it on here"
 CALL_RGB = "ffc861"   # its golden halo (rrggbb)
@@ -57,6 +57,17 @@ HALO = {
     "width": 6.2,        # how far it spreads around a knob ...
     "fader": 2.6,        # ... and around a fader cap
     "rim": 0.75,         # the thin bright line hugging the metal
+}
+
+# ---- Background (1.83): the nebula stays behind the controls
+CALM = {
+    "knee": 0.95,     # highlights are pressed down towards this brightness (smaller = calmer)
+    "colour": 1.30,   # and keep their colour (1 = as painted)
+    "frost": 9.0,     # blur under the glass panels, so no star sits behind a text
+    "frost_art": 1.2, # the same on a page with a picture (the black hole)
+    "glass": 0.60,    # how dark the panels are
+    "foot": 0.62,     # dark strip under the try line and the page counter
+    "head": 0.30,     # the same behind the subtitle
 }
 
 # ---- Knob (108 x 108): knurled skirt, polished chamfer, lathe-turned cap, lit notch

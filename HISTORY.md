@@ -4,6 +4,28 @@ Technical notes per version, for whoever works on the code: what changed inside,
 which tests prove it. What changed *for the player* is in [CHANGELOG.md](CHANGELOG.md); how each feature works
 is in the [README](README.md); the test harnesses are described in [tests/README.md](tests/README.md).
 
+## 1.83.0 / Nebula FX 1.13.0 — skin review: contrast, switches, Tap
+
+Version 9300 (FX 2300); parameters, programs and schema as 1.82.1. No DSP change: against
+1.82.1 regress (209 programs x 2 block sizes) and stateregress (1168 checks) are bit-identical, fxregress (875 runs) too.
+- **Contrast** (measured on the desktop previews): the chosen segment's name was under a violet glass at 50 % and read
+  worse than the others (3.3:1 against 9.9:1); skin_art.over_name() puts the light at the top and bottom edges (also the
+  SOUNDS buttons and SOLO / BED). The try line fell to 1.0:1 on RHYTHM and STEPS. skin_build.calm() (values in
+  skin_theme.CALM) presses the nebula's highlights down, frosts it under the panels (less on HOR LOOP: frost_art
+  keeps the black hole), darkens the strips behind the subtitle and the try line.
+  After: chosen segment 9.9:1 or more, try line 9.7:1 or more on the 11 pages measured, dimmed names 3.7:1 (2.3:1).
+- **Tints**: SOUND ff8848 and LAYERS ffc850, GROUP_TINT_W up to 0.92 (both keys came out brown).
+- **Switches**: a plain pad carries a power symbol; every radio title is on the left; STATUS_INK is white (gold only for
+  the call twins).
+- **Tap**: buttons that act at every press (make_skins.py ACTIONS) read Tap (MUT BACK / FWD with no history: None; STORE
+  armed: Tap a scene) in formatPlain() AND in the skin's replacementStrings. docs/ui-reference.md says the strings win over
+  the plugin's text, but 1.51.1 showed "Load" on a Live III with Off / On strings in its skin: which one wins is **to be
+  checked on the MPC**. If the strings win, the live states (Exact, Gen 3, 2 steps, Held 2, Fading 0:12) do not show.
+  host_sim now infers "float" for these buttons: BOOLS makes them switches again.
+- **STEPS**: faders. **MAC B-C** moves from FX to MOD, after MACROS (ui.json order, GROUPS). Chord Bars keeps 1.82.1's
+  five buttons.
+- Tests: undotest, locktest, livetest, bhtest expect the new texts. Not seen on an MPC yet.
+
 ## 1.82.1 — compact TUI.json, the BED's own program, the looper's worker
 
 Version 9201; parameters, programs and schema as 1.82.0. No DSP change. Nebula FX stays 1.12.1 (it has neither file).
